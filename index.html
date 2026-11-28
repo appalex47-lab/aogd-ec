@@ -155,6 +155,9 @@
                     <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
                         <span>Agenda Híbrida y Cadencias</span>
                     </button>
+                    <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
+                        <span>Carga y Capacidad</span>
+                    </button>
                 </nav>
 
                 <!-- Sub-tabs: Vista Herramientas -->
@@ -551,6 +554,9 @@
                             <button type="button" onclick="setOpSubTab('crisis')" id="op-sub-crisis" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
                                 Playbook Crisis (P0–P3)
                             </button>
+                            <button type="button" onclick="setOpSubTab('capacidad')" id="op-sub-capacidad" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                                Capacidad del Analista
+                            </button>
                         </div>
                     </div>
 
@@ -639,6 +645,14 @@
                     </div>
 
                     <!-- SUB-VISTA C: PLAYBOOK DE CRISIS E INCIDENCIAS (P0–P3 + DENSITY SWITCHER + TOOLTIPS) -->
+                    <div id="op-view-capacidad" class="hidden fade-in space-y-5">
+                        <div class="max-w-3xl">
+                            <h3 class="text-xl font-bold text-slate-900">Capacidad del Analista</h3>
+                            <p class="text-sm text-slate-700 mt-1 leading-relaxed">Para decidir: cuánta capacidad hay, dónde hay sobrecarga, qué riesgos existen y qué decisiones corresponden al Gerente. Los tiempos son estimaciones iniciales hasta que se mida; no se evalúa el desempeño de ninguna persona.</p>
+                        </div>
+                        <div id="p12-gerente" data-rol="gerente" aria-live="polite"></div>
+                    </div>
+
                     <div id="op-view-crisis" class="hidden fade-in space-y-5">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                             <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
@@ -969,7 +983,7 @@
                                 <tbody><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Control fijo indispensable</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">30%</td><td class="px-3 py-2 text-slate-600">A1–A5 (control diario, cierre semanal, canales asistidos, etiquetado, corte de tickets)</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Análisis recurrente</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">35%</td><td class="px-3 py-2 text-slate-600">B1–B18, D1–D3 (mientras se automatizan) y E1–E2 (solicitud y validación de correcciones)</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Prioridades dinámicas y mejora</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">25%</td><td class="px-3 py-2 text-slate-600">C0–C5 y proyectos de automatización de reportes</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Contingencias y actividades no previstas</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">10%</td><td class="px-3 py-2 text-slate-600">Incidencias críticas, escalamientos fuera de ciclo y solicitudes ad hoc</td></tr></tbody>
                             </table>
                         </div>
-                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed"><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. En P1.2 se deberá medir la carga real, identificar saturación y ajustar esta distribución. Las duraciones solo se indican cuando ya existían en el modelo vigente (15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal); el resto figura como «por estimar».</p>
+                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed"><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. La pestaña Carga y Capacidad (P1.2) compara esta distribución con la carga estimada; para ajustarla falta medir la carga real. Las duraciones documentadas son las del modelo vigente (15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal); el resto son estimaciones iniciales por tamaño, sin medición.</p>
                     </div>
                 </div>
 
@@ -1096,7 +1110,7 @@
                                 <tbody><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Control fijo indispensable</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">30%</td><td class="px-3 py-2 text-slate-600">A1–A5 (control diario, cierre semanal, canales asistidos, etiquetado, corte de tickets)</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Análisis recurrente</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">35%</td><td class="px-3 py-2 text-slate-600">B1–B18, D1–D3 (mientras se automatizan) y E1–E2 (solicitud y validación de correcciones)</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Prioridades dinámicas y mejora</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">25%</td><td class="px-3 py-2 text-slate-600">C0–C5 y proyectos de automatización de reportes</td></tr><tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">Contingencias y actividades no previstas</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">10%</td><td class="px-3 py-2 text-slate-600">Incidencias críticas, escalamientos fuera de ciclo y solicitudes ad hoc</td></tr></tbody>
                             </table>
                         </div>
-                        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2 leading-relaxed"><strong>Hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. En P1.2 se deberá medir la carga real, identificar saturación y ajustar esta distribución; hasta entonces no debe usarse para evaluar el desempeño individual.</p>
+                        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2 leading-relaxed"><strong>Hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. El modelo de la pestaña Carga y Capacidad (P1.2) la compara con la carga estimada; para ajustarla hace falta medir la carga real. No debe usarse para evaluar el desempeño individual.</p>
                     </div>
 
                     <!-- Reglas de cadencia -->
@@ -1121,6 +1135,18 @@
                     <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-slate-700 leading-relaxed">
                         <strong class="text-slate-900">Fronteras del rol en la agenda:</strong> el Analista detecta, analiza, recomienda, solicita y valida. No asume la propiedad de precios (Precios), inventario (Planeación y Abasto), pauta o CRM (MKT Digital / CRM), código, GTM o diseño (TI / UX), ni la estrategia y prioridades comerciales (Gerente). Las actividades de categoría E dependen de esas áreas y su SLA está por acordar.
                     </div>
+                </div>
+            </section>
+
+            <!-- ==================== MÓDULO A4: CARGA Y CAPACIDAD (P1.2) ==================== -->
+            <section id="an-panel-carga" class="workspace-panel hidden fade-in">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+                    <div class="max-w-3xl">
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Dimensionamiento de la carga operativa (P1.2)</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Carga y capacidad del Analista</h2>
+                        <p class="text-slate-700 mt-2 text-base leading-relaxed">Muestra cuánto tiempo requiere cada actividad, cuánta capacidad hay y dónde conviene optimizar. Los tiempos son <strong>estimaciones iniciales</strong>, no mediciones, salvo A1 y B11. Con el registro de tiempo real de la pestaña Medición el modelo se recalcula con datos observados.</p>
+                    </div>
+                    <div id="p12-analista" data-rol="analista" aria-live="polite"></div>
                 </div>
             </section>
         </main>
@@ -1508,6 +1534,369 @@
         document.addEventListener('DOMContentLoaded', iniciarMapas);
 
 
+        // ==================== P1.2 · DIMENSIONAMIENTO DE LA CARGA OPERATIVA DEL ANALISTA ====================
+        // Modelo trazable: 36 actividades (analystTasksData) → 34 bloques (analystBlocks) → horas semanales → capacidad.
+        // El tiempo se mide por BLOQUE (unidad de ejecución). Las actividades equivalentes comparten bloque y se cuentan una sola vez;
+        // el tiempo por actividad es una asignación para consulta y su suma es igual al total de los bloques.
+        // Solo A1 (15–20 min) y B11 (30 min) tienen tiempo documentado. El resto usa «Estimación inicial por tamaño»: un supuesto
+        // editable del modelo, SIN medición. Ningún tiempo de este modelo es una medición real hasta que se registre en la pestaña Medición.
+        const P12_PERIODOS = { diaria: { ano: 260, etq: 'Diaria' }, semanal: { ano: 52, etq: 'Semanal' }, quincenal: { ano: 26, etq: 'Quincenal' }, mensual: { ano: 12, etq: 'Mensual' }, trimestral: { ano: 4, etq: 'Trimestral' }, eventual: { ano: null, etq: 'Eventual' } };
+        const P12_DEFECTO = {
+            jornadaH: 40,
+            escenario: 'base',
+            escenarios: {
+                conservador: { etq: 'Conservador', noDisp: 35, desc: 'Más reuniones, tareas administrativas y tiempos de espera. Supuesto inicial.' },
+                base: { etq: 'Base', noDisp: 25, desc: 'Reuniones, descansos y administración habituales. Supuesto inicial.' },
+                alta: { etq: 'Alta disponibilidad', noDisp: 15, desc: 'Pocas interrupciones. Supuesto inicial.' }
+            },
+            contingenciaPct: 10,
+            distrib: { A: 30, B: 35, C: 25 },
+            umbrales: { bajo: 50, ajustada: 85, sobrecarga: 100 },
+            tam: { XS: 10, S: 20, M: 40, L: 75, XL: 120 },
+            perfil: { prep: 15, analisis: 50, doc: 20, seg: 15 },
+            ahorro: { alta: 50, media: 25 },
+            soloDocumentado: false,
+            usarMedido: false,
+            minutos: {},
+            espera: {},
+            terceros: {}
+        };
+        const P12_COMP = [['prep', 'Preparación'], ['analisis', 'Análisis'], ['doc', 'Documentación'], ['seg', 'Seguimiento']];
+        const P12_CAT_CAP = { A: 'Control fijo', B: 'Análisis recurrente', C: 'Prioridades dinámicas y mejora' };
+        // Tipo de ejecución: [periodicidad, tamaño estimado o null, base, minutos documentados, nota]
+        const dD = (t, min, nota) => ({ tipo: t, tam: null, base: 'Documentado', min, nota });
+        const dE = (t, tam, nota) => ({ tipo: t, tam, base: 'Estimación inicial', min: null, nota: nota || '' });
+        const dEV = () => ({ tipo: 'eventual', tam: null, base: 'Requiere medición', min: null, nota: 'Carga variable; se modela como reserva de contingencias, sin frecuencia inventada' });
+        const dimBloques = {
+            A1: { ej: [dD('diaria', 17.5, 'Documentado: 15–20 min; incluye 10 min de ronda visual')], raz: 'Valor del modelo vigente (punto medio del rango).' },
+            A2: { ej: [dE('semanal', 'M')], raz: 'Cierre de la semana con dos tableros y un entregable.' },
+            A3: { ej: [dE('semanal', 'M'), dEV()], raz: '2 a 3 llamadas de prueba y el flujo de WhatsApp; la alerta inmediata es eventual.' },
+            A4: { ej: [dE('semanal', 'S'), dEV()], raz: 'Validación puntual de etiquetas; la validación tras cada despliegue es eventual.' },
+            A5: { ej: [dE('semanal', 'S')], raz: 'Corte de la bandeja Nivel 1.' },
+            B1: { ej: [dE('semanal', 'S')], raz: 'Lectura de un tablero (Demanda).' },
+            B2: { ej: [dE('semanal', 'L')], raz: 'Reúne tres actividades originales sobre tráfico y conversión.' },
+            B3: { ej: [dE('semanal', 'M')], raz: 'Abandono de carrito y checkout.' },
+            B4: { ej: [dE('quincenal', 'M')], raz: 'Evaluación de banners y campañas.' },
+            B5: { ej: [dE('quincenal', 'L')], raz: 'Reúne tres investigaciones de causas de conversión.' },
+            B6: { ej: [dE('quincenal', 'M')], raz: 'Comparación entre nuevos y recurrentes.' },
+            B7: { ej: [dE('semanal', 'L')], raz: 'Cruce de categoría, producto y canal.' },
+            B8: { ej: [dE('semanal', 'M')], raz: 'Revisión de catálogo, precios y promociones.' },
+            B9: { ej: [dE('quincenal', 'M')], raz: 'Recomendaciones de cross-selling.' },
+            B10: { ej: [dE('mensual', 'M')], raz: 'Productos estrella contra ancla.' },
+            B11: { ej: [dD('semanal', 30, 'Documentado: 30 min')], raz: 'Valor del modelo vigente.' },
+            B12: { ej: [dE('quincenal', 'M')], raz: 'Checkpoint de bloqueos y decisiones.' },
+            B13: { ej: [dE('mensual', 'L')], raz: 'Retro de impacto acumulado.' },
+            B14: { ej: [dE('mensual', 'L')], raz: 'Insumos de la Revisión Ejecutiva.' },
+            B15: { ej: [dE('quincenal', 'L')], raz: 'Escucha de una muestra de grabaciones.' },
+            B16: { ej: [dE('mensual', 'M')], raz: 'Consolidación del scorecard de canales asistidos.' },
+            B17: { ej: [dE('mensual', 'M')], raz: 'Lectura de sesiones y mapas de Clarity.' },
+            B18: { ej: [dE('quincenal', 'S')], raz: 'Auditoría de búsquedas sin resultado.' },
+            C0: { ej: [], reserva: true, raz: 'Capacidad reservada para prioridades dinámicas: no es demanda programada.' },
+            C1: { ej: [dEV()], raz: 'Alerta inmediata cuando ocurre; sin frecuencia fija.' },
+            C2: { ej: [dE('mensual', 'M', 'Solo cuando hay prioridad')], raz: 'Condicionada a que el Gerente priorice inventario estancado.' },
+            C3: { ej: [dE('mensual', 'M')], raz: 'Tendencias de búsqueda.' },
+            C4: { ej: [dE('quincenal', 'S', 'Versión ligera'), dE('mensual', 'L', 'Versión profunda')], raz: 'Dos versiones: ligera quincenal y profunda mensual.' },
+            C5: { ej: [dE('mensual', 'S')], raz: 'Monitoreo de funcionalidades de la competencia.' },
+            D1: { ej: [dE('mensual', 'S')], raz: 'Comparativo anual; candidato a automatización.' },
+            D2: { ej: [dE('mensual', 'S')], raz: 'Share y contribución; candidato a automatización.' },
+            D3: { ej: [dE('mensual', 'S')], raz: 'Indexación SEO; candidato a automatización.' },
+            E1: { ej: [dE('semanal', 'S')], raz: 'Registrar la solicitud con evidencia; la corrección la ejecuta el área dueña.' },
+            E2: { ej: [dE('semanal', 'S')], raz: 'Validar la publicación; la corrección la ejecuta el área dueña.' }
+        };
+        // ---------- parámetros (editables, guardados solo en este navegador) ----------
+        const P12_LS = 'aogd_p12_params', P12_MED = 'aogd_p12_medicion';
+        function p12Clon(o) { return JSON.parse(JSON.stringify(o)); }
+        function p12Mezcla(base, extra) { Object.keys(extra || {}).forEach(k => { if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) p12Mezcla(base[k], extra[k]); else base[k] = extra[k]; }); return base; }
+        function p12Parametros() {
+            const p = p12Clon(P12_DEFECTO);
+            try { const g = JSON.parse(localStorage.getItem(P12_LS) || 'null'); if (g) p12Mezcla(p, g); } catch (e) {}
+            return p;
+        }
+        function p12Guardar(p) { try { localStorage.setItem(P12_LS, JSON.stringify(p)); } catch (e) {} }
+        function p12Medicion() { try { const g = JSON.parse(localStorage.getItem(P12_MED) || '[]'); return Array.isArray(g) ? g : []; } catch (e) { return []; } }
+        function p12GuardarMed(m) { try { localStorage.setItem(P12_MED, JSON.stringify(m)); } catch (e) {} }
+        // ---------- modelo ----------
+        function p12PorSemana(tipo) { const per = P12_PERIODOS[tipo]; return per && per.ano ? per.ano / 52 : null; }
+        function p12MedidoPorBloque(med) {
+            const r = {};
+            med.forEach(m => { const x = r[m.bloque] || (r[m.bloque] = { min: 0, veces: 0, semanas: new Set(), causas: {} }); x.min += Number(m.minutos) || 0; x.veces += Number(m.veces) || 0; x.semanas.add(m.semana); if (m.causa) x.causas[m.causa] = (x.causas[m.causa] || 0) + 1; });
+            return r;
+        }
+        function p12Bloques(p, med) {
+            const medidos = p.usarMedido ? p12MedidoPorBloque(med || []) : {};
+            return analystBlocks.map(b => {
+                const d = dimBloques[b.id] || { ej: [], raz: '' };
+                const ej = d.ej.map((e, i) => {
+                    let min = null, base = e.base;
+                    const ov = p.minutos && p.minutos[b.id] && p.minutos[b.id][i];
+                    if (e.tipo === 'eventual') { min = null; }
+                    else if (ov != null && ov !== '' && !isNaN(Number(ov))) { min = Number(ov); base = 'Estimación inicial (editada)'; }
+                    else if (e.base === 'Documentado') { min = e.min; }
+                    else if (e.tam) { min = p.tam[e.tam]; }
+                    const m = medidos[b.id];
+                    if (m && m.veces > 0 && e.tipo !== 'eventual' && d.ej.filter(x => x.tipo !== 'eventual').length === 1) { min = m.min / m.veces; base = 'Medición real'; }
+                    const pw = p12PorSemana(e.tipo);
+                    const contar = min != null && !(p.soloDocumentado && base !== 'Documentado' && base !== 'Medición real');
+                    return { tipo: e.tipo, etq: e.nota, tam: e.tam, base, min, porSemana: pw, horasSemana: contar && pw != null ? min * pw / 60 : 0, contada: contar };
+                });
+                const horas = ej.reduce((a, e) => a + e.horasSemana, 0);
+                const prog = ej.filter(e => e.tipo !== 'eventual');
+                const eventual = ej.some(e => e.tipo === 'eventual');
+                const origen = b.origen || [];
+                const catP = b.cat;
+                const catCap = d.reserva ? 'C' : (catP === 'A' ? 'A' : (catP === 'C' ? 'C' : 'B'));
+                const externo = b.cat === 'E' || b.catSec === 'E';
+                const nivelAuto = b.cat === 'D' ? 'alta' : (b.catSec === 'D' ? 'media' : 'no evaluada');
+                const ahorroPct = nivelAuto === 'alta' ? p.ahorro.alta : (nivelAuto === 'media' ? p.ahorro.media : 0);
+                const prioridad = d.reserva ? 'Dinámica' : (catP === 'A' ? 'Crítica' : (catP === 'D' ? 'Baja' : (catP === 'C' ? 'Dinámica' : (catP === 'E' ? 'Alta' : (prog.some(e => e.tipo === 'semanal' || e.tipo === 'diaria') ? 'Alta' : 'Media')))));
+                const estado = d.reserva ? 'No aplica (reserva)' : (prog.length === 0 ? 'Requiere medición (eventual)' : (prog.every(e => e.base === 'Documentado') ? 'Documentado' : (prog.some(e => e.base === 'Medición real') ? 'Medición real' : 'Estimación inicial')));
+                const perf = p.perfil, sumaPerf = perf.prep + perf.analisis + perf.doc + perf.seg;
+                const comp = {}; P12_COMP.forEach(([k]) => { comp[k] = horas * perf[k] / sumaPerf; });
+                return { espera: (p.espera && p.espera[b.id] > 0) ? Number(p.espera[b.id]) : null, terceros: (p.terceros && p.terceros[b.id] > 0) ? Number(p.terceros[b.id]) : null, id: b.id, titulo: b.title, cat: catP, catSec: b.catSec, catCap, ej, horas, comp, eventual, origen, nactividades: origen.length, externo, deps: b.deps, nivelAuto, ahorroHoras: horas * ahorroPct / 100, prioridad, estado, raz: d.raz, reserva: !!d.reserva, entregable: b.entregable, owner: b.owner, participantes: b.participantes, decision: b.decision };
+            });
+        }
+        function p12Actividades(p, med) {
+            const bl = p12Bloques(p, med);
+            return analystTasksData.map(t => {
+                const bs = t.bloques.map(id => bl.find(x => x.id === id));
+                const horas = bs.reduce((a, b) => a + (b.nactividades ? b.horas / b.nactividades : 0), 0);
+                const compartido = bs.some(b => b.nactividades > 1);
+                const prog = bs.flatMap(b => b.ej.filter(e => e.tipo !== 'eventual'));
+                const periodos = [...new Set(prog.map(e => P12_PERIODOS[e.tipo].etq))];
+                const eventual = bs.some(b => b.eventual);
+                const comp = {}; P12_COMP.forEach(([k]) => { comp[k] = bs.reduce((a, b) => a + (b.nactividades ? b.comp[k] / b.nactividades : 0), 0); });
+                const ejecSemana = prog.reduce((a, e) => a + (e.porSemana || 0), 0);
+                return { comp, ejecSemana, n: t.n, id: t.id, titulo: t.title, cat: t.categoryLetter, responsable: t.responsible, entregable: t.deliverable, bloques: t.bloques, horas, compartido, frecuencia: periodos.concat(eventual ? ['Eventual'] : []).join(' + ') || 'No aplica', estado: bs.some(b => b.estado === 'Medición real') ? 'Medición real' : (bs.every(b => b.estado === 'Documentado') ? 'Documentado' : (bs.some(b => b.estado === 'Estimación inicial') ? 'Estimación inicial' : 'Requiere medición')), dependencias: t.dependency, externo: bs.some(b => b.externo), auto: bs.map(b => b.nivelAuto).sort()[0], prioridad: bs.map(b => b.prioridad)[0] };
+            });
+        }
+        function p12Resumen(p, escId, med) {
+            const bl = p12Bloques(p, med);
+            const esc = p.escenarios[escId];
+            const jor = p.jornadaH, noDisp = jor * esc.noDisp / 100, efectiva = jor - noDisp;
+            const conting = efectiva * p.contingenciaPct / 100, asignable = efectiva - conting;
+            const dem = { A: 0, B: 0, C: 0 };
+            bl.forEach(b => { if (!b.reserva) dem[b.catCap] += b.horas; });
+            const demanda = dem.A + dem.B + dem.C;
+            const capCat = { A: efectiva * p.distrib.A / 100, B: efectiva * p.distrib.B / 100, C: efectiva * p.distrib.C / 100 };
+            const u = p.umbrales;
+            const clasif = ratio => ratio > u.sobrecarga / 100 ? 'Sobrecarga' : (ratio > u.ajustada / 100 ? 'Capacidad ajustada' : (ratio < u.bajo / 100 ? 'Capacidad no utilizada' : 'Capacidad suficiente'));
+            const util = asignable > 0 ? demanda / asignable : 0;
+            const porCat = {}; Object.keys(capCat).forEach(k => { const r = capCat[k] > 0 ? dem[k] / capCat[k] : 0; porCat[k] = { etq: P12_CAT_CAP[k], demanda: dem[k], capacidad: capCat[k], ratio: r, estado: k === 'C' && r <= u.sobrecarga / 100 ? (r > u.ajustada / 100 ? 'Capacidad ajustada' : 'Reserva disponible') : clasif(r), exceso: Math.max(0, dem[k] - capCat[k]) }; });
+            const prog = bl.filter(b => !b.reserva && b.ej.some(e => e.tipo !== 'eventual'));
+            const conTiempo = prog.filter(b => b.horas > 0).length;
+            const doc = prog.filter(b => b.estado === 'Documentado').length;
+            return { esperaTotal: bl.reduce((a, b) => a + (b.espera || 0), 0), tercerosTotal: bl.reduce((a, b) => a + (b.terceros || 0), 0), escenario: escId, jornada: jor, noDisponible: noDisp, efectiva, contingencia: conting, asignable, demanda, demandaPorCat: dem, utilizacion: util, diferencia: asignable - demanda, estado: clasif(util), porCat, cobertura: { programados: prog.length, conTiempo, documentados: doc, pendientes: prog.length - conTiempo }, eventuales: bl.filter(b => b.eventual).map(b => b.id), bloques: bl };
+        }
+        function p12Dias(p, med) {
+            const bl = p12Bloques(p, med); const por = id => bl.find(b => b.id === id);
+            const cuanto = (id, tipo) => { const b = por(id); const e = b.ej.find(x => x.tipo === tipo && x.contada); return e ? e.min / 60 : 0; };
+            return agendaPlan.dias.map(d => {
+                const base = [{ id: 'A1', h: cuanto('A1', 'diaria'), per: 'Diaria' }].concat(d.semanal.map(id => ({ id, h: cuanto(id, 'semanal'), per: 'Semanal' })));
+                const tipica = base.reduce((a, x) => a + x.h, 0);
+                let pico = tipica, semPico = 0, extrasPico = [];
+                for (let sem = 1; sem <= 4; sem++) {
+                    const grupo = (sem === 1 || sem === 3) ? 'a' : 'b';
+                    const extras = agendaPlan.quincenal.filter(q => q.dow === d.dow && q.grupo === grupo).map(q => ({ id: q.id, h: cuanto(q.id, 'quincenal'), per: 'Quincenal', nota: q.nota }))
+                        .concat(agendaPlan.mensual.filter(m => m.dow === d.dow && m.sem === sem && m.id !== 'C2').map(m => ({ id: m.id, h: cuanto(m.id, 'mensual'), per: 'Mensual', nota: m.nota })));
+                    const tot = tipica + extras.reduce((a, x) => a + x.h, 0);
+                    if (tot > pico + 1e-9) { pico = tot; semPico = sem; extrasPico = extras; }
+                }
+                return { dow: d.dow, n: d.n, tipica, pico, semPico, items: base.concat(extrasPico) };
+            });
+        }
+        // ---------- medición real ----------
+        const P12_CAUSAS = ['Más datos o más casos de lo previsto', 'Espera de otra área', 'Incidencia o interrupción', 'Reproceso o corrección', 'Herramienta lenta o falla', 'Alcance mayor al definido', 'Se hizo menos de lo previsto', 'Otra'];
+        function p12Comparar(p, med) {
+            const est = p12Bloques(p12Mezcla(p12Clon(p), { usarMedido: false }), []);
+            const g = p12MedidoPorBloque(med);
+            return est.filter(b => !b.reserva).map(b => {
+                const m = g[b.id]; const sem = m ? m.semanas.size : 0;
+                const real = m && sem ? m.min / sem / 60 : null;
+                const prog = b.ej.filter(e => e.tipo !== 'eventual'), pw = prog.reduce((a, e) => a + (e.porSemana || 0), 0);
+                const frecReal = m && sem ? m.veces / sem : null;
+                const dev = real != null && b.horas > 0 ? (real - b.horas) / b.horas : null;
+                const causa = m ? Object.entries(m.causas).sort((a, b2) => b2[1] - a[1])[0] : null;
+                return { id: b.id, titulo: b.titulo, estimado: b.horas, real, desviacion: dev, frecPlan: pw, frecReal, semanas: sem, causa: causa ? causa[0] : '', poca: sem > 0 && sem < 3 };
+            });
+        }
+        // ---------- hallazgos y plan ----------
+        function p12Analisis(p, med) {
+            const r = p12Resumen(p, p.escenario, med), bl = r.bloques, dias = p12Dias(p, med);
+            const top = bl.filter(b => b.horas > 0).sort((a, b) => b.horas - a.horas).slice(0, 5);
+            const consolidados = bl.filter(b => b.nactividades > 1);
+            const bajoValor = bl.filter(b => (b.prioridad === 'Baja' || b.nivelAuto === 'alta') && !b.reserva);
+            const autom = bl.filter(b => b.nivelAuto !== 'no evaluada');
+            const esperas = bl.filter(b => b.externo);
+            const gerencial = bl.filter(b => /Gerente/.test(b.decision || '') && !b.reserva);
+            const pico = dias.slice().sort((a, b) => b.pico - a.pico)[0];
+            const pend = bl.filter(b => !b.reserva && b.ej.some(e => e.tipo !== 'eventual') && b.estado !== 'Documentado' && b.estado !== 'Medición real');
+            const sobre = Object.values(r.porCat).filter(c => c.estado === 'Sobrecarga');
+            const plan = [];
+            plan.push({ prioridad: 'Alta', problema: 'La mayoría de los tiempos son estimaciones iniciales, no mediciones', evidencia: `${pend.length} de ${r.cobertura.programados} bloques programados sin dato documentado ni medido; solo A1 y B11 están documentados`, accion: 'Registrar tiempo real durante un periodo inicial de medición (mínimo 3 semanas) y recalcular el modelo con los tiempos medidos', impacto: 'Convierte el dimensionamiento en un dato verificable', esfuerzo: 'Bajo (unos minutos por bloque)', responsable: 'Analista registra; Gerente revisa el comparativo', dependencia: 'Definir fecha de inicio del periodo de medición' });
+            if (r.estado === 'Sobrecarga') {
+                plan.push({ prioridad: 'Alta', problema: `Sobrecarga: la demanda calculada (${r.demanda.toFixed(1)} h) supera la capacidad asignable (${r.asignable.toFixed(1)} h) en el escenario ${p.escenarios[p.escenario].etq.toLowerCase()}`, evidencia: `Utilización ${(r.utilizacion * 100).toFixed(0)}%; categorías con exceso: ${sobre.map(c => c.etq).join(', ') || 'ninguna individual'}`, accion: 'Aplicar en orden: eliminar duplicidades, agrupar actividades, simplificar entregables, reducir frecuencias sin perder control, automatizar, reasignar a áreas dueñas, escalar al Gerente y solo después solicitar capacidad adicional', impacto: 'Depende de la medición; no se asume una reducción', esfuerzo: 'Medio', responsable: 'Gerente decide; Analista propone', dependencia: 'Tiempos medidos que confirmen la sobrecarga' });
+            }
+            if (consolidados.length) plan.push({ prioridad: 'Media', problema: 'Varias actividades originales se ejecutan en un mismo bloque', evidencia: consolidados.map(b => `${b.id} (${b.nactividades} actividades)`).join(', '), accion: 'Mantener un solo entregable por bloque y no pedir la misma información en más de una rutina', impacto: 'Evita contar y ejecutar dos veces el mismo análisis', esfuerzo: 'Bajo', responsable: 'Gerente y Analista', dependencia: 'Ninguna' });
+            if (autom.length) plan.push({ prioridad: 'Media', problema: 'Actividades con potencial de automatización sin cuantificar', evidencia: autom.map(b => `${b.id} (${b.nivelAuto})`).join(', '), accion: 'Evaluar con TI y BI qué reportes pueden generarse o alertarse automáticamente; el Analista conserva la validación', impacto: `Hasta ${autom.reduce((a, b) => a + b.ahorroHoras, 0).toFixed(1)} h/semana con el supuesto de ahorro actual (por validar)`, esfuerzo: 'Medio a alto', responsable: 'TI / BI (ejecución); Analista (validación)', dependencia: 'Capacidad de TI y definición del reporte' });
+            if (esperas.length) plan.push({ prioridad: 'Media', problema: 'Actividades que dependen de otras áreas', evidencia: esperas.map(b => b.id).join(', '), accion: 'Acordar tiempos de respuesta (SLA) con las áreas dueñas y medir la espera por separado del tiempo del Analista', impacto: 'Reduce esperas y evita que se carguen al Analista', esfuerzo: 'Medio', responsable: 'Gerente', dependencia: 'Catálogo, Precios, Abasto, MKT/CRM y TI' });
+            if (pico && pico.pico > 0) plan.push({ prioridad: 'Media', problema: `El día con más carga en la semana pico es ${pico.n}`, evidencia: `${pico.pico.toFixed(1)} h estimadas ese día frente a ${(r.efectiva / 5).toFixed(1)} h efectivas por día en el escenario actual (indicativo)`, accion: 'Revisar si alguna actividad quincenal o mensual puede moverse a un día con menos carga', impacto: 'Reparte la carga sin cambiar la frecuencia', esfuerzo: 'Bajo', responsable: 'Gerente y Analista', dependencia: 'Mantener la secuencia entre días' });
+            return { r, top, consolidados, bajoValor, autom, esperas, gerencial, dias, pico, pend, plan };
+        }
+        // ---------- interfaz ----------
+        const p12Estado = {};
+        const p12H = x => (x == null || isNaN(x)) ? '—' : x.toFixed(1) + ' h';
+        const p12H2 = x => (x == null || isNaN(x)) ? '—' : x.toFixed(2) + ' h';
+        const p12Pct = x => (x * 100).toFixed(0) + '%';
+        const P12_EST_CLS = { 'Sobrecarga': 'bg-rose-100 text-rose-800 border-rose-200', 'Capacidad ajustada': 'bg-amber-100 text-amber-800 border-amber-200', 'Capacidad suficiente': 'bg-emerald-100 text-emerald-800 border-emerald-200', 'Capacidad no utilizada': 'bg-sky-100 text-sky-800 border-sky-200', 'Reserva disponible': 'bg-teal-100 text-teal-800 border-teal-200' };
+        const p12Chip = t => `<span class="inline-block px-2 py-0.5 rounded-full border text-xs font-bold ${P12_EST_CLS[t] || 'bg-slate-100 text-slate-700 border-slate-200'}">${t}</span>`;
+        const P12_BASE_CLS = { 'Documentado': 'bg-emerald-100 text-emerald-800', 'Medición real': 'bg-emerald-100 text-emerald-800', 'Estimación inicial': 'bg-amber-100 text-amber-800', 'Estimación inicial (editada)': 'bg-amber-100 text-amber-800' };
+        const p12Base = t => `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${P12_BASE_CLS[t] || 'bg-slate-100 text-slate-700'}">${t}</span>`;
+        function p12Est(host) { return p12Estado[host] || (p12Estado[host] = { vista: 'resumen', compacta: true, cat: 'all' }); }
+        function p12Nav(host, v) { p12Est(host).vista = v; renderP12(host); }
+        function p12SetEsc(esc) { const p = p12Parametros(); p.escenario = esc; p12Guardar(p); p12Refrescar(); }
+        function p12Refrescar() { ['p12-analista', 'p12-gerente'].forEach(h => renderP12(h)); }
+        function p12Toggle(k) { const p = p12Parametros(); p[k] = !p[k]; p12Guardar(p); p12Refrescar(); }
+        function p12SetParam(ruta, valor) {
+            const v = Number(valor); if (isNaN(v) || v < 0) return;
+            const p = p12Parametros(); const partes = ruta.split('.'); let o = p; partes.slice(0, -1).forEach(k => { o = o[k]; }); o[partes[partes.length - 1]] = v;
+            p12Guardar(p); p12Refrescar();
+        }
+        function p12SetMin(id, i, valor) {
+            const p = p12Parametros(); p.minutos[id] = p.minutos[id] || {};
+            if (valor === '' || isNaN(Number(valor)) || Number(valor) < 0) delete p.minutos[id][i]; else p.minutos[id][i] = Number(valor);
+            p12Guardar(p); p12Refrescar();
+        }
+        function p12SetExt(tipo, id, valor) {
+            const p = p12Parametros(); p[tipo] = p[tipo] || {};
+            if (valor === '' || isNaN(Number(valor)) || Number(valor) <= 0) delete p[tipo][id]; else p[tipo][id] = Number(valor);
+            p12Guardar(p); p12Refrescar();
+        }
+        function p12Restablecer(que) { const p = p12Parametros(); const d = p12Clon(P12_DEFECTO); if (que === 'minutos') { p.minutos = {}; p.espera = {}; p.terceros = {}; } else { d.minutos = p.minutos; d.espera = p.espera; d.terceros = p.terceros; Object.assign(p, d); } p12Guardar(p); p12Refrescar(); }
+        function p12Registrar() {
+            const g = id => document.getElementById(id);
+            const f = g('p12m-fecha').value, b = g('p12m-bloque').value, mi = Number(g('p12m-min').value), ve = Number(g('p12m-veces').value);
+            const msg = g('p12m-msg');
+            if (!f || !b || !(mi > 0) || !(ve > 0)) { msg.textContent = 'Completa la fecha, el bloque, los minutos totales y las veces ejecutadas (mayores que cero).'; return; }
+            const d = new Date(f + 'T12:00:00'); const dia = d.getDay() || 7; d.setDate(d.getDate() - dia + 1);
+            const semana = d.toISOString().slice(0, 10);
+            const med = p12Medicion(); med.push({ semana, bloque: b, minutos: mi, veces: ve, causa: g('p12m-causa').value, nota: (g('p12m-nota').value || '').slice(0, 200) });
+            p12GuardarMed(med); msg.textContent = 'Registro guardado en este navegador.'; p12Refrescar();
+        }
+        function p12BorrarMed() { p12GuardarMed([]); p12Refrescar(); }
+        function p12Descargar(nombre, tipo, contenido) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([contenido], { type: tipo })); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} }
+        function p12ExportarMed(fmt) {
+            const med = p12Medicion();
+            if (fmt === 'json') return p12Descargar('registro_tiempos_p12.json', 'application/json', JSON.stringify(med));
+            const esc = t => '"' + String(t == null ? '' : t).replace(/"/g, '""') + '"';
+            p12Descargar('registro_tiempos_p12.csv', 'text/csv', ['semana,bloque,minutos,veces,causa,nota'].concat(med.map(m => [m.semana, m.bloque, m.minutos, m.veces, esc(m.causa), esc(m.nota)].join(','))).join('\n'));
+        }
+        function p12ImportarMed(input) {
+            const f = input.files && input.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a)) throw new Error('formato'); const ok = a.filter(m => m && m.semana && analystBlocks.some(b => b.id === m.bloque) && Number(m.minutos) > 0 && Number(m.veces) > 0).map(m => ({ semana: String(m.semana).slice(0, 10), bloque: m.bloque, minutos: Number(m.minutos), veces: Number(m.veces), causa: String(m.causa || '').slice(0, 80), nota: String(m.nota || '').slice(0, 200) })); p12GuardarMed(p12Medicion().concat(ok)); p12Refrescar(); } catch (e) { alert('No se pudo leer el archivo: debe ser el JSON exportado desde esta pantalla.'); } };
+            r.readAsText(f);
+        }
+        function p12Bloque(id, h) { return `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="inline-flex items-center min-h-[1.75rem] px-0.5 font-extrabold text-teal-700 underline">${id}</button>${h != null ? ' <span class="text-slate-500">' + p12H2(h) + '</span>' : ''}`; }
+        function p12VistaResumen(p, med, rol) {
+            const esc = p.escenarios;
+            const r = p12Resumen(p, p.escenario, med);
+            const escBtns = Object.entries(esc).map(([k, v]) => `<button type="button" onclick="p12SetEsc('${k}')" aria-pressed="${p.escenario === k}" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${p.escenario === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${v.etq}</button>`).join('');
+            const card = (t, v, s, cls) => `<div class="rounded-2xl border border-slate-200 bg-white p-4 min-w-0"><p class="text-xs font-bold uppercase text-slate-500">${t}</p><p class="text-2xl font-extrabold ${cls || 'text-slate-900'} mt-0.5">${v}</p>${s ? `<p class="text-xs text-slate-500 mt-0.5">${s}</p>` : ''}</div>`;
+            const bar = c => { const w = Math.min(100, c.ratio * 100); const col = c.estado === 'Sobrecarga' ? 'bg-rose-500' : (c.estado === 'Capacidad ajustada' ? 'bg-amber-500' : 'bg-teal-500'); return `<div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="flex flex-wrap items-center justify-between gap-2"><p class="text-sm font-bold text-slate-900">${c.etq}</p>${p12Chip(c.estado)}</div><div class="mt-2 h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-3 ${col}" style="width:${w}%"></div></div><p class="text-sm text-slate-600 mt-1.5">Demanda calculada <strong>${p12H(c.demanda)}</strong> · capacidad de referencia <strong>${p12H(c.capacidad)}</strong> (${p12Pct(c.capacidad / (r.efectiva || 1))} de la efectiva)${c.exceso > 0 ? ` · exceso <strong>${p12H(c.exceso)}</strong>` : ''}</p></div>`; };
+            const filas = Object.keys(esc).map(k => { const x = p12Resumen(p, k, med); return `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">${esc[k].etq}</td><td class="px-3 py-2">${p12H(x.efectiva)}</td><td class="px-3 py-2">${p12H(x.asignable)}</td><td class="px-3 py-2">${p12H(x.demanda)}</td><td class="px-3 py-2">${p12Pct(x.utilizacion)}</td><td class="px-3 py-2">${p12H(x.diferencia)}</td><td class="px-3 py-2">${p12Chip(x.estado)}</td></tr>`; }).join('');
+            const par = `<details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer text-sm font-bold text-slate-900 min-h-[2rem] flex items-center">Ajustar los supuestos de capacidad</summary><p class="text-sm text-slate-600 mt-1">Son supuestos de referencia editables; se guardan solo en este navegador. Confirma la jornada contractual con Recursos Humanos.</p><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${[['Jornada contractual de referencia (h/semana)', 'jornadaH', p.jornadaH], ['Tiempo no disponible, conservador (%)', 'escenarios.conservador.noDisp', esc.conservador.noDisp], ['Tiempo no disponible, base (%)', 'escenarios.base.noDisp', esc.base.noDisp], ['Tiempo no disponible, alta disponibilidad (%)', 'escenarios.alta.noDisp', esc.alta.noDisp], ['Reserva de contingencias (% de la capacidad efectiva)', 'contingenciaPct', p.contingenciaPct], ['Umbral de capacidad ajustada (% de uso)', 'umbrales.ajustada', p.umbrales.ajustada]].map(([t, r2, v]) => `<label class="text-sm text-slate-700 block"><span class="block text-xs font-semibold text-slate-500 mb-0.5">${t}</span><input type="number" min="0" step="1" value="${v}" onchange="p12SetParam('${r2}', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></label>`).join('')}</div><button type="button" onclick="p12Restablecer('todo')" class="mt-3 text-sm font-bold text-indigo-700 underline min-h-[2rem]">Restablecer supuestos</button></details>`;
+            const dec = rol === 'gerente' ? `<div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4"><p class="text-xs font-bold uppercase text-indigo-800">Decisiones que corresponden al Gerente</p><ul class="mt-1 text-sm text-slate-800 list-disc pl-5 space-y-1"><li>Confirmar la jornada de referencia y el escenario que se usará para planear.</li><li>Autorizar el periodo inicial de medición y quién revisa el comparativo.</li><li>Priorizar qué actividades se simplifican, agrupan o automatizan si hay sobrecarga.</li><li>Acordar tiempos de respuesta con las áreas dueñas de las actividades con dependencia externa.</li></ul></div>` : '';
+            const cob = r.cobertura;
+            return `<div class="space-y-4">
+                <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800"><p class="font-bold">Resultado indicativo, no medido</p><p class="mt-1">De ${cob.programados} bloques programados, ${cob.documentados} tienen tiempo documentado (A1 y B11) y ${cob.programados - cob.documentados} usan una estimación inicial por tamaño, un supuesto editable sin medición real. Las horas de espera y de terceros no se suman al tiempo del Analista. Este resultado no evalúa el desempeño de ninguna persona.</p></div>
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2"><div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-slate-200" role="group" aria-label="Escenario">${escBtns}</div>
+                    <label class="flex items-center gap-2 text-sm text-slate-700 min-h-[2rem]"><input type="checkbox" ${p.soloDocumentado ? 'checked' : ''} onchange="p12Toggle('soloDocumentado')"> Solo tiempo documentado</label>
+                    ${med.length ? `<label class="flex items-center gap-2 text-sm text-slate-700 min-h-[2rem]"><input type="checkbox" ${p.usarMedido ? 'checked' : ''} onchange="p12Toggle('usarMedido')"> Usar tiempos medidos cuando existan</label>` : ''}</div>
+                <p class="text-sm text-slate-600">${esc[p.escenario].desc}</p>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${card('Jornada contractual', p12H(r.jornada), 'referencia editable')}${card('No disponible', p12H(r.noDisponible), 'reuniones, descansos y administración')}${card('Capacidad efectiva', p12H(r.efectiva), 'por semana')}${card('Reserva de contingencias', p12H(r.contingencia), p.contingenciaPct + '% de la efectiva')}${card('Capacidad asignable', p12H(r.asignable), 'efectiva menos reserva')}${card('Horas comprometidas', p12H(r.demanda), `control fijo ${p12H(r.demandaPorCat.A)} · análisis ${p12H(r.demandaPorCat.B)} · prioridades ${p12H(r.demandaPorCat.C)}`)}${card('Utilización', p12Pct(r.utilizacion), 'comprometidas / asignable')}${card('Diferencia', (r.diferencia >= 0 ? '+' : '') + p12H(r.diferencia), r.diferencia >= 0 ? 'capacidad libre' : 'demanda por encima de la capacidad', r.diferencia >= 0 ? 'text-emerald-700' : 'text-rose-700')}</div>
+                <div class="flex items-center gap-2"><span class="text-sm font-bold text-slate-900">Estado:</span>${p12Chip(r.estado)}</div>
+                <p class="text-sm text-slate-700 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><strong>Fuera de las horas del Analista:</strong> espera por otras áreas ${r.esperaTotal ? p12H(r.esperaTotal) : 'sin medir'} · ejecución de terceros ${r.tercerosTotal ? p12H(r.tercerosTotal) : 'sin medir'}. No se suman a las horas comprometidas.</p>
+                <p class="text-sm text-slate-700 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><strong>Carga variable sin cuantificar:</strong> ${r.eventuales.join(', ')} tienen una parte eventual, y la atención continua de tickets e incidencias no tiene frecuencia fija. Se cubren con la reserva de contingencias (${p.contingenciaPct}%) y requieren medición; no se inventó una frecuencia.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">${['A', 'B', 'C'].map(k => bar(r.porCat[k])).join('')}</div>
+                <p class="text-xs text-slate-500">La capacidad de referencia por categoría usa la distribución acordada 30/35/25 sobre la capacidad efectiva; el 10% restante es la reserva de contingencias. La distribución es una hipótesis: no se ajusta para que coincida con la carga calculada.</p>
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-600 text-xs uppercase"><tr><th class="px-3 py-2">Escenario</th><th class="px-3 py-2">Efectiva</th><th class="px-3 py-2">Asignable</th><th class="px-3 py-2">Comprometidas</th><th class="px-3 py-2">Uso</th><th class="px-3 py-2">Diferencia</th><th class="px-3 py-2">Estado</th></tr></thead><tbody>${filas}</tbody></table></div>
+                ${dec}${par}</div>`;
+        }
+        function p12VistaMatriz(host, p, med) {
+            const E = p12Est(host); const acts = p12Actividades(p, med); const bl = p12Bloques(p, med);
+            const lista = acts.filter(a => E.cat === 'all' || a.cat === E.cat);
+            const catBtn = [['all', 'Todas'], ['A', 'A Control fijo'], ['B', 'B Análisis'], ['C', 'C Prioridades'], ['D', 'D Automatizables'], ['E', 'E Dependencias']].map(([k, t]) => `<button type="button" onclick="p12Est('${host}').cat='${k}';renderP12('${host}')" aria-pressed="${E.cat === k}" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${E.cat === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('');
+            const comp = !E.compacta;
+            const filas = lista.map(a => { const bs = a.bloques.map(id => bl.find(b => b.id === id)); return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 whitespace-nowrap text-slate-500">${a.n}</td><td class="px-3 py-2 min-w-[14rem]"><button type="button" onclick="openAnalystTaskDrawer('${a.id}')" class="text-left font-semibold text-slate-900 hover:text-teal-700 min-h-[2rem]">${a.titulo}</button><div class="text-xs text-slate-500">${a.id}</div></td><td class="px-3 py-2">${a.cat}</td><td class="px-3 py-2 min-w-[8rem]">${a.frecuencia}</td><td class="px-3 py-2 whitespace-nowrap">${a.bloques.map(i => p12Bloque(i)).join(', ')}${a.compartido ? '<div class="text-xs text-slate-500">tiempo compartido</div>' : ''}</td><td class="px-3 py-2 whitespace-nowrap font-bold">${a.horas > 0 ? a.horas.toFixed(2) + ' h' : '—'}</td><td class="px-3 py-2">${p12Base(a.estado)}</td>${comp ? `<td class="px-3 py-2 whitespace-nowrap">${a.ejecSemana ? a.ejecSemana.toFixed(2) : '—'}</td><td class="px-3 py-2 min-w-[11rem] text-xs">${a.horas > 0 ? P12_COMP.map(([k, t]) => t.slice(0, 4) + '. ' + Math.round(a.comp[k] * 60) + ' min').join(' · ') + ' /sem' : '—'}</td><td class="px-3 py-2 min-w-[10rem]">${bs.map(b => b.ej.filter(e => e.tipo !== 'eventual').map(e => `${P12_PERIODOS[e.tipo].etq}: ${e.min != null ? e.min + ' min' : '—'}`).join('; ')).join(' · ')}</td><td class="px-3 py-2 whitespace-nowrap">${a.responsable}</td><td class="px-3 py-2 min-w-[12rem]">${a.entregable}</td><td class="px-3 py-2 min-w-[12rem] text-slate-600">${a.externo ? 'Espera y ejecución de terceros: requiere medición (fuera de las horas del Analista). ' : ''}${a.dependencias}</td><td class="px-3 py-2">${a.auto === 'no evaluada' ? 'No evaluada' : a.auto}</td><td class="px-3 py-2">${a.prioridad}</td>` : ''}</tr>`; }).join('');
+            const total = lista.reduce((s, a) => s + a.horas, 0);
+            const edit = bl.filter(b => !b.reserva).map(b => `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 whitespace-nowrap">${p12Bloque(b.id)}</td><td class="px-3 py-2 min-w-[14rem]">${b.titulo}</td><td class="px-3 py-2">${b.ej.map((e, i) => e.tipo === 'eventual' ? `<div class="text-xs text-slate-500">Eventual: requiere medición</div>` : `<label class="flex items-center gap-2 mb-1 text-sm"><span class="w-24 text-slate-600">${P12_PERIODOS[e.tipo].etq}${e.etq ? ' (' + e.etq.toLowerCase() + ')' : ''}</span><input type="number" min="0" step="1" value="${e.min != null ? e.min : ''}" ${e.base === 'Documentado' ? '' : ''} onchange="p12SetMin('${b.id}', ${i}, this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label="Minutos por ejecución de ${b.id}"> <span class="text-xs text-slate-500">min</span> ${p12Base(e.base)}</label>`).join('')}</td><td class="px-3 py-2 text-slate-600 min-w-[12rem]">${b.raz}${b.externo ? `<div class="mt-1 flex flex-wrap gap-2"><label class="text-xs text-slate-600">Espera por otras áreas (h/sem) <input type="number" min="0" step="0.5" value="${b.espera != null ? b.espera : ''}" onchange="p12SetExt('espera','${b.id}', this.value)" class="w-16 rounded border border-slate-300 px-1 py-1.5" aria-label="Espera de ${b.id}"></label><label class="text-xs text-slate-600">Ejecución de terceros (h/sem) <input type="number" min="0" step="0.5" value="${b.terceros != null ? b.terceros : ''}" onchange="p12SetExt('terceros','${b.id}', this.value)" class="w-16 rounded border border-slate-300 px-1 py-1.5" aria-label="Terceros de ${b.id}"></label></div>` : ''}</td></tr>`).join('');
+            return `<div class="space-y-3"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-slate-200" role="group" aria-label="Categoría">${catBtn}</div><label class="flex items-center gap-2 text-sm text-slate-700 min-h-[2rem]"><input type="checkbox" ${comp ? 'checked' : ''} onchange="p12Est('${host}').compacta=!this.checked;renderP12('${host}')"> Mostrar todas las columnas</label></div>
+                <p class="text-sm text-slate-600">Las 36 actividades originales con su carga estimada. Las actividades que comparten bloque se contaron <strong>una sola vez</strong>: el tiempo por actividad es una asignación a partes iguales del tiempo del bloque. Total mostrado: <strong>${total.toFixed(2)} h/semana</strong>${E.cat === 'all' ? ' (igual al total de los bloques)' : ''}.</p>
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-600 text-xs uppercase"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">Actividad</th><th class="px-3 py-2">Cat.</th><th class="px-3 py-2">Frecuencia</th><th class="px-3 py-2">Bloque</th><th class="px-3 py-2">h/semana</th><th class="px-3 py-2">Base</th>${comp ? '<th class="px-3 py-2">Ejec./semana</th><th class="px-3 py-2">Preparación · análisis · documentación · seguimiento</th><th class="px-3 py-2">Minutos por ejecución</th><th class="px-3 py-2">Responsable</th><th class="px-3 py-2">Entregable</th><th class="px-3 py-2">Dependencias y espera</th><th class="px-3 py-2">Automatización</th><th class="px-3 py-2">Prioridad</th>' : ''}</tr></thead><tbody>${filas}</tbody></table></div>
+                <details class="rounded-2xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer text-sm font-bold text-slate-900 min-h-[2rem] flex items-center">Editar las estimaciones por bloque (34 bloques)</summary><p class="text-sm text-slate-600 mt-1">Escribe los minutos por ejecución. Lo que edites se marca como estimación inicial editada y se guarda solo en este navegador. Los tiempos documentados también se pueden sustituir.</p><div class="overflow-x-auto mt-2"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-slate-500"><tr><th class="px-3 py-1">Bloque</th><th class="px-3 py-1">Nombre</th><th class="px-3 py-1">Minutos por ejecución</th><th class="px-3 py-1">Criterio</th></tr></thead><tbody>${edit}</tbody></table></div><button type="button" onclick="p12Restablecer('minutos')" class="mt-2 text-sm font-bold text-indigo-700 underline min-h-[2rem]">Restablecer estimaciones</button></details></div>`;
+        }
+        function p12VistaAgenda(p, med) {
+            const dias = p12Dias(p, med); const bl = p12Bloques(p, med);
+            const cards = dias.map(d => `<div class="rounded-2xl border border-slate-200 bg-white p-4 min-w-0"><h4 class="text-lg font-extrabold text-slate-900">${d.n}</h4><p class="text-sm text-slate-600">Semana típica <strong>${p12H(d.tipica)}</strong> · semana pico <strong>${p12H(d.pico)}</strong>${d.semPico ? ' (semana ' + d.semPico + ' del mes)' : ''}</p><ul class="mt-2 space-y-1.5 text-sm">${d.items.map(i => `<li class="flex flex-wrap items-baseline gap-x-2"><span class="shrink-0">${p12Bloque(i.id)}</span><span class="text-slate-700">${mapaBloque(i.id).title}</span><span class="text-xs text-slate-500">${i.per}${i.nota ? ' · ' + i.nota : ''} · ${p12H(i.h)}</span></li>`).join('')}</ul></div>`).join('');
+            const fuera = ['D1', 'B14', 'C0', 'C1', 'C2'].map(id => { const b = bl.find(x => x.id === id); return `<li>${p12Bloque(id)} <span class="text-slate-700">${b.titulo}</span> <span class="text-xs text-slate-500">${b.reserva ? 'reserva de capacidad' : (b.eventual ? 'eventual' : P12_PERIODOS[b.ej[0].tipo].etq + (id === 'C2' ? ' · condicionada a una prioridad' : ' · sin día de la semana fijo') + ' · ' + p12H(b.horas))}</span></li>`; }).join('');
+            return `<div class="space-y-3"><p class="text-sm text-slate-600 max-w-3xl">La agenda no es una lista rígida: la semana típica incluye el control diario y las actividades semanales; la semana pico de cada día suma lo quincenal y lo mensual que cae en la misma semana del mes. Las prioridades dinámicas y las contingencias desplazan lo recurrente cuando es necesario. Horas estimadas, sin medición.</p><div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${cards}</div><div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-sm font-bold text-slate-900">Sin día fijo o variables</p><ul class="mt-1 space-y-1 text-sm">${fuera}</ul></div></div>`;
+        }
+        function p12VistaAnalisis(p, med, rol) {
+            const a = p12Analisis(p, med); const lst = (arr, fn) => arr.length ? `<ul class="mt-1 space-y-1 text-sm">${arr.map(fn).join('')}</ul>` : '<p class="text-sm text-slate-500 mt-1">Ninguna.</p>';
+            const box = (t, s, body) => `<div class="rounded-2xl border border-slate-200 bg-white p-4 min-w-0"><p class="text-sm font-bold text-slate-900">${t}</p><p class="text-xs text-slate-500">${s}</p>${body}</div>`;
+            const plan = a.plan.map(x => `<div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="flex flex-wrap items-center gap-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${x.prioridad === 'Alta' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">Prioridad ${x.prioridad}</span><p class="text-sm font-bold text-slate-900">${x.problema}</p></div><dl class="mt-2 grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-x-3 gap-y-1 text-sm"><dt class="text-slate-500 font-semibold">Evidencia</dt><dd>${x.evidencia}</dd><dt class="text-slate-500 font-semibold">Acción</dt><dd>${x.accion}</dd><dt class="text-slate-500 font-semibold">Impacto esperado</dt><dd>${x.impacto}</dd><dt class="text-slate-500 font-semibold">Esfuerzo</dt><dd>${x.esfuerzo}</dd><dt class="text-slate-500 font-semibold">Responsable</dt><dd>${x.responsable}</dd><dt class="text-slate-500 font-semibold">Dependencia</dt><dd>${x.dependencia}</dd></dl></div>`).join('');
+            return `<div class="space-y-4"><div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                ${box('Mayor consumo de tiempo', 'Bloques con más horas estimadas por semana', lst(a.top, b => `<li>${p12Bloque(b.id, b.horas)} ${b.titulo}</li>`))}
+                ${box('Bloques con varias actividades originales', 'Posible duplicidad: se contaron una sola vez', lst(a.consolidados, b => `<li>${p12Bloque(b.id)} ${b.nactividades} actividades</li>`))}
+                ${box('Candidatas a revisión de valor', 'Prioridad baja o automatizables. Es una señal para revisar con el Gerente, no una conclusión', lst(a.bajoValor, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}
+                ${box('Susceptibles de automatización', 'Según su categoría en P1.1. El ahorro es un supuesto por validar', lst(a.autom, b => `<li>${p12Bloque(b.id)} ${b.nivelAuto} · hasta ${p12H2(b.ahorroHoras)}/semana (supuesto)</li>`))}
+                ${box('Dependencias que generan esperas', 'Dependencia externa total o parcial. Espera y ejecución de terceros: requieren medición y no se suman a las horas del Analista', lst(a.esperas, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}
+                ${box('Requieren intervención del Gerente', 'Bloques cuya decisión corresponde al Gerente o requiere que él destrabe', lst(a.gerencial, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}</div>
+                <h3 class="text-lg font-extrabold text-slate-900 pt-2">Plan de optimización</h3><div class="space-y-3">${plan}</div></div>`;
+        }
+        function p12VistaMedicion(p, med, rol) {
+            const cmp = p12Comparar(p, med).filter(c => c.semanas > 0);
+            const opts = analystBlocks.filter(b => !(dimBloques[b.id] && dimBloques[b.id].reserva)).map(b => `<option value="${b.id}">${b.id} · ${b.title}</option>`).join('');
+            const hoy = new Date().toISOString().slice(0, 10);
+            const form = rol === 'gerente' ? '' : `<div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-sm font-bold text-slate-900">Registrar tiempo real</p><p class="text-sm text-slate-600 mt-0.5">Una línea por bloque y semana. Se guarda solo en este navegador y no lleva nombre de persona.</p><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"><label class="text-sm block"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Fecha de ejecución</span><input id="p12m-fecha" type="date" value="${hoy}" class="w-full rounded-lg border border-slate-300 px-2 py-1.5"></label><label class="text-sm block lg:col-span-2"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Bloque</span><select id="p12m-bloque" class="w-full rounded-lg border border-slate-300 px-2 py-1.5">${opts}</select></label><label class="text-sm block"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Minutos totales de trabajo efectivo</span><input id="p12m-min" type="number" min="1" step="1" class="w-full rounded-lg border border-slate-300 px-2 py-1.5"></label><label class="text-sm block"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Veces ejecutado</span><input id="p12m-veces" type="number" min="1" step="1" value="1" class="w-full rounded-lg border border-slate-300 px-2 py-1.5"></label><label class="text-sm block"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Causa de desviación (opcional)</span><select id="p12m-causa" class="w-full rounded-lg border border-slate-300 px-2 py-1.5"><option value="">Sin desviación</option>${P12_CAUSAS.map(c => `<option>${c}</option>`).join('')}</select></label><label class="text-sm block sm:col-span-2 lg:col-span-3"><span class="block text-xs font-semibold text-slate-500 mb-0.5">Nota (opcional)</span><input id="p12m-nota" type="text" maxlength="200" class="w-full rounded-lg border border-slate-300 px-2 py-1.5"></label></div><div class="flex flex-wrap items-center gap-3 mt-3"><button type="button" onclick="p12Registrar()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold min-h-[2.5rem]">Registrar</button><span id="p12m-msg" class="text-sm text-slate-600" role="status"></span></div></div>`;
+            const filas = cmp.map(c => `<tr class="border-t border-slate-100"><td class="px-3 py-2 whitespace-nowrap">${p12Bloque(c.id)}</td><td class="px-3 py-2">${p12H(c.estimado)}</td><td class="px-3 py-2">${p12H(c.real)}</td><td class="px-3 py-2 ${c.desviacion != null && Math.abs(c.desviacion) > .25 ? 'font-bold text-rose-700' : ''}">${c.desviacion == null ? '—' : (c.desviacion >= 0 ? '+' : '') + (c.desviacion * 100).toFixed(0) + '%'}</td><td class="px-3 py-2">${c.frecReal != null ? c.frecReal.toFixed(1) : '—'} / ${c.frecPlan.toFixed(2)}</td><td class="px-3 py-2">${c.semanas}${c.poca ? ' <span class="text-xs text-amber-700">pocas semanas</span>' : ''}</td><td class="px-3 py-2 text-slate-600">${c.causa || '—'}</td></tr>`).join('');
+            const tabla = cmp.length ? `<div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-600 text-xs uppercase"><tr><th class="px-3 py-2">Bloque</th><th class="px-3 py-2">Estimado/sem</th><th class="px-3 py-2">Real/sem</th><th class="px-3 py-2">Desviación</th><th class="px-3 py-2">Frecuencia real / plan</th><th class="px-3 py-2">Semanas</th><th class="px-3 py-2">Causa principal</th></tr></thead><tbody>${filas}</tbody></table></div>` : `<p class="text-sm text-slate-600 rounded-2xl border border-dashed border-slate-300 p-4">Todavía no hay registros${rol === 'gerente' ? '. Importa el archivo que exporte el Analista.' : '. Registra el primer bloque para ver la comparación contra lo estimado.'}</p>`;
+            const acc = `<div class="flex flex-wrap items-center gap-3"><button type="button" onclick="p12ExportarMed('csv')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold min-h-[2.25rem]">Exportar CSV</button><button type="button" onclick="p12ExportarMed('json')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold min-h-[2.25rem]">Exportar JSON</button><label class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold cursor-pointer min-h-[2.25rem] inline-flex items-center">Importar JSON<input type="file" accept="application/json" class="sr-only" onchange="p12ImportarMed(this)"></label>${med.length ? `<button type="button" onclick="p12BorrarMed()" class="text-sm font-bold text-rose-700 underline min-h-[2.25rem]">Borrar los ${med.length} registros de este navegador</button>` : ''}</div>`;
+            return `<div class="space-y-4"><div class="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-800"><p class="font-bold">Para qué sirve</p><p class="mt-1">Dimensionar los procesos y mejorar la operación. Mide bloques de trabajo por semana, no personas ni minutos del día. No se usa para evaluar el desempeño individual. Se recomienda medir al menos 3 semanas antes de ajustar el modelo.</p></div>${form}<div><p class="text-sm font-bold text-slate-900 mb-1">Comparativo: estimado contra real</p>${tabla}</div>${acc}${med.length ? '' : ''}</div>`;
+        }
+        function p12VistaMetodo(p) {
+            const fila = (a, b2) => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold text-slate-900 align-top">${a}</td><td class="px-3 py-2 text-slate-700">${b2}</td></tr>`;
+            return `<div class="space-y-4"><div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto"><table class="w-full text-left text-sm"><tbody>
+                ${fila('Unidad de cálculo', 'El bloque de agenda. Las actividades equivalentes comparten bloque y se cuentan una sola vez; el tiempo por actividad es una asignación a partes iguales.')}
+                ${fila('Frecuencias a equivalente semanal', 'Ejecuciones al año ÷ 52. Diaria 260 (5 días hábiles), semanal 52, quincenal 26, mensual 12, trimestral 4. La frecuencia eventual no tiene equivalente semanal.')}
+                ${fila('Horas semanales de un bloque', 'Σ (minutos por ejecución × ejecuciones por semana ÷ 60), sumando sus ejecuciones programadas.')}
+                ${fila('Componentes del tiempo', `Preparación ${p.perfil.prep}%, análisis ${p.perfil.analisis}%, documentación ${p.perfil.doc}% y seguimiento ${p.perfil.seg}% del tiempo del bloque. Es un reparto supuesto editable; la preparación compartida se cuenta una vez por bloque.`)}
+                ${fila('Tamaño estimado', `XS ${p.tam.XS} · S ${p.tam.S} · M ${p.tam.M} · L ${p.tam.L} · XL ${p.tam.XL} minutos por ejecución. Es una estimación inicial por tamaño del trabajo, sin medición. El criterio de cada bloque está en la pestaña Matriz, en «Editar las estimaciones».`)}
+                ${fila('Capacidad efectiva', 'Jornada contractual × (1 − tiempo no disponible del escenario).')}
+                ${fila('Capacidad asignable', `Capacidad efectiva × (1 − ${p.contingenciaPct}% de reserva de contingencias).`)}
+                ${fila('Utilización', 'Horas comprometidas ÷ capacidad asignable.')}
+                ${fila('Estados', `Sobrecarga: uso mayor que ${p.umbrales.sobrecarga}%. Capacidad ajustada: más de ${p.umbrales.ajustada}%. Capacidad suficiente: entre ${p.umbrales.bajo}% y ${p.umbrales.ajustada}%. Capacidad no utilizada: menos de ${p.umbrales.bajo}%.`)}
+                ${fila('Distribución acordada', `${p.distrib.A}% control fijo, ${p.distrib.B}% análisis recurrente, ${p.distrib.C}% prioridades dinámicas y mejora, ${p.contingenciaPct}% contingencias. Hipótesis de planeación: se compara con la carga, no se fuerza.`)}
+                ${fila('Categoría y distribución', 'Control fijo: bloques A. Análisis recurrente: bloques B, D y E. Prioridades dinámicas: bloques C. C0 es la reserva, no una demanda programada.')}
+                ${fila('Tipos de tiempo', 'A. Tiempo efectivo del Analista (el único que se suma). B. Espera por otras áreas. C. Ejecución de terceros. D. Tiempo reducible por automatización. B y C no se suman a las horas del Analista y requieren medición; D es un supuesto por nivel de automatización.')}
+                ${fila('Prioridad', 'Regla de dimensionamiento: Crítica = control fijo; Alta = análisis semanal y dependencias externas; Media = análisis quincenal o mensual; Dinámica = prioridades dinámicas; Baja = automatizables.')}
+                ${fila('Ahorro por automatización', `Nivel alta (categoría D): ${p.ahorro.alta}%. Nivel media (categoría secundaria D): ${p.ahorro.media}%. Supuestos sin validar.`)}</tbody></table></div>
+                <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800"><p class="font-bold">Limitaciones</p><ul class="list-disc pl-5 mt-1 space-y-1"><li>Solo A1 y B11 tienen tiempo documentado. El resto es una estimación inicial por tamaño, sin medición.</li><li>La jornada y los porcentajes de tiempo no disponible son supuestos de referencia; deben confirmarse.</li><li>Los registros y los supuestos editados se guardan solo en este navegador. No se comparten entre personas, salvo por exportación e importación.</li><li>Las esperas y el tiempo de terceros no están cuantificados.</li><li>El modelo no evalúa el desempeño de ninguna persona.</li></ul></div></div>`;
+        }
+        function renderP12(host) {
+            const el = document.getElementById(host); if (!el) return;
+            const rol = el.dataset.rol || 'analista'; const E = p12Est(host); const p = p12Parametros(); const med = p12Medicion();
+            const vistas = rol === 'gerente' ? [['resumen', 'Resumen de capacidad'], ['analisis', 'Análisis y plan'], ['medicion', 'Medición'], ['metodo', 'Método y supuestos']] : [['resumen', 'Resumen de capacidad'], ['matriz', 'Matriz de las 36'], ['agenda', 'Agenda dimensionada'], ['analisis', 'Análisis y plan'], ['medicion', 'Medición real'], ['metodo', 'Método y supuestos']];
+            if (!vistas.some(v => v[0] === E.vista)) E.vista = 'resumen';
+            const nav = `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-slate-200" role="group" aria-label="Vista">${vistas.map(([k, t]) => `<button type="button" onclick="p12Nav('${host}','${k}')" data-mk="vista:${k}" aria-pressed="${E.vista === k}" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${E.vista === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('')}</div>`;
+            const cuerpo = { resumen: () => p12VistaResumen(p, med, rol), matriz: () => p12VistaMatriz(host, p, med), agenda: () => p12VistaAgenda(p, med), analisis: () => p12VistaAnalisis(p, med, rol), medicion: () => p12VistaMedicion(p, med, rol), metodo: () => p12VistaMetodo(p) }[E.vista]();
+            const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
+            el.innerHTML = `<div class="space-y-4">${nav}${cuerpo}</div>`;
+            if (foco) { const b = el.querySelector(`[data-mk="${foco}"]`); if (b) b.focus(); }
+        }
+        document.addEventListener('DOMContentLoaded', () => p12Refrescar());
+
+
         function setAnalystTab(tabId) {
             activeAnalystTab = tabId;
             document.querySelectorAll('#view-analista .workspace-panel').forEach(p => p.classList.add('hidden'));
@@ -1525,7 +1914,7 @@
         }
 
         function setOpSubTab(subId) {
-            ['cadencia', 'diagnostico', 'crisis'].forEach(id => {
+            ['cadencia', 'diagnostico', 'crisis', 'capacidad'].forEach(id => {
                 document.getElementById(`op-view-${id}`).classList.add('hidden');
                 document.getElementById(`op-sub-${id}`).className = 'op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
             });

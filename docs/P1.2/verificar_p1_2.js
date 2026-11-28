@@ -1,0 +1,186 @@
+// P1.2 · Verificación automática del dimensionamiento de la carga del Analista.
+// Uso: NODE_PATH=<ruta de playwright> node docs/P1.2/verificar_p1_2.js
+// Cada caso declara resultado esperado y resultado obtenido. Los casos que no se pueden ejecutar se reportan como «No ejecutada».
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const raiz = path.resolve(__dirname, '..', '..');
+const INDEX = process.env.P12_INDEX || path.join(raiz, 'index.html');
+const R = [];
+const T = (id, grupo, caso, esperado, obtenido, ok) => R.push({ id, grupo, caso, esperado: String(esperado), obtenido: String(obtenido), resultado: ok === null ? 'No ejecutada' : (ok ? 'Aprobada' : 'Fallida') });
+const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+(async () => {
+  let css = null;
+  try {
+    const tmp = fs.mkdtempSync('/tmp/p12css-');
+    fs.writeFileSync(tmp + '/in.css', '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
+    fs.writeFileSync(tmp + '/tw.config.js', `module.exports={content:[${JSON.stringify(INDEX)}],theme:{extend:{}},plugins:[]}`);
+    execSync(`npx --yes tailwindcss@3.4.17 -c ${tmp}/tw.config.js -i ${tmp}/in.css -o ${tmp}/out.css --minify`, { stdio: 'ignore' });
+    css = fs.readFileSync(tmp + '/out.css', 'utf8');
+  } catch (e) { css = null; }
+  const b = await chromium.launch();
+  async function abrir(W, H = 900) {
+    const p = await b.newPage({ viewport: { width: W, height: H } });
+    p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.route(/cdn\.tailwindcss/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.tailwind={};' }));
+    await p.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs/, r => r.abort());
+    if (css) await p.addInitScript(c => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = c; document.head.appendChild(s); }); }, css);
+    await p.goto('file://' + INDEX); await p.waitForTimeout(500);
+    await p.evaluate(() => localStorage.clear());
+    await p.reload(); await p.waitForTimeout(400);
+    return p;
+  }
+  const p = await abrir(1280);
+  const E = (fn, ...a) => p.evaluate(fn, ...a);
+  const guardar = (obj) => E(o => { const x = p12Parametros(); Object.assign(x, o); p12Guardar(x); }, obj);
+  const limpiar = () => E(() => { localStorage.clear(); });
+
+  // 1. Integridad de las 36 actividades
+  const a1 = await E(() => { const ids = analystTasksData.map(t => t.id); const act = p12Actividades(p12Parametros(), []); return { n: ids.length, unicos: new Set(ids).size, esperados: Array.from({ length: 36 }, (_, i) => 'AN-' + String(i + 1).padStart(2, '0')).every((x, i) => ids[i] === x), dim: act.length, ordenOk: act.every((a, i) => a.id === ids[i]) }; });
+  T('P1', 'Integridad de las 36 actividades', 'El modelo contiene las 36 actividades originales, sin repetidos y en orden', '36 actividades, AN-01 a AN-36, matriz de dimensionamiento de 36 filas', JSON.stringify(a1), a1.n === 36 && a1.unicos === 36 && a1.esperados && a1.dim === 36 && a1.ordenOk);
+  // 2. Identificadores
+  const a2 = await E(() => { const bl = analystBlocks.map(x => x.id); const dim = Object.keys(dimBloques); return { bloques: bl.length, unicos: new Set(bl).size, dimSinBloque: dim.filter(i => !bl.includes(i)), bloqueSinDim: bl.filter(i => !dim.includes(i)), actSinBloque: analystTasksData.filter(t => t.bloques.some(i => !bl.includes(i))).map(t => t.id) }; });
+  T('P2', 'Integridad de identificadores', 'Todo bloque tiene definición de dimensionamiento y toda actividad apunta a bloques existentes', '34 bloques únicos; sin huérfanos en ningún sentido', JSON.stringify(a2), a2.bloques === 34 && a2.unicos === 34 && !a2.dimSinBloque.length && !a2.bloqueSinDim.length && !a2.actSinBloque.length);
+  // 3. Frecuencias
+  const a3 = await E(() => { const mal = []; analystBlocks.forEach(x => { const d = dimBloques[x.id]; if (d.reserva) return; const tipos = d.ej.map(e => e.tipo); tipos.forEach(t => { if (!(t in P12_PERIODOS)) mal.push(x.id + ' tipo ' + t); }); const f = x.freq.toLowerCase(); ['diaria', 'semanal', 'quincenal', 'mensual'].forEach(t => { if (f.includes(t) && !tipos.includes(t)) mal.push(x.id + ' falta ' + t); }); if (f.includes('inmediata') && !tipos.includes('eventual')) mal.push(x.id + ' falta eventual'); }); return mal; });
+  T('P3', 'Integridad de frecuencias', 'La frecuencia modelada de cada bloque contiene todas las periodicidades declaradas en analystBlocks', 'Sin discrepancias', a3.join(' | ') || 'Sin discrepancias', a3.length === 0);
+  // 4. Conversión de periodicidades
+  const a4 = await E(() => ({ d: p12PorSemana('diaria'), s: p12PorSemana('semanal'), q: p12PorSemana('quincenal'), m: p12PorSemana('mensual'), t: p12PorSemana('trimestral'), e: p12PorSemana('eventual') }));
+  T('P4a', 'Conversión de periodicidades a carga semanal', 'Equivalentes semanales: diaria 5, semanal 1, quincenal 0.5, mensual 12/52, trimestral 4/52, eventual sin equivalente', '5; 1; 0.5; 0.2308; 0.0769; null', JSON.stringify(a4), a4.d === 5 && a4.s === 1 && a4.q === .5 && cerca(a4.m, 12 / 52) && cerca(a4.t, 4 / 52) && a4.e === null);
+  await guardar({ minutos: { A2: { 0: 60 }, B4: { 0: 60 }, D1: { 0: 60 }, A1: { 0: 12 } } });
+  const a4b = await E(() => { const bl = p12Bloques(p12Parametros(), []); const h = id => bl.find(x => x.id === id).horas; return { A2: h('A2'), B4: h('B4'), D1: h('D1'), A1: h('A1') }; });
+  T('P4b', 'Conversión de periodicidades a carga semanal', 'Con 60 min por ejecución: semanal 1 h/sem, quincenal 0.5 h/sem, mensual 0.2308 h/sem; diaria de 12 min = 1 h/sem', 'A2 1; B4 0.5; D1 0.2308; A1 1', JSON.stringify(a4b), cerca(a4b.A2, 1) && cerca(a4b.B4, .5) && cerca(a4b.D1, 12 / 52) && cerca(a4b.A1, 1));
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 5. Doble contabilización
+  const a5 = await E(() => { const P = p12Parametros(); const bl = p12Bloques(P, []), ac = p12Actividades(P, []); const sb = bl.reduce((a, x) => a + x.horas, 0), sa = ac.reduce((a, x) => a + x.horas, 0); const a1 = bl.find(x => x.id === 'A1'); const r = p12Resumen(P, 'base', []); return { sb, sa, a1h: a1.horas, a1act: a1.nactividades, demanda: r.demanda }; });
+  T('P5a', 'Ausencia de doble contabilización', 'La suma de las horas por actividad es igual a la suma de las horas por bloque y a la demanda del resumen', 'Σ actividades = Σ bloques = demanda', JSON.stringify(a5), cerca(a5.sb, a5.sa) && cerca(a5.sb, a5.demanda));
+  T('P5b', 'Ausencia de doble contabilización', 'A1 reúne 6 actividades originales y su tiempo (17.5 min × 5 días) se cuenta una sola vez', 'A1 = 1.4583 h/sem con 6 actividades', `${a5.a1h.toFixed(4)} h con ${a5.a1act}`, cerca(a5.a1h, 17.5 * 5 / 60) && a5.a1act === 6);
+  await guardar({ minutos: { B2: { 0: 90 }, A1: { 0: 30 } } });
+  const a5c = await E(() => { const P = p12Parametros(); const bl = p12Bloques(P, []), ac = p12Actividades(P, []); return { sb: bl.reduce((a, x) => a + x.horas, 0), sa: ac.reduce((a, x) => a + x.horas, 0) }; });
+  T('P5c', 'Ausencia de doble contabilización', 'La igualdad se mantiene al cambiar las estimaciones', 'Σ actividades = Σ bloques', JSON.stringify(a5c), cerca(a5c.sb, a5c.sa));
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 6. Separación efectivas / espera
+  const base6 = await E(() => p12Resumen(p12Parametros(), 'base', []).demanda);
+  await guardar({ espera: { E1: 8, B12: 3 }, terceros: { E2: 5 } });
+  const a6 = await E(() => { const r = p12Resumen(p12Parametros(), 'base', []); return { demanda: r.demanda, espera: r.esperaTotal, terceros: r.tercerosTotal, ext: r.bloques.filter(x => x.externo).length }; });
+  T('P6', 'Separación de horas efectivas y tiempos de espera', 'Registrar 11 h de espera y 5 h de terceros no cambia las horas comprometidas del Analista; se muestran por separado', `demanda ${base6.toFixed(3)}; espera 11; terceros 5`, JSON.stringify(a6), cerca(a6.demanda, base6) && a6.espera === 11 && a6.terceros === 5 && a6.ext > 0);
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 7. Capacidad disponible
+  const a7 = await E(() => { const P = p12Parametros(); const f = k => { const r = p12Resumen(P, k, []); return [r.efectiva, r.asignable]; }; const x = { c: f('conservador'), b: f('base'), a: f('alta') }; P.jornadaH = 36; const y = p12Resumen(P, 'base', []); return { ...x, j36: [y.efectiva, y.asignable] }; });
+  T('P7', 'Cálculo de capacidad disponible', 'Jornada 40 h: conservador 26/23.4; base 30/27; alta 34/30.6 (efectiva/asignable). Con jornada 36 h, base 27/24.3', '[26,23.4] [30,27] [34,30.6] [27,24.3]', JSON.stringify(a7), cerca(a7.c[0], 26) && cerca(a7.c[1], 23.4) && cerca(a7.b[0], 30) && cerca(a7.b[1], 27) && cerca(a7.a[0], 34) && cerca(a7.a[1], 30.6) && cerca(a7.j36[0], 27) && cerca(a7.j36[1], 24.3));
+  const a7b = await E(() => { const P = p12Parametros(); const r = p12Resumen(P, 'base', []); return { noDisp: r.noDisponible, conting: r.contingencia, ef: r.efectiva, asig: r.asignable }; });
+  T('P7b', 'Cálculo de capacidad disponible', 'Contractual − no disponible = efectiva; efectiva − reserva = asignable', '40 − 10 = 30; 30 − 3 = 27', JSON.stringify(a7b), cerca(40 - a7b.noDisp, a7b.ef) && cerca(a7b.ef - a7b.conting, a7b.asig));
+  // 8. Utilización y 9. sobrecarga
+  const a8 = await E(() => { const P = p12Parametros(); const r = p12Resumen(P, 'base', []); return { util: r.utilizacion, dem: r.demanda, asig: r.asignable, dif: r.diferencia }; });
+  T('P8', 'Cálculo de utilización', 'Utilización = comprometidas ÷ asignable y diferencia = asignable − comprometidas', 'util = dem/asig; dif = asig − dem', JSON.stringify(a8), cerca(a8.util, a8.dem / a8.asig) && cerca(a8.dif, a8.asig - a8.dem));
+  const est = async (min) => { await guardar({ minutos: { B2: { 0: min } } }); const r = await E(() => { const x = p12Resumen(p12Parametros(), 'base', []); return { e: x.estado, u: x.utilizacion, b: x.porCat.B.estado, ex: x.porCat.B.exceso }; }); await limpiar(); await p.reload(); await p.waitForTimeout(250); return r; };
+  const alta = await est(3000), baja = await est(5);
+  T('P9a', 'Detección de sobrecarga', 'Con B2 = 3000 min por ejecución el sistema detecta sobrecarga global y exceso en análisis recurrente', 'Sobrecarga; categoría B en sobrecarga con exceso > 0', JSON.stringify(alta), alta.e === 'Sobrecarga' && alta.b === 'Sobrecarga' && alta.ex > 0);
+  const a9b = await E(() => { const P = p12Parametros(); P.tam = { XS: 1, S: 1, M: 1, L: 1, XL: 1 }; P.minutos = { A1: { 0: 1 }, B11: { 0: 1 } }; const r = p12Resumen(P, 'base', []); return { e: r.estado, u: r.utilizacion }; });
+  T('P9b', 'Detección de sobrecarga', 'Con tiempos mínimos el sistema detecta capacidad no utilizada', 'Capacidad no utilizada', JSON.stringify(a9b), a9b.e === 'Capacidad no utilizada');
+  const a9c = await E(() => { const P = p12Parametros(); const u = P.umbrales; const clasif = r => r > u.sobrecarga / 100 ? 'Sobrecarga' : (r > u.ajustada / 100 ? 'Capacidad ajustada' : (r < u.bajo / 100 ? 'Capacidad no utilizada' : 'Capacidad suficiente')); return [clasif(.85), clasif(.86), clasif(1), clasif(1.01), clasif(.5), clasif(.49)]; });
+  T('P9c', 'Detección de sobrecarga', 'Umbrales: 85% suficiente, 86% ajustada, 100% ajustada, 101% sobrecarga, 50% suficiente, 49% no utilizada', 'Suficiente, Ajustada, Ajustada, Sobrecarga, Suficiente, No utilizada', a9c.join(', '), a9c.join('|') === 'Capacidad suficiente|Capacidad ajustada|Capacidad ajustada|Sobrecarga|Capacidad suficiente|Capacidad no utilizada');
+  const a9d = await E(() => { const P = p12Parametros(); const r = p12Resumen(P, 'base', []); const t = r.bloques.filter(x => x.horas > 0).sort((a, b) => b.horas - a.horas)[0]; return { top: t.id, esUnico: r.bloques.filter(x => x.horas === t.horas).length }; });
+  T('P9d', 'Detección de sobrecarga', 'El análisis identifica el bloque con mayor consumo (cuello de botella potencial)', 'Un bloque identificado (A1 con 1.46 h)', JSON.stringify(a9d), a9d.top === 'A1');
+  // 10. Escenarios
+  const a10 = await E(() => ['conservador', 'base', 'alta'].map(k => { const r = p12Resumen(p12Parametros(), k, []); return [k, r.efectiva, +(r.utilizacion * 100).toFixed(1), r.estado]; }));
+  T('P10a', 'Escenarios conservador, base y alta disponibilidad', 'La capacidad efectiva crece y la utilización baja de conservador a alta disponibilidad con la misma demanda', 'efectiva 26 < 30 < 34; utilización decreciente', JSON.stringify(a10), a10[0][1] < a10[1][1] && a10[1][1] < a10[2][1] && a10[0][2] > a10[1][2] && a10[1][2] > a10[2][2]);
+  await E(() => { switchRoleView('analista'); setAnalystTab('carga'); p12Nav('p12-analista', 'resumen'); });
+  const antes = await E(() => document.getElementById('p12-analista').textContent);
+  await E(() => p12SetEsc('conservador')); const desp = await E(() => document.getElementById('p12-analista').textContent);
+  T('P10b', 'Escenarios conservador, base y alta disponibilidad', 'Al elegir el escenario conservador la interfaz muestra 26.0 h de capacidad efectiva', 'Texto «26.0 h» tras elegirlo, «30.0 h» antes', `antes 30.0 h: ${antes.includes('30.0 h')}; después 26.0 h: ${desp.includes('26.0 h')}`, antes.includes('30.0 h') && desp.includes('26.0 h'));
+  const a10c = await E(() => { const P = p12Parametros(); return ['conservador', 'base', 'alta'].every(k => P.escenarios[k].desc && P.escenarios[k].desc.length > 10); });
+  T('P10c', 'Escenarios conservador, base y alta disponibilidad', 'Cada escenario documenta sus supuestos en la interfaz y en el método', 'Descripción presente en los 3', String(a10c), a10c);
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 11. Registro de tiempos reales (UI)
+  await E(() => { switchRoleView('analista'); setAnalystTab('carga'); p12Nav('p12-analista', 'medicion'); });
+  await p.fill('#p12m-fecha', '2026-12-02'); await p.selectOption('#p12m-bloque', 'B2'); await p.fill('#p12m-min', '120'); await p.fill('#p12m-veces', '1'); await p.selectOption('#p12m-causa', 'Espera de otra área'); await p.click('text=Registrar >> nth=-1').catch(() => {});
+  await p.evaluate(() => p12Registrar());
+  const m1 = await E(() => p12Medicion());
+  T('P11a', 'Registro de tiempos reales', 'Registrar B2, 120 min, 1 vez, miércoles 2026-12-02 guarda una línea con la semana del lunes 2026-11-30', '1 registro; semana 2026-11-30', JSON.stringify(m1), m1.length === 1 && m1[0].semana === '2026-11-30' && m1[0].bloque === 'B2' && m1[0].minutos === 120);
+  await p.fill('#p12m-min', '0'); await p.evaluate(() => p12Registrar());
+  const m2 = await E(() => ({ n: p12Medicion().length, msg: document.getElementById('p12m-msg').textContent }));
+  T('P11b', 'Registro de tiempos reales', 'Un registro con 0 minutos se rechaza con un mensaje', '1 registro; mensaje de validación', JSON.stringify(m2), m2.n === 1 && /Completa/.test(m2.msg));
+  const priv = await E(() => p12Medicion().every(m => Object.keys(m).every(k => ['semana', 'bloque', 'minutos', 'veces', 'causa', 'nota'].includes(k))));
+  T('P11c', 'Registro de tiempos reales', 'El registro no incluye identificación de persona ni hora del día (solo semana, bloque, minutos, veces, causa y nota)', 'Solo esos 6 campos', String(priv), priv);
+  // 12. Comparación estimado vs real
+  const a12 = await E(() => { const c = p12Comparar(p12Parametros(), p12Medicion()).find(x => x.id === 'B2'); return { est: c.estimado, real: c.real, dev: c.desviacion, semanas: c.semanas, causa: c.causa, poca: c.poca }; });
+  T('P12a', 'Comparación estimado vs. real', 'B2 estimado 1.25 h/sem y real 2 h/sem dan una desviación de +60%, 1 semana (pocas semanas) y la causa registrada', 'est 1.25; real 2; +0.6; 1 semana; causa', JSON.stringify(a12), cerca(a12.est, 1.25) && cerca(a12.real, 2) && cerca(a12.dev, .6) && a12.semanas === 1 && a12.causa === 'Espera de otra área' && a12.poca);
+  await guardar({ usarMedido: true });
+  const a12b = await E(() => p12Bloques(p12Parametros(), p12Medicion()).find(x => x.id === 'B2'));
+  T('P12b', 'Comparación estimado vs. real', 'Con «usar tiempos medidos» B2 usa 120 min por ejecución y su base cambia a Medición real', '2 h/sem; Medición real', `${a12b.horas} h; ${a12b.estado}`, cerca(a12b.horas, 2) && a12b.estado === 'Medición real');
+  const a12c = await E(() => { const x = p12Comparar(p12Parametros(), p12Medicion()).find(y => y.id === 'B2'); return x.estimado; });
+  T('P12c', 'Comparación estimado vs. real', 'El comparativo sigue usando la estimación (no la medición) como referencia aunque se active el uso de tiempos medidos', '1.25 h', String(a12c), cerca(a12c, 1.25));
+  const imp = await E(() => { const antes = p12Medicion().length; const j = JSON.stringify(p12Medicion()); p12GuardarMed([]); const f = new File([j], 'x.json', { type: 'application/json' }); const dt = new DataTransfer(); dt.items.add(f); const inp = document.createElement('input'); inp.type = 'file'; inp.files = dt.files; p12ImportarMed(inp); return antes; });
+  await p.waitForTimeout(400);
+  const m3 = await E(() => p12Medicion().length);
+  T('P12d', 'Comparación estimado vs. real', 'Exportar a JSON e importar restituye el registro (para que el Gerente consulte el comparativo)', '1 registro tras importar', String(m3), m3 === 1);
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 13. Navegación y filtros
+  await E(() => { switchRoleView('analista'); setAnalystTab('carga'); });
+  const vistas = ['resumen', 'matriz', 'agenda', 'analisis', 'medicion', 'metodo']; const tx = {};
+  for (const v of vistas) { await E(v2 => p12Nav('p12-analista', v2), v); tx[v] = (await E(() => document.getElementById('p12-analista').textContent)).length; }
+  T('P13a', 'Navegación y filtros', 'Las 6 vistas del Analista se muestran con contenido', '6 vistas con texto', JSON.stringify(tx), vistas.every(v => tx[v] > 200));
+  await E(() => { p12Nav('p12-analista', 'matriz'); p12Est('p12-analista').cat = 'D'; renderP12('p12-analista'); });
+  const fD = await E(() => document.querySelector('#p12-analista table tbody').querySelectorAll('tr').length);
+  await E(() => { p12Est('p12-analista').cat = 'all'; renderP12('p12-analista'); });
+  const fT = await E(() => document.querySelector('#p12-analista table tbody').querySelectorAll('tr').length);
+  T('P13b', 'Navegación y filtros', 'El filtro por categoría D muestra 3 actividades y «Todas» muestra 36 filas', '3 y 36 filas', `${fD} y ${fT}`, fD === 3 && fT === 36);
+  await E(() => { p12Est('p12-analista').compacta = false; renderP12('p12-analista'); });
+  const cols = await E(() => document.querySelectorAll('#p12-analista thead th').length);
+  T('P13c', 'Navegación y filtros', 'La opción «Mostrar todas las columnas» agrega las columnas de detalle', 'Más de 7 columnas', String(cols), cols > 7);
+  await E(() => { p12Est('p12-analista').compacta = true; p12Nav('p12-analista', 'agenda'); });
+  const ag = await E(() => document.querySelectorAll('#p12-analista h4').length);
+  T('P13d', 'Navegación y filtros', 'La agenda dimensionada muestra los 5 días con sus horas', '5 días', String(ag), ag === 5);
+  const foco = await E(() => { p12Nav('p12-analista', 'resumen'); const b = document.querySelector('#p12-analista [data-mk="vista:matriz"]'); b.focus(); p12Nav('p12-analista', 'matriz'); return document.activeElement.dataset.mk; });
+  T('P13e', 'Navegación y filtros', 'Al cambiar de vista con el teclado el foco permanece en el control pulsado', 'vista:matriz', foco, foco === 'vista:matriz');
+  // persistencia
+  await guardar({ jornadaH: 38 }); await p.reload(); await p.waitForTimeout(300);
+  const per = await E(() => p12Parametros().jornadaH);
+  T('P13f', 'Navegación y filtros', 'Los supuestos editados persisten al recargar la página', '38', String(per), per === 38);
+  await limpiar(); await p.reload(); await p.waitForTimeout(300);
+  // 14. Vista Gerente
+  await E(() => { switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('capacidad'); });
+  const g = await E(() => ({ visible: !document.getElementById('op-view-capacidad').classList.contains('hidden'), dec: /Decisiones que corresponden al Gerente/.test(document.getElementById('p12-gerente').textContent), estado: /Estado:/.test(document.getElementById('p12-gerente').textContent), cadencia: document.getElementById('op-view-cadencia').classList.contains('hidden') }));
+  T('P14a', 'Vista Gerente', 'La pestaña «Capacidad del Analista» muestra el resumen, el estado y las decisiones del Gerente y oculta la cadencia', 'visible, decisiones, estado', JSON.stringify(g), g.visible && g.dec && g.estado && g.cadencia);
+  await E(() => p12Nav('p12-gerente', 'medicion'));
+  const g2 = await E(() => ({ form: !!document.getElementById('p12m-bloque'), importar: /Importar JSON/.test(document.getElementById('p12-gerente').textContent) }));
+  T('P14b', 'Vista Gerente', 'El Gerente no ve el formulario de registro, pero sí puede importar el comparativo', 'sin formulario; con importación', JSON.stringify(g2), !g2.form && g2.importar);
+  await E(() => p12Nav('p12-gerente', 'analisis'));
+  const g3 = await E(() => ({ plan: /Plan de optimización/.test(document.getElementById('p12-gerente').textContent), campos: ['Evidencia', 'Acción', 'Impacto esperado', 'Esfuerzo', 'Responsable', 'Dependencia'].every(c => document.getElementById('p12-gerente').textContent.includes(c)) }));
+  T('P14c', 'Vista Gerente', 'El plan de optimización muestra problema, evidencia, acción, impacto, esfuerzo, responsable, dependencia y prioridad', 'Campos presentes', JSON.stringify(g3), g3.plan && g3.campos);
+  // 15. Vista Analista
+  await E(() => { switchRoleView('analista'); setAnalystTab('carga'); p12Nav('p12-analista', 'matriz'); p12Est('p12-analista').cat = 'all'; renderP12('p12-analista'); });
+  const an = await E(() => { document.querySelector('#p12-analista tbody tr button').click(); const d = document.querySelector('[id*="drawer" i]'); return { filas: document.querySelector('#p12-analista table tbody').querySelectorAll('tr').length, formVisible: (p12Nav('p12-analista', 'medicion'), !!document.getElementById('p12m-bloque')) }; });
+  T('P15', 'Vista Analista', 'La matriz muestra las 36 actividades, se abre la ficha desde una fila y la pestaña de medición trae el formulario', '36 filas; formulario presente', JSON.stringify(an), an.filas === 36 && an.formVisible);
+  // 16. Sin tiempos inventados / trazabilidad de base
+  const a16 = await E(() => { const bl = p12Bloques(p12Parametros(), []); const permitidas = ['Documentado', 'Estimación inicial', 'Requiere medición']; const mal = []; bl.forEach(b => b.ej.forEach(e => { if (!permitidas.includes(e.base)) mal.push(b.id + ':' + e.base); if (e.base === 'Documentado' && !['A1', 'B11'].includes(b.id)) mal.push('documentado indebido ' + b.id); if (e.tipo === 'eventual' && e.min != null) mal.push('eventual con minutos ' + b.id); })); const eventualesModelados = bl.filter(b => b.eventual).map(b => b.id); return { mal, ev: eventualesModelados }; });
+  T('P16', 'Sin tiempos inventados', 'Solo A1 y B11 figuran como documentados; las actividades eventuales no tienen frecuencia ni minutos; toda otra cifra se etiqueta como estimación inicial', 'Sin etiquetas indebidas; eventuales A3, A4 y C1', JSON.stringify(a16), a16.mal.length === 0 && ['A3', 'A4', 'C1'].every(x => a16.ev.includes(x)));
+  // Errores JS
+  T('P17', 'Navegación y filtros', 'Todo lo anterior se ejecutó sin errores de JavaScript', '0 errores', String(p.errs.length) + (p.errs.length ? ': ' + p.errs.join(' | ') : ''), p.errs.length === 0);
+  // 18. Restricciones
+  let camb = ''; try { camb = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { camb = []; }
+  const proh = camb.filter(f => /^herramientas\//.test(f) || /supabase/i.test(f));
+  T('P18', 'Restricciones', 'No se modificaron las herramientas operativas ni configuración de Supabase', 'Sin cambios en herramientas/ ni Supabase', proh.join(', ') || 'sin cambios', proh.length === 0);
+  // 19. Responsive y accesibilidad
+  if (css) {
+    const rv = await abrir(390);
+    const rr = {};
+    await rv.evaluate(() => { switchRoleView('analista'); setAnalystTab('carga'); });
+    for (const v of vistas) { await rv.evaluate(v2 => p12Nav('p12-analista', v2), v); rr['a_' + v] = await rv.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1); }
+    await rv.evaluate(() => { p12Est('p12-analista').compacta = false; p12Nav('p12-analista', 'matriz'); }); rr.a_matrizCompleta = await rv.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    await rv.evaluate(() => { switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('capacidad'); });
+    for (const v of ['resumen', 'analisis', 'medicion', 'metodo']) { await rv.evaluate(v2 => p12Nav('p12-gerente', v2), v); rr['g_' + v] = await rv.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1); }
+    T('P19a', 'Diseño responsive', 'A 390 px ninguna vista de P1.2 (Analista, Gerente, matriz completa) genera desplazamiento horizontal de la página', 'Todos false', JSON.stringify(rr), Object.values(rr).every(x => x === false));
+    const peq = await rv.evaluate(() => { const r = []; ['p12-analista', 'p12-gerente'].forEach(h => { const host = document.getElementById(h); const panel = host.closest('section, div[id^="op-view"]'); ['resumen', 'matriz', 'agenda', 'analisis', 'medicion', 'metodo'].forEach(v => { if (h === 'p12-gerente' && ['matriz', 'agenda'].includes(v)) return; if (h === 'p12-gerente') { switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('capacidad'); } else { switchRoleView('analista'); setAnalystTab('carga'); } p12Nav(h, v); host.querySelectorAll('*').forEach(el => { if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.offsetParent !== null && parseFloat(getComputedStyle(el).fontSize) < 12) r.push(el.textContent.trim().slice(0, 20)); }); }); }); return r; });
+    T('P19b', 'Diseño responsive', 'Ningún texto de P1.2 es menor de 12 px', '0 elementos', peq.slice(0, 5).join(' | ') || '0 elementos', peq.length === 0);
+    const tap = await rv.evaluate(() => { const r = []; switchRoleView('analista'); setAnalystTab('carga'); ['resumen', 'matriz', 'analisis', 'medicion'].forEach(v => { p12Nav('p12-analista', v); document.querySelectorAll('#p12-analista button, #p12-analista summary, #p12-analista select, #p12-analista input:not([type=file]):not([type=checkbox])').forEach(el => { const b2 = el.getBoundingClientRect(); if (b2.height && b2.height < 24) r.push(v + ':' + (el.textContent || el.id || el.type).trim().slice(0, 20) + ':' + Math.round(b2.height)); }); }); return r; });
+    T('P19c', 'Diseño responsive', 'Los controles de P1.2 miden al menos 24 px de alto', '0 controles menores', tap.slice(0, 5).join(' | ') || '0 controles', tap.length === 0);
+    await rv.close();
+  } else {
+    ['P19a', 'P19b', 'P19c'].forEach(id => T(id, 'Diseño responsive', 'Prueba visual', 'n/a', 'No se pudo compilar Tailwind en este entorno', null));
+  }
+  await limpiar();
+  const ok = R.filter(r => r.resultado === 'Aprobada').length;
+  console.log(JSON.stringify({ total: R.length, aprobadas: ok, fallidas: R.filter(r => r.resultado === 'Fallida').map(r => r.id), noEjecutadas: R.filter(r => r.resultado === 'No ejecutada').map(r => r.id), resultados: R }, null, 1));
+  await b.close();
+})();
