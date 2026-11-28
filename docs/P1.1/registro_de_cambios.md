@@ -134,3 +134,14 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Barra de controles:** cadencias, Objetivo, Ver y Detalle van en un solo bloque con borde.
 - **Títulos de banner:** en minúscula tipo oración.
 - **Sin cambio de datos.** Pruebas: P1.1 58/58, P1.2 52/52 (incluye accesibilidad, sin desbordes a 1280 y 390 px).
+
+## Revisión de redacción, segunda parte
+
+- **Títulos en minúscula tipo oración** en Estrategia, Hub, Cadencia, Operación, Procesos, KPIs, Perfil y Ecosistema (unas 50 cadenas). Se conservan en mayúscula los nombres propios: Master Dashboard, Excel Operativo de Control, Revisión Diaria, Revisión Ejecutiva, Ready to Sell, Order to Delivery.
+- **Nombres de herramientas unificados:** «Deck de Insights» (antes Vivo, Continuo y PPT Vivo) y «Excepciones inmediatas» (antes también «de Respuesta Inmediata»).
+- **Ecosistema:** las descripciones de Revisión Diaria, Tráfico y Conversión, Comercial y Demanda pasan de un párrafo de 55 a 91 palabras a bloques «Qué muestra / Cómo se carga» (y «Referencia» u «Orden de carga» donde aplica), con texto de 14 px. No se quitó contenido.
+- **«Pilares»:** el Gerente conserva sus 4 pilares estratégicos; en el Analista ahora son «áreas de acción» (pestaña, título y «área funcional de referencia»).
+- **No se hizo:** quitar las referencias numéricas (#n, A1) del texto de las actividades; son enlaces de trazabilidad y los números de actividad son su identificador.
+- **Prueba C57** ampliada para vigilar los nombres anteriores.
+- **Cadencia semanal y mensual, títulos de fila:** la columna izquierda muestra solo el día (o la semana), porque el tema repetía el título de la tarjeta del Analista. En la tarjeta del Gerente el título va primero y debajo los chips de objetivo; el chip con el nombre del día se quitó en la vista semanal por redundante.
+- **Filtro de Objetivo quitado** de la cadencia del Gerente: es un mapa y el filtro ocultaba filas completas. Cada tarjeta conserva sus chips de objetivo. La barra queda con Cadencia, Ver y Detalle. La prueba C46 ahora verifica que no hay filtro y que se muestran todas las tarjetas con sus chips.

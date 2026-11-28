@@ -51,7 +51,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C43 | Cada KPI con ritual apunta a un ritual existente | ✅ Aprobada | 36 KPI; rotos: ninguno |
 | C44 | La vista única muestra cada ritual completo (título, quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y responsabilidades) en las 5 cadencias, sin perder ninguno | ✅ Aprobada | {"daily":"4/4","weekly":"5/5","biweekly":"4/4","monthly":"5/5","roadmap":"4/4"} |
 | C45 | Se conservan las pestañas de cadencia, el filtro de objetivo y la cobertura 17/17; las semanas 1 y 3 de la quincena tienen su ritual, marcado como propuesta por validar | ✅ Aprobada | {"cob":true,"meta":true,"cad":true,"propuesta":true,"semanas13":true} |
-| C46 | El filtro por objetivo deja solo los rituales con ese objetivo | ✅ Aprobada | {"n":2,"esperado":2} |
+| C46 | La cadencia no ofrece filtro por objetivo: muestra todas las tarjetas y cada una conserva sus chips de objetivo | ✅ Aprobada | 5 tarjetas de 5; sin filtro; chips presentes |
 | C47 | Los enlaces a un ritual (por ejemplo desde un KPI) llevan a la tarjeta correcta | ✅ Aprobada | true |
 | C48 | El detalle es «Resumido» por defecto en móvil y «Completo» en escritorio | ✅ Aprobada | {"det":{"movil":false,"ver":true},"detD":{"escritorio":true,"details":0}} |
 | C49 | Los términos usados en el mapa, la agenda y los rituales tienen definición en el glosario; los de la operación diaria se muestran «Por validar» | ✅ Aprobada | {"sin":[],"por":19,"n":19} |
