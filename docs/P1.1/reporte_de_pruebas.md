@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 35 de 35 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 39 de 39 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -41,8 +41,12 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C28 | Las tres vistas del perfil (tarjetas, tabla y trazabilidad) muestran las 36 actividades | ✅ Aprobada | {"cards":36,"table":36,"matriz":36} |
 | C31 | El día/ventana de cada actividad coincide con el de su bloque de agenda y con la agenda semanal | ✅ Aprobada | sin incompatibilidades |
 | C32 | Los bloques de seguimiento, canales asistidos y control diario tienen actividades originales asociadas | ✅ Aprobada | ok |
+| C36 | Fuente única: el entregable de cada día en la agenda coincide con el que recibe el Gerente en routineData, y los bloques del mapa existen | ✅ Aprobada | 5/5 días coinciden |
+| C37 | El día y las semanas de cada actividad en el mapa coinciden con lo definido en analystBlocks (sin copias divergentes) | ✅ Aprobada | coinciden |
+| C38 | Al cambiar de vista con el teclado el foco permanece en el control pulsado | ✅ Aprobada | scope:semana |
+| C39 | El panel de la agenda no usa texto menor de 12 px | ✅ Aprobada | 0 elementos |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
-| C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ndex.html, docs/ |
+| C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
 ## 2. Cobertura de los criterios de aceptación de P1.1
 
@@ -65,12 +69,12 @@ Para comprobar que las verificaciones detectan errores, se ejecutó el script so
 
 ## 4. Comprobaciones visuales y de diseño adaptable
 
-Revisión con capturas a 1280 y 390 px de: perfil del Analista (tarjeta del modelo híbrido y matriz), vista 36→34, agenda híbrida, cadencia semanal y trimestral del Gerente. Resultado: sin desbordes horizontales de página en ninguna de las cinco vistas y sin errores de JavaScript durante la carga ni durante la navegación.
+Revisión con capturas a 1280 y 390 px de: perfil del Analista (tarjeta del modelo híbrido y matriz), vista 36→34, mapa de trabajo (día, semana, quincena y mes) en la agenda del Analista y en la cadencia del Gerente, y cadencia semanal y trimestral del Gerente. Se recorrieron 4 vistas × 3 roles × 5 días sin desbordes, con contraste correcto, objetivos táctiles de al menos 24 px y foco conservado al cambiar de vista. Resultado: sin desbordes horizontales de página en ninguna de las cinco vistas y sin errores de JavaScript durante la carga ni durante la navegación.
 
 ## 5. Restricciones de ejecución
 
-- `git status --porcelain` solo muestra `index.html` modificado y `docs/` nuevo; no hay cambios en `herramientas/` ni en configuración de Supabase.
-- No se realizó commit, merge, push ni publicación.
+- No hay cambios en `herramientas/` ni en configuración de Supabase (C30).
+- Los cambios se publicaron por pull request con autorización expresa del propietario.
 
 ## 6. Limitaciones de las pruebas
 
@@ -78,3 +82,5 @@ Revisión con capturas a 1280 y 390 px de: perfil del Analista (tarjeta del mode
 - La capacidad 30/35/25/10 y las duraciones «por medir» no pueden verificarse sin medición real (P1.2).
 - Tailwind (CDN) se sustituye por un stub en el entorno de prueba; las capturas se renderizaron con el CSS compilado localmente.
 - No se probó con lector de pantalla.
+- El panel de perfil del Analista conserva textos de 10 a 11 px fuera de la agenda; no se modificaron en esta revisión.
+- Tailwind real por CDN no se probó en el entorno; se usó CSS compilado localmente.

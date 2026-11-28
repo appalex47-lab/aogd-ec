@@ -46,3 +46,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - La capacidad reservada (prioridades dinámicas y contingencias) se muestra aparte, sin hora.
 - Cada entregable indica que el Gerente lo recibe antes de su ritual de ese día.
 - Comprobación C36: el entregable de cada día coincide entre la agenda y `routineData`.
+
+## Revisión de la auditoría propia
+
+- El mapa devuelve el foco al control pulsado al cambiar de vista (C38).
+- Los controles de detalle del mapa miden al menos 32 px de alto.
+- El panel de la agenda no usa texto menor de 12 px (C39).
+- Los momentos del día sin documentación se llaman «Después del control diario», «Al entregar el análisis» y «Al cerrar el día»; las tarjetas del cierre del día se marcan «Propuesta por validar».
+- El día y las semanas de las actividades en el mapa se comparan con `analystBlocks` (C37).
