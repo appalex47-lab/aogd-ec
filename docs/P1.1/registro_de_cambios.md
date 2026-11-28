@@ -94,3 +94,10 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Sin cambio visible:** el texto de los 34 bloques, de las 36 actividades y del mapa es idéntico al anterior (prueba C54). Lo comprobé comparando contra una copia de lo publicado antes de la unificación.
 - **Cómo cambiar el día de una actividad:** editar su línea en `programaBloques` (por ejemplo, `dow: 2` a `dow: 3` en B4). La prueba C56 verifica que el cambio llega a la ficha, a la actividad original, al mapa y al cálculo de horas.
 - **Pruebas:** C53 a C56. La prueba C37, que vigilaba que el mapa coincidiera con las fichas, deja de ser necesaria porque ya no hay dos copias, pero se conserva.
+
+## Diseño visual de la sección del Analista
+
+- **Qué cambió (solo presentación):** pestañas con subrayado en lugar de píldora rellena; una misma escala de títulos y de texto de introducción en las cuatro pestañas; texto mínimo de 12 px y cuerpo de 14 a 15 px; encabezado de Pilares más compacto; tarjetas de propósito, «lo que sí» y «lo que no» ajustadas a su contenido; color por categoría A–E y barras en la distribución 30/35/25/10; acento de categoría en las tarjetas de las 36 actividades; filtros en una fila deslizable en móvil; ecosistema con tarjetas de igual altura y el botón al fondo; encabezados de Agenda y Carga con una regla de acento.
+- **Qué no cambió:** ningún texto, dato, orden ni sección.
+- **Cómo se implementó:** reglas CSS acotadas a `#view-analista` y `#subnav-analista` en el bloque de estilos de `index.html`, y un pequeño script que agrega las barras y la categoría de cada tarjeta.
+- **Accesibilidad, medida:** pruebas P20a y P20b de P1.2 en las cuatro pestañas y todas sus vistas, a 1280 y 390 px: sin desbordes, sin texto menor de 12 px, controles de al menos 24 px y contraste AA. Para lograrlo se oscurecieron los botones de acento (`teal-600` a `teal-700`), el texto gris secundario de la sección y las etiquetas de filtro, y se agrandó el área táctil de los enlaces de las tarjetas.

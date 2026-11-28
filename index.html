@@ -59,6 +59,108 @@
             .accordion-body { display: block !important; }
             #view-gerente, #view-analista { display: block !important; }
         }
+    
+/* ===== Diseño visual del Analista: solo presentación; no cambia texto, orden ni secciones ===== */
+#view-analista{background:#f4f7f7}
+#view-analista h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
+#view-analista .max-w-3xl>p,#view-analista .max-w-2xl>p,#view-analista h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
+#view-analista [class*="text-[10px]"],#view-analista [class*="text-[11px]"]{font-size:12px!important}
+#view-analista :focus-visible,#subnav-analista :focus-visible{outline:3px solid #0d9488!important;outline-offset:2px}
+/* Pestañas del Analista: subrayado en lugar de píldora rellena */
+#subnav-analista{gap:4px}
+#subnav-analista .an-tab-btn{background:transparent!important;color:#475569!important;box-shadow:none!important;border-radius:0!important;border-bottom:3px solid transparent;padding:12px 14px 9px!important;font-size:13px!important}
+#subnav-analista .an-tab-btn:hover{color:#0f172a!important;background:rgba(15,118,110,.06)!important}
+#subnav-analista .an-tab-btn.bg-teal-600{color:#0f766e!important;border-bottom-color:#0d9488;font-weight:800}
+/* Encabezado de Pilares */
+#an-panel-pilares>div:first-child{padding-block:30px!important;background:linear-gradient(120deg,#0a3433 0%,#0f172a 70%)!important}
+#an-panel-pilares>div:first-child .rounded-3xl{border-radius:24px!important;padding:28px!important}
+#an-panel-pilares>div:first-child h1{font-size:clamp(30px,3.4vw,42px)!important;letter-spacing:-.025em}
+#an-panel-pilares>div:first-child p{font-size:15.5px!important;line-height:1.65!important}
+#an-panel-pilares>div:first-child .grid>div{padding:16px!important;border-radius:16px!important;border-width:1px!important;border-top-width:3px!important}
+#an-panel-pilares>div:first-child .grid>div span:first-child{font-size:12px!important;letter-spacing:.08em;margin-bottom:6px}
+#an-panel-pilares>div:first-child .grid>div span:last-child{font-size:13.5px!important;line-height:1.5;display:block}
+#an-panel-pilares>div:first-child .rounded-2xl{padding:14px 18px!important;font-size:13.5px!important}
+#an-panel-pilares>div:first-child .rounded-2xl *{font-size:inherit}
+/* Ritmo entre bloques */
+#an-panel-pilares>div+div{padding-top:56px!important}
+/* Propósito, lo que sí y lo que no */
+#an-panel-pilares .lg\:grid-cols-12{gap:20px!important;align-items:start}
+#an-panel-pilares .lg\:grid-cols-12>div{padding:28px!important;border-radius:22px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.18)!important}
+#an-panel-pilares .lg\:grid-cols-12 p,#an-panel-pilares .lg\:grid-cols-12 li,#an-panel-pilares .lg\:grid-cols-12 .space-y-1>div{font-size:14.5px!important;line-height:1.6!important}
+#an-panel-pilares .lg\:grid-cols-12 .text-xs{font-size:14.5px!important}
+#an-panel-pilares .lg\:grid-cols-12>div:first-child{justify-content:flex-start!important;gap:14px}
+#an-panel-pilares .lg\:grid-cols-12>div:first-child>.mt-4{margin-top:6px!important;border:0!important;padding-top:0!important}
+#an-panel-pilares .lg\:grid-cols-12>div:last-child .space-y-1>div{padding-block:9px;border-bottom:1px solid #eef2f6}
+#an-panel-pilares .lg\:grid-cols-12>div:last-child .space-y-1>div:last-child{border-bottom:0}
+/* Modelo híbrido */
+#an-panel-pilares .rounded-3xl.border-teal-200{background:#fff!important;border-color:#cfe5e2!important;padding:32px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 14px 36px -20px rgba(15,118,110,.28)!important}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div{border-radius:16px!important;border-top-width:4px;padding:16px!important}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(1){border-top-color:#e11d48}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(2){border-top-color:#0d9488}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(3){border-top-color:#7c3aed}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(4){border-top-color:#0284c7}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(5){border-top-color:#d97706}
+#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5 p,#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5 span{font-size:13.5px!important}
+#an-panel-pilares .rounded-3xl.border-teal-200 table{font-size:14px!important}
+#an-panel-pilares .rounded-3xl.border-teal-200 td,#an-panel-pilares .rounded-3xl.border-teal-200 th{padding:12px 16px!important}
+#an-panel-pilares td.dp-bar{position:relative;min-width:150px;padding-bottom:20px!important}
+#an-panel-pilares td.dp-bar::after{content:"";position:absolute;left:16px;right:16px;bottom:9px;height:5px;border-radius:3px;background:linear-gradient(90deg,#0d9488 calc(var(--p)*2.4%),#e2e8f0 calc(var(--p)*2.4%))}
+#an-panel-pilares .rounded-3xl.border-teal-200>p:last-child{font-size:13.5px!important;line-height:1.6!important}
+/* Matriz de actividades: filtros y tarjetas */
+#an-panel-pilares .an-pil-btn,#an-panel-pilares .an-freq-btn,#an-panel-pilares [class*="an-cat-btn"]{border-radius:999px!important;padding:7px 14px!important;font-size:13px!important}
+#an-panel-pilares .space-y-2\.5 .uppercase{min-width:92px;font-size:12px!important;letter-spacing:.06em}
+#an-panel-pilares [data-cat]{border-radius:20px!important;border-top:4px solid var(--c,#cbd5e1)!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -16px rgba(15,23,42,.25)!important;transition:transform .15s,box-shadow .15s}
+#an-panel-pilares [data-cat]:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(15,23,42,.35)!important}
+#an-panel-pilares [data-cat="A"]{--c:#e11d48}#an-panel-pilares [data-cat="B"]{--c:#0d9488}#an-panel-pilares [data-cat="C"]{--c:#7c3aed}#an-panel-pilares [data-cat="D"]{--c:#0284c7}#an-panel-pilares [data-cat="E"]{--c:#d97706}
+#an-panel-pilares [data-cat] h4{font-size:16.5px!important;line-height:1.35!important}
+#an-panel-pilares [data-cat] p{font-size:14px!important;line-height:1.6!important}
+/* Ecosistema */
+#an-panel-ecosistema>div>div.bg-slate-900{background:linear-gradient(160deg,#0f172a 0%,#0b2f2e 100%)!important;border-radius:28px!important;padding:40px!important}
+#an-panel-ecosistema .eco-btn{border-radius:18px!important;padding:20px!important;transition:transform .15s,border-color .15s,background .15s}
+#an-panel-ecosistema .eco-btn:hover{transform:translateY(-2px)}
+#an-panel-ecosistema .eco-btn[class*="border-teal-400"],#an-panel-ecosistema .eco-btn[class*="border-2"]{box-shadow:0 0 0 4px rgba(45,212,191,.15)}
+#an-panel-ecosistema .eco-btn h3{font-size:18px!important}
+#an-panel-ecosistema p{font-size:14.5px!important;line-height:1.65!important}
+#ecosystem-detail-panel{border-radius:22px!important;padding:36px!important}
+#ecosystem-detail-panel h3{font-size:22px!important}
+#ecosystem-detail-panel .grid{gap:16px!important}
+#ecosystem-detail-panel .grid>div{display:flex;flex-direction:column;border-radius:18px!important;padding:22px!important;background:#fff!important;border:1px solid #d3e6e3!important;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+#ecosystem-detail-panel .grid>div h4,#ecosystem-detail-panel .grid>div h3{font-size:17px!important;margin-bottom:8px}
+#ecosystem-detail-panel .grid>div p{font-size:14px!important;line-height:1.65!important;color:#475569;margin-bottom:16px}
+#ecosystem-detail-panel .grid>div a{margin-top:auto;align-self:flex-start;padding:10px 16px!important;font-size:13px!important}
+#ecosystem-detail-panel .grid>div:not(:has(a)){border-style:dashed!important;background:#f8fafc!important}
+/* Agenda y Carga: encabezado con regla de acento y superficies coherentes */
+#an-panel-agenda>div>.max-w-3xl,#an-panel-carga>div>.max-w-3xl{border-left:4px solid #0d9488;padding-left:18px}
+#an-panel-agenda .rounded-2xl,#an-panel-carga .rounded-2xl{box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -18px rgba(15,23,42,.25)}
+@media(max-width:640px){
+ #an-panel-pilares>div+div{padding-top:36px!important}
+ #an-panel-pilares .lg\:grid-cols-12>div{padding:20px!important}
+ #an-panel-pilares .rounded-3xl.border-teal-200{padding:20px!important}
+ #an-panel-pilares .space-y-2\.5>.flex{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+ #an-panel-pilares .space-y-2\.5>.flex::-webkit-scrollbar{display:none}
+ #an-panel-pilares .space-y-2\.5>.flex>*{flex-shrink:0}
+ #an-panel-ecosistema>div>div.bg-slate-900{padding:22px!important}
+ #ecosystem-detail-panel{padding:20px!important}
+}
+
+/* Contraste AA en textos secundarios y botones de acento */
+#view-analista .text-slate-500{color:#475569}
+#view-analista .text-slate-400{color:#64748b}
+#view-analista .bg-teal-600{background-color:#0f766e!important}
+#view-analista .bg-teal-600:hover{background-color:#115e59!important}
+/* Etiquetas de filtro legibles y enlaces de las tarjetas con objetivo táctil suficiente */
+#an-panel-pilares .space-y-2\.5 .uppercase{color:#475569!important}
+#an-panel-pilares [data-cat] button,#an-panel-pilares table button,#an-panel-pilares .underline{min-height:28px;display:inline-flex;align-items:center}
+/* Corrige contraste sobre fondos oscuros y la etiqueta de las tarjetas del ecosistema */
+#an-panel-pilares>div:first-child p,#an-panel-pilares>div:first-child span{color:inherit}
+#an-panel-pilares>div:first-child .rounded-3xl>div p{color:#cbd5e1!important}
+#an-panel-pilares>div:first-child .rounded-3xl>div p strong{color:#fff}
+#an-panel-pilares>div:first-child .grid>div span:last-child{color:#e2e8f0}
+#an-panel-ecosistema .bg-slate-900 h2{color:#fff!important}
+#an-panel-ecosistema .bg-slate-900 .max-w-3xl>p{color:#cbd5e1!important}
+#an-panel-ecosistema .bg-slate-900 .max-w-3xl>p strong{color:#fff!important}
+#an-panel-ecosistema .eco-btn p{color:#cbd5e1!important}
+#ecosystem-detail-panel .grid>div>span:first-child{align-self:flex-start;display:inline-block}
     </style>
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden flex flex-col min-h-screen">
@@ -1515,6 +1617,16 @@
             });
         }
         document.addEventListener('DOMContentLoaded', iniciarMapas);
+        // Diseño visual del Analista: barras en la distribución de capacidad y color por categoría en las tarjetas de actividad.
+        (function () {
+            function barras() { document.querySelectorAll('#an-panel-pilares table tbody tr').forEach(function (tr) { var td = tr.children[1]; if (!td) return; var m = (td.textContent || '').match(/(\d+)\s*%/); if (m) { td.classList.add('dp-bar'); td.style.setProperty('--p', m[1]); } }); }
+            function categorias() { document.querySelectorAll('#an-panel-pilares div').forEach(function (c) { if (c.dataset.cat || !c.classList.contains('rounded-2xl')) return; var m = (c.textContent || '').trim().slice(0, 12).match(/^#\d+\s*([A-E])/); if (m && c.querySelector('button') && /Ver ficha/.test(c.textContent)) c.dataset.cat = m[1]; }); }
+            function todo() { barras(); categorias(); }
+            var panel = document.getElementById('an-panel-pilares');
+            if (panel) new MutationObserver(todo).observe(panel, { childList: true, subtree: true });
+            document.addEventListener('DOMContentLoaded', todo);
+            setTimeout(todo, 300);
+        })();
 
 
         // ==================== P1.2 · DIMENSIONAMIENTO DE LA CARGA OPERATIVA DEL ANALISTA ====================

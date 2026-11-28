@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Script: `docs/P1.2/verificar_p1_2.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.2/verificar_p1_2.js` (con `P12_INDEX=<ruta>` se prueba otra copia).
 
-**Resultado: 42 de 42 casos aprobados.** Fallidos: ninguno. No ejecutados: ninguno.
+**Resultado: 44 de 44 casos aprobados.** Fallidos: ninguno. No ejecutados: ninguno.
 
 Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan datos de prueba (por ejemplo, minutos de prueba en B2) solo dentro de las pruebas; no forman parte del producto.
 
@@ -50,6 +50,8 @@ Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan 
 | P19a | Diseño responsive | A 390 px ninguna vista de P1.2 (Analista, Gerente, matriz completa) genera desplazamiento horizontal de la página | Todos false | {"a_resumen":false,"a_matriz":false,"a_agenda":false,"a_analisis":false,"a_medicion":false,"a_metodo":false,"a_matrizCompleta":false,"g_resumen":false,"g_analis | ✅ Aprobada |
 | P19b | Diseño responsive | Ningún texto de P1.2 es menor de 12 px | 0 elementos | 0 elementos | ✅ Aprobada |
 | P19c | Diseño responsive | Los controles de P1.2 miden al menos 24 px de alto | 0 controles menores | 0 controles | ✅ Aprobada |
+| P20a | Diseño visual del Analista | En las 4 pestañas y todas sus vistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px | Sin hallazgos | {"a":{"over":[],"small":0,"tap":[]},"b":{"over":[],"small":0,"tap":[]}} | ✅ Aprobada |
+| P20b | Diseño visual del Analista | Todo el texto de la sección del Analista cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px | Sin textos por debajo | {"a":[],"b":[]} | ✅ Aprobada |
 
 ## Control negativo
 
@@ -57,7 +59,7 @@ Se ejecutó el script sobre una copia alterada (periodicidad quincenal 12 en lug
 
 ## Regresión
 
-El script de P1.1 (`docs/P1.1/verificar_p1_1.js`) se ejecutó sobre la misma versión: 39 de 39 aprobadas.
+El script de P1.1 (`docs/P1.1/verificar_p1_1.js`) se ejecutó sobre la misma versión: 56 de 56 aprobadas.
 
 ## No cubierto por las pruebas
 

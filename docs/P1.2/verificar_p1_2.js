@@ -176,6 +176,28 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     const tap = await rv.evaluate(() => { const r = []; switchRoleView('analista'); setAnalystTab('carga'); ['resumen', 'matriz', 'analisis', 'medicion'].forEach(v => { p12Nav('p12-analista', v); document.querySelectorAll('#p12-analista button, #p12-analista summary, #p12-analista select, #p12-analista input:not([type=file]):not([type=checkbox])').forEach(el => { const b2 = el.getBoundingClientRect(); if (b2.height && b2.height < 24) r.push(v + ':' + (el.textContent || el.id || el.type).trim().slice(0, 20) + ':' + Math.round(b2.height)); }); }); return r; });
     T('P19c', 'Diseño responsive', 'Los controles de P1.2 miden al menos 24 px de alto', '0 controles menores', tap.slice(0, 5).join(' | ') || '0 controles', tap.length === 0);
     await rv.close();
+    // Diseño visual de la sección del Analista: accesibilidad básica en las cuatro pestañas
+    const av = await abrir(1280); const av2 = await abrir(390);
+    const auditar = async (pg) => pg.evaluate(() => {
+      const out = { over: [], small: 0, contraste: new Set(), tap: new Set() };
+      const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+      const parse = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const a = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { c: a.slice(0, 3), a: a.length > 3 ? a[3] : 1 }; };
+      const bg = el => { if (el.closest('#an-panel-pilares>div:first-child') || (el.closest('.bg-slate-900') && !el.closest('#ecosystem-detail-panel'))) return [14, 30, 38]; let e = el; const pila = []; while (e) { const p = parse(getComputedStyle(e).backgroundColor); if (p && p.a > .02) pila.push(p); if (p && p.a > .95) break; e = e.parentElement; } let c = [255, 255, 255]; pila.reverse().forEach(p => { c = c.map((v, i) => Math.round(p.c[i] * p.a + v * (1 - p.a))); }); return c; };
+      const cr = (f, b) => { const l1 = lum(f), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+      const scan = (et) => { if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.over.push(et);
+        document.querySelectorAll('#view-analista *, #subnav-analista *').forEach(el => { if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.offsetParent !== null) { const cs = getComputedStyle(el); const fs = parseFloat(cs.fontSize); if (fs < 12) out.small++; const fg = parse(cs.color); if (fg && fg.a > .5 && !/^[\u{1F300}-\u{1FAFF}✓✕⊞☰]/u.test((el.textContent || '').trim())) { const r = cr(fg.c, bg(el)); const grande = fs >= 24 || (fs >= 18.66 && parseInt(cs.fontWeight) >= 700); if (r < (grande ? 3 : 4.5)) out.contraste.add(et + '|' + r.toFixed(2) + '|' + (el.textContent || '').trim().slice(0, 24)); } }
+          if (el.matches('button,summary,a') && el.offsetParent !== null) { const b2 = el.getBoundingClientRect(); if (b2.height && b2.height < 24) out.tap.add(et + '|' + (el.textContent || '').trim().slice(0, 20) + ':' + Math.round(b2.height)); } }); };
+      switchRoleView('analista');
+      setAnalystTab('pilares'); ['cards', 'table', 'matriz'].forEach(m => { setAnalystViewMode(m); scan('perfil-' + m); }); setAnalystViewMode('cards');
+      setAnalystTab('ecosistema'); for (let i = 0; i < 4; i++) { selectEcosystemTool(i); scan('eco-' + i); }
+      setAnalystTab('agenda'); ['semana', 'quincena', 'mes'].forEach(s => { mapaSet('mapa-analista', 'scope', s); mapaSet('mapa-analista', 'todos', ''); scan('agenda-' + s); });
+      setAnalystTab('carga'); ['resumen', 'matriz', 'agenda', 'analisis', 'medicion', 'metodo'].forEach(v => { p12Nav('p12-analista', v); scan('carga-' + v); });
+      return { over: out.over, small: out.small, contraste: [...out.contraste].slice(0, 6), tap: [...out.tap].slice(0, 6) };
+    });
+    const ra = await auditar(av), rb = await auditar(av2);
+    T('P20a', 'Diseño visual del Analista', 'En las 4 pestañas y todas sus vistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: { over: ra.over, small: ra.small, tap: ra.tap }, b: { over: rb.over, small: rb.small, tap: rb.tap } }), !ra.over.length && !rb.over.length && !ra.small && !rb.small && !ra.tap.length && !rb.tap.length);
+    T('P20b', 'Diseño visual del Analista', 'Todo el texto de la sección del Analista cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px', 'Sin textos por debajo', JSON.stringify({ a: ra.contraste, b: rb.contraste }), !ra.contraste.length && !rb.contraste.length);
+    await av.close(); await av2.close();
   } else {
     ['P19a', 'P19b', 'P19c'].forEach(id => T(id, 'Diseño responsive', 'Prueba visual', 'n/a', 'No se pudo compilar Tailwind en este entorno', null));
   }
