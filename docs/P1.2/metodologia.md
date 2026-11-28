@@ -10,6 +10,8 @@ La preparación compartida de un bloque se contabiliza una vez. Las ejecuciones 
 
 ## 2. Frecuencias a equivalente semanal
 
+La periodicidad de cada ejecución sale de la programación única de los bloques (`programaBloques`); este modelo no la define por separado.
+
 Equivalente semanal = ejecuciones al año ÷ 52.
 
 | Frecuencia | Ejecuciones al año | Por semana |

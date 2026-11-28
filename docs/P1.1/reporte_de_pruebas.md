@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 52 de 52 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 56 de 56 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -58,6 +58,10 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C50 | La Agenda no repite la tabla de capacidad, la tabla del Gerente ni las fronteras del rol: los reemplaza por enlaces; las reglas de cadencia quedan plegadas | ✅ Aprobada | {"tablas":0,"enlaces":true,"reglasPlegadas":true} |
 | C51 | La distribución 30/35/25/10 sale de una sola fuente (ANALYST_CAPACITY): Perfil, Agenda, mapa y parámetros de P1.2 coinciden | ✅ Aprobada | {"cap":"30/35/25/10","perfil":"30/35/25/10","p12":"30/35/25/10","agenda":"30/35/25/10","mapa":true} |
 | C52 | El entregable de cada día se escribe una vez y se inserta en lo que recibe el Gerente; el SLA de las dependencias externas se conserva en el Perfil | ✅ Aprobada | {"owners":true,"sla":true} |
+| C53 | Cada bloque tiene su programación en programaBloques, bien formada, y las ejecuciones de P1.2 (dimBloques) toman de ahí su periodicidad | ✅ Aprobada | 34 bloques; sin problemas |
+| C54 | El texto de frecuencia, ventana y día de los 34 bloques generado desde la programación es idéntico al publicado antes de unificarla | ✅ Aprobada | 34/34 idénticos |
+| C55 | Los datos de bloques y actividades ya no guardan su propio texto de ventana ni frecuencia de bloque (no hay copias que se desalineen) | ✅ Aprobada | sin campos duplicados |
+| C56 | Cambiar el día de una actividad en un solo lugar (B4 al miércoles) se propaga a la ficha, a su actividad original, al mapa y al cálculo de P1.2, y se puede revertir | ✅ Aprobada | {"texto":"Miércoles, semanas 1 y 3","dia":"Miércoles","plan":3,"actividad":"Miércoles, semanas 1 y 3","miercoles":3,"periodicidad":"quincenal","horas":0.3333333333333333,"restaurado":"Martes, semanas 1 y 3","mapaMiercoles":["B4","B9","C4"]} |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
