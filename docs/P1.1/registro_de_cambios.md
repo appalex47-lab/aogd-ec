@@ -1,0 +1,40 @@
+# P1.1 · Registro de cambios
+
+Fecha de implementación: 2026-11-28. Alcance: documentación operativa del portal (`index.html`). Estado: **cambios en el árbol de trabajo, sin commit, push ni publicación** (pendientes de autorización expresa).
+
+Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+), 272 deletions(-); el volumen se debe a que los datos de actividades y de la cadencia pasaron a un formato legible con una ficha de 14 campos por actividad); `docs/P1.1/` nuevo (matriz, agenda y cadencias, este registro, reporte de pruebas y script de verificación). **No se modificaron** las herramientas (`herramientas/`), su lógica ni la configuración de Supabase.
+
+## Cambios por sección del portal
+
+| Sección | Antes | Ahora |
+|---|---|---|
+| Analista → Perfil (hero y «Lo que SÍ hace») | Control diario repartido en varios elementos; «altas/correcciones de catálogo» a cargo del Analista; sin referencia a capacidad reservada | Modelo híbrido explícito; control diario único de 15–20 min centrado en excepciones; el Analista detecta y solicita la corrección a las áreas dueñas y valida lo publicado; agenda semanal por tema y capacidad para prioridades dinámicas |
+| Analista → Perfil (nueva tarjeta «Modelo operativo híbrido») | No existía | Cinco categorías A–E, capacidad objetivo 30/35/25/10 presentada como parámetro de diseño (no medido) y aviso de validación en P1.2 |
+| Analista → Matriz de actividades | 36 actividades con 6 campos (pilar, frecuencia, compromiso, objetivo, herramienta, KPI) | Las 36 actividades se conservan, cada una con ficha de 14 campos, pilar de referencia y categoría A–E (claves `control_fijo`, `analisis_recurrente`, `prioridades_dinamicas`, `automatizables`, `dependencias_externas`); filtro por categoría y vista **Trazabilidad** (actividad → tratamiento → bloque de agenda → justificación); 34 bloques de agenda con su propia ficha |
+| Analista → Agenda | «Agenda Semanal de Compromisos e Hitos Mensuales»: pulso diario + semana tipo por ritual del Gerente | «Agenda Híbrida y Cadencias»: capa transversal de control diario (8 puntos), agenda lunes–viernes con actividad principal y entregable, capacidad objetivo, reglas de cadencia, calendario mensual, cadencia del Gerente alineada y fronteras del rol |
+| Gerente → Cadencia (Daily) | El Gerente co-ejecutaba la revisión de venta y la ronda visual | Revisa solo excepciones del Control diario y decide; no repite el análisis |
+| Gerente → Cadencia (Weekly) | Cada día «Gerente + Analista» revisaban los mismos temas (ventas, categorías, SEO/Clarity/embudo, precios/catálogo) | Cada día el Gerente recibe un entregable del Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos, Cierre semanal) y decide; define prioridades comerciales y coordina dependencias |
+| Gerente → Cadencia (Quincenal) | «Checkpoint de insights y acciones», con revisión conjunta | «Resolver bloqueos y ajustar iniciativas»: el Analista presenta causas ya investigadas (B12, B5, B15) y el Gerente decide |
+| Gerente → Cadencia (Monthly) | Cierre comercial con insumos del Analista y retro en la semana 4 | Evalúa resultados, impacto y decisiones estratégicas con B14, B13 y B16 ya preparados; sin reelaborar reportes |
+| Gerente → Cadencia (Roadmap) | Pestaña «Roadmap & Despliegue» sin frecuencia explícita | «Trimestral (Estrategia y Roadmap)»: revisión trimestral de estrategia y roadmap apoyada en los aprendizajes mensuales |
+| Gerente → Introducción de Operación | Rutinas diaria, semanal y mensual | Cadencia diaria, semanal, quincenal, mensual y trimestral alineada con la agenda híbrida |
+| Referencias cruzadas | Hub («altas/correcciones»), Excel Pestaña B («alta de sinónimos»), Deck («se revisa en el checkpoint quincenal»), encabezado de módulo («36 tareas») | Textos alineados: solicitud de corrección, solicitud de alta de sinónimos a Catálogo/SEO, ciclo quincenal de causas, modelo híbrido P1.1 |
+| Navegación | Pestaña «Agenda Semanal e Hitos Mensuales» | Pestaña «Agenda Híbrida y Cadencias»; pestañas del Gerente «Quincenal (Bloqueos)» y «Trimestral (Estrategia y Roadmap)» |
+
+## Decisiones de diseño
+
+- **36 actividades, 34 bloques de agenda.** Ninguna actividad se eliminó. Se consolidó solo la EJECUCIÓN de actividades equivalentes (todas siguen identificadas) (control diario: #27, #32, parte diaria de #33, #1, #11 y #8; tráfico y conversión semanal: #2, #4, #20; investigación quincenal de causas: #10, #12, #20; detección de catálogo/promociones: #5, #8). Se dividieron las que mezclaban cadencias o responsabilidades (#1, #7, #11, #20, #33, #34). Se agregó un bloque nuevo (C0) para materializar la capacidad de prioridades dinámicas. La justificación de cada fila está en la matriz.
+- **Reubicaciones para respetar el tema de cada día.** #4 (jueves → martes), #15 (miércoles → martes), #6 (viernes → jueves), #24 (viernes → miércoles), #19 (penúltimo viernes → miércoles de la semana 4, según prioridad), #17 (día 12 → miércoles de la semana 2), #9 (miércoles semana 3 → jueves semana 3), #26 (último viernes → jueves de la semana 4), #8 (jueves → miércoles). Las fechas absolutas (día 3, día 4) se conservaron donde alimentan al ritual mensual.
+- **Catálogo y promociones.** El original asignaba al Analista «dar de alta o corregir» productos, precios, fotos y descripciones (#34), lo que contradecía las fronteras del rol y el Playbook. Ahora hay tres actividades separadas: detección (B8), solicitud de corrección (E1) y validación de publicación (E2). Precios, inventario y ejecución comercial siguen siendo de las áreas dueñas.
+- **Un único registro de acciones.** B11 (semanal), B12 (quincenal) y B13 (mensual) usan la herramienta Acciones; cada una define un alcance distinto para evitar el solapamiento.
+- **Duraciones.** No se inventaron tiempos. Solo A1 (15–20 min) y B11 (30 min) conservan la duración del modelo vigente; el resto figura como «por medir» hasta P1.2.
+- **Capacidad objetivo.** 30/35/25/10 se presenta como parámetro inicial de diseño, no como tiempo medido, con la advertencia de que debe validarse en P1.2 y no usarse para evaluar desempeño individual.
+- **Automatizables (D).** #3, #9 y #17 se reclasificaron como automatizables (el reporte lo genera la herramienta y el Analista revisa excepciones); #35 y #30 llevan D como categoría secundaria. Las herramientas no se modificaron: la automatización queda como dependencia por definir con BI/TI.
+- **Cobertura del Gerente.** Se conservaron las etiquetas `cubre` de cada ritual: las 17 responsabilidades de los pilares del Gerente siguen cubiertas.
+
+## Pendientes y supuestos
+
+- Los porcentajes de capacidad y la ausencia de duraciones deben validarse con medición real en **P1.2**.
+- Las actividades de categoría E (y las B/C con dependencia) requieren SLA con Catálogo/Contenido, Precios, Abasto, MKT Digital/CRM y TI: están **por acordar**; el documento no los asigna ni los inventa.
+- La automatización de D1, D2 y D3 requiere definición con BI/TI.
+- La Revisión Ejecutiva Mensual de 9 puntos, el Playbook de crisis, la matriz de KPIs y los documentos normativos no se modificaron salvo las referencias cruzadas listadas.

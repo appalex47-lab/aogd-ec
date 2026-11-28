@@ -1,0 +1,80 @@
+# P1.1 · Reporte de pruebas
+
+Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
+
+**Resultado: 35 de 35 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+
+## 1. Criterios de aceptación
+
+| ID | Verificación | Resultado | Evidencia |
+|---|---|---|---|
+| C1 | Las 36 actividades originales se conservan en analystTasksData, numeradas 1–36 sin huecos ni repetidos | ✅ Aprobada | 36 actividades |
+| C2 | Cada actividad tiene categoría A–E (con su clave), pilar de referencia, tratamiento, bloque de agenda y justificación | ✅ Aprobada | campos completos en 36/36 |
+| C3 | Ninguna actividad desapareció: sus bloques existen y cada bloque lista a su actividad original | ✅ Aprobada | trazabilidad actividad → bloque |
+| C4 | Todo bloque con origen aparece entre los bloques de cada actividad original que declara | ✅ Aprobada | trazabilidad bloque → actividad |
+| C5 | Solo existe un bloque nuevo (capacidad reservada para prioridades dinámicas) y está marcado como tal | ✅ Aprobada | C0 |
+| C6 | Toda consolidación o división documenta su justificación | ✅ Aprobada | 14 actividades consolidadas o divididas, ninguna eliminada |
+| C6b | Las actividades equivalentes comparten bloque de ejecución pero conservan su trazabilidad individual | ✅ Aprobada | A1←6, B2←3, B5←3, B8←2 |
+| C7 | Cada una de las 36 actividades documenta los 14 campos requeridos | ✅ Aprobada | 36 actividades × 14 campos |
+| C7b | Cada bloque de agenda documenta también los 14 campos | ✅ Aprobada | 34 bloques × 14 campos |
+| C8 | Cada actividad tiene responsable, frecuencia, entrada y entregable | ✅ Aprobada | ok |
+| C9 | No se inventaron duraciones: solo las ya documentadas en el modelo vigente (#27, #32, #28 y bloques A1, B11); el resto figura «por estimar / por medir» | ✅ Aprobada | actividades 27,28,32 · bloques A1,B11 |
+| C10 | Cada actividad y bloque tiene una sola categoría principal A–E y una secundaria válida | ✅ Aprobada | ok |
+| C11 | El responsable de toda actividad y bloque es el Analista; las áreas dueñas figuran como participantes/dependencias | ✅ Aprobada | responsable único |
+| C12 | Catálogo y promociones separa detección (B8), solicitud (E1) y validación (E2); el Analista no da de alta ni corrige y no es dueño de precios, inventario ni ejecución | ✅ Aprobada | B8/E1/E2 y actividad #34 |
+| C13 | La agenda semanal contiene los cinco días con el foco principal y el entregable especificados | ✅ Aprobada | Lunes, Martes, Miércoles, Jueves, Viernes |
+| C14 | El control diario sigue como capa transversal (15–20 min) centrado en excepciones; se aclara que el Analista detecta, valida y documenta y el Gerente decide, coordina y escala | ✅ Aprobada | A1 transversal |
+| C15 | El control diario cubre los ocho puntos | ✅ Aprobada | 8/8 puntos |
+| C16 | La distribución 30/35/25/10 suma 100, se presenta como hipótesis de planeación (no tiempos observados) y se remite a P1.2 | ✅ Aprobada | 30/35/25/10 |
+| C16b | La agenda se declara guía de organización y las prioridades dinámicas pueden desplazar análisis recurrente | ✅ Aprobada | texto presente |
+| C17 | Las reglas de cadencia (acciones, tráfico y conversión, canales asistidos, catálogo y promociones, competencia) están definidas con sus bloques | ✅ Aprobada | Seguimiento de acciones; Tráfico y conversión; Canales asistidos; Catálogo y promociones; Competencia |
+| C18 | Frecuencias sin solapamiento: acciones S/Q/M, tráfico S/Q, canales asistidos S/Q/M | ✅ Aprobada | ok |
+| C19 | Un único registro de acciones (Acciones) como fuente de seguimiento en B11, B12 y B13, con propósito y entregable exclusivos por cadencia | ✅ Aprobada | ok |
+| C20 | La cadencia del Gerente cubre diario, semanal, quincenal, mensual y trimestral | ✅ Aprobada | daily,weekly,biweekly,monthly,roadmap |
+| C21 | Cada ritual semanal del Gerente parte del entregable del Analista de ese día (por nombre) y los quincenales de las causas ya investigadas; no repiten el análisis | ✅ Aprobada | weekly 5/5, biweekly 3/3 |
+| C22 | Ningún ritual del Gerente se declara «Gerente + Analista» analizando en conjunto (el Analista presenta; el Gerente decide) | ✅ Aprobada | owners sin co-análisis |
+| C23 | Todas las responsabilidades de los pilares del Gerente siguen cubiertas por algún ritual | ✅ Aprobada | 17/17 |
+| C24 | No quedan referencias al modelo anterior (pulso diario como actividad propia, ronda visual como ritual separado, «altas y correcciones» a cargo del Analista, 36 tareas como cifra vigente) | ✅ Aprobada | sin coincidencias |
+| C25 | El perfil del Analista refleja el modelo híbrido y las fronteras (solicita y valida; no ejecuta precios/inventario) | ✅ Aprobada | perfil actualizado |
+| C26 | Las 36 fichas de actividad y las 34 de bloque se abren y muestran decisión e indicador | ✅ Aprobada | 36 + 34 fichas |
+| C27 | Todas las referencias de la agenda apuntan a bloques existentes y la agenda referencia los 34 | ✅ Aprobada | 34/34 referenciados |
+| C28 | Las tres vistas del perfil (tarjetas, tabla y trazabilidad) muestran las 36 actividades | ✅ Aprobada | {"cards":36,"table":36,"matriz":36} |
+| C31 | El día/ventana de cada actividad coincide con el de su bloque de agenda y con la agenda semanal | ✅ Aprobada | sin incompatibilidades |
+| C32 | Los bloques de seguimiento, canales asistidos y control diario tienen actividades originales asociadas | ✅ Aprobada | ok |
+| C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
+| C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ndex.html, docs/ |
+
+## 2. Cobertura de los criterios de aceptación de P1.1
+
+| Criterio | Verificaciones |
+|---|---|
+| Las 36 actividades fueron revisadas y clasificadas | C1, C2 |
+| Ninguna actividad desapareció sin justificación | C3, C4, C5, C6, C6b |
+| La agenda híbrida está en el perfil del Analista | C13, C14, C15, C16b, C25, C28 |
+| La cadencia de Gerencia está alineada | C20, C21, C22, C23 |
+| Los solapamientos están resueltos | C17, C18, C19, C31 |
+| Cada actividad tiene responsable, frecuencia, entrada y entregable (y los 14 campos) | C7, C7b, C8, C10, C11, C26 |
+| Existe capacidad reservada para prioridades dinámicas | C5, C16, C16b |
+| No hay contradicciones entre secciones del portal | C22, C24, C25, C27, C31, C32 |
+| Se entrega la matriz de correspondencia 36 actividades → bloques de agenda | C1–C4, C28 y `matriz_36_actividades.md` |
+| Restricciones: no inventar tiempos, no tocar herramientas ni Supabase, no asignar responsabilidades de otras áreas | C9, C11, C12, C30 |
+
+## 3. Control negativo
+
+Para comprobar que las verificaciones detectan errores, se ejecutó el script sobre una copia alterada (capacidad de control fijo cambiada a 40% y un destino de la matriz eliminado): **fallaron C4 y C16**, como se esperaba. La copia está fuera del repositorio.
+
+## 4. Comprobaciones visuales y de diseño adaptable
+
+Revisión con capturas a 1280 y 390 px de: perfil del Analista (tarjeta del modelo híbrido y matriz), vista 36→34, agenda híbrida, cadencia semanal y trimestral del Gerente. Resultado: sin desbordes horizontales de página en ninguna de las cinco vistas y sin errores de JavaScript durante la carga ni durante la navegación.
+
+## 5. Restricciones de ejecución
+
+- `git status --porcelain` solo muestra `index.html` modificado y `docs/` nuevo; no hay cambios en `herramientas/` ni en configuración de Supabase.
+- No se realizó commit, merge, push ni publicación.
+
+## 6. Limitaciones de las pruebas
+
+- Las pruebas verifican consistencia estructural y de texto del portal; **no validan** la pertinencia operativa de la agenda, que requiere la revisión del Gerente y del Analista.
+- La capacidad 30/35/25/10 y las duraciones «por medir» no pueden verificarse sin medición real (P1.2).
+- Tailwind (CDN) se sustituye por un stub en el entorno de prueba; las capturas se renderizaron con el CSS compilado localmente.
+- No se probó con lector de pantalla.
