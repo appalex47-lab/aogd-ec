@@ -562,45 +562,10 @@
 
                     <!-- SUB-VISTA A: CADENCIA OPERATIVA Y ROADMAP -->
                     <div id="op-view-cadencia" class="fade-in space-y-6">
-                        <p class="text-sm text-slate-700 max-w-3xl leading-relaxed"><strong>Cómo leer esta sección.</strong> Primero el mapa: qué toca en cada momento del día, de la semana, de la quincena y del mes, y qué recibe el Gerente del Analista en cada uno. Debajo está el detalle por cadencia: cada tarjeta responde qué entregable recibes, qué se hace con él y cómo sabes que salió bien. El Gerente decide con lo que recibe; no repite el análisis.</p>
-                        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5">
-                            <h3 class="text-lg font-extrabold text-slate-900 mb-3">Mapa de trabajo del Gerente</h3>
-                            <div id="mapa-gerente" data-rol="gerente" aria-live="polite"></div>
-                        </div>
-                        <h3 class="text-lg font-extrabold text-slate-900 pt-2">Detalle por cadencia</h3>
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                            <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
-                                <button type="button" onclick="setRoutineFreq('daily')" id="tab-daily" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
-                                    Diaria (antes de las 10 AM)
-                                </button>
-                                <button type="button" onclick="setRoutineFreq('weekly')" id="tab-weekly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Semanal (lunes a viernes)
-                                </button>
-                                <button type="button" onclick="setRoutineFreq('biweekly')" id="tab-biweekly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Quincenal (bloqueos)
-                                </button>
-                                <button type="button" onclick="setRoutineFreq('monthly')" id="tab-monthly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Mensual + Revisión Ejecutiva
-                                </button>
-                                <button type="button" onclick="setRoutineFreq('roadmap')" id="tab-roadmap" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Trimestral (estrategia y roadmap)
-                                </button>
-                            </div>
-
-                            <div id="routine-goal-bar" class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-xs font-bold uppercase text-slate-400 mr-1">Objetivo:</span>
-                                <button type="button" onclick="setRoutineGoal('all')" id="goal-all" class="goal-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition">Todos</button>
-                                <button type="button" onclick="setRoutineGoal('Vender')" id="goal-Vender" class="goal-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 border border-indigo-200 transition">Vender</button>
-                                <button type="button" onclick="setRoutineGoal('Mejorar la venta')" id="goal-Mejorar la venta" class="goal-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-emerald-700 border border-emerald-200 transition">Mejorar venta</button>
-                                <button type="button" onclick="setRoutineGoal('Prevenir caídas')" id="goal-Prevenir caídas" class="goal-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-amber-700 border border-amber-200 transition">Prevenir caídas</button>
-                            </div>
-                        </div>
-
-                        <div id="routine-header-banner"></div>
-                        <div id="routine-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start"></div>
+                        <p class="text-sm text-slate-700 max-w-3xl leading-relaxed"><strong>Cómo leer esta sección.</strong> Elige una cadencia, de la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes: a la izquierda lo que hace el Analista y a la derecha la tarjeta del Gerente, que responde quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. El Gerente decide con lo que recibe; no repite el análisis.</p>
+                        <div id="cadencia-unica" aria-live="polite"></div>
                     </div>
 
-                    <!-- SUB-VISTA B: SISTEMA DE GESTIÓN COMERCIAL (ECUACIONES & 8 PASOS) -->
                     <div id="op-view-diagnostico" class="hidden fade-in">
                         <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
@@ -1395,13 +1360,17 @@
                 // ==================== MAPA DE TRABAJO (día / semana / quincena / mes) ====================
         // Fuente única del ritmo del Analista. La agenda del Analista y la cadencia del Gerente se dibujan desde aquí.
         // Los títulos salen de analystBlocks y los rituales y controles del Gerente salen de routineData: no se copian.
+        // Los rituales del Gerente se buscan por identificador o por su ancla, nunca por posición en la lista.
+        const ritDia = dow => routineData.weekly.tasks.find(t => t.ancla.dow === dow);
+        const ritMomento = m => routineData.daily.tasks.filter(t => t.ancla.momento === m);
+        const ritId = id => Object.values(routineData).flatMap(g => g.tasks).find(t => t.id === id);
         const agendaPlan = {
             dias: [
-                { dow: 1, n: 'Lunes', tema: 'Cierre semanal, venta vs. meta, demanda y continuidad de canales', pregunta: '¿Cómo cerramos la semana contra la meta y qué canales siguen funcionando?', entregable: 'Desviaciones y alertas priorizadas', semanal: ['A2', 'B1', 'A3'], gerente: 'Define las prioridades comerciales de la semana, decide planes de recuperación, coordina Abasto y fija las prioridades dinámicas (C0).' },
-                { dow: 2, n: 'Martes', tema: 'Tráfico, campañas, conversión y abandono', pregunta: '¿Qué se movió en tráfico, campañas, conversión y abandono?', entregable: 'Diagnóstico inicial de oportunidades', semanal: ['B2', 'B3'], gerente: 'Prioriza el backlog con TI y coordina con MKT Digital y CRM, usando solo lo que se derive de este diagnóstico.' },
-                { dow: 3, n: 'Miércoles', tema: 'Categorías, productos, catálogo y promociones', pregunta: '¿Qué categorías y productos piden atención y qué hay que corregir en catálogo o promociones?', entregable: 'Oportunidades comerciales y correcciones', semanal: ['B7', 'B8', 'E1'], gerente: 'Decide qué se impulsa y coordina con MKT, CRM, Precios, Abasto y Catálogo. Las correcciones las ejecuta el área dueña.' },
-                { dow: 4, n: 'Jueves', tema: 'Funnel, UX, SEO y medición', pregunta: '¿Dónde se rompe la experiencia y la medición?', entregable: 'Fricciones e hipótesis de mejora', semanal: ['A4', 'E2'], gerente: 'Decide qué mejoras entran al backlog con TI y UX.' },
-                { dow: 5, n: 'Viernes', tema: 'Seguimiento de acciones y evaluación de resultados', pregunta: '¿Qué avanzó, qué se bloqueó y qué sigue la próxima semana?', entregable: 'Cierre y prioridades de la siguiente semana', semanal: ['B11', 'A5'], gerente: 'Confirma las prioridades de la siguiente semana y destraba dependencias.' }
+                { dow: 1, n: 'Lunes', tema: 'Cierre semanal, venta vs. meta, demanda y continuidad de canales', pregunta: '¿Cómo cerramos la semana contra la meta y qué canales siguen funcionando?', entregable: 'Desviaciones y alertas priorizadas', semanal: ['A2', 'B1', 'A3'], get gerente() { return ritDia(1).decide; } },
+                { dow: 2, n: 'Martes', tema: 'Tráfico, campañas, conversión y abandono', pregunta: '¿Qué se movió en tráfico, campañas, conversión y abandono?', entregable: 'Diagnóstico inicial de oportunidades', semanal: ['B2', 'B3'], get gerente() { return ritDia(2).decide; } },
+                { dow: 3, n: 'Miércoles', tema: 'Categorías, productos, catálogo y promociones', pregunta: '¿Qué categorías y productos piden atención y qué hay que corregir en catálogo o promociones?', entregable: 'Oportunidades comerciales y correcciones', semanal: ['B7', 'B8', 'E1'], get gerente() { return ritDia(3).decide; } },
+                { dow: 4, n: 'Jueves', tema: 'Funnel, UX, SEO y medición', pregunta: '¿Dónde se rompe la experiencia y la medición?', entregable: 'Fricciones e hipótesis de mejora', semanal: ['A4', 'E2'], get gerente() { return ritDia(4).decide; } },
+                { dow: 5, n: 'Viernes', tema: 'Seguimiento de acciones y evaluación de resultados', pregunta: '¿Qué avanzó, qué se bloqueó y qué sigue la próxima semana?', entregable: 'Cierre y prioridades de la siguiente semana', semanal: ['B11', 'A5'], get gerente() { return ritDia(5).decide; } }
             ],
             // Quincenal: grupo 'a' = semanas 1 y 3, grupo 'b' = semanas 2 y 4
             quincenal: [
@@ -1466,12 +1435,11 @@
         function mapaSemanaMes() { return Math.min(5, Math.ceil(new Date().getDate() / 7)); }
         // Lo que se repite todos los días (no cambia de lunes a viernes)
         function mapaFijos() {
-            const gd = routineData.daily.tasks;
             return [
                 { cuando: '9:30', tag: 'Documentado', an: [mapaCard('an', 'Control diario (A1): recorre los 8 puntos y se detiene solo en las excepciones', 'detectar a tiempo lo que se sale de lo normal', 'registro de excepciones, 15–20 min', `<details class="mt-2 text-sm text-slate-700"><summary class="cursor-pointer font-semibold min-h-[2rem] flex items-center">Ver los 8 puntos</summary><p class="mt-1">Dura 15–20 minutos y se centra en las EXCEPCIONES: no repite los análisis de la semana. Reparto de roles: el Analista detecta, valida y documenta; el Gerente decide, coordina y escala.</p><ol class="mt-2 space-y-1">${agendaPlan.controlDiario.map((c, i) => `<li><span class="font-bold">${i + 1}. ${c[0]}</span> ${c[1]}</li>`).join('')}</ol><p class="mt-2"><button type="button" onclick="openAnalystTaskDrawer('A1')" class="inline-flex items-center min-h-[2rem] text-xs font-bold text-teal-700 underline">Ver ficha A1 ↗</button></p></details>`)], ge: [], pase: 'Al terminar, pasa el registro de excepciones al Gerente.' },
-                { cuando: 'Antes de las 10:00', tag: 'Documentado', an: [], ge: [mapaGerenteTarea(gd[0]), mapaGerenteTarea(gd[1])], vacioAn: 'El Analista ya entregó el registro' },
-                { cuando: 'Todo el día', tag: 'Documentado', an: [mapaCard('an', 'Atiende tickets Nivel 1, incidencias y negados; escala P0/P1 al instante', 'que nada crítico espere al siguiente ciclo', 'ticket levantado y escalado')], ge: [mapaGerenteTarea(gd[2])] },
-                { cuando: 'Tras un despliegue', tag: 'Documentado', an: [mapaCard('an', 'Valida el etiquetado GTM/GA4 (A4)', 'que no se pierda la medición', 'ruptura escalada a TI si la hay', `<div class="flex flex-wrap gap-1.5 mt-2">${mapaChip('A4')}</div>`)], ge: [mapaGerenteTarea(gd[3])] },
+                { cuando: 'Antes de las 10:00', tag: 'Documentado', an: [], ge: ritMomento('antes10').map(mapaGerenteTarea), vacioAn: 'El Analista ya entregó el registro' },
+                { cuando: 'Todo el día', tag: 'Documentado', an: [mapaCard('an', 'Atiende tickets Nivel 1, incidencias y negados; escala P0/P1 al instante', 'que nada crítico espere al siguiente ciclo', 'ticket levantado y escalado')], ge: ritMomento('todoDia').map(mapaGerenteTarea) },
+                { cuando: 'Tras un despliegue', tag: 'Documentado', an: [mapaCard('an', 'Valida el etiquetado GTM/GA4 (A4)', 'que no se pierda la medición', 'ruptura escalada a TI si la hay', `<div class="flex flex-wrap gap-1.5 mt-2">${mapaChip('A4')}</div>`)], ge: ritMomento('despliegue').map(mapaGerenteTarea) },
                 { cuando: 'Al cerrar el día', an: [
                     mapaCard('an', 'Revisa en Acciones las solicitudes abiertas a otras áreas', 'que lo pedido avance con el área dueña y no se pierda', 'estado de cada solicitud: vigente, vencida o cerrada', `<div class="flex flex-wrap gap-1.5 mt-2">${mapaChip('E1')}${mapaChip('E2')}</div>`, true),
                     mapaCard('an', 'Registra acciones y pendientes en el registro único de Acciones', 'que la semana, la quincena y el mes consulten lo mismo', 'acciones con responsable y fecha', '', true)], ge: [] }
@@ -1479,7 +1447,7 @@
         }
         // Lo que solo toca ese día
         function mapaDelDia(dia) {
-            const d = agendaPlan.dias.find(x => x.dow === dia), gw = routineData.weekly.tasks[dia - 1];
+            const d = agendaPlan.dias.find(x => x.dow === dia), gw = ritDia(dia);
             return [
                 { cuando: 'Después del control diario', an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="flex flex-wrap gap-1.5 mt-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>`)], ge: [], vacioGe: 'El Gerente aún no interviene' },
                 { cuando: 'Al entregar el análisis', an: [mapaCard('an', `Entrega «${d.entregable}» antes del ritual del Gerente de ese día`, 'que el Gerente decida con información ya procesada', 'entregable del día, con su recomendación y evidencia')], ge: [mapaCard('ge', `Ritual del día: ${gw.title}`, 'convertir el análisis en prioridades y decisiones', gw.control, `<p class="mt-2 text-sm text-slate-700"><strong>Recibe del Analista:</strong> «${d.entregable}», antes de su ritual de ese día.</p><p class="mt-1 text-sm text-slate-700"><strong>Qué decide:</strong> ${d.gerente}</p>`)] }
@@ -1540,7 +1508,7 @@
             renderMapa(host);
         }
         function iniciarMapas() {
-            ['mapa-analista', 'mapa-gerente'].forEach(h => {
+            ['mapa-analista'].forEach(h => {
                 try { const g = JSON.parse(sessionStorage.getItem('aogd_mapa_' + h) || 'null'); if (g && ['semana', 'quincena', 'mes'].includes(g.scope) && ['analista', 'gerente', 'ambos'].includes(g.rol)) mapaEstado[h] = { scope: g.scope, rol: g.rol }; } catch (e) {}
                 renderMapa(h);
             });
@@ -2383,341 +2351,455 @@
         let currentGoal = 'all';
 
         const routineData = {
-                    "daily": {
-                                "bannerTitle": "Diaria: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
-                                "bannerDesc": "El Analista detecta, valida y documenta en el Control diario obligatorio (15–20 min, A1). El Gerente decide, coordina y escala. No reproducen el mismo análisis.",
-                                "tasks": [
-                                            {
-                                                        "timing": "Diario • < 10:00 AM",
-                                                        "owner": "Gerente (recibe el Control diario del Analista)",
-                                                        "title": "Excepciones de venta contra presupuesto: revisar y decidir",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Recibe del Analista el registro de excepciones del Control diario (A1): venta de ayer contra presupuesto, desviaciones relevantes y alertas de tráfico y conversión. El Gerente revisa únicamente las excepciones y decide; el análisis profundo corresponde a los bloques semanales.",
-                                                        "control": "Excepciones relevantes con decisión del Gerente el mismo día; sin doble elaboración de reportes.",
-                                                        "cubre": [
-                                                                    "Medición",
-                                                                    "Estrategia comercial por canal"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Diario • < 10:00 AM",
-                                                        "owner": "Gerente (decide) / Analista (reporta en el Control diario)",
-                                                        "title": "Excepciones de salud del sitio/App, checkout, pagos, banners y precios",
-                                                        "goals": [
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "El Analista reporta en el Control diario lo que falló o está vencido en Web y App: banners, precios y promociones publicados, buscador, checkout y pasarelas de pago. El Gerente decide y coordina la solución con TI, Precios, Pagos o MKT Digital; no repite la ronda visual.",
-                                                        "control": "Uptime ≥ 99.9%; fallas atendidas por el área dueña.",
-                                                        "cubre": [
-                                                                    "UX y conversión"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Diario • Continuo",
-                                                        "owner": "Gerente (decide) / Analista (levanta y escala)",
-                                                        "title": "Decisión de incidencias críticas (P0/P1) y negados",
-                                                        "goals": [
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "El Analista levanta tickets, incidencias y negados en la bandeja Nivel 1 y escala de inmediato los P0/P1. El Gerente decide, escala a las áreas y retroalimenta a Planeación y Abasto.",
-                                                        "control": "Fill Rate ≥ 95%; P0/P1 decididos y escalados al momento.",
-                                                        "cubre": [
-                                                                    "Abasto y demanda"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Diario • Post-Despliegue",
-                                                        "owner": "Analista (valida, A4) / TI • Gerente (decide)",
-                                                        "title": "Tracking tras despliegues y prioridades comerciales",
-                                                        "goals": [
-                                                                    "Prevenir caídas",
-                                                                    "Vender"
-                                                        ],
-                                                        "desc": "El Analista valida la integridad de medición GTM/GA4 tras despliegues y escala cualquier ruptura; el Gerente decide la prioridad con TI y alinea las prioridades comerciales con las áreas involucradas.",
-                                                        "control": "Integridad de eventos y alineación de insumos comerciales.",
-                                                        "cubre": [
-                                                                    "Gobernanza de datos"
-                                                        ]
-                                            }
-                                ]
+            "daily": {
+                "bannerTitle": "Diaria: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
+                "bannerDesc": "El Analista detecta, valida y documenta en el Control diario obligatorio (15–20 min, A1). El Gerente decide, coordina y escala. No reproducen el mismo análisis.",
+                "tasks": [
+                    {
+                        "id": "d-venta",
+                        "ancla": {
+                            "momento": "antes10"
+                        },
+                        "timing": "Diario • < 10:00 AM",
+                        "owner": "Gerente (recibe el Control diario del Analista)",
+                        "title": "Excepciones de venta contra presupuesto: revisar y decidir",
+                        "goals": [
+                            "Vender",
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Recibe del Analista el registro de excepciones del Control diario (A1): venta de ayer contra presupuesto, desviaciones relevantes y alertas de tráfico y conversión. El Gerente revisa únicamente las excepciones y decide; el análisis profundo corresponde a los bloques semanales.",
+                        "control": "Excepciones relevantes con decisión del Gerente el mismo día; sin doble elaboración de reportes.",
+                        "decide": "Qué excepciones de venta contra presupuesto requieren decisión hoy; el análisis profundo se deja a los bloques semanales.",
+                        "cubre": [
+                            "Medición",
+                            "Estrategia comercial por canal"
+                        ]
                     },
-                    "weekly": {
-                                "bannerTitle": "Semanal: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
-                                "bannerDesc": "Cada día el Gerente decide con el entregable que prepara el Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos y Cierre semanal): no hay doble elaboración de diagnósticos ni de reportes.",
-                                "tasks": [
-                                            {
-                                                        "timing": "Lunes",
-                                                        "owner": "Gerente (recibe: Desviaciones y alertas priorizadas)",
-                                                        "title": "Ventas, presupuesto, negados y Abasto",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Revisión de ventas contra presupuesto, negados, disponibilidad e inventario con Abasto, partiendo de las Desviaciones y alertas priorizadas que entrega el Analista (cierre semanal, demanda por canal y pruebas de canales asistidos); el Gerente no duplica ese análisis. Define las prioridades comerciales de la semana, decide los planes de recuperación y fija las prioridades dinámicas del Analista (C0).",
-                                                        "control": "Fill Rate ≥ 95%, plan de acción sobre desviaciones y fallas de canales asistidos atendidas.",
-                                                        "cubre": [
-                                                                    "Estrategia comercial por canal",
-                                                                    "Abasto y demanda",
-                                                                    "Venta asistida y continuidad"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Martes",
-                                                        "owner": "Gerente + TI (reciben el Diagnóstico inicial de oportunidades)",
-                                                        "title": "Backlog, TI e incidencias",
-                                                        "goals": [
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Priorización del backlog funcional con TI, revisión de incidencias abiertas y seguimiento de entregables y pruebas UAT. Se incorporan únicamente las decisiones derivadas del Diagnóstico inicial de oportunidades de tráfico y campañas (Analista) cuando corresponda, coordinando con MKT Digital y CRM.",
-                                                        "control": "Cumplimiento de entregables comprometidos y aprobación UAT.",
-                                                        "cubre": [
-                                                                    "Roadmap tecnológico"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Miércoles",
-                                                        "owner": "Gerente (recibe: Oportunidades comerciales y correcciones)",
-                                                        "title": "Categorías, productos, AOV, UPT y coordinación con MKT Digital y CRM",
-                                                        "goals": [
-                                                                    "Mejorar la venta",
-                                                                    "Vender"
-                                                        ],
-                                                        "desc": "Desempeño por categoría y productos estratégicos, AOV, UPT y AUR, a partir de las Oportunidades comerciales y correcciones del Analista. Con MKT Digital y CRM: origen de tráfico, campañas activas e inversión contra resultados. Las correcciones de catálogo y precios se coordinan con las áreas dueñas; el Analista no ejecuta precios, inventario ni acciones de otras áreas.",
-                                                        "control": "Crecimiento de cesta, prioridades comerciales compartidas y campañas evaluadas por resultado.",
-                                                        "cubre": [
-                                                                    "Estrategia de categorías y productos",
-                                                                    "Optimización de conversión",
-                                                                    "Coordinación con Marketing Digital y CRM",
-                                                                    "Visibilidad de demanda"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Jueves",
-                                                        "owner": "Gerente + TI/UX (reciben: Fricciones e hipótesis de mejora)",
-                                                        "title": "SEO, Clarity y embudo",
-                                                        "goals": [
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Revisión de desempeño orgánico SEO, embudo y Microsoft Clarity. El Gerente revisa las Fricciones e hipótesis de mejora que entrega el Analista y decide qué mejoras se priorizan con TI y UX; no repite el análisis.",
-                                                        "control": "Reducción de fricciones en navegación, PDP, carrito y checkout.",
-                                                        "cubre": [
-                                                                    "UX y conversión",
-                                                                    "SEO y Core Web Vitals",
-                                                                    "Optimización de conversión"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Viernes",
-                                                        "owner": "Gerente (recibe: Cierre y prioridades de la siguiente semana)",
-                                                        "title": "Rendición de cuentas y compromisos",
-                                                        "goals": [
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Recibe el Cierre y prioridades de la siguiente semana del Analista desde Acciones (único registro): acciones implementadas, pendientes y nuevas prioridades, con responsable y fecha compromiso. Confirma prioridades y destraba dependencias. No es una segunda auditoría de catálogo y precios: esa detección y su solicitud ya ocurrieron el miércoles.",
-                                                        "control": "Acciones con responsable y fecha, dependencias destrabadas con las áreas dueñas y prioridades de la semana siguiente definidas.",
-                                                        "cubre": [
-                                                                    "Competitividad de precios",
-                                                                    "Catálogo",
-                                                                    "Rendición de cuentas"
-                                                        ]
-                                            }
-                                ]
+                    {
+                        "id": "d-salud",
+                        "ancla": {
+                            "momento": "antes10"
+                        },
+                        "timing": "Diario • < 10:00 AM",
+                        "owner": "Gerente (decide) / Analista (reporta en el Control diario)",
+                        "title": "Excepciones de salud del sitio/App, checkout, pagos, banners y precios",
+                        "goals": [
+                            "Prevenir caídas"
+                        ],
+                        "desc": "El Analista reporta en el Control diario lo que falló o está vencido en Web y App: banners, precios y promociones publicados, buscador, checkout y pasarelas de pago. El Gerente decide y coordina la solución con TI, Precios, Pagos o MKT Digital; no repite la ronda visual.",
+                        "control": "Uptime ≥ 99.9%; fallas atendidas por el área dueña.",
+                        "decide": "Qué falla de Web, App, checkout, pagos, banners o precios se resuelve y con qué área (TI, Precios, Pagos o MKT Digital).",
+                        "cubre": [
+                            "UX y conversión"
+                        ]
                     },
-                    "biweekly": {
-                                "bannerTitle": "Quincenal: Resolver Bloqueos y Ajustar Iniciativas (Semanas 2 y 4)",
-                                "bannerDesc": "El Gerente resuelve causas y bloqueos, ajusta prioridades y decide acciones correctivas; no repite el cierre semanal. El Analista llega con las causas ya investigadas (B12, B5, B15).",
-                                "tasks": [
-                                            {
-                                                        "timing": "Viernes • Semanas 2 y 4",
-                                                        "owner": "Gerente (decide) • Analista (presenta B12)",
-                                                        "title": "Bloqueos de acciones: continuar, corregir, escalar o descartar",
-                                                        "goals": [
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Recibe del Analista (B12) la lista de acciones bloqueadas con su causa y propuesta, sobre el único registro de acciones. El Gerente decide continuar, corregir, escalar o descartar cada una y ajusta las iniciativas.",
-                                                        "control": "Cada acción bloqueada con causa y decisión registradas.",
-                                                        "cubre": [
-                                                                    "Rendición de cuentas",
-                                                                    "Optimización de conversión"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Viernes • Semanas 2 y 4",
-                                                        "owner": "Gerente (valida) • Analista (presenta B5)",
-                                                        "title": "Diagnóstico de desviaciones en 4 dimensiones (validación del Gerente)",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Las desviaciones relevantes de la quincena llegan ya analizadas por el Analista (B5) desde Demanda, Conversión, Valor por transacción y Continuidad comercial, con causa confirmada o hipótesis. El Gerente valida y decide la acción correctiva con responsable y fecha.",
-                                                        "control": "Cada desviación con dimensión, causa, responsable y fecha.",
-                                                        "cubre": [
-                                                                    "Diagnóstico"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Lunes • Semanas 2 y 4",
-                                                        "owner": "Gerente (acuerda) • Analista (presenta B15) • líder del canal",
-                                                        "title": "Calidad de llamadas y canales asistidos: acuerdos con el líder del canal",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Recibe los hallazgos de la auditoría quincenal de 5 grabaciones (B15) y acuerda mejoras con el líder del canal (guion, trato, cierre y venta perdida).",
-                                                        "control": "Calificación de calidad y acuerdos de mejora por canal.",
-                                                        "cubre": [
-                                                                    "Venta asistida y continuidad"
-                                                        ]
-                                            }
-                                ]
+                    {
+                        "id": "d-incidencias",
+                        "ancla": {
+                            "momento": "todoDia"
+                        },
+                        "timing": "Diario • Continuo",
+                        "owner": "Gerente (decide) / Analista (levanta y escala)",
+                        "title": "Decisión de incidencias críticas (P0/P1) y negados",
+                        "goals": [
+                            "Prevenir caídas"
+                        ],
+                        "desc": "El Analista levanta tickets, incidencias y negados en la bandeja Nivel 1 y escala de inmediato los P0/P1. El Gerente decide, escala a las áreas y retroalimenta a Planeación y Abasto.",
+                        "control": "Fill Rate ≥ 95%; P0/P1 decididos y escalados al momento.",
+                        "decide": "Qué incidencia crítica (P0/P1) o negado se escala y a qué área; qué retroalimentación va a Planeación y Abasto.",
+                        "cubre": [
+                            "Abasto y demanda"
+                        ]
                     },
-                    "monthly": {
-                                "bannerTitle": "Mensual + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
-                                "bannerDesc": "Cierre comercial, planeación de eventos, evolución tecnológica/SEO, gobernanza POL-ECOM y presentación ejecutiva a Gerencia Sr., con los insumos que prepara el Analista (sin rehacerlos).",
-                                "tasks": [
-                                            {
-                                                        "timing": "Semana 1 • Cierre Comercial",
-                                                        "owner": "Gerente (recibe los insumos del Analista)",
-                                                        "title": "Cierre comercial y resultados por canal",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Consolidar ventas por canal, cumplimiento de presupuesto, crecimiento YoY, conversión, AOV, UPT/AUR y resultados por categoría. El día 4 recibe del Analista los insumos de la Revisión Ejecutiva (B14, que incluye el comparativo YoY de D1) y no rehace reportes; toda desviación se diagnostica en 4 dimensiones: Demanda, Conversión, Valor por transacción y Continuidad comercial.",
-                                                        "control": "Balance comercial mensual validado.",
-                                                        "cubre": [
-                                                                    "Medición",
-                                                                    "Diagnóstico",
-                                                                    "Estrategia comercial por canal"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Semana 2 • Planeación",
-                                                        "owner": "Gerente E-commerce",
-                                                        "title": "Planeación comercial y eventos",
-                                                        "goals": [
-                                                                    "Vender"
-                                                        ],
-                                                        "desc": "Definir categorías prioritarias, productos estratégicos, eventos comerciales, calendario de campañas, necesidades de inventario y coordinación con MKT y CRM, revisando inversión en medios y campañas activas contra resultados.",
-                                                        "control": "Calendario comercial y necesidades de abasto alineados.",
-                                                        "cubre": [
-                                                                    "Estrategia de categorías y productos",
-                                                                    "Coordinación con Marketing Digital y CRM",
-                                                                    "Visibilidad de demanda"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Semana 3 • Tech y Datos",
-                                                        "owner": "Gerente + TI / BI",
-                                                        "title": "Evolución tecnológica, SEO y datos",
-                                                        "goals": [
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Revisar roadmap, checkout, pasarelas, SEO, Core Web Vitals (LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1), tracking y conciliación de datos.",
-                                                        "control": "Core Web Vitals en umbral bueno y conciliación confiable.",
-                                                        "cubre": [
-                                                                    "Roadmap tecnológico",
-                                                                    "SEO y Core Web Vitals",
-                                                                    "Gobernanza de datos"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Semana 4 • Gobernanza",
-                                                        "owner": "Gerente + Gerencia Sr.",
-                                                        "title": "Gobernanza, POL-ECOM, SLA, canales asistidos y retro de acciones",
-                                                        "goals": [
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Actualizar POL-ECOM, matriz RACI, acuerdos SLA, incidencias recurrentes, capacidad operativa y compromisos. Evaluar el impacto acumulado con la retro mensual del Analista (B13: resultados, aprendizajes y acciones a continuar o descartar) sin volver a revisar individualmente todas las acciones, y el scorecard mensual de canales asistidos (B16) con sus responsables.",
-                                                        "control": "Políticas vigentes, brechas de capacidad documentadas y acciones del mes evaluadas por impacto.",
-                                                        "cubre": [
-                                                                    "Gobernanza documental",
-                                                                    "Rendición de cuentas",
-                                                                    "Venta asistida y continuidad"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Cierre Mensual • Ejecutiva",
-                                                        "owner": "Gerente → Gerencia Sr.",
-                                                        "title": "Revisión Ejecutiva Mensual (9 Puntos)",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Mejorar la venta",
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Presentar a Gerencia Sr.: 1) Ventas y presupuesto, 2) Desempeño por canal, 3) Impulsores de crecimiento, 4) Pérdidas de venta, 5) Conversión y ticket, 6) Incidencias relevantes, 7) Roadmap, 8) Acciones correctivas, 9) Decisiones y apoyos requeridos.",
-                                                        "control": "Rendición de cuentas con acciones, responsables y fechas.",
-                                                        "cubre": [
-                                                                    "Rendición de cuentas",
-                                                                    "Medición"
-                                                        ]
-                                            }
-                                ]
-                    },
-                    "roadmap": {
-                                "bannerTitle": "Trimestral: Estrategia y Roadmap (RUN / GROW / TRANSFORM), Ciclo de 12 Pasos y Plan de Implementación",
-                                "bannerDesc": "Cada trimestre el Gerente revisa la estrategia y reordena el roadmap con TI y Gerencia Sr., apoyado en los aprendizajes mensuales (B13). Priorización por impacto comercial y despliegue progresivo del modelo en 5 fases.",
-                                "tasks": [
-                                            {
-                                                        "timing": "Trimestral • Clasificación Backlog",
-                                                        "owner": "Gerente (Prioriza) / TI (Estima)",
-                                                        "title": "RUN • GROW • TRANSFORM",
-                                                        "goals": [
-                                                                    "Mejorar la venta",
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "RUN: continuidad, soporte y correcciones. GROW: conversión, checkout, buscador, catálogo, SEO y optimización comercial. TRANSFORM: nuevas capacidades, integraciones e innovación.",
-                                                        "control": "Mayor capacidad enfocada en RUN y GROW; limitar TRANSFORM simultáneos.",
-                                                        "cubre": [
-                                                                    "Roadmap tecnológico"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Trimestral • 8 Criterios",
-                                                        "owner": "Gerente E-commerce",
-                                                        "title": "Criterios de Priorización del Backlog",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "Evaluar cada iniciativa por: 1) Impacto en ventas, 2) Impacto en conversión, 3) Reducción de pérdidas, 4) Experiencia, 5) Riesgo, 6) Esfuerzo, 7) Dependencias y 8) Tiempo de implementación.",
-                                                        "control": "Backlog ordenado por impacto comercial, riesgo y esfuerzo.",
-                                                        "cubre": [
-                                                                    "Roadmap tecnológico"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Trimestral • Ciclo en 12 Pasos",
-                                                        "owner": "Gerente + TI",
-                                                        "title": "Ciclo de Vida de una Iniciativa",
-                                                        "goals": [
-                                                                    "Mejorar la venta"
-                                                        ],
-                                                        "desc": "1. Identificación → 2. Justificación comercial → 3. Definición funcional → 4. Priorización → 5. Estimación técnica → 6. Planeación → 7. Desarrollo → 8. UAT → 9. Aceptación funcional → 10. Despliegue por TI → 11. Validación → 12. Medición.",
-                                                        "control": "Gerencia valida funcionalmente (UAT) y TI ejecuta despliegue.",
-                                                        "cubre": [
-                                                                    "Roadmap tecnológico"
-                                                        ]
-                                            },
-                                            {
-                                                        "timing": "Trimestral • 5 Fases Progresivas",
-                                                        "owner": "Gerente + Gerencia Sr.",
-                                                        "title": "Plan de Implementación del Modelo",
-                                                        "goals": [
-                                                                    "Vender",
-                                                                    "Prevenir caídas"
-                                                        ],
-                                                        "desc": "Fase 1: Formalización (alcance, canales, RACI, fronteras). Fase 2: Medición (KPIs, fuentes, conciliación, tablero). Fase 3: Gobernanza (cadencias, SLA, incidencias, POL-ECOM). Fase 4: Crecimiento (diagnóstico, recuperación, categorías, cesta). Fase 5: Evolución (roadmap, datos, SEO, checkout, App).",
-                                                        "control": "Despliegue ordenado y validado con áreas involucradas.",
-                                                        "cubre": [
-                                                                    "Gobernanza documental"
-                                                        ]
-                                            }
-                                ]
+                    {
+                        "id": "d-despliegue",
+                        "ancla": {
+                            "momento": "despliegue"
+                        },
+                        "timing": "Diario • Post-Despliegue",
+                        "owner": "Analista (valida, A4) / TI • Gerente (decide)",
+                        "title": "Tracking tras despliegues y prioridades comerciales",
+                        "goals": [
+                            "Prevenir caídas",
+                            "Vender"
+                        ],
+                        "desc": "El Analista valida la integridad de medición GTM/GA4 tras despliegues y escala cualquier ruptura; el Gerente decide la prioridad con TI y alinea las prioridades comerciales con las áreas involucradas.",
+                        "control": "Integridad de eventos y alineación de insumos comerciales.",
+                        "decide": "La prioridad de una ruptura de medición con TI y cómo se alinean las prioridades comerciales con las áreas involucradas.",
+                        "cubre": [
+                            "Gobernanza de datos"
+                        ]
                     }
+                ]
+            },
+            "weekly": {
+                "bannerTitle": "Semanal: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
+                "bannerDesc": "Cada día el Gerente decide con el entregable que prepara el Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos y Cierre semanal): no hay doble elaboración de diagnósticos ni de reportes.",
+                "tasks": [
+                    {
+                        "id": "w-lun",
+                        "ancla": {
+                            "dow": 1
+                        },
+                        "timing": "Lunes",
+                        "owner": "Gerente (recibe: Desviaciones y alertas priorizadas)",
+                        "title": "Ventas, presupuesto, negados y Abasto",
+                        "goals": [
+                            "Vender",
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Revisión de ventas contra presupuesto, negados, disponibilidad e inventario con Abasto, partiendo de las Desviaciones y alertas priorizadas que entrega el Analista (cierre semanal, demanda por canal y pruebas de canales asistidos); el Gerente no duplica ese análisis. Define las prioridades comerciales de la semana, decide los planes de recuperación y fija las prioridades dinámicas del Analista (C0).",
+                        "control": "Fill Rate ≥ 95%, plan de acción sobre desviaciones y fallas de canales asistidos atendidas.",
+                        "decide": "Las prioridades comerciales de la semana, los planes de recuperación y las prioridades dinámicas del Analista (C0).",
+                        "cubre": [
+                            "Estrategia comercial por canal",
+                            "Abasto y demanda",
+                            "Venta asistida y continuidad"
+                        ]
+                    },
+                    {
+                        "id": "w-mar",
+                        "ancla": {
+                            "dow": 2
+                        },
+                        "timing": "Martes",
+                        "owner": "Gerente + TI (reciben el Diagnóstico inicial de oportunidades)",
+                        "title": "Backlog, TI e incidencias",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Priorización del backlog funcional con TI, revisión de incidencias abiertas y seguimiento de entregables y pruebas UAT. Se incorporan únicamente las decisiones derivadas del Diagnóstico inicial de oportunidades de tráfico y campañas (Analista) cuando corresponda, coordinando con MKT Digital y CRM.",
+                        "control": "Cumplimiento de entregables comprometidos y aprobación UAT.",
+                        "decide": "Qué entra al backlog con TI a partir del diagnóstico inicial y qué se coordina con MKT Digital y CRM.",
+                        "cubre": [
+                            "Roadmap tecnológico"
+                        ]
+                    },
+                    {
+                        "id": "w-mie",
+                        "ancla": {
+                            "dow": 3
+                        },
+                        "timing": "Miércoles",
+                        "owner": "Gerente (recibe: Oportunidades comerciales y correcciones)",
+                        "title": "Categorías, productos, AOV, UPT y coordinación con MKT Digital y CRM",
+                        "goals": [
+                            "Mejorar la venta",
+                            "Vender"
+                        ],
+                        "desc": "Desempeño por categoría y productos estratégicos, AOV, UPT y AUR, a partir de las Oportunidades comerciales y correcciones del Analista. Con MKT Digital y CRM: origen de tráfico, campañas activas e inversión contra resultados. Las correcciones de catálogo y precios se coordinan con las áreas dueñas; el Analista no ejecuta precios, inventario ni acciones de otras áreas.",
+                        "control": "Crecimiento de cesta, prioridades comerciales compartidas y campañas evaluadas por resultado.",
+                        "decide": "Qué categorías y productos se impulsan y qué correcciones de catálogo y precios se coordinan con las áreas dueñas, MKT Digital y CRM.",
+                        "cubre": [
+                            "Estrategia de categorías y productos",
+                            "Optimización de conversión",
+                            "Coordinación con Marketing Digital y CRM",
+                            "Visibilidad de demanda"
+                        ]
+                    },
+                    {
+                        "id": "w-jue",
+                        "ancla": {
+                            "dow": 4
+                        },
+                        "timing": "Jueves",
+                        "owner": "Gerente + TI/UX (reciben: Fricciones e hipótesis de mejora)",
+                        "title": "SEO, Clarity y embudo",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Revisión de desempeño orgánico SEO, embudo y Microsoft Clarity. El Gerente revisa las Fricciones e hipótesis de mejora que entrega el Analista y decide qué mejoras se priorizan con TI y UX; no repite el análisis.",
+                        "control": "Reducción de fricciones en navegación, PDP, carrito y checkout.",
+                        "decide": "Qué mejoras se priorizan con TI y UX.",
+                        "cubre": [
+                            "UX y conversión",
+                            "SEO y Core Web Vitals",
+                            "Optimización de conversión"
+                        ]
+                    },
+                    {
+                        "id": "w-vie",
+                        "ancla": {
+                            "dow": 5
+                        },
+                        "timing": "Viernes",
+                        "owner": "Gerente (recibe: Cierre y prioridades de la siguiente semana)",
+                        "title": "Rendición de cuentas y compromisos",
+                        "goals": [
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Recibe el Cierre y prioridades de la siguiente semana del Analista desde Acciones (único registro): acciones implementadas, pendientes y nuevas prioridades, con responsable y fecha compromiso. Confirma prioridades y destraba dependencias. No es una segunda auditoría de catálogo y precios: esa detección y su solicitud ya ocurrieron el miércoles.",
+                        "control": "Acciones con responsable y fecha, dependencias destrabadas con las áreas dueñas y prioridades de la semana siguiente definidas.",
+                        "decide": "Las prioridades de la semana siguiente y qué dependencias se destraban con las áreas dueñas.",
+                        "cubre": [
+                            "Competitividad de precios",
+                            "Catálogo",
+                            "Rendición de cuentas"
+                        ]
+                    }
+                ]
+            },
+            "biweekly": {
+                "bannerTitle": "Quincenal: Resolver Bloqueos y Ajustar Iniciativas (cada quincena)",
+                "bannerDesc": "El Gerente resuelve causas y bloqueos, ajusta prioridades y decide acciones correctivas; no repite el cierre semanal. El Analista llega con las causas ya investigadas (B12, B5, B15).",
+                "tasks": [
+                    {
+                        "id": "q-bloqueos",
+                        "ancla": {
+                            "grupo": "b"
+                        },
+                        "timing": "Viernes • Semanas 2 y 4",
+                        "owner": "Gerente (decide) • Analista (presenta B12)",
+                        "title": "Bloqueos de acciones: continuar, corregir, escalar o descartar",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Recibe del Analista (B12) la lista de acciones bloqueadas con su causa y propuesta, sobre el único registro de acciones. El Gerente decide continuar, corregir, escalar o descartar cada una y ajusta las iniciativas.",
+                        "control": "Cada acción bloqueada con causa y decisión registradas.",
+                        "decide": "Continuar, corregir, escalar o descartar cada acción bloqueada, y los ajustes a las iniciativas.",
+                        "cubre": [
+                            "Rendición de cuentas",
+                            "Optimización de conversión"
+                        ]
+                    },
+                    {
+                        "id": "q-desviaciones",
+                        "ancla": {
+                            "grupo": "b"
+                        },
+                        "timing": "Viernes • Semanas 2 y 4",
+                        "owner": "Gerente (valida) • Analista (presenta B5)",
+                        "title": "Diagnóstico de desviaciones en 4 dimensiones (validación del Gerente)",
+                        "goals": [
+                            "Vender",
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Las desviaciones relevantes de la quincena llegan ya analizadas por el Analista (B5) desde Demanda, Conversión, Valor por transacción y Continuidad comercial, con causa confirmada o hipótesis. El Gerente valida y decide la acción correctiva con responsable y fecha.",
+                        "control": "Cada desviación con dimensión, causa, responsable y fecha.",
+                        "decide": "Si valida cada desviación y qué acción correctiva se asigna, con responsable y fecha.",
+                        "cubre": [
+                            "Diagnóstico"
+                        ]
+                    },
+                    {
+                        "id": "q-llamadas",
+                        "ancla": {
+                            "grupo": "b"
+                        },
+                        "timing": "Lunes • Semanas 2 y 4",
+                        "owner": "Gerente (acuerda) • Analista (presenta B15) • líder del canal",
+                        "title": "Calidad de llamadas y canales asistidos: acuerdos con el líder del canal",
+                        "goals": [
+                            "Vender",
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Recibe los hallazgos de la auditoría quincenal de 5 grabaciones (B15) y acuerda mejoras con el líder del canal (guion, trato, cierre y venta perdida).",
+                        "control": "Calificación de calidad y acuerdos de mejora por canal.",
+                        "decide": "Qué mejoras acuerda con el líder del canal (guion, trato, cierre y venta perdida).",
+                        "cubre": [
+                            "Venta asistida y continuidad"
+                        ]
+                    },
+                    {
+                        "id": "q-campanas",
+                        "ancla": {
+                            "grupo": "a"
+                        },
+                        "timing": "Semanas 1 y 3 • Propuesta por validar",
+                        "owner": "Gerente (decide con MKT Digital) • Analista (presenta B4 y B18) • Catálogo y SEO (dan de alta)",
+                        "title": "Campañas y búsquedas sin resultado: escalar, ajustar o pausar",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Recibe del Analista la recomendación por campaña (B4) y la lista priorizada de búsquedas sin resultado (B18). El Gerente decide con MKT Digital si cada campaña se escala, se ajusta o se pausa, y pide a Catálogo y SEO los sinónimos o productos que faltan; la pauta la ejecuta MKT Digital y el alta de sinónimos o productos la hacen Catálogo y SEO.",
+                        "control": "ROI o CR de campaña contra objetivo; reducción % de búsquedas con 0 resultados.",
+                        "decide": "Si escala, ajusta o pausa cada campaña y qué sinónimos o productos se piden a Catálogo y SEO.",
+                        "cubre": [],
+                        "propuesta": true
+                    }
+                ]
+            },
+            "monthly": {
+                "bannerTitle": "Mensual + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
+                "bannerDesc": "Cierre comercial, planeación de eventos, evolución tecnológica/SEO, gobernanza POL-ECOM y presentación ejecutiva a Gerencia Sr., con los insumos que prepara el Analista (sin rehacerlos).",
+                "tasks": [
+                    {
+                        "id": "m-s1",
+                        "ancla": {
+                            "sem": 1
+                        },
+                        "timing": "Semana 1 • Cierre Comercial",
+                        "owner": "Gerente (recibe los insumos del Analista)",
+                        "title": "Cierre comercial y resultados por canal",
+                        "goals": [
+                            "Vender",
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Consolidar ventas por canal, cumplimiento de presupuesto, crecimiento YoY, conversión, AOV, UPT/AUR y resultados por categoría. El día 4 recibe del Analista los insumos de la Revisión Ejecutiva (B14, que incluye el comparativo YoY de D1) y no rehace reportes; toda desviación se diagnostica en 4 dimensiones: Demanda, Conversión, Valor por transacción y Continuidad comercial.",
+                        "control": "Balance comercial mensual validado.",
+                        "decide": "Si valida el balance comercial del mes y qué desviaciones se diagnostican en las 4 dimensiones.",
+                        "cubre": [
+                            "Medición",
+                            "Diagnóstico",
+                            "Estrategia comercial por canal"
+                        ]
+                    },
+                    {
+                        "id": "m-s2",
+                        "ancla": {
+                            "sem": 2
+                        },
+                        "timing": "Semana 2 • Planeación",
+                        "owner": "Gerente E-commerce",
+                        "title": "Planeación comercial y eventos",
+                        "goals": [
+                            "Vender"
+                        ],
+                        "desc": "Definir categorías prioritarias, productos estratégicos, eventos comerciales, calendario de campañas, necesidades de inventario y coordinación con MKT y CRM, revisando inversión en medios y campañas activas contra resultados.",
+                        "control": "Calendario comercial y necesidades de abasto alineados.",
+                        "decide": "Las categorías prioritarias, los productos estratégicos, los eventos, el calendario de campañas y las necesidades de inventario.",
+                        "cubre": [
+                            "Estrategia de categorías y productos",
+                            "Coordinación con Marketing Digital y CRM",
+                            "Visibilidad de demanda"
+                        ]
+                    },
+                    {
+                        "id": "m-s3",
+                        "ancla": {
+                            "sem": 3
+                        },
+                        "timing": "Semana 3 • Tech y Datos",
+                        "owner": "Gerente + TI / BI",
+                        "title": "Evolución tecnológica, SEO y datos",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Revisar roadmap, checkout, pasarelas, SEO, Core Web Vitals (LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1), tracking y conciliación de datos.",
+                        "control": "Core Web Vitals en umbral bueno y conciliación confiable.",
+                        "decide": "Qué se ajusta en roadmap, checkout, SEO y datos con TI y BI, a partir de Core Web Vitals y la conciliación de datos.",
+                        "cubre": [
+                            "Roadmap tecnológico",
+                            "SEO y Core Web Vitals",
+                            "Gobernanza de datos"
+                        ]
+                    },
+                    {
+                        "id": "m-s4",
+                        "ancla": {
+                            "sem": 4
+                        },
+                        "timing": "Semana 4 • Gobernanza",
+                        "owner": "Gerente + Gerencia Sr.",
+                        "title": "Gobernanza, POL-ECOM, SLA, canales asistidos y retro de acciones",
+                        "goals": [
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Actualizar POL-ECOM, matriz RACI, acuerdos SLA, incidencias recurrentes, capacidad operativa y compromisos. Evaluar el impacto acumulado con la retro mensual del Analista (B13: resultados, aprendizajes y acciones a continuar o descartar) sin volver a revisar individualmente todas las acciones, y el scorecard mensual de canales asistidos (B16) con sus responsables.",
+                        "control": "Políticas vigentes, brechas de capacidad documentadas y acciones del mes evaluadas por impacto.",
+                        "decide": "Qué políticas, acuerdos SLA y brechas de capacidad se actualizan, y qué acciones del mes continúan o se descartan.",
+                        "cubre": [
+                            "Gobernanza documental",
+                            "Rendición de cuentas",
+                            "Venta asistida y continuidad"
+                        ]
+                    },
+                    {
+                        "id": "m-cierre",
+                        "ancla": {
+                            "sem": "cierre"
+                        },
+                        "timing": "Cierre Mensual • Ejecutiva",
+                        "owner": "Gerente → Gerencia Sr.",
+                        "title": "Revisión Ejecutiva Mensual (9 Puntos)",
+                        "goals": [
+                            "Vender",
+                            "Mejorar la venta",
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Presentar a Gerencia Sr.: 1) Ventas y presupuesto, 2) Desempeño por canal, 3) Impulsores de crecimiento, 4) Pérdidas de venta, 5) Conversión y ticket, 6) Incidencias relevantes, 7) Roadmap, 8) Acciones correctivas, 9) Decisiones y apoyos requeridos.",
+                        "control": "Rendición de cuentas con acciones, responsables y fechas.",
+                        "decide": "Qué decisiones y apoyos solicita a Gerencia Sr. (punto 9 de la revisión).",
+                        "cubre": [
+                            "Rendición de cuentas",
+                            "Medición"
+                        ]
+                    }
+                ]
+            },
+            "roadmap": {
+                "bannerTitle": "Trimestral: Estrategia y Roadmap (RUN / GROW / TRANSFORM), Ciclo de 12 Pasos y Plan de Implementación",
+                "bannerDesc": "Cada trimestre el Gerente revisa la estrategia y reordena el roadmap con TI y Gerencia Sr., apoyado en los aprendizajes mensuales (B13). Priorización por impacto comercial y despliegue progresivo del modelo en 5 fases.",
+                "tasks": [
+                    {
+                        "id": "r-clasificacion",
+                        "ancla": {},
+                        "timing": "Trimestral • Clasificación Backlog",
+                        "owner": "Gerente (Prioriza) / TI (Estima)",
+                        "title": "RUN • GROW • TRANSFORM",
+                        "goals": [
+                            "Mejorar la venta",
+                            "Prevenir caídas"
+                        ],
+                        "desc": "RUN: continuidad, soporte y correcciones. GROW: conversión, checkout, buscador, catálogo, SEO y optimización comercial. TRANSFORM: nuevas capacidades, integraciones e innovación.",
+                        "control": "Mayor capacidad enfocada en RUN y GROW; limitar TRANSFORM simultáneos.",
+                        "decide": "Cómo se clasifica cada iniciativa del backlog (RUN, GROW o TRANSFORM) y cuánta capacidad se enfoca en cada una.",
+                        "cubre": [
+                            "Roadmap tecnológico"
+                        ]
+                    },
+                    {
+                        "id": "r-criterios",
+                        "ancla": {},
+                        "timing": "Trimestral • 8 Criterios",
+                        "owner": "Gerente E-commerce",
+                        "title": "Criterios de Priorización del Backlog",
+                        "goals": [
+                            "Vender",
+                            "Mejorar la venta"
+                        ],
+                        "desc": "Evaluar cada iniciativa por: 1) Impacto en ventas, 2) Impacto en conversión, 3) Reducción de pérdidas, 4) Experiencia, 5) Riesgo, 6) Esfuerzo, 7) Dependencias y 8) Tiempo de implementación.",
+                        "control": "Backlog ordenado por impacto comercial, riesgo y esfuerzo.",
+                        "decide": "El orden del backlog según los 8 criterios de priorización.",
+                        "cubre": [
+                            "Roadmap tecnológico"
+                        ]
+                    },
+                    {
+                        "id": "r-ciclo",
+                        "ancla": {},
+                        "timing": "Trimestral • Ciclo en 12 Pasos",
+                        "owner": "Gerente + TI",
+                        "title": "Ciclo de Vida de una Iniciativa",
+                        "goals": [
+                            "Mejorar la venta"
+                        ],
+                        "desc": "1. Identificación → 2. Justificación comercial → 3. Definición funcional → 4. Priorización → 5. Estimación técnica → 6. Planeación → 7. Desarrollo → 8. UAT → 9. Aceptación funcional → 10. Despliegue por TI → 11. Validación → 12. Medición.",
+                        "control": "Gerencia valida funcionalmente (UAT) y TI ejecuta despliegue.",
+                        "decide": "Si valida funcionalmente (UAT) cada iniciativa antes de que TI la despliegue.",
+                        "cubre": [
+                            "Roadmap tecnológico"
+                        ]
+                    },
+                    {
+                        "id": "r-plan",
+                        "ancla": {},
+                        "timing": "Trimestral • 5 Fases Progresivas",
+                        "owner": "Gerente + Gerencia Sr.",
+                        "title": "Plan de Implementación del Modelo",
+                        "goals": [
+                            "Vender",
+                            "Prevenir caídas"
+                        ],
+                        "desc": "Fase 1: Formalización (alcance, canales, RACI, fronteras). Fase 2: Medición (KPIs, fuentes, conciliación, tablero). Fase 3: Gobernanza (cadencias, SLA, incidencias, POL-ECOM). Fase 4: Crecimiento (diagnóstico, recuperación, categorías, cesta). Fase 5: Evolución (roadmap, datos, SEO, checkout, App).",
+                        "control": "Despliegue ordenado y validado con áreas involucradas.",
+                        "decide": "Cómo avanza el plan de implementación por fases con las áreas involucradas.",
+                        "cubre": [
+                            "Gobernanza documental"
+                        ]
+                    }
+                ]
+            }
         };
 
         // Cobertura: cada responsabilidad de los 4 pilares del Gerente debe tener al menos un ritual en la cadencia
@@ -2735,72 +2817,83 @@
             return { total: todas.length, cubiertas: todas.length - faltan.length, faltan };
         }
 
-        function setRoutineFreq(freq) {
-            currentFreq = freq;
-            document.querySelectorAll('.routine-tab').forEach(btn => {
-                btn.className = 'routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            });
-            document.getElementById(`tab-${freq}`).className = 'routine-tab px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
-            renderRoutine();
+        // ==================== CADENCIA + MAPA DE TRABAJO + DETALLE (VISTA ÚNICA DEL GERENTE) ====================
+        // Cada fila es un momento, un día, una quincena o un mes: a la izquierda lo que hace el Analista y a la derecha la tarjeta
+        // completa del Gerente (routineData). Las tarjetas se enlazan por identificador y ancla, no por posición.
+        const CAD_LISTA = [['daily', 'Diaria', 'antes de las 10 AM'], ['weekly', 'Semanal', 'lunes a viernes'], ['biweekly', 'Quincenal', 'bloqueos'], ['monthly', 'Mensual', '+ Revisión Ejecutiva'], ['roadmap', 'Trimestral', 'estrategia y roadmap']];
+        const CAD_METAS = ['Vender', 'Mejorar la venta', 'Prevenir caídas'];
+        const CAD_META_CLS = { 'Vender': 'bg-indigo-100 text-indigo-800', 'Mejorar la venta': 'bg-emerald-100 text-emerald-800', 'Prevenir caídas': 'bg-amber-100 text-amber-800' };
+        let cadRol = 'ambos';
+        let cadDetalle = !(window.matchMedia && window.matchMedia('(max-width: 639px)').matches);
+        function setRoutineFreq(freq) { currentFreq = freq; renderRoutine(); }
+        function setRoutineGoal(goal) { currentGoal = goal; renderRoutine(); }
+        function setCadRol(r) { cadRol = r; renderRoutine(); }
+        function setCadDetalle(v) { cadDetalle = v === '1'; renderRoutine(); }
+        function cadTarjeta(freq, t, extra) {
+            const idx = routineData[freq].tasks.indexOf(t);
+            const colores = { A: 'bg-indigo-100 text-indigo-800', B: 'bg-emerald-100 text-emerald-800', C: 'bg-violet-100 text-violet-800', D: 'bg-sky-100 text-sky-800' };
+            const cubre = t.cubre && t.cubre.length ? `<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Responsabilidades que cubre (${t.cubre.length})</p><div class="flex flex-wrap gap-1.5">${t.cubre.map(c => { const r = respGerente(c); return `<span class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></div>` : '';
+            const cuerpo = `<div><p class="text-xs font-bold uppercase text-slate-500 mb-0.5">Qué se hace</p><p class="text-sm text-slate-700 leading-relaxed">${t.desc}</p></div>
+                <div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2"><p class="text-xs font-bold uppercase text-violet-800">Qué decide el Gerente</p><p class="text-sm text-slate-800">${t.decide}</p></div>
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>${extra || ''}${cubre}`;
+            return `<div id="routine-card-${freq}-${idx}" class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 sm:p-5 min-w-0 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.timing}</span>${t.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[g]}">${g}</span>`).join('')}${t.propuesta ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Propuesta por validar</span>' : ''}</div>
+                <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${t.title}</h4>
+                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p></div>
+                ${cadDetalle ? cuerpo : `<details class="text-sm"><summary class="cursor-pointer font-semibold text-indigo-700 min-h-[2rem] flex items-center">Ver detalle</summary><div class="mt-2 flex flex-col gap-3">${cuerpo}</div></details>`}
+            </div>`;
         }
-
-        function setRoutineGoal(goal) {
-            currentGoal = goal;
-            document.querySelectorAll('.goal-btn').forEach(btn => {
-                btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-900');
+        function cadFilas(freq) {
+            const T = routineData[freq].tasks, P = agendaPlan, hoy = new Date().getDay(), sm = mapaSemanaMes();
+            const fijos = mapaFijos();
+            if (freq === 'daily') return [
+                { cuando: fijos[0].cuando, tag: fijos[0].tag, an: fijos[0].an, ge: [], vacioGe: 'El Gerente aún no interviene', pase: fijos[0].pase },
+                { cuando: fijos[1].cuando, tag: fijos[1].tag, an: [], vacioAn: fijos[1].vacioAn, ge: ritMomento('antes10') },
+                { cuando: fijos[2].cuando, tag: fijos[2].tag, an: fijos[2].an, ge: ritMomento('todoDia') },
+                { cuando: fijos[3].cuando, tag: fijos[3].tag, an: fijos[3].an, ge: ritMomento('despliegue') },
+                { cuando: fijos[4].cuando, an: fijos[4].an, ge: [], vacioGe: 'El Gerente consulta Acciones cuando lo necesita' }];
+            if (freq === 'weekly') return P.dias.map(d => {
+                const q = P.quincenal.filter(x => x.dow === d.dow), m = P.mensual.filter(x => x.dow === d.dow);
+                const mas = (q.length + m.length) ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 mt-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
+                return { cuando: d.n, hoy: d.dow === hoy, sub: d.tema, entrega: d.entregable, an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="flex flex-wrap gap-1.5 mt-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>${mas}`)], ge: [ritDia(d.dow)], extraGe: `<p class="text-sm text-slate-700"><strong>Recibe del Analista:</strong> «${d.entregable}», antes de su ritual de ese día.</p>` };
             });
-            document.getElementById(`goal-${goal}`).classList.add('ring-2', 'ring-offset-1', 'ring-slate-900');
-            renderRoutine();
+            if (freq === 'biweekly') {
+                const items = g => P.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${P.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('');
+                return [
+                    { cuando: P.grupos.a.t, sub: P.grupos.a.s, aqui: sm === 1 || sm === 3 || sm === 5, an: [mapaCard('an', 'Evaluación de campañas y auditoría de búsquedas', '', '', items('a'))], ge: T.filter(t => t.ancla.grupo === 'a') },
+                    { cuando: P.grupos.b.t, sub: P.grupos.b.s, aqui: sm === 2 || sm === 4, an: [mapaCard('an', 'Causas, segmentos, llamadas y bloqueos', '', '', items('b'))], ge: T.filter(t => t.ancla.grupo === 'b') }];
+            }
+            if (freq === 'monthly') return P.semanasMes.map((w, i) => ({ cuando: w.t, sub: w.s, aqui: Math.min(4, sm) === i + 1, an: [mapaCard('an', w.s, '', '', P.mensual.filter(x => x.sem === i + 1).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.cuando}</p>${mapaChip(x.id, x.nota)}</div>`).join('') + `<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-sm mt-1"><span class="text-xs font-bold uppercase text-teal-800 block">Para conseguir</span>${w.para}</div>`)], ge: T.filter(t => t.ancla.sem === i + 1) }))
+                .concat([{ cuando: 'Cierre mensual', sub: 'Revisión Ejecutiva', an: [mapaCard('an', 'Insumos del cierre', '', '', `<div class="space-y-1.5">${mapaChip('B14')}${mapaChip('B13')}${mapaChip('B16')}</div>`)], ge: T.filter(t => t.ancla.sem === 'cierre'), extraGe: `<p class="text-sm text-slate-700"><strong>Con:</strong> ${P.gerenteMes}</p>` }]);
+            return T.map(t => ({ cuando: 'Trimestral', sub: t.timing.replace('Trimestral • ', ''), an: [], vacioAn: 'El Analista aporta los aprendizajes acumulados de las retros mensuales (B13).', ge: [t] }));
         }
-
+        function cadSeg(items, fn, val, extraCls) {
+            return `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">${items.map(([k, t, sub]) => `<button type="button" onclick="${fn}('${k}')" data-mk="${fn}:${k}" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold ${val === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}${sub ? ` <span class="font-medium ${val === k ? 'text-indigo-700' : 'text-slate-600'}">${sub}</span>` : ''}</button>`).join('')}</div>`;
+        }
         function renderRoutine() {
-            const group = routineData[currentFreq];
-            const cob = coberturaGerente();
-            document.getElementById('routine-header-banner').innerHTML = `
-                <div class="fade-in bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm sm:text-base font-bold text-indigo-950">${group.bannerTitle}</h3>
-                        <p class="text-xs text-indigo-900/80 mt-0.5">${group.bannerDesc}</p>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 shrink-0">
-                        <span class="text-xs font-bold px-3 py-1 rounded-xl bg-white text-indigo-700 border border-indigo-200">${group.tasks.length} Bloques</span>
-                        <span class="text-xs font-bold px-3 py-1 rounded-xl ${cob.faltan.length ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}" title="${cob.faltan.length ? 'Sin ritual: ' + cob.faltan.join(', ') : 'Todas las responsabilidades de los 4 pilares tienen ritual'}">Cobertura ${cob.cubiertas}/${cob.total} responsabilidades</span>
-                    </div>
-                </div>
-            `;
-
-            const filteredTasks = currentGoal === 'all'
-                ? group.tasks
-                : group.tasks.filter(t => t.goals.includes(currentGoal));
-
-            const goalColors = {
-                'Vender': 'bg-indigo-100 text-indigo-800',
-                'Mejorar la venta': 'bg-emerald-100 text-emerald-800',
-                'Prevenir caídas': 'bg-amber-100 text-amber-800'
-            };
-
-            document.getElementById('routine-cards-grid').innerHTML = filteredTasks.map((task, idx) => `
-                <div id="routine-card-${currentFreq}-${idx}" class="fade-in bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${task.timing}</span>
-                        ${task.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${goalColors[g]}">${g}</span>`).join('')}
-                    </div>
-                    <h4 class="text-lg font-bold text-slate-900 leading-snug">${task.title}</h4>
-                    <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2">
-                        <span class="font-bold text-indigo-800 uppercase text-xs block">Quién y qué recibe</span>
-                        <span class="text-sm text-slate-800">${task.owner}</span>
-                    </div>
-                    <div>
-                        <span class="font-bold text-slate-500 uppercase text-xs block mb-0.5">Qué se hace</span>
-                        <p class="text-sm text-slate-700 leading-relaxed">${task.desc}</p>
-                    </div>
-                    <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
-                        <span class="font-bold text-emerald-800 uppercase text-xs block">Cómo sabes que salió bien</span>
-                        <span class="text-sm text-slate-800 font-medium">${task.control}</span>
-                    </div>
-                    ${task.cubre ? `<details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">Responsabilidades que cubre (${task.cubre.length})</summary><div class="flex flex-wrap gap-1 mt-1.5">${task.cubre.map(c => { const r = respGerente(c); return `<span class="px-1.5 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></details>` : ''}
-                </div>
-            `).join('');
+            const el = document.getElementById('cadencia-unica'); if (!el) return;
+            const group = routineData[currentFreq], cob = coberturaGerente();
+            const showA = cadRol !== 'gerente', showG = cadRol !== 'analista', ambos = cadRol === 'ambos';
+            const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
+            const barra = `<div class="space-y-3"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Objetivo</span>${[['all', 'Todos']].concat(CAD_METAS.map(m => [m, m])).map(([k, t]) => `<button type="button" ${showG ? '' : 'disabled'} onclick="setRoutineGoal('${k}')" data-mk="setRoutineGoal:${k}" aria-pressed="${currentGoal === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold border ${currentGoal === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'} ${showG ? '' : 'opacity-40'}">${t}</button>`).join('')}</div>
+                <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${cadSeg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'setCadRol', cadRol)}</div>
+                <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Detalle</span>${cadSeg([['1', 'Completo'], ['0', 'Resumido']], 'setCadDetalle', cadDetalle ? '1' : '0')}</div></div></div>`;
+            const banner = `<div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h3 class="text-base sm:text-lg font-bold text-indigo-950">${group.bannerTitle}</h3><p class="text-sm text-indigo-900/80 mt-0.5">${group.bannerDesc}</p></div><div class="flex flex-wrap gap-1.5 shrink-0"><span class="text-xs font-bold px-3 py-1 rounded-xl bg-white text-indigo-700 border border-indigo-200">${group.tasks.length} bloques</span><span class="text-xs font-bold px-3 py-1 rounded-xl ${cob.faltan.length ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}" title="${cob.faltan.length ? 'Sin ritual: ' + cob.faltan.join(', ') : 'Todas las responsabilidades de los 4 pilares tienen ritual'}">Cobertura ${cob.cubiertas}/${cob.total} responsabilidades</span></div></div>`;
+            let ocultas = 0;
+            let filas = cadFilas(currentFreq);
+            if (showG && currentGoal !== 'all') filas = filas.map(r => ({ ...r, ge: r.ge.filter(t => t.goals.includes(currentGoal)) })).filter(r => { if (!r.ge.length) { ocultas++; return false; } return true; });
+            const vacio = t => `<div class="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 flex items-center">${t}</div>`;
+            const html = filas.map(r => {
+                if (!ambos && !((showA && r.an.length) || (showG && r.ge.length))) return '';
+                const colA = r.an.length ? r.an.join('') : (ambos ? vacio(r.vacioAn || 'El Analista no interviene en este momento') : '');
+                const colG = r.ge.length ? r.ge.map(t => cadTarjeta(currentFreq, t, r.extraGe)).join('') : (ambos ? vacio(r.vacioGe || 'Sin ritual propio del Gerente en este momento') : '');
+                const cuando = `<div class="md:pt-1"><div class="flex flex-wrap items-center gap-2 md:block"><p class="text-lg font-extrabold text-slate-900 leading-tight">${r.cuando}</p>${r.hoy ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Hoy</span>' : ''}${r.aqui ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Estás aquí</span>' : ''}${r.tag ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold md:mt-1">${r.tag}</span>` : ''}</div>${r.sub ? `<p class="text-sm font-semibold text-teal-800 mt-1">${r.sub}</p>` : ''}${r.entrega && showA ? `<p class="text-sm text-slate-700 mt-0.5">Entrega: <strong class="text-slate-900">${r.entrega}</strong></p>` : ''}</div>`;
+                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4"><div class="grid grid-cols-1 ${ambos ? 'md:grid-cols-[9.5rem_1fr_1fr]' : 'md:grid-cols-[9.5rem_1fr]'} gap-3">${cuando}<div class="space-y-3 min-w-0">${ambos ? colA : (showA ? colA : colG)}</div>${ambos ? `<div class="space-y-3 min-w-0">${colG}</div>` : ''}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2 md:pl-[10.5rem]">↳ ${r.pase}</p>` : ''}</section>`;
+            }).join('');
+            const pie = `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» son sugerencias de redacción que el propietario debe confirmar.</p>`;
+            el.innerHTML = `<div class="space-y-4">${barra}${banner}${ocultas ? `<p class="text-sm text-slate-500">Se ocultan ${ocultas} fila(s) sin tarjetas de «${currentGoal}».</p>` : ''}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}</div>`;
+            if (foco) { const b = el.querySelector(`[data-mk="${foco}"]`); if (b) b.focus(); }
         }
 
         // ==================== PLAYBOOK DE CRISIS + REGISTRO TOOLTIPS + SWITCHER ====================
@@ -3526,15 +3619,42 @@
             { term: 'UPT', def: 'Units Per Transaction.' }
         ];
 
+
+        // Términos de la operación diaria usados en el mapa, la agenda y los rituales. Definiciones PROPUESTAS a partir del texto del portal
+        // y del uso estándar del sector: el propietario del negocio debe validarlas. No forman parte del glosario oficial de 18 términos.
+        const glossaryOperacion = [
+            { term: 'Backlog', def: 'Lista priorizada de iniciativas pendientes de desarrollo o mejora.' },
+            { term: 'Benchmark', def: 'Comparación de precios, envíos y beneficios contra la competencia.' },
+            { term: 'Bundling', def: 'Paquetes de productos combinados; aquí, para mover catálogo estancado.' },
+            { term: 'Checkpoint', def: 'Revisión corta de avance; aquí, el checkpoint quincenal de bloqueos y decisiones (B12).' },
+            { term: 'CRM', def: 'Customer Relationship Management: sistema y área que administran la relación y la comunicación con clientes. Su operación no corresponde al Analista.' },
+            { term: 'Cross-selling', def: 'Venta cruzada: sugerir productos complementarios para elevar el ticket promedio (AOV) y las unidades por pedido (UPT).' },
+            { term: 'Funnel / embudo', def: 'Etapas del recorrido de compra (producto, carrito, checkout y compra) donde se mide en qué punto se pierden usuarios.' },
+            { term: 'GA4', def: 'Google Analytics 4: herramienta de analítica que recibe los eventos de medición del sitio y de la app.' },
+            { term: 'GTM', def: 'Google Tag Manager: herramienta que administra las etiquetas de medición del sitio.' },
+            { term: 'Microsoft Clarity', def: 'Herramienta que muestra cómo navegan los usuarios (grabaciones de sesión y mapas de calor) para detectar fricciones.' },
+            { term: 'Negados', def: 'Productos que se piden y no se tienen.' },
+            { term: 'Nivel 1', def: 'Primer nivel de atención: bandeja de tickets operativos que el Analista levanta y a la que da seguimiento; lo crítico se escala.' },
+            { term: 'P0 / P1 / P2 / P3', def: 'Severidad de una incidencia según su afectación a ventas: P0 crítica (por ejemplo, checkout detenido), P1 alta, P2 media y P3 baja. Los P0 y P1 se escalan de inmediato.' },
+            { term: 'PDP', def: 'Product Detail Page: página de detalle de producto.' },
+            { term: 'Retro', def: 'Revisión posterior de resultados y aprendizajes; aquí, la retro mensual de impacto acumulado de acciones (B13).' },
+            { term: 'Scorecard', def: 'Tablero de resultados con indicadores y acuerdos de un tema; aquí, el de canales asistidos (B16).' },
+            { term: 'SEO', def: 'Search Engine Optimization: optimización para aparecer en los resultados orgánicos de los buscadores.' },
+            { term: 'Uptime', def: 'Porcentaje del tiempo en que el sitio y la app están disponibles.' },
+            { term: 'YoY', def: 'Year over Year: comparación contra el mismo periodo del año anterior.' }
+        ];
+        const glosarioTarjetaOp = g => `<div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80"><h4 class="text-xs font-bold text-indigo-900 mb-0.5">${g.term} <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Por validar</span></h4><p class="text-xs text-slate-600 leading-relaxed">${g.def}</p></div>`;
+
         function renderGlossary() {
             const q = document.getElementById('glossary-search').value.toLowerCase().trim();
             const filtered = glossaryTerms.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+            const op = glossaryOperacion.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
             document.getElementById('glossary-grid').innerHTML = filtered.map(g => `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                     <h4 class="text-xs font-bold text-indigo-900 mb-0.5">${g.term}</h4>
-                    <p class="text-[11px] text-slate-600 leading-relaxed">${g.def}</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">${g.def}</p>
                 </div>
-            `).join('');
+            `).join('') + (op.length ? `<p class="sm:col-span-2 text-xs font-bold uppercase tracking-wider text-amber-800 pt-2">Términos de la operación diaria · definiciones por validar</p>` + op.map(glosarioTarjetaOp).join('') : '');
         }
 
         // ==================== ANALISTA DE E-COMMERCE (MODELO HÍBRIDO P1.1: 36 ACTIVIDADES + 34 BLOQUES DE AGENDA) ====================
@@ -6031,16 +6151,10 @@
 
             body.innerHTML = `
                 <input type="text" id="drawer-glossary-search" oninput="filterDrawerGlossary()" placeholder="Buscar término (ej. AOV, OTIF, POL-ECOM)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <div id="drawer-glossary-list" class="space-y-2.5">
-                    ${glossaryTerms.map(g => `
-                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                            <strong class="text-indigo-900 text-xs block mb-0.5">${g.term}</strong>
-                            <p class="text-slate-600 text-xs">${g.def}</p>
-                        </div>
-                    `).join('')}
-                </div>
+                <div id="drawer-glossary-list" class="space-y-2.5"></div>
             `;
 
+ filterDrawerGlossary();
             footer.innerHTML = `
                 <button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">Cerrar</button>
                 <button type="button" onclick="closeContextDrawer(); switchRoleView('gerente'); setManagerTab('kpis');" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">Ir a KPIs y Glosario →</button>
@@ -6051,12 +6165,13 @@
         function filterDrawerGlossary() {
             const q = document.getElementById('drawer-glossary-search').value.toLowerCase().trim();
             const filtered = glossaryTerms.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+            const op = glossaryOperacion.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
             document.getElementById('drawer-glossary-list').innerHTML = filtered.map(g => `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                     <strong class="text-indigo-900 text-xs block mb-0.5">${g.term}</strong>
                     <p class="text-slate-600 text-xs">${g.def}</p>
                 </div>
-            `).join('');
+            `).join('') + (op.length ? `<p class="text-xs font-bold uppercase tracking-wider text-amber-800 pt-2">Términos de la operación diaria · definiciones por validar</p>` + op.map(glosarioTarjetaOp).join('') : '');
         }
 
         function openContextDrawer(key) {
@@ -6228,8 +6343,7 @@
             renderFourPilars();
             selectCluster(0);
             selectGovTab('raci');
-            setRoutineFreq('daily');
-            setRoutineGoal('all');
+            setRoutineFreq('weekly');
             initRegistryPills();
             renderPlaybook();
             renderDocs();
