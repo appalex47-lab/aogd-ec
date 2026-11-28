@@ -719,15 +719,15 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
                     
                     <!-- Selector Interno del Módulo de Operación -->
-                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-                        <div class="max-w-2xl">
+                    <div class="flex flex-col gap-4 pb-5 border-b border-slate-200">
+                        <div class="max-w-4xl">
                             <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Ejecución Táctica y Control Operativo</span>
                             <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Sistema Comercial, Cadencia y Playbook de Crisis</h2>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                            <p class="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed">
                                 Traduce la estrategia en disciplina operativa con una cadencia de decisión diaria, semanal, quincenal, mensual y trimestral alineada con la agenda híbrida del Analista (el Gerente decide con sus entregables, sin reelaborarlos), un protocolo de diagnóstico comercial en 8 pasos y reglas claras de respuesta ante incidencias críticas.
                             </p>
                         </div>
-                        <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-200/80 gap-1 shrink-0">
+                        <div class="inline-flex flex-wrap self-start p-1 rounded-xl bg-slate-200/80 gap-1">
                             <button type="button" onclick="setOpSubTab('cadencia')" id="op-sub-cadencia" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition">
                                 Cadencia &amp; Roadmap
                             </button>
@@ -745,7 +745,14 @@
 
                     <!-- SUB-VISTA A: CADENCIA OPERATIVA Y ROADMAP -->
                     <div id="op-view-cadencia" class="fade-in space-y-6">
-                        <p class="text-sm text-slate-700 max-w-3xl leading-relaxed"><strong>Cómo leer esta sección.</strong> Elige una cadencia, de la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes: a la izquierda lo que hace el Analista y a la derecha la tarjeta del Gerente, que responde quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. El Gerente decide con lo que recibe; no repite el análisis.</p>
+                        <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
+                            <p class="text-sm font-extrabold text-slate-900">Cómo leer esta sección</p>
+                            <ol class="mt-2 grid gap-x-8 gap-y-2 text-sm text-slate-700 leading-relaxed md:grid-cols-3">
+                                <li><strong class="text-slate-900">1. Elige una cadencia.</strong> De la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes.</li>
+                                <li><strong class="text-teal-800">2. A la izquierda, el Analista.</strong> Lo que hace en ese momento y lo que deja listo.</li>
+                                <li><strong class="text-indigo-800">3. A la derecha, el Gerente.</strong> Quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. Decide con lo que recibe; no repite el análisis.</li>
+                            </ol>
+                        </div>
                         <div id="cadencia-unica" aria-live="polite"></div>
                     </div>
 
@@ -1667,7 +1674,7 @@
                 const dias = agendaPlan.dias.map(d => {
                     const abierto = E.abiertos.includes(d.dow), esHoy = d.dow === hoy;
                     const q = agendaPlan.quincenal.filter(x => x.dow === d.dow), m = agendaPlan.mensual.filter(x => x.dow === d.dow);
-                    const mas = (q.length + m.length) && showA ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
+                    const mas = (q.length + m.length) && showA ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 grid gap-1.5 xl:grid-cols-2 [&>div>button]:w-full">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
                     const resumen = `${showA ? `<span class="block text-sm font-semibold text-teal-800">${d.tema}</span><span class="block text-sm text-slate-700">Entrega: <strong class="text-slate-900">${d.entregable}</strong></span>` : `<span class="block text-sm text-slate-700">Recibe: <strong class="text-slate-900">${d.entregable}</strong></span>`}${showG ? `<span class="block text-sm text-indigo-800">Gerente decide: ${d.gerente}</span>` : ''}`;
                     return `<div class="rounded-2xl border ${esHoy ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white"><button type="button" onclick="mapaSet('${host}','abrir','${d.dow}')" data-mk="abrir:${d.dow}" aria-expanded="${abierto}" class="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-3 min-h-[2.5rem]"><span class="min-w-0"><span class="flex flex-wrap items-center gap-2"><span class="text-lg font-extrabold text-slate-900">${d.n}</span>${esHoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Hoy</span>' : ''}</span>${resumen}</span><span class="shrink-0 text-sm font-semibold text-slate-600 pt-1">${abierto ? 'Cerrar' : 'Ver el día'}</span></button>${abierto ? `<div class="px-4 sm:px-5 pb-4 space-y-3"><div class="border-l-4 border-slate-200 pl-3 sm:pl-4 space-y-1">${mapaFilas(mapaDelDia(d.dow), E.rol)}</div>${mas}</div>` : ''}</div>`;
                 }).join('');
@@ -2600,7 +2607,7 @@
 
         const routineData = {
             "daily": {
-                "bannerTitle": "Diaria: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
+                "bannerTitle": "Diaria: excepciones y decisiones críticas — ventana antes de las 10:00 AM",
                 "bannerDesc": "El Analista detecta, valida y documenta en el Control diario obligatorio (15–20 min, A1). El Gerente decide, coordina y escala. No reproducen el mismo análisis.",
                 "tasks": [
                     {
@@ -2681,7 +2688,7 @@
                 ]
             },
             "weekly": {
-                "bannerTitle": "Semanal: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
+                "bannerTitle": "Semanal: prioridades comerciales y coordinación de dependencias (lunes a viernes)",
                 "bannerDesc": "Cada día el Gerente decide con el entregable que prepara el Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos y Cierre semanal): no hay doble elaboración de diagnósticos ni de reportes.",
                 "tasks": [
                     {
@@ -2788,7 +2795,7 @@
                 ]
             },
             "biweekly": {
-                "bannerTitle": "Quincenal: Resolver Bloqueos y Ajustar Iniciativas (cada quincena)",
+                "bannerTitle": "Quincenal: resolver bloqueos y ajustar iniciativas (cada quincena)",
                 "bannerDesc": "El Gerente resuelve causas y bloqueos, ajusta prioridades y decide acciones correctivas; no repite el cierre semanal. El Analista llega con las causas ya investigadas (B12, B5, B15).",
                 "tasks": [
                     {
@@ -2868,7 +2875,7 @@
                 ]
             },
             "monthly": {
-                "bannerTitle": "Mensual + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
+                "bannerTitle": "Mensual + Revisión Ejecutiva — resultados, impacto y decisiones estratégicas",
                 "bannerDesc": "Cierre comercial, planeación de eventos, evolución tecnológica/SEO, gobernanza POL-ECOM y presentación ejecutiva a Gerencia Sr., con los insumos que prepara el Analista (sin rehacerlos).",
                 "tasks": [
                     {
@@ -2976,7 +2983,7 @@
                 ]
             },
             "roadmap": {
-                "bannerTitle": "Trimestral: Estrategia y Roadmap (RUN / GROW / TRANSFORM), Ciclo de 12 Pasos y Plan de Implementación",
+                "bannerTitle": "Trimestral: estrategia y roadmap (RUN / GROW / TRANSFORM), ciclo de 12 pasos y plan de implementación",
                 "bannerDesc": "Cada trimestre el Gerente revisa la estrategia y reordena el roadmap con TI y Gerencia Sr., apoyado en los aprendizajes mensuales (B13). Priorización por impacto comercial y despliegue progresivo del modelo en 5 fases.",
                 "tasks": [
                     {
@@ -3085,11 +3092,12 @@
             const cubre = t.cubre && t.cubre.length ? `<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Responsabilidades que cubre (${t.cubre.length})</p><div class="flex flex-wrap gap-1.5">${t.cubre.map(c => { const r = respGerente(c); return `<span class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></div>` : '';
             const cuerpo = `<div><p class="text-xs font-bold uppercase text-slate-500 mb-0.5">Qué se hace</p><p class="text-sm text-slate-700 leading-relaxed">${t.desc}</p></div>
                 <div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2"><p class="text-xs font-bold uppercase text-violet-800">Qué decide el Gerente</p><p class="text-sm text-slate-800">${t.decide}</p></div>
-                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>${extra || ''}${cubre}`;
+                ${cadDetalle ? `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>` : ''}${cubre}`;
             return `<div id="routine-card-${freq}-${idx}" class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 sm:p-5 min-w-0 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.timing}</span>${t.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[g]}">${g}</span>`).join('')}${t.propuesta ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Propuesta por validar</span>' : ''}</div>
                 <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${t.title}</h4>
-                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p></div>
+                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p>${extra ? `<div class="mt-1 text-sm text-slate-700">${extra}</div>` : ''}</div>
+                ${cadDetalle ? '' : `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>`}
                 ${cadDetalle ? cuerpo : `<details class="text-sm"><summary class="cursor-pointer font-semibold text-indigo-700 min-h-[2rem] flex items-center">Ver detalle</summary><div class="mt-2 flex flex-col gap-3">${cuerpo}</div></details>`}
             </div>`;
         }
@@ -3104,8 +3112,8 @@
                 { cuando: fijos[4].cuando, an: fijos[4].an, ge: [], vacioGe: 'El Gerente consulta Acciones cuando lo necesita' }];
             if (freq === 'weekly') return P.dias.map(d => {
                 const q = P.quincenal.filter(x => x.dow === d.dow), m = P.mensual.filter(x => x.dow === d.dow);
-                const mas = (q.length + m.length) ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 mt-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
-                return { cuando: d.n, hoy: d.dow === hoy, sub: d.tema, entrega: d.entregable, an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="flex flex-wrap gap-1.5 mt-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>${mas}`)], ge: [ritDia(d.dow)], extraGe: `<p class="text-sm text-slate-700"><strong>Recibe del Analista:</strong> «${d.entregable}», antes de su ritual de ese día.</p>` };
+                const mas = (q.length + m.length) ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 mt-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 grid gap-1.5 xl:grid-cols-2 [&>div>button]:w-full">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
+                return { cuando: d.n, hoy: d.dow === hoy, sub: d.tema, entrega: d.entregable, an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="grid gap-1.5 mt-2 xl:grid-cols-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>${mas}`)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
             });
             if (freq === 'biweekly') {
                 const items = g => P.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${P.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('');
@@ -3114,7 +3122,7 @@
                     { cuando: P.grupos.b.t, sub: P.grupos.b.s, aqui: sm === 2 || sm === 4, an: [mapaCard('an', 'Causas, segmentos, llamadas y bloqueos', '', '', items('b'))], ge: T.filter(t => t.ancla.grupo === 'b') }];
             }
             if (freq === 'monthly') return P.semanasMes.map((w, i) => ({ cuando: w.t, sub: w.s, aqui: Math.min(4, sm) === i + 1, an: [mapaCard('an', w.s, '', '', P.mensual.filter(x => x.sem === i + 1).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.cuando}</p>${mapaChip(x.id, x.nota)}</div>`).join('') + `<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-sm mt-1"><span class="text-xs font-bold uppercase text-teal-800 block">Para conseguir</span>${w.para}</div>`)], ge: T.filter(t => t.ancla.sem === i + 1) }))
-                .concat([{ cuando: 'Cierre mensual', sub: 'Revisión Ejecutiva', an: [mapaCard('an', 'Insumos del cierre', '', '', `<div class="space-y-1.5">${mapaChip('B14')}${mapaChip('B13')}${mapaChip('B16')}</div>`)], ge: T.filter(t => t.ancla.sem === 'cierre'), extraGe: `<p class="text-sm text-slate-700"><strong>Con:</strong> ${P.gerenteMes}</p>` }]);
+                .concat([{ cuando: 'Cierre mensual', sub: 'Revisión Ejecutiva', an: [mapaCard('an', 'Insumos del cierre', '', '', `<div class="space-y-1.5">${mapaChip('B14')}${mapaChip('B13')}${mapaChip('B16')}</div>`)], ge: T.filter(t => t.ancla.sem === 'cierre'), extraGe: `<strong>Con:</strong> ${P.gerenteMes}` }]);
             return T.map(t => ({ cuando: 'Trimestral', sub: t.timing.replace('Trimestral • ', ''), an: [], vacioAn: 'El Analista aporta los aprendizajes acumulados de las retros mensuales (B13).', ge: [t] }));
         }
         function cadSeg(items, fn, val, extraCls) {
@@ -3125,7 +3133,7 @@
             const group = routineData[currentFreq], cob = coberturaGerente();
             const showA = cadRol !== 'gerente', showG = cadRol !== 'analista', ambos = cadRol === 'ambos';
             const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
-            const barra = `<div class="space-y-3"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
+            const barra = `<div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Objetivo</span>${[['all', 'Todos']].concat(CAD_METAS.map(m => [m, m])).map(([k, t]) => `<button type="button" ${showG ? '' : 'disabled'} onclick="setRoutineGoal('${k}')" data-mk="setRoutineGoal:${k}" aria-pressed="${currentGoal === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold border ${currentGoal === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'} ${showG ? '' : 'opacity-40'}">${t}</button>`).join('')}</div>
                 <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${cadSeg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'setCadRol', cadRol)}</div>
                 <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Detalle</span>${cadSeg([['1', 'Completo'], ['0', 'Resumido']], 'setCadDetalle', cadDetalle ? '1' : '0')}</div></div></div>`;
@@ -3138,8 +3146,8 @@
                 if (!ambos && !((showA && r.an.length) || (showG && r.ge.length))) return '';
                 const colA = r.an.length ? r.an.join('') : (ambos ? vacio(r.vacioAn || 'El Analista no interviene en este momento') : '');
                 const colG = r.ge.length ? r.ge.map(t => cadTarjeta(currentFreq, t, r.extraGe)).join('') : (ambos ? vacio(r.vacioGe || 'Sin ritual propio del Gerente en este momento') : '');
-                const cuando = `<div class="md:pt-1"><div class="flex flex-wrap items-center gap-2 md:block"><p class="text-lg font-extrabold text-slate-900 leading-tight">${r.cuando}</p>${r.hoy ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Hoy</span>' : ''}${r.aqui ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Estás aquí</span>' : ''}${r.tag ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold md:mt-1">${r.tag}</span>` : ''}</div>${r.sub ? `<p class="text-sm font-semibold text-teal-800 mt-1">${r.sub}</p>` : ''}${r.entrega && showA ? `<p class="text-sm text-slate-700 mt-0.5">Entrega: <strong class="text-slate-900">${r.entrega}</strong></p>` : ''}</div>`;
-                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4"><div class="grid grid-cols-1 ${ambos ? 'md:grid-cols-[9.5rem_1fr_1fr]' : 'md:grid-cols-[9.5rem_1fr]'} gap-3">${cuando}<div class="space-y-3 min-w-0">${ambos ? colA : (showA ? colA : colG)}</div>${ambos ? `<div class="space-y-3 min-w-0">${colG}</div>` : ''}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2 md:pl-[10.5rem]">↳ ${r.pase}</p>` : ''}</section>`;
+                const cuando = `<div class="md:pt-1"><div class="flex flex-wrap items-center gap-2 md:block"><p class="text-lg font-extrabold text-slate-900 leading-tight">${r.cuando}</p>${r.hoy ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Hoy</span>' : ''}${r.aqui ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Estás aquí</span>' : ''}${r.tag ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold md:mt-1">${r.tag}</span>` : ''}</div>${r.sub ? `<p class="text-sm font-semibold text-teal-800 mt-1 leading-snug">${r.sub}</p>` : ''}</div>`;
+                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4"><div class="grid grid-cols-1 ${ambos ? 'md:grid-cols-[8.5rem_minmax(0,1.3fr)_minmax(0,1fr)]' : 'md:grid-cols-[8.5rem_1fr]'} gap-3">${cuando}<div class="space-y-3 min-w-0">${ambos ? colA : (showA ? colA : colG)}</div>${ambos ? `<div class="space-y-3 min-w-0">${colG}</div>` : ''}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2 md:pl-[9.25rem]">↳ ${r.pase}</p>` : ''}</section>`;
             }).join('');
             const pie = `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» son sugerencias de redacción que el propietario debe confirmar.</p>`;
             el.innerHTML = `<div class="space-y-4">${barra}${banner}${ocultas ? `<p class="text-sm text-slate-500">Se ocultan ${ocultas} fila(s) sin tarjetas de «${currentGoal}».</p>` : ''}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}</div>`;

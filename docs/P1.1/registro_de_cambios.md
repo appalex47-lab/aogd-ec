@@ -125,3 +125,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Conteos desde los datos:** las pestañas de Gobernanza muestran el número de filas reales (14 responsabilidades, 12 facultades, 9 fuentes de verdad). La etiqueta decía 15 y los datos tienen 14; el propietario debe confirmar si falta una fila.
 - **Duraciones derivadas del modelo:** se eliminaron los textos fijos «Por medir…» y «Por estimar…». Bloques y actividades toman su duración de Carga y Capacidad; las documentadas (A1, B11, AN-27, AN-28, AN-32) conservan su texto.
 - **Pruebas:** C57 (sin códigos, frases de bitácora ni erratas) y C58 (conteos y duraciones coinciden con los datos); C9 y C16 se adaptaron.
+
+## Cadencia del Gerente: mejor uso del espacio y lectura
+
+- **Encabezado y guía:** la introducción ocupa todo el ancho, las pestañas van en su propia fila y «Cómo leer esta sección» es una guía de tres pasos.
+- **Filas:** columna del día más angosta y columna del Analista más ancha; se quitó «Entrega:» de la columna del día porque repetía «Queda» y «recibe». Los bloques se muestran en dos columnas en pantallas anchas.
+- **Tarjeta del Gerente:** «Quién y qué recibe» incluye la línea «Lo recibe del Analista antes de su ritual de ese día» (antes era un bloque aparte). En la vista Resumido ahora se ve «Cómo sabes que salió bien».
+- **Barra de controles:** cadencias, Objetivo, Ver y Detalle van en un solo bloque con borde.
+- **Títulos de banner:** en minúscula tipo oración.
+- **Sin cambio de datos.** Pruebas: P1.1 58/58, P1.2 52/52 (incluye accesibilidad, sin desbordes a 1280 y 390 px).
