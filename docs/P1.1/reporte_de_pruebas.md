@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 49 de 49 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 52 de 52 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -55,8 +55,11 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C47 | Los enlaces a un ritual (por ejemplo desde un KPI) llevan a la tarjeta correcta | ✅ Aprobada | true |
 | C48 | El detalle es «Resumido» por defecto en móvil y «Completo» en escritorio | ✅ Aprobada | {"det":{"movil":false,"ver":true},"detD":{"escritorio":true,"details":0}} |
 | C49 | Los términos usados en el mapa, la agenda y los rituales tienen definición en el glosario; los de la operación diaria se muestran «Por validar» | ✅ Aprobada | {"sin":[],"por":19,"n":19} |
+| C50 | La Agenda no repite la tabla de capacidad, la tabla del Gerente ni las fronteras del rol: los reemplaza por enlaces; las reglas de cadencia quedan plegadas | ✅ Aprobada | {"tablas":0,"enlaces":true,"reglasPlegadas":true} |
+| C51 | La distribución 30/35/25/10 sale de una sola fuente (ANALYST_CAPACITY): Perfil, Agenda, mapa y parámetros de P1.2 coinciden | ✅ Aprobada | {"cap":"30/35/25/10","perfil":"30/35/25/10","p12":"30/35/25/10","agenda":"30/35/25/10","mapa":true} |
+| C52 | El entregable de cada día se escribe una vez y se inserta en lo que recibe el Gerente; el SLA de las dependencias externas se conserva en el Perfil | ✅ Aprobada | {"owners":true,"sla":true} |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
-| C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/registro_de_cambios.md, docs/P1.1/verificar_p1_1.js, index.html |
+| C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
 ## 2. Cobertura de los criterios de aceptación de P1.1
 
