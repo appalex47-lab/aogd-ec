@@ -76,3 +76,13 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - La tarjeta «Reglas de cadencia» de la Agenda del Analista se reescribió como «Reglas para no pedir lo mismo dos veces». Cada tema tiene un lema y, en cada frecuencia, una pregunta que responde («¿Qué se hizo?», «¿Por qué no avanza lo que está detenido?», «¿Valió la pena?», etc.), lo que se hace y, en el seguimiento de acciones, lo que entrega.
 - Se corrigió una imprecisión: la evaluación de campañas (B4) se aclara como actividad aparte del análisis de causas de los jueves (B5).
 - El contenido se dibuja desde un solo arreglo (`reglasCadencia`) y los chips de actividad salen de `analystBlocks`. El significado de las reglas no cambió.
+
+## Agenda del Analista sin información duplicada
+
+- **Quitado de la Agenda y sustituido por un enlace:** la tabla 30/35/25/10 (ahora «Ver en Carga y Capacidad»), la tabla «Cadencia del Gerente alineada» («Ver cadencia completa del Gerente») y el párrafo de fronteras del rol («Ver Perfil»). El contenido sigue existiendo en el Perfil, en la vista del Gerente y en Carga y Capacidad.
+- **Conservado:** la frase de que las actividades de categoría E dependen de otras áreas y que su acuerdo de servicio (SLA) está por acordar, que ahora vive en la tarjeta «Dependencia externa» del Perfil.
+- **Reglas de cadencia:** quedan plegadas bajo «Reglas para no pedir lo mismo dos veces».
+- **Introducción y título:** más cortos; el título deja de mencionar «día».
+- **Una sola fuente:** la distribución 30/35/25/10 sale de `ANALYST_CAPACITY` (tabla del Perfil, Agenda, mapa y parámetros de P1.2), y el entregable de cada día sale de `agendaPlan` y se inserta en lo que recibe el Gerente (`{entregable}` en `routineData`).
+- **Pruebas:** C50 a C52; C16 ahora busca el aviso de hipótesis en el Perfil.
+- **Altura de la Agenda (semana abierta):** de 4,300 a 3,124 px en escritorio y de 7,611 a 4,843 px en móvil.
