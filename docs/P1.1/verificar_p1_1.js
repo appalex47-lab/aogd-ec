@@ -41,9 +41,10 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   const faltanB = o.blocks.flatMap(a => camposB.filter(c => !a[c] || String(a[c]).trim() === '').map(c => a.id + ':' + c));
   check('C7b', 'Cada bloque de agenda documenta también los 14 campos', faltanB.length === 0, faltanB.join(', ') || '34 bloques × 14 campos');
   check('C8', 'Cada actividad tiene responsable, frecuencia, entrada y entregable', o.acts.every(a => a.responsible && a.freq && a.input && a.deliverable), 'ok');
-  const durReal = o.acts.filter(a => !/Por estimar/.test(a.duration)).map(a => a.n);
-  const durRealB = o.blocks.filter(a => !/Por medir/.test(a.duracion)).map(a => a.id);
-  check('C9', 'No se inventaron duraciones: solo las ya documentadas en el modelo vigente (#27, #32, #28 y bloques A1, B11); el resto figura «por estimar / por medir»', durReal.sort((a, b) => a - b).join() === '27,28,32' && durRealB.sort().join() === 'A1,B11', 'actividades ' + durReal.join(',') + ' · bloques ' + durRealB.join(','));
+  const derivada = /^(Por bloque|Estimación inicial|Requiere medición|No aplica)/;
+  const durReal = o.acts.filter(a => !derivada.test(a.duration)).map(a => a.n);
+  const durRealB = o.blocks.filter(a => !derivada.test(a.duracion)).map(a => a.id);
+  check('C9', 'No se inventaron duraciones: solo las ya documentadas en el modelo vigente (#27, #32, #28 y bloques A1, B11); el resto figura como estimación inicial sin medición, generada desde el modelo de Carga y Capacidad', durReal.sort((a, b) => a - b).join() === '27,28,32' && durRealB.sort().join() === 'A1,B11', 'actividades ' + durReal.join(',') + ' · bloques ' + durRealB.join(','));
   check('C10', 'Cada actividad y bloque tiene una sola categoría principal A–E y una secundaria válida', o.acts.every(a => o.cats.includes(a.categoryLetter) && (!a.categorySec || o.cats.includes(a.categorySec))) && o.blocks.every(a => o.cats.includes(a.cat) && (!a.catSec || o.cats.includes(a.catSec))), 'ok');
 
   // 3. Responsabilidades de otras áreas
@@ -60,7 +61,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   check('C15', 'El control diario cubre los ocho puntos', ctrl.every(t => ag.includes(t)), '8/8 puntos');
   const sum = o.cap.reduce((s, c) => s + c.pct, 0);
   const perfilTxt = await p.evaluate(() => { setAnalystTab('pilares'); return document.getElementById('an-panel-pilares').textContent.replace(/\s+/g, ' '); });
-  check('C16', 'La distribución 30/35/25/10 suma 100, se presenta como hipótesis de planeación (no tiempos observados) y se remite a P1.2', sum === 100 && o.cap.map(c => c.pct).join('/') === '30/35/25/10' && /hipótesis de planeación/i.test(perfilTxt) && /No son tiempos observados ni una capacidad laboral validada/.test(perfilTxt) && /P1\.2/.test(perfilTxt) && /hipótesis de planeación/i.test(ag) && /Carga y Capacidad/.test(ag), o.cap.map(c => c.pct).join('/'));
+  check('C16', 'La distribución 30/35/25/10 suma 100, se presenta como hipótesis de planeación (no tiempos observados) y se remite a P1.2', sum === 100 && o.cap.map(c => c.pct).join('/') === '30/35/25/10' && /hipótesis de planeación/i.test(perfilTxt) && /No son tiempos observados ni una capacidad laboral validada/.test(perfilTxt) && /Carga y Capacidad/.test(perfilTxt) && /hipótesis de planeación/i.test(ag) && /Carga y Capacidad/.test(ag), o.cap.map(c => c.pct).join('/'));
   check('C16b', 'La agenda se declara guía de organización y las prioridades dinámicas pueden desplazar análisis recurrente', /guía de organización, no una lista rígida/.test(ag) && /pueden desplazar actividades de análisis recurrente/.test(ag), 'texto presente');
 
   // 5. Solapamientos
@@ -151,6 +152,24 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   check('C55', 'Los datos de bloques y actividades ya no guardan su propio texto de ventana ni frecuencia de bloque (no hay copias que se desalineen)', !/"commitment":/.test(htmlFuente) && !/"window":/.test(htmlFuente) && !/^\s{4}"dia":/m.test(htmlFuente), 'sin campos duplicados');
   const prop = await p.evaluate(() => { const orig = JSON.stringify(programaBloques.B4); programaBloques.B4.e[0].dow = 3; aplicarPrograma(); mapaSet('mapa-analista', 'scope', 'semana'); mapaSet('mapa-analista', 'todos', ''); const r = { texto: analystBlocks.find(b => b.id === 'B4').commitment, dia: analystBlocks.find(b => b.id === 'B4').dia, plan: agendaPlan.quincenal.find(x => x.id === 'B4').dow, actividad: analystTasksData.find(t => t.id === 'AN-15').window, miercoles: agendaPlan.dias.find(d => d.dow === 3).semanal.length, periodicidad: dimBloques.B4.ej[0].tipo, horas: p12Bloques(p12Parametros(), []).find(b => b.id === 'B4').horas }; const mapaMiercoles = (() => { const d = agendaPlan.quincenal.filter(x => x.dow === 3).map(x => x.id); return d; })(); programaBloques.B4.e[0].dow = 2; aplicarPrograma(); r.restaurado = analystBlocks.find(b => b.id === 'B4').commitment; r.mapaMiercoles = mapaMiercoles; return r; });
   check('C56', 'Cambiar el día de una actividad en un solo lugar (B4 al miércoles) se propaga a la ficha, a su actividad original, al mapa y al cálculo de P1.2, y se puede revertir', prop.texto === 'Miércoles, semanas 1 y 3' && prop.dia === 'Miércoles' && prop.plan === 3 && /Miércoles, semanas 1 y 3/.test(prop.actividad) && prop.mapaMiercoles.includes('B4') && prop.periodicidad === 'quincenal' && prop.horas > 0 && prop.restaurado === 'Martes, semanas 1 y 3', JSON.stringify(prop));
+  // 13. Redacción: lenguaje estable, sin códigos internos de proyecto y con datos coherentes
+  const red = await p.evaluate(() => { const mal = []; const textos = []; const rec = (et) => { const el = document.querySelector('#view-gerente, #view-analista'); };
+    const juntar = () => [...document.querySelectorAll('#view-gerente, #view-analista, #subnav-gerente, #subnav-analista')].map(e => e.textContent).join(' ');
+    let todo = ''; switchRoleView('gerente'); ['estrategia', 'hub', 'operacion', 'procesos', 'kpis'].forEach(t => { setManagerTab(t); todo += juntar(); }); setManagerTab('operacion'); ['cadencia', 'diagnostico', 'crisis', 'capacidad'].forEach(s => { setOpSubTab(s); todo += juntar(); });
+    switchRoleView('analista'); ['pilares', 'ecosistema', 'agenda', 'carga'].forEach(t => { setAnalystTab(t); todo += juntar(); }); setAnalystTab('pilares'); setAnalystViewMode('matriz'); todo += juntar(); setAnalystViewMode('cards');
+    todo += JSON.stringify(analystBlocks) + JSON.stringify(analystTasksData.map(t => [t.title, t.objective, t.duration, t.deliverable]));
+    // fichas (cajón) de actividades y bloques
+    let fichas = ''; analystTasksData.slice(0, 36).forEach(t => { openAnalystTaskDrawer(t.id); fichas += document.getElementById('drawer-body').textContent; }); analystBlocks.forEach(b => { openAnalystTaskDrawer(b.id); fichas += document.getElementById('drawer-body').textContent; }); closeContextDrawer();
+    todo += fichas;
+    const codigos = (todo.match(/P1\.[123]/g) || []).length;
+    const logs = ['ya no compromete', 'ahora también', 'se agrega una segunda', 'valor del modelo vigente', 'interáreas', 'Excel Operativo Control'].filter(x => todo.includes(x));
+    const gov = ['raci', 'autoridad', 'datos'].map(g => { setManagerTab; return document.querySelector('[data-n="' + g + '"]').textContent; }).join('/');
+    const govDatos = [raciRows.length, authorityRows.length, sourceOfTruthRows.length].join('/');
+    const dur = analystBlocks.filter(b => dimBloques[b.id] && dimBloques[b.id].ej.some(e => e.tipo !== 'eventual' && e.base !== 'Documentado')).filter(b => !new RegExp('^Estimación inicial: ' + (Math.round(p12Bloques(p12Parametros(), []).find(x => x.id === b.id).ej.find(e => e.tipo !== 'eventual').min * 10) / 10).toString().replace('.', ',') + ' min').test(b.duracion)).map(b => b.id);
+    return { codigos, logs, gov, govDatos, dur };
+  });
+  check('C57', 'El texto visible de Gerente y Analista (pestañas, fichas y datos) no menciona códigos internos de proyecto (P1.1, P1.2) ni usa lenguaje de registro de cambios o erratas conocidas', red.codigos === 0 && red.logs.length === 0, JSON.stringify({ codigos: red.codigos, logs: red.logs }));
+  check('C58', 'Los conteos de las pestañas de gobernanza salen de los datos y la duración de cada bloque coincide con el modelo de Carga y Capacidad', red.gov === red.govDatos && red.dur.length === 0, JSON.stringify({ gov: red.gov, datos: red.govDatos, duracionesDistintas: red.dur }));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones

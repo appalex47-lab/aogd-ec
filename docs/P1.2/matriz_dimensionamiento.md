@@ -51,7 +51,7 @@ Generada desde el modelo de `index.html` con los supuestos por defecto (escenari
 
 | Bloque | Nombre | Cat. | Actividades | Ejecuciones | Minutos por ejecución | Base | h/sem | Criterio |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Control diario obligatorio (excepciones, 15–20 min) | A | 6 | diaria (documentado: 15–20 min; incluye 10 min de ronda visual) | 17.5 | Documentado | 1.46 | Valor del modelo vigente (punto medio del rango). |
+| A1 | Control diario obligatorio (excepciones, 15–20 min) | A | 6 | diaria (documentado: 15–20 min; incluye 10 min de ronda visual) | 17.5 | Documentado | 1.46 | Valor documentado (punto medio del rango). |
 | A2 | Cierre semanal: venta vs. meta y continuidad de canales | A | 1 | semanal | 40 | Estimación inicial | 0.67 | Cierre de la semana con dos tableros y un entregable. |
 | A3 | Pruebas semanales de canales asistidos (llamadas y WhatsApp) | A | 1 | semanal + eventual (carga variable; se modela como reserva de contingencias, sin frecuencia inventada) | 40 / — | Estimación inicial | 0.67 | 2 a 3 llamadas de prueba y el flujo de WhatsApp; la alerta inmediata es eventual. |
 | A4 | Validación de etiquetado GTM/GA4 (semanal y tras cada despliegue) | A | 1 | semanal + eventual (carga variable; se modela como reserva de contingencias, sin frecuencia inventada) | 20 / — | Estimación inicial | 0.33 | Validación puntual de etiquetas; la validación tras cada despliegue es eventual. |
@@ -66,7 +66,7 @@ Generada desde el modelo de `index.html` con los supuestos por defecto (escenari
 | B8 | Detección semanal de errores de catálogo, precios y promociones publicados | B | 2 | semanal | 40 | Estimación inicial | 0.67 | Revisión de catálogo, precios y promociones. |
 | B9 | Recomendaciones quincenales de cross-selling | B | 1 | quincenal | 40 | Estimación inicial | 0.33 | Recomendaciones de cross-selling. |
 | B10 | Productos estrella vs. ancla y retención | B | 1 | mensual | 40 | Estimación inicial | 0.15 | Productos estrella contra ancla. |
-| B11 | Seguimiento semanal de acciones y evaluación de resultados inmediatos | B | 1 | semanal (documentado: 30 min) | 30 | Documentado | 0.50 | Valor del modelo vigente. |
+| B11 | Seguimiento semanal de acciones y evaluación de resultados inmediatos | B | 1 | semanal (documentado: 30 min) | 30 | Documentado | 0.50 | Valor documentado. |
 | B12 | Checkpoint quincenal de bloqueos y decisiones | B | 1 | quincenal | 40 | Estimación inicial | 0.33 | Checkpoint de bloqueos y decisiones. |
 | B13 | Retro mensual de impacto acumulado y aprendizajes | B | 1 | mensual | 75 | Estimación inicial | 0.29 | Retro de impacto acumulado. |
 | B14 | Insumos de la Revisión Ejecutiva Mensual | B | 1 | mensual | 75 | Estimación inicial | 0.29 | Insumos de la Revisión Ejecutiva. |

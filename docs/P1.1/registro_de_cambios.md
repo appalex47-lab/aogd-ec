@@ -116,3 +116,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **No se tocó ninguno de los cinco tableros** ni sus datos, cálculos, Supabase o autenticación.
 - **Pruebas:** P22a a P22e de P1.2 (accesibilidad del marco, un solo scroll, navegación desde el Ecosistema, estados de carga y aviso de fallo). Un control negativo sin el ajuste de alto ni la corrección de contraste hizo fallar P22a y P22b.
 - **Queda fuera:** el modo incrustado dentro de los tableros (ocultar su encabezado propio para no repetir el título) y el cambio del acento azul de los tableros. Requieren autorización expresa por tocar los archivos de las herramientas.
+
+## Revisión de redacción de Gerente y Analista
+
+- **Erratas:** «Excel Operativo Control» ahora es «Excel Operativo de Control»; «interáreas» ahora es «entre áreas».
+- **Códigos internos fuera de la interfaz:** se quitaron P1.1 y P1.2 de títulos, notas, cajones y trazabilidad; el texto remite a «Carga y Capacidad».
+- **Voz de bitácora:** las secciones vigentes ya no hablan del cambio («ya no compromete», «ahora también», «valor del modelo vigente»); están en presente.
+- **Conteos desde los datos:** las pestañas de Gobernanza muestran el número de filas reales (14 responsabilidades, 12 facultades, 9 fuentes de verdad). La etiqueta decía 15 y los datos tienen 14; el propietario debe confirmar si falta una fila.
+- **Duraciones derivadas del modelo:** se eliminaron los textos fijos «Por medir…» y «Por estimar…». Bloques y actividades toman su duración de Carga y Capacidad; las documentadas (A1, B11, AN-27, AN-28, AN-32) conservan su texto.
+- **Pruebas:** C57 (sin códigos, frases de bitácora ni erratas) y C58 (conteos y duraciones coinciden con los datos); C9 y C16 se adaptaron.

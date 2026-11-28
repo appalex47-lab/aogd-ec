@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 56 de 56 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 58 de 58 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -62,6 +62,8 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C54 | El texto de frecuencia, ventana y día de los 34 bloques generado desde la programación es idéntico al publicado antes de unificarla | ✅ Aprobada | 34/34 idénticos |
 | C55 | Los datos de bloques y actividades ya no guardan su propio texto de ventana ni frecuencia de bloque (no hay copias que se desalineen) | ✅ Aprobada | sin campos duplicados |
 | C56 | Cambiar el día de una actividad en un solo lugar (B4 al miércoles) se propaga a la ficha, a su actividad original, al mapa y al cálculo de P1.2, y se puede revertir | ✅ Aprobada | {"texto":"Miércoles, semanas 1 y 3","dia":"Miércoles","plan":3,"actividad":"Miércoles, semanas 1 y 3","miercoles":3,"periodicidad":"quincenal","horas":0.3333333333333333,"restaurado":"Martes, semanas 1 y 3","mapaMiercoles":["B4","B9","C4"]} |
+| C57 | El texto visible de Gerente y Analista no menciona códigos internos (P1.1, P1.2), lenguaje de registro de cambios ni erratas conocidas | ✅ Aprobada | 0 códigos, 0 frases |
+| C58 | Los conteos de gobernanza salen de los datos y la duración de cada bloque coincide con Carga y Capacidad | ✅ Aprobada | 14/12/9 = 14/12/9; 0 duraciones distintas |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
