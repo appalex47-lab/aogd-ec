@@ -1,6 +1,6 @@
 # P1.2 · Dimensionamiento de la carga operativa del Analista
 
-**Estado: IMPLEMENTADA, PENDIENTE DE VALIDACIÓN DEL PROPIETARIO.** No se avanzó a P1.3.
+**Estado: implementada y aprobada por el propietario para su publicación (2026-11-28).** Siguen pendientes las decisiones de `hallazgos.md`. No se avanzó a P1.3.
 
 ## Objetivo
 
