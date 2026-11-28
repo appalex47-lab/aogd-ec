@@ -70,3 +70,9 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Semanas 1 y 3 de la quincena:** se agregó el ritual `q-campanas`, marcado «Propuesta por validar». Se redactó con las decisiones de los bloques B4 y B18; la pauta la ejecuta MKT Digital y el alta de sinónimos o productos, Catálogo y SEO. El propietario debe confirmarlo, ajustarlo o retirarlo.
 - **Glosario:** se agregaron 19 términos de la operación diaria (Backlog, Benchmark, Bundling, Checkpoint, CRM, Cross-selling, Funnel/embudo, GA4, GTM, Microsoft Clarity, Negados, Nivel 1, P0/P1/P2/P3, PDP, Retro, Scorecard, SEO, Uptime y YoY), marcados «Por validar». Se redactaron con el texto del portal y con el uso estándar del sector.
 - **Pruebas:** C40 a C49 (identificadores y anclas, «qué decide», independencia del orden, referencias de KPI, vista única completa, filtro, enlaces, detalle por defecto y glosario).
+
+## Reglas de cadencia en lenguaje más claro
+
+- La tarjeta «Reglas de cadencia» de la Agenda del Analista se reescribió como «Reglas para no pedir lo mismo dos veces». Cada tema tiene un lema y, en cada frecuencia, una pregunta que responde («¿Qué se hizo?», «¿Por qué no avanza lo que está detenido?», «¿Valió la pena?», etc.), lo que se hace y, en el seguimiento de acciones, lo que entrega.
+- Se corrigió una imprecisión: la evaluación de campañas (B4) se aclara como actividad aparte del análisis de causas de los jueves (B5).
+- El contenido se dibuja desde un solo arreglo (`reglasCadencia`) y los chips de actividad salen de `analystBlocks`. El significado de las reglas no cambió.
