@@ -598,7 +598,7 @@
                             <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Ecosistema Transversal</span>
                             <h2 class="text-2xl font-bold mt-0.5">El Hub Digital: 3 Clústeres de Coordinación</h2>
                             <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                                El ecosistema digital opera mediante tres clústeres funcionales que conectan la generación de demanda, el suministro operativo y la evolución tecnológica, permitiendo articular esfuerzos interáreas bajo objetivos comerciales compartidos.
+                                El ecosistema digital opera mediante tres clústeres funcionales que conectan la generación de demanda, el suministro operativo y la evolución tecnológica, permitiendo articular esfuerzos entre áreas bajo objetivos comerciales compartidos.
                             </p>
                         </div>
 
@@ -651,13 +651,13 @@
 
                             <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1 shrink-0">
                                 <button type="button" onclick="selectGovTab('raci')" id="gov-tab-raci" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
-                                    Responsabilidades (15)
+                                    Responsabilidades (<span data-n="raci"></span>)
                                 </button>
                                 <button type="button" onclick="selectGovTab('autoridad')" id="gov-tab-autoridad" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Autoridad y Regla (12)
+                                    Autoridad y Regla (<span data-n="autoridad"></span>)
                                 </button>
                                 <button type="button" onclick="selectGovTab('datos')" id="gov-tab-datos" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Gobernanza de Datos (9)
+                                    Gobernanza de Datos (<span data-n="datos"></span>)
                                 </button>
                             </div>
                         </div>
@@ -719,15 +719,15 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
                     
                     <!-- Selector Interno del Módulo de Operación -->
-                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-                        <div class="max-w-2xl">
+                    <div class="flex flex-col gap-4 pb-5 border-b border-slate-200">
+                        <div class="max-w-4xl">
                             <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Ejecución Táctica y Control Operativo</span>
                             <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Sistema Comercial, Cadencia y Playbook de Crisis</h2>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                            <p class="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed">
                                 Traduce la estrategia en disciplina operativa con una cadencia de decisión diaria, semanal, quincenal, mensual y trimestral alineada con la agenda híbrida del Analista (el Gerente decide con sus entregables, sin reelaborarlos), un protocolo de diagnóstico comercial en 8 pasos y reglas claras de respuesta ante incidencias críticas.
                             </p>
                         </div>
-                        <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-200/80 gap-1 shrink-0">
+                        <div class="inline-flex flex-wrap self-start p-1 rounded-xl bg-slate-200/80 gap-1">
                             <button type="button" onclick="setOpSubTab('cadencia')" id="op-sub-cadencia" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition">
                                 Cadencia &amp; Roadmap
                             </button>
@@ -745,7 +745,14 @@
 
                     <!-- SUB-VISTA A: CADENCIA OPERATIVA Y ROADMAP -->
                     <div id="op-view-cadencia" class="fade-in space-y-6">
-                        <p class="text-sm text-slate-700 max-w-3xl leading-relaxed"><strong>Cómo leer esta sección.</strong> Elige una cadencia, de la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes: a la izquierda lo que hace el Analista y a la derecha la tarjeta del Gerente, que responde quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. El Gerente decide con lo que recibe; no repite el análisis.</p>
+                        <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
+                            <p class="text-sm font-extrabold text-slate-900">Cómo leer esta sección</p>
+                            <ol class="mt-2 grid gap-x-8 gap-y-2 text-sm text-slate-700 leading-relaxed md:grid-cols-3">
+                                <li><strong class="text-slate-900">1. Elige una cadencia.</strong> De la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes.</li>
+                                <li><strong class="text-teal-800">2. A la izquierda, el Analista.</strong> Lo que hace en ese momento y lo que deja listo.</li>
+                                <li><strong class="text-indigo-800">3. A la derecha, el Gerente.</strong> Quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. Decide con lo que recibe; no repite el análisis.</li>
+                            </ol>
+                        </div>
                         <div id="cadencia-unica" aria-live="polite"></div>
                     </div>
 
@@ -954,7 +961,7 @@
                             <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-indigo-900 block mb-1">Crecimiento comercial</strong><p class="text-slate-600">Cumplimiento y crecimiento sostenido de ventas digitales.</p></div>
                             <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-emerald-900 block mb-1">Productividad canales</strong><p class="text-slate-600">Mejora de conversión (CR), ticket promedio y profundidad de cesta.</p></div>
                             <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-amber-900 block mb-1">Continuidad y prevención</strong><p class="text-slate-600">Prevención de pérdidas por fallas, inventario y pagos.</p></div>
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-sky-900 block mb-1">Coordinación transversal</strong><p class="text-slate-600">Efectividad en resolución de dependencias y seguimiento interáreas.</p></div>
+                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-sky-900 block mb-1">Coordinación transversal</strong><p class="text-slate-600">Efectividad en resolución de dependencias y seguimiento entre áreas.</p></div>
                             <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-violet-900 block mb-1">Evolución y medición</strong><p class="text-slate-600">Evolución tecnológica y calidad confiable de medición.</p></div>
                         </div>
                     </div>
@@ -966,7 +973,7 @@
                                 <div>
                                     <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Lenguaje Común FESA</span>
                                     <h3 class="text-lg font-bold text-slate-900">Glosario Oficial (18 Términos)</h3>
-                                    <p class="text-xs text-slate-600 mt-0.5">Estandariza los conceptos clave de negocio, analítica y operación para alinear la comunicación interáreas.</p>
+                                    <p class="text-xs text-slate-600 mt-0.5">Estandariza los conceptos clave de negocio, analítica y operación para alinear la comunicación entre áreas.</p>
                                 </div>
                                 <input type="text" id="glossary-search" oninput="renderGlossary()" placeholder="Filtrar término..." class="w-full sm:w-48 shrink-0 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
@@ -1120,9 +1127,9 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
                     <div class="rounded-3xl border border-teal-200 bg-teal-50/60 p-5 sm:p-6 space-y-4">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Modelo operativo híbrido (P1.1)</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Modelo operativo híbrido</span>
                             <h3 class="text-lg font-bold text-slate-900 mt-0.5">Control fijo + prioridades dinámicas</h3>
-                            <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">La agenda del Analista ya no compromete el 100% de su capacidad en tareas recurrentes. Las 36 actividades se conservan y se clasifican en cinco categorías; su ejecución se organiza en 34 bloques de agenda (las equivalentes comparten bloque), con un único control diario de excepciones y capacidad reservada para prioridades dinámicas. El Analista analiza y el Gerente decide: la cadencia de Gerencia usa los entregables del Analista y no los reelabora.</p>
+                            <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">La agenda del Analista no compromete el 100% de su capacidad en tareas recurrentes. Las 36 actividades se clasifican en cinco categorías; su ejecución se organiza en 34 bloques de agenda (las equivalentes comparten bloque), con un único control diario de excepciones y capacidad reservada para prioridades dinámicas. El Analista analiza y el Gerente decide: la cadencia de Gerencia usa los entregables del Analista y no los reelabora.</p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-800">A</span> <strong class="text-xs text-slate-900">Control fijo</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Indispensables para proteger ventas y continuidad comercial.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-teal-100 text-teal-800">B</span> <strong class="text-xs text-slate-900">Análisis recurrente</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Actividades comerciales con frecuencia definida.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800">C</span> <strong class="text-xs text-slate-900">Prioridades dinámicas</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Investigaciones, oportunidades y mejoras priorizadas por impacto comercial.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-sky-100 text-sky-800">D</span> <strong class="text-xs text-slate-900">Automatizable</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Pueden reducirse o eliminarse mediante automatización.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800">E</span> <strong class="text-xs text-slate-900">Dependencia externa</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Requieren información, autorización o ejecución de otras áreas. Su acuerdo de servicio (SLA) está por acordar.</p></div></div>
                         <div class="rounded-2xl bg-white border border-slate-200 overflow-x-auto">
@@ -1131,7 +1138,7 @@
                                 <tbody id="perfil-capacidad"></tbody>
                             </table>
                         </div>
-                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed"><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. La pestaña Carga y Capacidad (P1.2) compara esta distribución con la carga estimada; para ajustarla falta medir la carga real. Las duraciones documentadas son las del modelo vigente (15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal); el resto son estimaciones iniciales por tamaño, sin medición.</p>
+                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed"><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. La pestaña Carga y Capacidad compara esta distribución con la carga estimada; para ajustarla falta medir la carga real. Las duraciones documentadas son 15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal; el resto son estimaciones iniciales por tamaño, sin medición.</p>
                     </div>
                 </div>
 
@@ -1142,7 +1149,7 @@
                             <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Matriz Integral de Responsabilidades</span>
                             <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Los 5 Pilares de Acción del Analista (36 actividades · 5 categorías de trabajo)</h2>
                             <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                                Las 36 actividades conservan su pilar funcional y ahora también una categoría por naturaleza del trabajo (control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas). Alimentan a la Gerencia con entregables ya preparados, sin doble elaboración.
+                                Cada una de las 36 actividades tiene un pilar funcional y una categoría por naturaleza del trabajo (control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas). Alimentan a la Gerencia con entregables ya preparados, sin doble elaboración.
                             </p>
                         </div>
 
@@ -1217,7 +1224,7 @@
                             </button>
                             <button type="button" onclick="selectEcosystemTool(1)" id="eco-btn-1" class="eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-emerald-400/60 transition">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 block">Herramienta Cloud</span>
-                                <h3 class="text-base font-bold text-white mt-0.5">Excel Operativo Control</h3>
+                                <h3 class="text-base font-bold text-white mt-0.5">Excel Operativo de Control</h3>
                                 <p class="text-xs text-slate-300 mt-1">Archivo único (Pestañas A–G)</p>
                             </button>
                             <button type="button" onclick="selectEcosystemTool(2)" id="eco-btn-2" class="eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-indigo-400/60 transition">
@@ -1267,7 +1274,7 @@
             <section id="an-panel-carga" class="workspace-panel hidden fade-in">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
                     <div class="max-w-3xl">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Dimensionamiento de la carga operativa (P1.2)</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Dimensionamiento de la carga operativa</span>
                         <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Carga y capacidad del Analista</h2>
                         <p class="text-slate-700 mt-2 text-base leading-relaxed">Muestra cuánto tiempo requiere cada actividad, cuánta capacidad hay y dónde conviene optimizar. Los tiempos son <strong>estimaciones iniciales</strong>, no mediciones, salvo A1 y B11. Con el registro de tiempo real de la pestaña Medición el modelo se recalcula con datos observados.</p>
                     </div>
@@ -1667,7 +1674,7 @@
                 const dias = agendaPlan.dias.map(d => {
                     const abierto = E.abiertos.includes(d.dow), esHoy = d.dow === hoy;
                     const q = agendaPlan.quincenal.filter(x => x.dow === d.dow), m = agendaPlan.mensual.filter(x => x.dow === d.dow);
-                    const mas = (q.length + m.length) && showA ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
+                    const mas = (q.length + m.length) && showA ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 grid gap-1.5 xl:grid-cols-2 [&>div>button]:w-full">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
                     const resumen = `${showA ? `<span class="block text-sm font-semibold text-teal-800">${d.tema}</span><span class="block text-sm text-slate-700">Entrega: <strong class="text-slate-900">${d.entregable}</strong></span>` : `<span class="block text-sm text-slate-700">Recibe: <strong class="text-slate-900">${d.entregable}</strong></span>`}${showG ? `<span class="block text-sm text-indigo-800">Gerente decide: ${d.gerente}</span>` : ''}`;
                     return `<div class="rounded-2xl border ${esHoy ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white"><button type="button" onclick="mapaSet('${host}','abrir','${d.dow}')" data-mk="abrir:${d.dow}" aria-expanded="${abierto}" class="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-3 min-h-[2.5rem]"><span class="min-w-0"><span class="flex flex-wrap items-center gap-2"><span class="text-lg font-extrabold text-slate-900">${d.n}</span>${esHoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Hoy</span>' : ''}</span>${resumen}</span><span class="shrink-0 text-sm font-semibold text-slate-600 pt-1">${abierto ? 'Cerrar' : 'Ver el día'}</span></button>${abierto ? `<div class="px-4 sm:px-5 pb-4 space-y-3"><div class="border-l-4 border-slate-200 pl-3 sm:pl-4 space-y-1">${mapaFilas(mapaDelDia(d.dow), E.rol)}</div>${mas}</div>` : ''}</div>`;
                 }).join('');
@@ -1793,7 +1800,7 @@
         const dE = (tam, nota) => ({ tipo: null, tam, base: 'Estimación inicial', min: null, nota: nota || '' });
         const dEV = () => ({ tipo: null, tam: null, base: 'Requiere medición', min: null, nota: 'Carga variable; se modela como reserva de contingencias, sin frecuencia inventada' });
         const dimBloques = {
-            A1: { ej: [dD(17.5, 'Documentado: 15–20 min; incluye 10 min de ronda visual')], raz: 'Valor del modelo vigente (punto medio del rango).' },
+            A1: { ej: [dD(17.5, 'Documentado: 15–20 min; incluye 10 min de ronda visual')], raz: 'Valor documentado (punto medio del rango).' },
             A2: { ej: [dE('M')], raz: 'Cierre de la semana con dos tableros y un entregable.' },
             A3: { ej: [dE('M'), dEV()], raz: '2 a 3 llamadas de prueba y el flujo de WhatsApp; la alerta inmediata es eventual.' },
             A4: { ej: [dE('S'), dEV()], raz: 'Validación puntual de etiquetas; la validación tras cada despliegue es eventual.' },
@@ -1808,7 +1815,7 @@
             B8: { ej: [dE('M')], raz: 'Revisión de catálogo, precios y promociones.' },
             B9: { ej: [dE('M')], raz: 'Recomendaciones de cross-selling.' },
             B10: { ej: [dE('M')], raz: 'Productos estrella contra ancla.' },
-            B11: { ej: [dD(30, 'Documentado: 30 min')], raz: 'Valor del modelo vigente.' },
+            B11: { ej: [dD(30, 'Documentado: 30 min')], raz: 'Valor documentado.' },
             B12: { ej: [dE('M')], raz: 'Checkpoint de bloqueos y decisiones.' },
             B13: { ej: [dE('L')], raz: 'Retro de impacto acumulado.' },
             B14: { ej: [dE('L')], raz: 'Insumos de la Revisión Ejecutiva.' },
@@ -2074,7 +2081,7 @@
                 ${box('Mayor consumo de tiempo', 'Bloques con más horas estimadas por semana', lst(a.top, b => `<li>${p12Bloque(b.id, b.horas)} ${b.titulo}</li>`))}
                 ${box('Bloques con varias actividades originales', 'Posible duplicidad: se contaron una sola vez', lst(a.consolidados, b => `<li>${p12Bloque(b.id)} ${b.nactividades} actividades</li>`))}
                 ${box('Candidatas a revisión de valor', 'Prioridad baja o automatizables. Es una señal para revisar con el Gerente, no una conclusión', lst(a.bajoValor, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}
-                ${box('Susceptibles de automatización', 'Según su categoría en P1.1. El ahorro es un supuesto por validar', lst(a.autom, b => `<li>${p12Bloque(b.id)} ${b.nivelAuto} · hasta ${p12H2(b.ahorroHoras)}/semana (supuesto)</li>`))}
+                ${box('Susceptibles de automatización', 'Según su categoría. El ahorro es un supuesto por validar', lst(a.autom, b => `<li>${p12Bloque(b.id)} ${b.nivelAuto} · hasta ${p12H2(b.ahorroHoras)}/semana (supuesto)</li>`))}
                 ${box('Dependencias que generan esperas', 'Dependencia externa total o parcial. Espera y ejecución de terceros: requieren medición y no se suman a las horas del Analista', lst(a.esperas, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}
                 ${box('Requieren intervención del Gerente', 'Bloques cuya decisión corresponde al Gerente o requiere que él destrabe', lst(a.gerencial, b => `<li>${p12Bloque(b.id)} ${b.titulo}</li>`))}</div>
                 <h3 class="text-lg font-extrabold text-slate-900 pt-2">Plan de optimización</h3><div class="space-y-3">${plan}</div></div>`;
@@ -2472,6 +2479,11 @@
             'Diferenciar hipótesis de causas confirmadas.'
         ];
 
+        function contarGobernanza() {
+            const n = { raci: raciRows.length, autoridad: authorityRows.length, datos: sourceOfTruthRows.length };
+            document.querySelectorAll('.gov-tab-btn [data-n]').forEach(e => { e.textContent = n[e.dataset.n]; });
+        }
+        document.addEventListener('DOMContentLoaded', contarGobernanza);
         function selectGovTab(tab) {
             document.querySelectorAll('.gov-tab-btn').forEach(btn => {
                 btn.className = 'gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
@@ -2595,7 +2607,7 @@
 
         const routineData = {
             "daily": {
-                "bannerTitle": "Diaria: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
+                "bannerTitle": "Diaria: excepciones y decisiones críticas — ventana antes de las 10:00 AM",
                 "bannerDesc": "El Analista detecta, valida y documenta en el Control diario obligatorio (15–20 min, A1). El Gerente decide, coordina y escala. No reproducen el mismo análisis.",
                 "tasks": [
                     {
@@ -2676,7 +2688,7 @@
                 ]
             },
             "weekly": {
-                "bannerTitle": "Semanal: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
+                "bannerTitle": "Semanal: prioridades comerciales y coordinación de dependencias (lunes a viernes)",
                 "bannerDesc": "Cada día el Gerente decide con el entregable que prepara el Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos y Cierre semanal): no hay doble elaboración de diagnósticos ni de reportes.",
                 "tasks": [
                     {
@@ -2783,7 +2795,7 @@
                 ]
             },
             "biweekly": {
-                "bannerTitle": "Quincenal: Resolver Bloqueos y Ajustar Iniciativas (cada quincena)",
+                "bannerTitle": "Quincenal: resolver bloqueos y ajustar iniciativas (cada quincena)",
                 "bannerDesc": "El Gerente resuelve causas y bloqueos, ajusta prioridades y decide acciones correctivas; no repite el cierre semanal. El Analista llega con las causas ya investigadas (B12, B5, B15).",
                 "tasks": [
                     {
@@ -2863,7 +2875,7 @@
                 ]
             },
             "monthly": {
-                "bannerTitle": "Mensual + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
+                "bannerTitle": "Mensual + Revisión Ejecutiva — resultados, impacto y decisiones estratégicas",
                 "bannerDesc": "Cierre comercial, planeación de eventos, evolución tecnológica/SEO, gobernanza POL-ECOM y presentación ejecutiva a Gerencia Sr., con los insumos que prepara el Analista (sin rehacerlos).",
                 "tasks": [
                     {
@@ -2971,7 +2983,7 @@
                 ]
             },
             "roadmap": {
-                "bannerTitle": "Trimestral: Estrategia y Roadmap (RUN / GROW / TRANSFORM), Ciclo de 12 Pasos y Plan de Implementación",
+                "bannerTitle": "Trimestral: estrategia y roadmap (RUN / GROW / TRANSFORM), ciclo de 12 pasos y plan de implementación",
                 "bannerDesc": "Cada trimestre el Gerente revisa la estrategia y reordena el roadmap con TI y Gerencia Sr., apoyado en los aprendizajes mensuales (B13). Priorización por impacto comercial y despliegue progresivo del modelo en 5 fases.",
                 "tasks": [
                     {
@@ -3080,11 +3092,12 @@
             const cubre = t.cubre && t.cubre.length ? `<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Responsabilidades que cubre (${t.cubre.length})</p><div class="flex flex-wrap gap-1.5">${t.cubre.map(c => { const r = respGerente(c); return `<span class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></div>` : '';
             const cuerpo = `<div><p class="text-xs font-bold uppercase text-slate-500 mb-0.5">Qué se hace</p><p class="text-sm text-slate-700 leading-relaxed">${t.desc}</p></div>
                 <div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2"><p class="text-xs font-bold uppercase text-violet-800">Qué decide el Gerente</p><p class="text-sm text-slate-800">${t.decide}</p></div>
-                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>${extra || ''}${cubre}`;
+                ${cadDetalle ? `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>` : ''}${cubre}`;
             return `<div id="routine-card-${freq}-${idx}" class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 sm:p-5 min-w-0 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.timing}</span>${t.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[g]}">${g}</span>`).join('')}${t.propuesta ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Propuesta por validar</span>' : ''}</div>
                 <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${t.title}</h4>
-                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p></div>
+                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p>${extra ? `<div class="mt-1 text-sm text-slate-700">${extra}</div>` : ''}</div>
+                ${cadDetalle ? '' : `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>`}
                 ${cadDetalle ? cuerpo : `<details class="text-sm"><summary class="cursor-pointer font-semibold text-indigo-700 min-h-[2rem] flex items-center">Ver detalle</summary><div class="mt-2 flex flex-col gap-3">${cuerpo}</div></details>`}
             </div>`;
         }
@@ -3099,8 +3112,8 @@
                 { cuando: fijos[4].cuando, an: fijos[4].an, ge: [], vacioGe: 'El Gerente consulta Acciones cuando lo necesita' }];
             if (freq === 'weekly') return P.dias.map(d => {
                 const q = P.quincenal.filter(x => x.dow === d.dow), m = P.mensual.filter(x => x.dow === d.dow);
-                const mas = (q.length + m.length) ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 mt-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
-                return { cuando: d.n, hoy: d.dow === hoy, sub: d.tema, entrega: d.entregable, an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="flex flex-wrap gap-1.5 mt-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>${mas}`)], ge: [ritDia(d.dow)], extraGe: `<p class="text-sm text-slate-700"><strong>Recibe del Analista:</strong> «${d.entregable}», antes de su ritual de ese día.</p>` };
+                const mas = (q.length + m.length) ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 mt-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 grid gap-1.5 xl:grid-cols-2 [&>div>button]:w-full">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
+                return { cuando: d.n, hoy: d.dow === hoy, sub: d.tema, entrega: d.entregable, an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="grid gap-1.5 mt-2 xl:grid-cols-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>${mas}`)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
             });
             if (freq === 'biweekly') {
                 const items = g => P.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${P.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('');
@@ -3109,7 +3122,7 @@
                     { cuando: P.grupos.b.t, sub: P.grupos.b.s, aqui: sm === 2 || sm === 4, an: [mapaCard('an', 'Causas, segmentos, llamadas y bloqueos', '', '', items('b'))], ge: T.filter(t => t.ancla.grupo === 'b') }];
             }
             if (freq === 'monthly') return P.semanasMes.map((w, i) => ({ cuando: w.t, sub: w.s, aqui: Math.min(4, sm) === i + 1, an: [mapaCard('an', w.s, '', '', P.mensual.filter(x => x.sem === i + 1).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.cuando}</p>${mapaChip(x.id, x.nota)}</div>`).join('') + `<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-sm mt-1"><span class="text-xs font-bold uppercase text-teal-800 block">Para conseguir</span>${w.para}</div>`)], ge: T.filter(t => t.ancla.sem === i + 1) }))
-                .concat([{ cuando: 'Cierre mensual', sub: 'Revisión Ejecutiva', an: [mapaCard('an', 'Insumos del cierre', '', '', `<div class="space-y-1.5">${mapaChip('B14')}${mapaChip('B13')}${mapaChip('B16')}</div>`)], ge: T.filter(t => t.ancla.sem === 'cierre'), extraGe: `<p class="text-sm text-slate-700"><strong>Con:</strong> ${P.gerenteMes}</p>` }]);
+                .concat([{ cuando: 'Cierre mensual', sub: 'Revisión Ejecutiva', an: [mapaCard('an', 'Insumos del cierre', '', '', `<div class="space-y-1.5">${mapaChip('B14')}${mapaChip('B13')}${mapaChip('B16')}</div>`)], ge: T.filter(t => t.ancla.sem === 'cierre'), extraGe: `<strong>Con:</strong> ${P.gerenteMes}` }]);
             return T.map(t => ({ cuando: 'Trimestral', sub: t.timing.replace('Trimestral • ', ''), an: [], vacioAn: 'El Analista aporta los aprendizajes acumulados de las retros mensuales (B13).', ge: [t] }));
         }
         function cadSeg(items, fn, val, extraCls) {
@@ -3120,7 +3133,7 @@
             const group = routineData[currentFreq], cob = coberturaGerente();
             const showA = cadRol !== 'gerente', showG = cadRol !== 'analista', ambos = cadRol === 'ambos';
             const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
-            const barra = `<div class="space-y-3"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
+            const barra = `<div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Objetivo</span>${[['all', 'Todos']].concat(CAD_METAS.map(m => [m, m])).map(([k, t]) => `<button type="button" ${showG ? '' : 'disabled'} onclick="setRoutineGoal('${k}')" data-mk="setRoutineGoal:${k}" aria-pressed="${currentGoal === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold border ${currentGoal === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'} ${showG ? '' : 'opacity-40'}">${t}</button>`).join('')}</div>
                 <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${cadSeg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'setCadRol', cadRol)}</div>
                 <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Detalle</span>${cadSeg([['1', 'Completo'], ['0', 'Resumido']], 'setCadDetalle', cadDetalle ? '1' : '0')}</div></div></div>`;
@@ -3133,8 +3146,8 @@
                 if (!ambos && !((showA && r.an.length) || (showG && r.ge.length))) return '';
                 const colA = r.an.length ? r.an.join('') : (ambos ? vacio(r.vacioAn || 'El Analista no interviene en este momento') : '');
                 const colG = r.ge.length ? r.ge.map(t => cadTarjeta(currentFreq, t, r.extraGe)).join('') : (ambos ? vacio(r.vacioGe || 'Sin ritual propio del Gerente en este momento') : '');
-                const cuando = `<div class="md:pt-1"><div class="flex flex-wrap items-center gap-2 md:block"><p class="text-lg font-extrabold text-slate-900 leading-tight">${r.cuando}</p>${r.hoy ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Hoy</span>' : ''}${r.aqui ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Estás aquí</span>' : ''}${r.tag ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold md:mt-1">${r.tag}</span>` : ''}</div>${r.sub ? `<p class="text-sm font-semibold text-teal-800 mt-1">${r.sub}</p>` : ''}${r.entrega && showA ? `<p class="text-sm text-slate-700 mt-0.5">Entrega: <strong class="text-slate-900">${r.entrega}</strong></p>` : ''}</div>`;
-                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4"><div class="grid grid-cols-1 ${ambos ? 'md:grid-cols-[9.5rem_1fr_1fr]' : 'md:grid-cols-[9.5rem_1fr]'} gap-3">${cuando}<div class="space-y-3 min-w-0">${ambos ? colA : (showA ? colA : colG)}</div>${ambos ? `<div class="space-y-3 min-w-0">${colG}</div>` : ''}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2 md:pl-[10.5rem]">↳ ${r.pase}</p>` : ''}</section>`;
+                const cuando = `<div class="md:pt-1"><div class="flex flex-wrap items-center gap-2 md:block"><p class="text-lg font-extrabold text-slate-900 leading-tight">${r.cuando}</p>${r.hoy ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Hoy</span>' : ''}${r.aqui ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold md:mt-1">Estás aquí</span>' : ''}${r.tag ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold md:mt-1">${r.tag}</span>` : ''}</div>${r.sub ? `<p class="text-sm font-semibold text-teal-800 mt-1 leading-snug">${r.sub}</p>` : ''}</div>`;
+                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4"><div class="grid grid-cols-1 ${ambos ? 'md:grid-cols-[8.5rem_minmax(0,1.3fr)_minmax(0,1fr)]' : 'md:grid-cols-[8.5rem_1fr]'} gap-3">${cuando}<div class="space-y-3 min-w-0">${ambos ? colA : (showA ? colA : colG)}</div>${ambos ? `<div class="space-y-3 min-w-0">${colG}</div>` : ''}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2 md:pl-[9.25rem]">↳ ${r.pase}</p>` : ''}</section>`;
             }).join('');
             const pie = `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» son sugerencias de redacción que el propietario debe confirmar.</p>`;
             el.innerHTML = `<div class="space-y-4">${barra}${banner}${ocultas ? `<p class="text-sm text-slate-500">Se ocultan ${ocultas} fila(s) sin tarjetas de «${currentGoal}».</p>` : ''}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}</div>`;
@@ -3961,7 +3974,7 @@
 ];
 
         const analystPillarInfo = {
-            all: { title: 'Las 36 actividades del Analista (modelo híbrido P1.1)', desc: 'Se conservan los 5 pilares funcionales como referencia y se agrega una segunda clasificación por naturaleza del trabajo: control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas. Cada actividad documenta sus 14 campos; la vista Trazabilidad muestra en qué bloque de agenda se ejecuta cada una.' },
+            all: { title: 'Las 36 actividades del Analista (modelo híbrido)', desc: 'Cada actividad tiene un pilar funcional (referencia) y una categoría por naturaleza del trabajo: control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas. Cada actividad documenta sus 14 campos; la vista Trazabilidad muestra en qué bloque de agenda se ejecuta cada una.' },
             datos: { title: 'Análisis de Datos — Salud de Canales y Ritmo de Venta', desc: 'Propósito: Monitorear la salud de los canales y del negocio para garantizar rentabilidad y crecimiento sostenido.' },
             catalogo: { title: 'Gestión de Catálogo y Contenido — Detección, Solicitud y Validación', desc: 'Propósito: Detectar errores del portafolio digital, solicitar su corrección a las áreas dueñas y validar lo publicado. El Analista no es dueño de precios, inventario ni de la ejecución comercial.' },
             ux: { title: 'Análisis y Optimización de UX — Fricciones en el Journey', desc: 'Propósito: Identificar y reducir fricciones en el embudo (PDP → Carrito → Checkout) para maximizar la tasa de conversión (CR).' },
@@ -3981,7 +3994,6 @@
     "categoryLetter": "A",
     "categorySec": "D",
     "freq": "Diaria / Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (decide excepciones críticas); TI, Precios, Abasto y Pagos solo cuando se escala una incidencia",
     "input": "Revisión Diaria: venta de ayer contra el plan (diario) y corte semanal (lunes)",
@@ -4012,7 +4024,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital y CRM (ejecutan campañas y segmentos)",
     "input": "Tráfico y Conversión (fuentes, campañas, benchmark propio) y productos con alto tráfico y bajo CR",
@@ -4042,7 +4053,6 @@
     "categoryLetter": "D",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente",
     "input": "Revisión Diaria y Comercial (comparativos contra año anterior)",
@@ -4072,7 +4082,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital y CRM (ejecutan campañas y segmentos)",
     "input": "Tráfico y Conversión (fuentes, campañas, benchmark propio) y productos con alto tráfico y bajo CR",
@@ -4102,7 +4111,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Catálogo y Contenido, Precios y Abasto (áreas dueñas); Gerente",
     "input": "Catálogo publicado (precios, fotos, descripciones, lealtad), promociones activas y catálogo Top",
@@ -4132,7 +4140,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Catálogo/Contenido y SEO (dan de alta sinónimos o productos)",
     "input": "Demanda (búsquedas) y buscador del sitio",
@@ -4162,7 +4169,6 @@
     "categoryLetter": "A",
     "categorySec": "E",
     "freq": "Semanal / Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Líder de los canales asistidos (atiende los hallazgos); Gerente",
     "input": "Guion de pruebas: 2 a 3 llamadas de prueba (IVR, tiempo de espera, resolución) y flujo completo de WhatsApp (menús, respuestas, derivación a asesor y tiempos)",
@@ -4193,7 +4199,6 @@
     "categoryLetter": "B",
     "categorySec": "A",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Catálogo y Contenido, Precios y Abasto (áreas dueñas); Gerente",
     "input": "Catálogo publicado (precios, fotos, descripciones, lealtad), promociones activas y catálogo Top",
@@ -4224,7 +4229,6 @@
     "categoryLetter": "D",
     "categorySec": "E",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "SEO y TI (corrigen indexación)",
     "input": "Search Console (páginas nuevas y rastreo)",
@@ -4254,7 +4258,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; TI y UX (ejecutan mejoras); Precios si la causa es precio",
     "input": "Hallazgos de B2 y B3, funnel PDP → Carrito → Checkout, conversión por dispositivo y navegador, productos con alto tráfico y bajo CR",
@@ -4284,7 +4287,6 @@
     "categoryLetter": "B",
     "categorySec": "A",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; TI (bugs); MKT Digital y CRM (rescate)",
     "input": "Tráfico y Conversión (checkout): % de abandono, tendencia semanal y patrones",
@@ -4315,7 +4317,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; TI y UX (ejecutan mejoras); Precios si la causa es precio",
     "input": "Hallazgos de B2 y B3, funnel PDP → Carrito → Checkout, conversión por dispositivo y navegador, productos con alto tráfico y bajo CR",
@@ -4345,7 +4346,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; UX y TI (ejecutan mejoras)",
     "input": "Microsoft Clarity (grabaciones, mapas de calor) y hallazgos de B5",
@@ -4375,7 +4375,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital, CRM, Precios y Abasto (coordinación)",
     "input": "Comercial (Categorías, Productos y Canales, mezcla por canal)",
@@ -4405,7 +4404,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital (ejecuta la pauta)",
     "input": "Tráfico y Conversión (pestaña Campañas), inversión y resultados por campaña",
@@ -4435,7 +4433,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (planeación comercial de la semana 2)",
     "input": "Comercial (Estrella vs. ancla, recompra)",
@@ -4465,7 +4462,6 @@
     "categoryLetter": "D",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (planeación comercial)",
     "input": "Comercial (Categorías)",
@@ -4495,7 +4491,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital y CRM",
     "input": "Comercial (Cross-selling)",
@@ -4525,7 +4520,6 @@
     "categoryLetter": "C",
     "categorySec": "E",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Abasto (inventario); Catálogo y MKT Digital",
     "input": "Comercial (Sin movimiento +90 días) y productos ancla",
@@ -4555,7 +4549,6 @@
     "categoryLetter": "B",
     "categorySec": "C",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; MKT Digital y CRM (ejecutan campañas y segmentos)",
     "input": "Tráfico y Conversión (fuentes, campañas, benchmark propio) y productos con alto tráfico y bajo CR",
@@ -4586,7 +4579,6 @@
     "categoryLetter": "C",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (planeación comercial); Catálogo",
     "input": "Excel Control (Pestaña G), búsquedas del sitio y tendencias",
@@ -4616,7 +4608,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; CRM (personaliza la oferta)",
     "input": "Demanda (gente de siempre), Comercial y Excel Control (Pestaña G)",
@@ -4646,7 +4637,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; Abasto y Planeación cuando hay riesgo de inventario",
     "input": "Demanda (sesiones, mensajes y llamadas contra lo esperado y contra el plan)",
@@ -4676,7 +4666,6 @@
     "categoryLetter": "C",
     "categorySec": "E",
     "freq": "Quincenal / Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Precios (decide cualquier ajuste); Gerente",
     "input": "Precios, envíos y beneficios de rivales en SKUs clave",
@@ -4706,7 +4695,6 @@
     "categoryLetter": "C",
     "categorySec": "E",
     "freq": "Inmediata",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente; Precios y MKT Digital (deciden la respuesta)",
     "input": "Movimientos agresivos de la competencia detectados en el control o en el benchmark",
@@ -4736,7 +4724,6 @@
     "categoryLetter": "C",
     "categorySec": "E",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "TI (evalúa viabilidad); Gerente",
     "input": "Sitios y Apps de competidores",
@@ -4766,7 +4753,7 @@
     "categoryLetter": "A",
     "categorySec": "",
     "freq": "Diaria",
-    "duration": "15 a 20 min (valor del modelo vigente)",
+    "duration": "15 a 20 min (documentado)",
     "responsible": "Analista",
     "participants": "Gerente (decide excepciones críticas); TI, Precios, Abasto y Pagos solo cuando se escala una incidencia",
     "input": "Revisión Diaria (venta de ayer contra el plan, pacing), alertas de Tráfico y Conversión, bandeja Nivel 1 y navegación manual de Web y App",
@@ -4796,7 +4783,7 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Semanal",
-    "duration": "30 min (valor del modelo vigente)",
+    "duration": "30 min (documentado)",
     "responsible": "Analista",
     "participants": "Gerente (confirma prioridades); responsables de las acciones",
     "input": "Acciones (único registro de seguimiento): ejecución, vencimientos y resultados inmediatos",
@@ -4826,7 +4813,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (decide continuar, corregir, escalar o descartar); áreas con acciones bloqueadas",
     "input": "Acciones (acciones atoradas, causa de bloqueo) y Deck de Insights",
@@ -4856,7 +4842,6 @@
     "categoryLetter": "B",
     "categorySec": "D",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (presenta a Gerencia Sr.)",
     "input": "Herramientas vivas (Revisión Diaria, Comercial, Tráfico, Demanda, Acciones), comparativo contra año anterior (D1) y retro del mes anterior",
@@ -4886,7 +4871,6 @@
     "categoryLetter": "B",
     "categorySec": "",
     "freq": "Mensual",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente",
     "input": "Acciones (impacto estimado y logrado, resultado observado), ventas y conversión del mes",
@@ -4916,7 +4900,7 @@
     "categoryLetter": "A",
     "categorySec": "",
     "freq": "Diaria",
-    "duration": "10 min dentro del control diario (valor del modelo vigente)",
+    "duration": "10 min dentro del control diario (documentado)",
     "responsible": "Analista",
     "participants": "Gerente (decide excepciones críticas); TI, Precios, Abasto y Pagos solo cuando se escala una incidencia",
     "input": "Revisión Diaria (venta de ayer contra el plan, pacing), alertas de Tráfico y Conversión, bandeja Nivel 1 y navegación manual de Web y App",
@@ -4946,7 +4930,6 @@
     "categoryLetter": "A",
     "categorySec": "E",
     "freq": "Diaria / Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Gerente (decide excepciones críticas); TI, Precios, Abasto y Pagos solo cuando se escala una incidencia",
     "input": "Revisión Diaria (venta de ayer contra el plan, pacing), alertas de Tráfico y Conversión, bandeja Nivel 1 y navegación manual de Web y App",
@@ -4977,7 +4960,6 @@
     "categoryLetter": "E",
     "categorySec": "",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Catálogo y Contenido y Precios (áreas dueñas)",
     "input": "Lista de errores de B8 y búsquedas sin resultado de B18",
@@ -5008,7 +4990,6 @@
     "categoryLetter": "A",
     "categorySec": "D",
     "freq": "Semanal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "TI (corrige código o GTM); Gerente (recibe la ruptura de medición)",
     "input": "GTM Preview, GA4 DebugView y Tráfico y Conversión",
@@ -5038,7 +5019,6 @@
     "categoryLetter": "B",
     "categorySec": "E",
     "freq": "Quincenal",
-    "duration": "Por estimar (pendiente de medición en P1.2)",
     "responsible": "Analista",
     "participants": "Líder del canal de llamadas (recibe los hallazgos); Gerente",
     "input": "Muestra de 5 grabaciones y guion de evaluación",
@@ -5069,7 +5049,7 @@
     "catSec": "E",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "15 a 20 min (valor del modelo vigente; incluye 10 min de ronda visual)",
+    "duracion": "15 a 20 min (documentado; incluye 10 min de ronda visual)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (decide excepciones críticas); TI, Precios, Abasto y Pagos solo cuando se escala una incidencia",
     "entrada": "Revisión Diaria (venta de ayer contra el plan, pacing), alertas de Tráfico y Conversión, bandeja Nivel 1 y navegación manual de Web y App",
@@ -5098,7 +5078,6 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (recibe el diagnóstico y decide); Abasto para negados y disponibilidad",
     "entrada": "Revisión Diaria (corte de la semana), Demanda (canales propios), Acciones (abiertas) y bandeja Nivel 1",
@@ -5122,7 +5101,6 @@
     "catSec": "E",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Líder de los canales asistidos (atiende los hallazgos); Gerente",
     "entrada": "Guion de pruebas: 2 a 3 llamadas de prueba (IVR, tiempo de espera, resolución) y flujo completo de WhatsApp (menús, respuestas, derivación a asesor y tiempos)",
@@ -5146,7 +5124,6 @@
     "catSec": "D",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "TI (corrige código o GTM); Gerente (recibe la ruptura de medición)",
     "entrada": "GTM Preview, GA4 DebugView y Tráfico y Conversión",
@@ -5170,7 +5147,6 @@
     "catSec": "E",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (destraba con el área dueña); áreas dueñas de cada ticket",
     "entrada": "Bandeja de tickets Nivel 1 (abiertos, vencidos y escalados P0/P1 de la semana)",
@@ -5194,7 +5170,6 @@
     "catSec": "",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; Abasto y Planeación cuando hay riesgo de inventario",
     "entrada": "Demanda (sesiones, mensajes y llamadas contra lo esperado y contra el plan)",
@@ -5218,7 +5193,6 @@
     "catSec": "E",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; MKT Digital y CRM (ejecutan campañas y segmentos)",
     "entrada": "Tráfico y Conversión (fuentes, campañas, benchmark propio) y productos con alto tráfico y bajo CR",
@@ -5244,7 +5218,6 @@
     "catSec": "E",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; TI (bugs); MKT Digital y CRM (rescate)",
     "entrada": "Tráfico y Conversión (checkout): % de abandono, tendencia semanal y patrones",
@@ -5268,7 +5241,6 @@
     "catSec": "E",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; MKT Digital (ejecuta la pauta)",
     "entrada": "Tráfico y Conversión (pestaña Campañas), inversión y resultados por campaña",
@@ -5292,7 +5264,6 @@
     "catSec": "",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; TI y UX (ejecutan mejoras); Precios si la causa es precio",
     "entrada": "Hallazgos de B2 y B3, funnel PDP → Carrito → Checkout, conversión por dispositivo y navegador, productos con alto tráfico y bajo CR",
@@ -5318,7 +5289,6 @@
     "catSec": "E",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; CRM (personaliza la oferta)",
     "entrada": "Demanda (gente de siempre), Comercial y Excel Control (Pestaña G)",
@@ -5342,7 +5312,6 @@
     "catSec": "",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; MKT Digital, CRM, Precios y Abasto (coordinación)",
     "entrada": "Comercial (Categorías, Productos y Canales, mezcla por canal)",
@@ -5366,7 +5335,6 @@
     "catSec": "E",
     "pillar": "catalogo",
     "pillarLabel": "Catálogo y Contenido",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Catálogo y Contenido, Precios y Abasto (áreas dueñas); Gerente",
     "entrada": "Catálogo publicado (precios, fotos, descripciones, lealtad), promociones activas y catálogo Top",
@@ -5391,7 +5359,6 @@
     "catSec": "",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; MKT Digital y CRM",
     "entrada": "Comercial (Cross-selling)",
@@ -5415,7 +5382,6 @@
     "catSec": "",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (planeación comercial de la semana 2)",
     "entrada": "Comercial (Estrella vs. ancla, recompra)",
@@ -5439,7 +5405,7 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "30 min (valor del modelo vigente)",
+    "duracion": "30 min (documentado)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (confirma prioridades); responsables de las acciones",
     "entrada": "Acciones (único registro de seguimiento): ejecución, vencimientos y resultados inmediatos",
@@ -5463,7 +5429,6 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (decide continuar, corregir, escalar o descartar); áreas con acciones bloqueadas",
     "entrada": "Acciones (acciones atoradas, causa de bloqueo) y Deck de Insights",
@@ -5487,7 +5452,6 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente",
     "entrada": "Acciones (impacto estimado y logrado, resultado observado), ventas y conversión del mes",
@@ -5511,7 +5475,6 @@
     "catSec": "D",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (presenta a Gerencia Sr.)",
     "entrada": "Herramientas vivas (Revisión Diaria, Comercial, Tráfico, Demanda, Acciones), comparativo contra año anterior (D1) y retro del mes anterior",
@@ -5535,7 +5498,6 @@
     "catSec": "E",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Líder del canal de llamadas (recibe los hallazgos); Gerente",
     "entrada": "Muestra de 5 grabaciones y guion de evaluación",
@@ -5559,7 +5521,6 @@
     "catSec": "E",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Responsables de los canales asistidos; Gerente (semana 4 de Gobernanza)",
     "entrada": "Resultados de A3 (pruebas semanales) y B15 (calidad de llamadas) del mes",
@@ -5583,7 +5544,6 @@
     "catSec": "",
     "pillar": "ux",
     "pillarLabel": "Optimización UX",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; UX y TI (ejecutan mejoras)",
     "entrada": "Microsoft Clarity (grabaciones, mapas de calor) y hallazgos de B5",
@@ -5607,7 +5567,6 @@
     "catSec": "E",
     "pillar": "catalogo",
     "pillarLabel": "Catálogo y Contenido",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Catálogo/Contenido y SEO (dan de alta sinónimos o productos)",
     "entrada": "Demanda (búsquedas) y buscador del sitio",
@@ -5631,7 +5590,6 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (prioriza por impacto comercial); áreas dueñas cuando la mejora las involucra",
     "entrada": "Backlog de oportunidades e investigaciones surgidas de B2, B7, B8, C1 y del control diario, ordenado por impacto comercial",
@@ -5644,7 +5602,7 @@
     "managerLink": "Pilar A • Estrategia",
     "drawerKey": "pilar-a",
     "origen": [],
-    "nota": "NUEVA. No existía en las 36 actividades: materializa la capacidad reservada para prioridades dinámicas que pide P1.1."
+    "nota": "NUEVA. No existía en las 36 actividades: materializa la capacidad reservada para prioridades dinámicas."
   },
   {
     "id": "C1",
@@ -5653,7 +5611,6 @@
     "catSec": "E",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente; Precios y MKT Digital (deciden la respuesta)",
     "entrada": "Movimientos agresivos de la competencia detectados en el control o en el benchmark",
@@ -5677,7 +5634,6 @@
     "catSec": "E",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Abasto (inventario); Catálogo y MKT Digital",
     "entrada": "Comercial (Sin movimiento +90 días) y productos ancla",
@@ -5701,7 +5657,6 @@
     "catSec": "",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (planeación comercial); Catálogo",
     "entrada": "Excel Control (Pestaña G), búsquedas del sitio y tendencias",
@@ -5725,7 +5680,6 @@
     "catSec": "E",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Precios (decide cualquier ajuste); Gerente",
     "entrada": "Precios, envíos y beneficios de rivales en SKUs clave",
@@ -5749,7 +5703,6 @@
     "catSec": "E",
     "pillar": "mercado",
     "pillarLabel": "Investigación Mercado",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "TI (evalúa viabilidad); Gerente",
     "entrada": "Sitios y Apps de competidores",
@@ -5773,7 +5726,6 @@
     "catSec": "",
     "pillar": "datos",
     "pillarLabel": "Análisis de Datos",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente",
     "entrada": "Revisión Diaria y Comercial (comparativos contra año anterior)",
@@ -5797,7 +5749,6 @@
     "catSec": "",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Gerente (planeación comercial)",
     "entrada": "Comercial (Categorías)",
@@ -5821,7 +5772,6 @@
     "catSec": "E",
     "pillar": "catalogo",
     "pillarLabel": "Catálogo y Contenido",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "SEO y TI (corrigen indexación)",
     "entrada": "Search Console (páginas nuevas y rastreo)",
@@ -5845,7 +5795,6 @@
     "catSec": "",
     "pillar": "catalogo",
     "pillarLabel": "Catálogo y Contenido",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Catálogo y Contenido y Precios (áreas dueñas)",
     "entrada": "Lista de errores de B8 y búsquedas sin resultado de B18",
@@ -5869,7 +5818,6 @@
     "catSec": "",
     "pillar": "catalogo",
     "pillarLabel": "Catálogo y Contenido",
-    "duracion": "Por medir (sin dato vigente; se valida en P1.2)",
     "owner": "Analista de E-commerce",
     "participantes": "Catálogo y Contenido y Precios (publican)",
     "entrada": "Tickets de corrección de E1 marcados como publicados",
@@ -5966,7 +5914,7 @@
             return `
                 <div class="fade-in space-y-3">
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 leading-relaxed">
-                        <strong>Trazabilidad P1.1:</strong> las 36 actividades originales se conservan, cada una con su categoría (A Control fijo · B Análisis recurrente · C Prioridades dinámicas · D Automatizable · E Dependencia externa), su tratamiento y el bloque de agenda donde se ejecuta. Cuando dos actividades son equivalentes se consolida su <em>ejecución</em> (varias actividades → un mismo bloque) pero ambas siguen identificadas. Los filtros de pilar, categoría y frecuencia no aplican a esta vista.
+                        <strong>Trazabilidad:</strong> las 36 actividades originales se conservan, cada una con su categoría (A Control fijo · B Análisis recurrente · C Prioridades dinámicas · D Automatizable · E Dependencia externa), su tratamiento y el bloque de agenda donde se ejecuta. Cuando dos actividades son equivalentes se consolida su <em>ejecución</em> (varias actividades → un mismo bloque) pero ambas siguen identificadas. Los filtros de pilar, categoría y frecuencia no aplican a esta vista.
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
                         <table class="w-full text-left border-collapse text-xs">
@@ -6258,6 +6206,30 @@
             Object.entries(dimBloques).forEach(([id, d]) => { const p = programaBloques[id]; d.ej.forEach((e, i) => { e.tipo = p.e[i].tipo; }); });
         }
         aplicarPrograma();
+        // La duración de lo que no está documentado sale del modelo de dimensionamiento (Carga y Capacidad), no se escribe a mano.
+        function aplicarDuraciones() {
+            const fm = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+            const bl = p12Bloques(p12Parametros(), []);
+            const corto = b => {
+                const prog = b.ej.filter(e => e.tipo !== 'eventual');
+                if (b.reserva) return 'capacidad reservada';
+                if (!prog.length) return 'eventual';
+                return prog.map(e => `${fm(e.min)} min (${P12_PERIODOS[e.tipo].etq.toLowerCase()}${e.base === 'Documentado' ? ', documentado' : (e.etq ? ', ' + e.etq.toLowerCase() : ', estimación inicial')})`).join(' · ');
+            };
+            analystBlocks.forEach(b => {
+                const m = bl.find(x => x.id === b.id);
+                if (!b.duracion) {
+                    if (m.reserva) b.duracion = 'No aplica: es capacidad reservada, no una demanda programada.';
+                    else if (!m.ej.some(e => e.tipo !== 'eventual')) b.duracion = 'Requiere medición: es una carga eventual, sin frecuencia fija.';
+                    else b.duracion = `Estimación inicial: ${corto(m).replace(/ \(([^)]*?)(, estimación inicial)?\)/g, ' por ejecución ($1)')}. Sin medición real; se puede ajustar en Carga y Capacidad.` + (m.eventual ? ' La parte eventual requiere medición.' : '');
+                }
+            });
+            analystTasksData.forEach(t => {
+                if (t.duration) return;
+                t.duration = `Por bloque: ${t.bloques.map(id => id + ' ' + corto(bl.find(x => x.id === id))).join(' + ')}. Lo que no está documentado es una estimación inicial, sin medición real.`;
+            });
+        }
+        aplicarDuraciones();
 
         function selectEcosystemTool(index) {
             document.querySelectorAll('.eco-btn').forEach((btn, idx) => {
@@ -6444,7 +6416,7 @@
                     <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 text-xs">
                         <div><strong class="text-indigo-900">Enlace con Gerencia:</strong> <span class="text-indigo-800 font-semibold">${task.managerLink}</span></div>
                         <div><strong class="text-slate-900">Bloque(s) de agenda donde se ejecuta:</strong> ${task.bloques.map(analystBlockChip).join(' ')}</div>
-                        <div><strong class="text-slate-900">Tratamiento P1.1 (${task.tratamiento}):</strong> <span class="text-slate-700">${task.justificacion}</span></div>
+                        <div><strong class="text-slate-900">Tratamiento (${task.tratamiento}):</strong> <span class="text-slate-700">${task.justificacion}</span></div>
                         <div><strong class="text-slate-900">Frecuencia y compromiso originales:</strong> <span class="text-slate-700">${task.freqOriginal} · ${task.commitmentOriginal}</span></div>
                     </div>
                 `;
@@ -6482,7 +6454,7 @@
                     <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 text-xs">
                         <div><strong class="text-indigo-900">Enlace con Gerencia:</strong> <span class="text-indigo-800 font-semibold">${block.managerLink}</span></div>
                         <div><strong class="text-slate-900">Actividades originales que cubre:</strong> ${acts.length ? acts.map(a => analystActChip(a.n)).join(' ') : 'Bloque nuevo (no existía en las 36 originales)'}</div>
-                        <div><strong class="text-slate-900">Tratamiento P1.1:</strong> <span class="text-slate-700">${block.nota}</span></div>
+                        <div><strong class="text-slate-900">Tratamiento:</strong> <span class="text-slate-700">${block.nota}</span></div>
                     </div>
                 `;
                 footer.innerHTML = `
