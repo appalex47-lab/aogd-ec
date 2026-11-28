@@ -101,3 +101,9 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Qué no cambió:** ningún texto, dato, orden ni sección.
 - **Cómo se implementó:** reglas CSS acotadas a `#view-analista` y `#subnav-analista` en el bloque de estilos de `index.html`, y un pequeño script que agrega las barras y la categoría de cada tarjeta.
 - **Accesibilidad, medida:** pruebas P20a y P20b de P1.2 en las cuatro pestañas y todas sus vistas, a 1280 y 390 px: sin desbordes, sin texto menor de 12 px, controles de al menos 24 px y contraste AA. Para lograrlo se oscurecieron los botones de acento (`teal-600` a `teal-700`), el texto gris secundario de la sección y las etiquetas de filtro, y se agrandó el área táctil de los enlaces de las tarjetas.
+
+## Diseño visual de la sección del Gerente
+
+- **Mismo diseño que el Analista, con acento índigo:** pestañas con subrayado, una escala común de títulos y textos de introducción, texto mínimo de 12 px, encabezado de Estrategia más compacto, tarjetas de pilares y de documentos con radios y sombras coherentes, tablas con más aire y color de acento por tipo de documento (PRO, POL, CHECK, FOR).
+- **Qué no cambió:** ningún texto, dato, orden ni sección. La vista única de cadencia conserva su diseño.
+- **Accesibilidad, medida:** pruebas P21a a P21c de P1.2 en las cinco pestañas y todas sus subvistas, a 1280 y 390 px: sin desbordes, sin texto menor de 12 px (antes había unos 200 elementos), controles de al menos 24 px y contraste AA. Para lograrlo se oscurecieron los textos grises secundarios y los acentos verde y azul claros sobre fondo claro, y se mantuvieron legibles los textos grises sobre fondos oscuros.

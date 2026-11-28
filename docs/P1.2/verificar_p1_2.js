@@ -197,6 +197,30 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     const ra = await auditar(av), rb = await auditar(av2);
     T('P20a', 'Diseño visual del Analista', 'En las 4 pestañas y todas sus vistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: { over: ra.over, small: ra.small, tap: ra.tap }, b: { over: rb.over, small: rb.small, tap: rb.tap } }), !ra.over.length && !rb.over.length && !ra.small && !rb.small && !ra.tap.length && !rb.tap.length);
     T('P20b', 'Diseño visual del Analista', 'Todo el texto de la sección del Analista cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px', 'Sin textos por debajo', JSON.stringify({ a: ra.contraste, b: rb.contraste }), !ra.contraste.length && !rb.contraste.length);
+    // Diseño visual de la sección del Gerente: misma verificación en sus cinco pestañas y subvistas
+    const auditarGerente = async (pg) => pg.evaluate(() => {
+      const out = { over: [], small: 0, contraste: new Set(), tap: new Set() };
+      const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+      const parse = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const a = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { c: a.slice(0, 3), a: a.length > 3 ? a[3] : 1 }; };
+      const bg = el => { let e = el; const pila = []; while (e) { const cs = getComputedStyle(e); const p = parse(cs.backgroundColor); if (/gradient/.test(cs.backgroundImage) && !(p && p.a > .95)) return [15, 23, 42]; if (p && p.a > .02) pila.push(p); if (p && p.a > .95) break; e = e.parentElement; } let c = [255, 255, 255]; pila.reverse().forEach(p => { c = c.map((v, i) => Math.round(p.c[i] * p.a + v * (1 - p.a))); }); return c; };
+      const cr = (f, b) => { const l1 = lum(f), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+      const scan = (et) => { if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.over.push(et);
+        document.querySelectorAll('#view-gerente *, #subnav-gerente *').forEach(el => { if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.offsetParent !== null) { const cs = getComputedStyle(el); const fs = parseFloat(cs.fontSize); if (fs < 12) out.small++; const fg = parse(cs.color); if (fg && fg.a > .5 && !/^[\u{1F300}-\u{1FAFF}✓✕⊞☰↗→+−•]/u.test((el.textContent || '').trim())) { const r = cr(fg.c, bg(el)); const grande = fs >= 24 || (fs >= 18.66 && parseInt(cs.fontWeight) >= 700); if (r < (grande ? 3 : 4.5)) out.contraste.add(et + '|' + r.toFixed(2) + '|' + (el.textContent || '').trim().slice(0, 24)); } }
+          if (el.matches('button,summary,a') && el.offsetParent !== null) { const b2 = el.getBoundingClientRect(); if (b2.height && b2.height < 24) out.tap.add(et + '|' + (el.textContent || '').trim().slice(0, 20) + ':' + Math.round(b2.height)); } }); };
+      switchRoleView('gerente');
+      setManagerTab('estrategia'); scan('estrategia');
+      setManagerTab('hub'); for (let i = 0; i < 3; i++) { selectCluster(i); scan('hub-c' + i); } ['raci', 'autoridad', 'datos'].forEach(g => { selectGovTab(g); scan('hub-' + g); });
+      setManagerTab('operacion'); ['cadencia', 'diagnostico', 'crisis', 'capacidad'].forEach(sub => { setOpSubTab(sub); if (sub === 'cadencia') Object.keys(routineData).forEach(f => { setRoutineFreq(f); scan('op-' + f); }); else scan('op-' + sub); });
+      setManagerTab('procesos'); scan('procesos'); setManagerTab('kpis'); scan('kpis');
+      return { over: out.over, small: out.small, contraste: [...out.contraste].slice(0, 6), tap: [...out.tap].slice(0, 6) };
+    });
+    const gv = await abrir(1280), gv2 = await abrir(390);
+    const rga = await auditarGerente(gv), rgb = await auditarGerente(gv2);
+    T('P21a', 'Diseño visual del Gerente', 'En las 5 pestañas del Gerente y todas sus subvistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: { over: rga.over, small: rga.small, tap: rga.tap }, b: { over: rgb.over, small: rgb.small, tap: rgb.tap } }), !rga.over.length && !rgb.over.length && !rga.small && !rgb.small && !rga.tap.length && !rgb.tap.length);
+    T('P21b', 'Diseño visual del Gerente', 'Todo el texto de la sección del Gerente cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px', 'Sin textos por debajo', JSON.stringify({ a: rga.contraste, b: rgb.contraste }), !rga.contraste.length && !rgb.contraste.length);
+    const docs = await gv.evaluate(() => { setManagerTab('procesos'); const a = [...document.querySelectorAll('#docs-grid article')]; return { n: a.length, tipos: a.filter(x => x.dataset.tipo).length }; });
+    T('P21c', 'Diseño visual del Gerente', 'Cada documento del repositorio normativo lleva su acento por tipo (PRO, POL, CHECK, FOR)', '9 de 9', `${docs.tipos} de ${docs.n}`, docs.n === 9 && docs.tipos === 9);
+    await gv.close(); await gv2.close();
     await av.close(); await av2.close();
   } else {
     ['P19a', 'P19b', 'P19c'].forEach(id => T(id, 'Diseño responsive', 'Prueba visual', 'n/a', 'No se pudo compilar Tailwind en este entorno', null));
