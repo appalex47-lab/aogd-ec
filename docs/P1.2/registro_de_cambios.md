@@ -19,3 +19,7 @@ Herramientas operativas, cálculos comerciales, Supabase, autenticación, integr
 - Los datos de día y semana para la carga diaria se leen de `agendaPlan` (fuente única del mapa de trabajo).
 - Las eventualidades (A3, A4, C1) se modelan como carga variable sin frecuencia ni minutos.
 - Los supuestos editados y las mediciones se guardan en `localStorage` del navegador; no se tocó Supabase.
+
+## Periodicidad desde la programación única
+
+- La periodicidad de cada ejecución de `dimBloques` ya no se escribe a mano: se toma de `programaBloques` (ver `docs/P1.1/registro_de_cambios.md`). `dimBloques` conserva solo la estimación (tamaño, minutos documentados y base del dato). Los resultados del dimensionamiento no cambiaron (42 de 42 pruebas).

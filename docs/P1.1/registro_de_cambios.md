@@ -86,3 +86,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Una sola fuente:** la distribución 30/35/25/10 sale de `ANALYST_CAPACITY` (tabla del Perfil, Agenda, mapa y parámetros de P1.2), y el entregable de cada día sale de `agendaPlan` y se inserta en lo que recibe el Gerente (`{entregable}` en `routineData`).
 - **Pruebas:** C50 a C52; C16 ahora busca el aviso de hipótesis en el Perfil.
 - **Altura de la Agenda (semana abierta):** de 4,300 a 3,124 px en escritorio y de 7,611 a 4,843 px en móvil.
+
+## Programación de las actividades en una sola fuente
+
+- **Qué cambió:** cuándo se ejecuta cada bloque (periodicidad, día, semanas de la quincena o del mes) se escribe una sola vez en `programaBloques`. De ahí se generan, al cargar la página (`aplicarPrograma()`): la frecuencia, la ventana y el día de los 34 bloques; la ventana de las 36 actividades; el calendario del mapa (`agendaPlan.dias[].semanal`, `quincenal` y `mensual`); y la periodicidad que usa el dimensionamiento de P1.2 (`dimBloques`).
+- **Qué se quitó:** los campos `freq`, `commitment` y `dia` de `analystBlocks`, y `commitment` y `window` de `analystTasksData`, que repetían ese dato. La frecuencia propia de cada actividad (`freq`) y los textos originales (`freqOriginal`, `commitmentOriginal`) se conservan.
+- **Sin cambio visible:** el texto de los 34 bloques, de las 36 actividades y del mapa es idéntico al anterior (prueba C54). Lo comprobé comparando contra una copia de lo publicado antes de la unificación.
+- **Cómo cambiar el día de una actividad:** editar su línea en `programaBloques` (por ejemplo, `dow: 2` a `dow: 3` en B4). La prueba C56 verifica que el cambio llega a la ficha, a la actividad original, al mapa y al cálculo de horas.
+- **Pruebas:** C53 a C56. La prueba C37, que vigilaba que el mapa coincidiera con las fichas, deja de ser necesaria porque ya no hay dos copias, pero se conserva.
