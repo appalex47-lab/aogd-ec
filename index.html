@@ -342,7 +342,7 @@
                             </p>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <!-- Card 1: Propósito del Puesto -->
                             <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
                                 <div>
@@ -556,22 +556,28 @@
 
                     <!-- SUB-VISTA A: CADENCIA OPERATIVA Y ROADMAP -->
                     <div id="op-view-cadencia" class="fade-in space-y-6">
+                        <p class="text-sm text-slate-700 max-w-3xl leading-relaxed"><strong>Cómo leer esta sección.</strong> Primero el mapa: qué toca en cada momento del día, de la semana, de la quincena y del mes, y qué recibe el Gerente del Analista en cada uno. Debajo está el detalle por cadencia: cada tarjeta responde qué entregable recibes, qué se hace con él y cómo sabes que salió bien. El Gerente decide con lo que recibe; no repite el análisis.</p>
+                        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5">
+                            <h3 class="text-lg font-extrabold text-slate-900 mb-3">Mapa de trabajo del Gerente</h3>
+                            <div id="mapa-gerente" data-rol="gerente" aria-live="polite"></div>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 pt-2">Detalle por cadencia</h3>
                         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
                                 <button type="button" onclick="setRoutineFreq('daily')" id="tab-daily" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
-                                    Daily (&lt; 10 AM)
+                                    Diaria (antes de las 10 AM)
                                 </button>
                                 <button type="button" onclick="setRoutineFreq('weekly')" id="tab-weekly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Weekly (Lun–Vie)
+                                    Semanal (lunes a viernes)
                                 </button>
                                 <button type="button" onclick="setRoutineFreq('biweekly')" id="tab-biweekly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Quincenal (Bloqueos)
+                                    Quincenal (bloqueos)
                                 </button>
                                 <button type="button" onclick="setRoutineFreq('monthly')" id="tab-monthly" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Monthly + Ejecutiva
+                                    Mensual + Revisión Ejecutiva
                                 </button>
                                 <button type="button" onclick="setRoutineFreq('roadmap')" id="tab-roadmap" class="routine-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Trimestral (Estrategia y Roadmap)
+                                    Trimestral (estrategia y roadmap)
                                 </button>
                             </div>
 
@@ -585,7 +591,7 @@
                         </div>
 
                         <div id="routine-header-banner"></div>
-                        <div id="routine-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+                        <div id="routine-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start"></div>
                     </div>
 
                     <!-- SUB-VISTA B: SISTEMA DE GESTIÓN COMERCIAL (ECUACIONES & 8 PASOS) -->
@@ -1073,89 +1079,13 @@
             <section id="an-panel-agenda" class="workspace-panel hidden fade-in">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
                     <div class="max-w-3xl">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Ritmo de Entregables y Auditoría</span>
-                        <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Agenda Híbrida: Control Fijo Diario y Prioridades Dinámicas</h2>
-                        <p class="text-slate-600 mt-1.5 text-xs sm:text-sm leading-relaxed">
-                            Cada día hay un único control de excepciones y un foco principal de trabajo; cada foco termina en un entregable que el Gerente usa para decidir. La capacidad no está comprometida al 100% en tareas recurrentes: se reserva una parte para prioridades dinámicas y contingencias. <strong>Es una guía de organización, no una lista rígida:</strong> las prioridades dinámicas pueden desplazar actividades de análisis recurrente cuando exista una oportunidad o incidencia comercial relevante. Selecciona cualquier bloque para consultar su ficha.
-                        </p>
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Guía de ritmo del Analista</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Cómo se vive el trabajo: día, semana, quincena y mes</h2>
+                        <p class="text-slate-700 mt-2 text-base leading-relaxed">Empieza cada día con el control diario de 15–20 minutos. Después sigue el tema del día: cada uno termina en un entregable que el Gerente usa para decidir. Cada quincena y cada mes se suman algunas tareas a ciertos días. <strong>Es una guía de organización, no una lista rígida:</strong> las prioridades dinámicas pueden desplazar actividades de análisis recurrente cuando aparece una oportunidad o incidencia comercial relevante.</p>
+                        <p class="text-slate-500 mt-1 text-sm">Elige día, semana, quincena o mes, y si quieres ver al Analista, al Gerente o a los dos. Toca cualquier actividad para ver su ficha.</p>
                     </div>
 
-                    <!-- Capa transversal: control diario -->
-                    <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-xs">
-                        <div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">CONTROL DIARIO TRANSVERSAL · TODOS LOS DÍAS</span>
-                            <button type="button" onclick="openAnalystTaskDrawer('A1')" class="text-sm font-bold text-slate-900 hover:text-rose-700 text-left">Control diario obligatorio · 15–20 minutos para revisar venta, alertas, salud Web/App, checkout, pagos, precios, promociones, incidencias y escalamiento ↗</button></div>
-                        <p class="text-xs text-slate-600 mt-1.5">Se centra en EXCEPCIONES. No repite los análisis profundos de los bloques semanales y no desaparece de ningún día de la semana.</p>
-                        <ol class="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs text-slate-700">
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>1.</strong> Venta real contra plan.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>2.</strong> Desviaciones relevantes.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>3.</strong> Alertas de tráfico y conversión.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>4.</strong> Salud de Web y App.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>5.</strong> Checkout y medios de pago.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>6.</strong> Precios y promociones publicadas.</li>
-                            <li class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><strong>7.</strong> Incidencias, negados y tickets.</li>
-                            <li class="rounded-xl bg-rose-50 border border-rose-200 p-2.5"><strong>8.</strong> Acciones pendientes y escalamiento (P0/P1 de inmediato).</li>
-                        </ol>
-                        <p class="text-xs text-slate-700 mt-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><strong>Reparto de roles:</strong> el Analista detecta, valida y documenta; el Gerente decide, coordina y escala. Ambos no reproducen el mismo análisis.</p>
-                        <p class="text-[11px] text-slate-500 mt-2">Consolida (se conservan como actividades #27, #32, #33, #1, #11 y #8, que comparten este bloque): pulso diario, ronda visual, parte diaria de la bandeja Nivel 1 y del monitoreo de ritmo de venta, alerta diaria de abandono y revisión diaria de promociones activas. Duración documentada en el modelo vigente: 15–20 min.</p>
-                    </div>
-
-                    <!-- Agenda semanal -->
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900 mb-2">Agenda semanal del Analista · modelo híbrido <span class="font-normal text-slate-500">· distribución por foco de trabajo; no representa horas medidas. Cada entregable llega antes del ritual del Gerente que lo usa</span></h3>
-                        <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                            <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]"><tr><th class="px-3 py-2">Día</th><th class="px-3 py-2">Actividad principal del Analista</th><th class="px-3 py-2">Entregable</th><th class="px-3 py-2">Actividades (fijas semanales · quincenales · mensuales)</th><th class="px-3 py-2">Ritual del Gerente (decisión)</th></tr></thead>
-                                <tbody>
-                                <tr class="border-t border-slate-100 align-top">
-                                    <td class="px-3 py-3 font-extrabold text-slate-900 whitespace-nowrap">Lunes</td>
-                                    <td class="px-3 py-3 text-slate-800 min-w-[13rem]">Cierre semanal, venta vs. meta, demanda y continuidad de canales</td>
-                                    <td class="px-3 py-3 min-w-[12rem]"><span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">Desviaciones y alertas priorizadas</span></td>
-                                    <td class="px-3 py-3 min-w-[16rem] space-y-1"><div class="flex flex-wrap gap-1"><button type="button" onclick="openAnalystTaskDrawer('A2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Cierre semanal: venta vs. meta y continuidad de canales"><span class="font-extrabold text-teal-700">A2</span><span>Cierre semanal: venta vs. meta y continuidad de canales</span></button> <button type="button" onclick="openAnalystTaskDrawer('B1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Variación semanal de demanda por canal propio"><span class="font-extrabold text-teal-700">B1</span><span>Variación semanal de demanda por canal propio</span></button> <button type="button" onclick="openAnalystTaskDrawer('A3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Pruebas semanales de canales asistidos (llamadas y WhatsApp)"><span class="font-extrabold text-teal-700">A3</span><span>Pruebas semanales de canales asistidos (llamadas y WhatsApp)</span></button></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Quincenal</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B15')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Auditoría quincenal de calidad de llamadas (muestra de grabaciones)"><span class="font-extrabold text-teal-700">B15</span><span>Auditoría quincenal de calidad de llamadas (muestra de grabaciones)</span></button> <span>(sem. 2 y 4)</span></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Mensual</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('C3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Análisis de tendencias de búsqueda"><span class="font-extrabold text-teal-700">C3</span><span>Análisis de tendencias de búsqueda</span></button> <span>(primer lunes)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B16')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Scorecard mensual de canales asistidos y acuerdos"><span class="font-extrabold text-teal-700">B16</span><span>Scorecard mensual de canales asistidos y acuerdos</span></button> <span>(último lunes)</span></div></td>
-                                    <td class="px-3 py-3 text-slate-700 min-w-[14rem]">Prioridades de la semana: define prioridades comerciales, decide planes de recuperación, coordina Abasto y fija las prioridades dinámicas (C0).</td>
-                                </tr>
-                                <tr class="border-t border-slate-100 align-top">
-                                    <td class="px-3 py-3 font-extrabold text-slate-900 whitespace-nowrap">Martes</td>
-                                    <td class="px-3 py-3 text-slate-800 min-w-[13rem]">Tráfico, campañas, conversión y abandono</td>
-                                    <td class="px-3 py-3 min-w-[12rem]"><span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">Diagnóstico inicial de oportunidades</span></td>
-                                    <td class="px-3 py-3 min-w-[16rem] space-y-1"><div class="flex flex-wrap gap-1"><button type="button" onclick="openAnalystTaskDrawer('B2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Tráfico y conversión semanal: desviaciones y oportunidades"><span class="font-extrabold text-teal-700">B2</span><span>Tráfico y conversión semanal: desviaciones y oportunidades</span></button> <button type="button" onclick="openAnalystTaskDrawer('B3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Evaluación semanal de abandono de carrito y checkout"><span class="font-extrabold text-teal-700">B3</span><span>Evaluación semanal de abandono de carrito y checkout</span></button></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Quincenal</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Evaluación quincenal de banners y campañas"><span class="font-extrabold text-teal-700">B4</span><span>Evaluación quincenal de banners y campañas</span></button> <span>(sem. 1 y 3)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B6')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Comportamiento por segmento (nuevos y recurrentes)"><span class="font-extrabold text-teal-700">B6</span><span>Comportamiento por segmento (nuevos y recurrentes)</span></button> <span>(sem. 2 y 4)</span></div>
-                                        </td>
-                                    <td class="px-3 py-3 text-slate-700 min-w-[14rem]">Backlog TI y conversión: prioriza con TI, coordina con MKT Digital y CRM.</td>
-                                </tr>
-                                <tr class="border-t border-slate-100 align-top">
-                                    <td class="px-3 py-3 font-extrabold text-slate-900 whitespace-nowrap">Miércoles</td>
-                                    <td class="px-3 py-3 text-slate-800 min-w-[13rem]">Categorías, productos, catálogo y promociones</td>
-                                    <td class="px-3 py-3 min-w-[12rem]"><span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">Oportunidades comerciales y correcciones</span></td>
-                                    <td class="px-3 py-3 min-w-[16rem] space-y-1"><div class="flex flex-wrap gap-1"><button type="button" onclick="openAnalystTaskDrawer('B7')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Análisis semanal de ventas por categoría, producto y canal"><span class="font-extrabold text-teal-700">B7</span><span>Análisis semanal de ventas por categoría, producto y canal</span></button> <button type="button" onclick="openAnalystTaskDrawer('B8')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Detección semanal de errores de catálogo, precios y promociones publicados"><span class="font-extrabold text-teal-700">B8</span><span>Detección semanal de errores de catálogo, precios y promociones publicados</span></button> <button type="button" onclick="openAnalystTaskDrawer('E1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Solicitud de corrección de catálogo y precios"><span class="font-extrabold text-teal-700">E1</span><span>Solicitud de corrección de catálogo y precios</span></button></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Quincenal</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B9')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Recomendaciones quincenales de cross-selling"><span class="font-extrabold text-teal-700">B9</span><span>Recomendaciones quincenales de cross-selling</span></button> <span>(sem. 2 y 4)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('C4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Benchmark de precios, envíos y beneficios de la competencia"><span class="font-extrabold text-teal-700">C4</span><span>Benchmark de precios, envíos y beneficios de la competencia</span></button> <span>ligero (sem. 2 y 4)</span></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Mensual</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B10')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Productos estrella vs. ancla y retención"><span class="font-extrabold text-teal-700">B10</span><span>Productos estrella vs. ancla y retención</span></button> <span>y D2 (semana 2)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('C2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Bundling para catálogo estancado (+90 días)"><span class="font-extrabold text-teal-700">C2</span><span>Bundling para catálogo estancado (+90 días)</span></button> <span>(semana 4, si hay prioridad)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('C4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Benchmark de precios, envíos y beneficios de la competencia"><span class="font-extrabold text-teal-700">C4</span><span>Benchmark de precios, envíos y beneficios de la competencia</span></button> <span>profundo (último miércoles)</span></div></td>
-                                    <td class="px-3 py-3 text-slate-700 min-w-[14rem]">Decisiones comerciales: decide qué se impulsa y coordina con MKT, CRM, Precios, Abasto y Catálogo.</td>
-                                </tr>
-                                <tr class="border-t border-slate-100 align-top">
-                                    <td class="px-3 py-3 font-extrabold text-slate-900 whitespace-nowrap">Jueves</td>
-                                    <td class="px-3 py-3 text-slate-800 min-w-[13rem]">Funnel, UX, SEO y medición</td>
-                                    <td class="px-3 py-3 min-w-[12rem]"><span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">Fricciones e hipótesis de mejora</span></td>
-                                    <td class="px-3 py-3 min-w-[16rem] space-y-1"><div class="flex flex-wrap gap-1"><button type="button" onclick="openAnalystTaskDrawer('A4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Validación de etiquetado GTM/GA4 (semanal y tras cada despliegue)"><span class="font-extrabold text-teal-700">A4</span><span>Validación de etiquetado GTM/GA4 (semanal y tras cada despliegue)</span></button> <button type="button" onclick="openAnalystTaskDrawer('E2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Validación de publicación de correcciones"><span class="font-extrabold text-teal-700">E2</span><span>Validación de publicación de correcciones</span></button></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Quincenal</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B5')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Investigación quincenal de causas de conversión"><span class="font-extrabold text-teal-700">B5</span><span>Investigación quincenal de causas de conversión</span></button> <span>(sem. 2 y 4)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B18')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Auditoría quincenal de búsquedas sin resultado"><span class="font-extrabold text-teal-700">B18</span><span>Auditoría quincenal de búsquedas sin resultado</span></button> <span>(sem. 1 y 3)</span></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Mensual</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B17')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Insights de comportamiento (Microsoft Clarity)"><span class="font-extrabold text-teal-700">B17</span><span>Insights de comportamiento (Microsoft Clarity)</span></button> <span>y D3 (semana 3)</span></div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('C5')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Monitoreo de funcionalidades tecnológicas de la competencia"><span class="font-extrabold text-teal-700">C5</span><span>Monitoreo de funcionalidades tecnológicas de la competencia</span></button> <span>(semana 4)</span></div></td>
-                                    <td class="px-3 py-3 text-slate-700 min-w-[14rem]">Decisiones de mejora: decide qué entra al backlog con TI y UX.</td>
-                                </tr>
-                                <tr class="border-t border-slate-100 align-top">
-                                    <td class="px-3 py-3 font-extrabold text-slate-900 whitespace-nowrap">Viernes</td>
-                                    <td class="px-3 py-3 text-slate-800 min-w-[13rem]">Seguimiento de acciones y evaluación de resultados</td>
-                                    <td class="px-3 py-3 min-w-[12rem]"><span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold">Cierre y prioridades de la siguiente semana</span></td>
-                                    <td class="px-3 py-3 min-w-[16rem] space-y-1"><div class="flex flex-wrap gap-1"><button type="button" onclick="openAnalystTaskDrawer('B11')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Seguimiento semanal de acciones y evaluación de resultados inmediatos"><span class="font-extrabold text-teal-700">B11</span><span>Seguimiento semanal de acciones y evaluación de resultados inmediatos</span></button> <button type="button" onclick="openAnalystTaskDrawer('A5')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Corte semanal de tickets Nivel 1 y escalamientos"><span class="font-extrabold text-teal-700">A5</span><span>Corte semanal de tickets Nivel 1 y escalamientos</span></button></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Quincenal</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B12')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Checkpoint quincenal de bloqueos y decisiones"><span class="font-extrabold text-teal-700">B12</span><span>Checkpoint quincenal de bloqueos y decisiones</span></button> <span>(sem. 2 y 4)</span></div>
-                                        <div class="pt-1 text-[10px] font-bold uppercase text-slate-400">Mensual</div><div class="text-[11px] text-slate-600 leading-snug"><button type="button" onclick="openAnalystTaskDrawer('B13')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Retro mensual de impacto acumulado y aprendizajes"><span class="font-extrabold text-teal-700">B13</span><span>Retro mensual de impacto acumulado y aprendizajes</span></button> <span>(último viernes)</span></div></td>
-                                    <td class="px-3 py-3 text-slate-700 min-w-[14rem]">Rendición de cuentas: confirma prioridades de la siguiente semana y destraba dependencias.</td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <p class="text-[11px] text-slate-500 mt-2">Las etiquetas «sem. 1 y 3» y «sem. 2 y 4» reparten las actividades quincenales; en los meses de 5 semanas, la quinta repite la semana 1. Además: <button type="button" onclick="openAnalystTaskDrawer('D1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Comparativo contra año anterior (YoY) — automatizable"><span class="font-extrabold text-teal-700">D1</span><span>Comparativo contra año anterior (YoY)</span></button> día 3 y <button type="button" onclick="openAnalystTaskDrawer('B14')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Insumos de la Revisión Ejecutiva Mensual"><span class="font-extrabold text-teal-700">B14</span><span>Insumos de la Revisión Ejecutiva Mensual</span></button> día 4 de cada mes; <button type="button" onclick="openAnalystTaskDrawer('C0')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Prioridades dinámicas y mejora (capacidad reservada)"><span class="font-extrabold text-teal-700">C0</span><span>Prioridades dinámicas y mejora (capacidad reservada)</span></button> se atiende durante la semana y <button type="button" onclick="openAnalystTaskDrawer('C1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Alertas de competencia (envío gratis / promociones)"><span class="font-extrabold text-teal-700">C1</span><span>Alertas de competencia (envío gratis / promociones)</span></button> cuando ocurre.</p>
-                    </div>
+                    <div id="mapa-analista" data-rol="analista" aria-live="polite"></div>
 
                     <!-- Capacidad -->
                     <div>
@@ -1173,17 +1103,6 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 mb-2">Reglas de cadencia <span class="font-normal text-slate-500">· un solo propósito por frecuencia, sin solapamientos</span></h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><h4 class="text-sm font-bold text-slate-900">Seguimiento de acciones</h4><p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Los tres niveles consultan el mismo registro de acciones (herramienta Acciones); no hay tres seguimientos independientes.</p><ul class="mt-2 space-y-1.5"><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Semanal</span><button type="button" onclick="openAnalystTaskDrawer('B11')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Seguimiento semanal de acciones y evaluación de resultados inmediatos"><span class="font-extrabold text-teal-700">B11</span><span>Seguimiento semanal de acciones y evaluación de resultados inmediatos</span></button><span>Propósito: revisar ejecución y resultados inmediatos. Entregable: acciones implementadas, pendientes y nuevas prioridades.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Quincenal</span><button type="button" onclick="openAnalystTaskDrawer('B12')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Checkpoint quincenal de bloqueos y decisiones"><span class="font-extrabold text-teal-700">B12</span><span>Checkpoint quincenal de bloqueos y decisiones</span></button><span>Propósito: investigar bloqueos y causas de desviaciones. Entregable: causa, responsable y decisión correctiva.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Mensual</span><button type="button" onclick="openAnalystTaskDrawer('B13')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Retro mensual de impacto acumulado y aprendizajes"><span class="font-extrabold text-teal-700">B13</span><span>Retro mensual de impacto acumulado y aprendizajes</span></button><span>Propósito: evaluar impacto acumulado. Entregable: resultados, aprendizajes y acciones a continuar o descartar.</span></li></ul></div><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><h4 class="text-sm font-bold text-slate-900">Tráfico y conversión</h4><p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Martes: detectar variaciones. Jueves (quincenal): profundizar en causas. No se reconstruye el mismo análisis.</p><ul class="mt-2 space-y-1.5"><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Semanal</span><button type="button" onclick="openAnalystTaskDrawer('B2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Tráfico y conversión semanal: desviaciones y oportunidades"><span class="font-extrabold text-teal-700">B2</span><span>Tráfico y conversión semanal: desviaciones y oportunidades</span></button><span>Detectar variaciones y oportunidades (más abandono, B3).</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Quincenal</span><button type="button" onclick="openAnalystTaskDrawer('B5')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Investigación quincenal de causas de conversión"><span class="font-extrabold text-teal-700">B5</span><span>Investigación quincenal de causas de conversión</span></button><span>Investigar causas y formular hipótesis de mejora (campañas, B4).</span></li></ul></div><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><h4 class="text-sm font-bold text-slate-900">Canales asistidos</h4><p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Lunes: pruebas funcionales. Quincenal: calidad de llamadas. Mensual: scorecard.</p><ul class="mt-2 space-y-1.5"><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Semanal</span><button type="button" onclick="openAnalystTaskDrawer('A3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Pruebas semanales de canales asistidos (llamadas y WhatsApp)"><span class="font-extrabold text-teal-700">A3</span><span>Pruebas semanales de canales asistidos (llamadas y WhatsApp)</span></button><span>Probar el funcionamiento de llamadas y WhatsApp.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Quincenal</span><button type="button" onclick="openAnalystTaskDrawer('B15')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Auditoría quincenal de calidad de llamadas (muestra de grabaciones)"><span class="font-extrabold text-teal-700">B15</span><span>Auditoría quincenal de calidad de llamadas (muestra de grabaciones)</span></button><span>Evaluar calidad de atención con una muestra de grabaciones.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Mensual</span><button type="button" onclick="openAnalystTaskDrawer('B16')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Scorecard mensual de canales asistidos y acuerdos"><span class="font-extrabold text-teal-700">B16</span><span>Scorecard mensual de canales asistidos y acuerdos</span></button><span>Consolidar resultados y acuerdos con los responsables de los canales.</span></li></ul></div><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><h4 class="text-sm font-bold text-slate-900">Catálogo y promociones</h4><p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Tres actividades separadas. El Analista no asume la propiedad de precios, inventario ni de la ejecución comercial de otras áreas.</p><ul class="mt-2 space-y-1.5"><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Detección</span><button type="button" onclick="openAnalystTaskDrawer('B8')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Detección semanal de errores de catálogo, precios y promociones publicados"><span class="font-extrabold text-teal-700">B8</span><span>Detección semanal de errores de catálogo, precios y promociones publicados</span></button><span>Detecta errores de catálogo, precios y promociones publicados.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Solicitud</span><button type="button" onclick="openAnalystTaskDrawer('E1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Solicitud de corrección de catálogo y precios"><span class="font-extrabold text-teal-700">E1</span><span>Solicitud de corrección de catálogo y precios</span></button><span>Pide la corrección al área dueña, con evidencia y fecha compromiso.</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Validación</span><button type="button" onclick="openAnalystTaskDrawer('E2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Validación de publicación de correcciones"><span class="font-extrabold text-teal-700">E2</span><span>Validación de publicación de correcciones</span></button><span>Valida que lo corregido quedó publicado correctamente.</span></li></ul></div><div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><h4 class="text-sm font-bold text-slate-900">Competencia</h4><p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Alertas inmediatas cuando hay cambios relevantes; benchmark programado para el análisis comparativo.</p><ul class="mt-2 space-y-1.5"><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Inmediata</span><button type="button" onclick="openAnalystTaskDrawer('C1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Alertas de competencia (envío gratis / promociones)"><span class="font-extrabold text-teal-700">C1</span><span>Alertas de competencia (envío gratis / promociones)</span></button><span>Alerta de movimientos agresivos con propuesta de respuesta (decide el Gerente con Precios o MKT Digital).</span></li><li class="flex items-start gap-2 text-xs text-slate-700"><span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Programado</span><button type="button" onclick="openAnalystTaskDrawer('C4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Benchmark de precios, envíos y beneficios de la competencia"><span class="font-extrabold text-teal-700">C4</span><span>Benchmark de precios, envíos y beneficios de la competencia</span></button><span>Benchmark de precios, envíos y beneficios: ligero quincenal, profundo mensual.</span></li></ul></div></div>
-                    </div>
-
-                    <!-- Calendario mensual -->
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900 mb-2">Calendario mensual <span class="font-normal text-slate-500">· alineado con las 4 semanas del Gerente</span></h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-                            <div class="rounded-2xl border border-slate-200 bg-white p-3 text-xs space-y-1.5"><div class="font-bold text-slate-900">Semana 1 · Cierre comercial</div><div>Primer lunes: <button type="button" onclick="openAnalystTaskDrawer('C3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Análisis de tendencias de búsqueda"><span class="font-extrabold text-teal-700">C3</span><span>Análisis de tendencias de búsqueda</span></button></div><div>Día 3: <button type="button" onclick="openAnalystTaskDrawer('D1')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Comparativo contra año anterior (YoY) — automatizable"><span class="font-extrabold text-teal-700">D1</span><span>Comparativo contra año anterior (YoY)</span></button></div><div>Día 4: <button type="button" onclick="openAnalystTaskDrawer('B14')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Insumos de la Revisión Ejecutiva Mensual"><span class="font-extrabold text-teal-700">B14</span><span>Insumos de la Revisión Ejecutiva Mensual</span></button></div></div>
-                            <div class="rounded-2xl border border-slate-200 bg-white p-3 text-xs space-y-1.5"><div class="font-bold text-slate-900">Semana 2 · Planeación</div><div>Miércoles: <button type="button" onclick="openAnalystTaskDrawer('B10')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Productos estrella vs. ancla y retención"><span class="font-extrabold text-teal-700">B10</span><span>Productos estrella vs. ancla y retención</span></button> <button type="button" onclick="openAnalystTaskDrawer('D2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Share y contribución al segmento — automatizable"><span class="font-extrabold text-teal-700">D2</span><span>Share y contribución al segmento</span></button></div></div>
-                            <div class="rounded-2xl border border-slate-200 bg-white p-3 text-xs space-y-1.5"><div class="font-bold text-slate-900">Semana 3 · Tech y datos</div><div>Jueves: <button type="button" onclick="openAnalystTaskDrawer('B17')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Insights de comportamiento (Microsoft Clarity)"><span class="font-extrabold text-teal-700">B17</span><span>Insights de comportamiento (Microsoft Clarity)</span></button> <button type="button" onclick="openAnalystTaskDrawer('D3')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Validación de indexación SEO (Search Console) — automatizable"><span class="font-extrabold text-teal-700">D3</span><span>Validación de indexación SEO (Search Console)</span></button></div></div>
-                            <div class="rounded-2xl border border-slate-200 bg-white p-3 text-xs space-y-1.5"><div class="font-bold text-slate-900">Semana 4 · Gobernanza y cierre</div><div>Miércoles: <button type="button" onclick="openAnalystTaskDrawer('C2')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Bundling para catálogo estancado (+90 días)"><span class="font-extrabold text-teal-700">C2</span><span>Bundling para catálogo estancado (+90 días)</span></button> <button type="button" onclick="openAnalystTaskDrawer('C4')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Benchmark de precios, envíos y beneficios de la competencia"><span class="font-extrabold text-teal-700">C4</span><span>Benchmark de precios, envíos y beneficios de la competencia</span></button> (profundo)</div><div>Jueves: <button type="button" onclick="openAnalystTaskDrawer('C5')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Monitoreo de funcionalidades tecnológicas de la competencia"><span class="font-extrabold text-teal-700">C5</span><span>Monitoreo de funcionalidades tecnológicas de la competencia</span></button></div><div>Último lunes: <button type="button" onclick="openAnalystTaskDrawer('B16')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Scorecard mensual de canales asistidos y acuerdos"><span class="font-extrabold text-teal-700">B16</span><span>Scorecard mensual de canales asistidos y acuerdos</span></button></div><div>Último viernes: <button type="button" onclick="openAnalystTaskDrawer('B13')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-[11px] text-slate-800 leading-tight" title="Retro mensual de impacto acumulado y aprendizajes"><span class="font-extrabold text-teal-700">B13</span><span>Retro mensual de impacto acumulado y aprendizajes</span></button></div></div>
-                        </div>
                     </div>
 
                     <!-- Gerente alineado -->
@@ -1446,6 +1365,146 @@
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+
+                // ==================== MAPA DE TRABAJO (día / semana / quincena / mes) ====================
+        // Fuente única del ritmo del Analista. La agenda del Analista y la cadencia del Gerente se dibujan desde aquí.
+        // Los títulos salen de analystBlocks y los rituales y controles del Gerente salen de routineData: no se copian.
+        const agendaPlan = {
+            dias: [
+                { dow: 1, n: 'Lunes', tema: 'Cierre semanal, venta vs. meta, demanda y continuidad de canales', pregunta: '¿Cómo cerramos la semana contra la meta y qué canales siguen funcionando?', entregable: 'Desviaciones y alertas priorizadas', semanal: ['A2', 'B1', 'A3'], gerente: 'Define las prioridades comerciales de la semana, decide planes de recuperación, coordina Abasto y fija las prioridades dinámicas (C0).' },
+                { dow: 2, n: 'Martes', tema: 'Tráfico, campañas, conversión y abandono', pregunta: '¿Qué se movió en tráfico, campañas, conversión y abandono?', entregable: 'Diagnóstico inicial de oportunidades', semanal: ['B2', 'B3'], gerente: 'Prioriza el backlog con TI y coordina con MKT Digital y CRM, usando solo lo que se derive de este diagnóstico.' },
+                { dow: 3, n: 'Miércoles', tema: 'Categorías, productos, catálogo y promociones', pregunta: '¿Qué categorías y productos piden atención y qué hay que corregir en catálogo o promociones?', entregable: 'Oportunidades comerciales y correcciones', semanal: ['B7', 'B8', 'E1'], gerente: 'Decide qué se impulsa y coordina con MKT, CRM, Precios, Abasto y Catálogo. Las correcciones las ejecuta el área dueña.' },
+                { dow: 4, n: 'Jueves', tema: 'Funnel, UX, SEO y medición', pregunta: '¿Dónde se rompe la experiencia y la medición?', entregable: 'Fricciones e hipótesis de mejora', semanal: ['A4', 'E2'], gerente: 'Decide qué mejoras entran al backlog con TI y UX.' },
+                { dow: 5, n: 'Viernes', tema: 'Seguimiento de acciones y evaluación de resultados', pregunta: '¿Qué avanzó, qué se bloqueó y qué sigue la próxima semana?', entregable: 'Cierre y prioridades de la siguiente semana', semanal: ['B11', 'A5'], gerente: 'Confirma las prioridades de la siguiente semana y destraba dependencias.' }
+            ],
+            // Quincenal: grupo 'a' = semanas 1 y 3, grupo 'b' = semanas 2 y 4
+            quincenal: [
+                { id: 'B4', dow: 2, grupo: 'a', para: 'decidir qué campañas escalar, ajustar o pausar' },
+                { id: 'B18', dow: 4, grupo: 'a', para: 'saber qué buscan los clientes y no encuentran' },
+                { id: 'B15', dow: 1, grupo: 'b', para: 'mejorar la calidad de la atención asistida' },
+                { id: 'B6', dow: 2, grupo: 'b', para: 'ver en qué compran distinto los nuevos y los recurrentes' },
+                { id: 'B9', dow: 3, grupo: 'b', para: 'subir el ticket con productos complementarios' },
+                { id: 'C4', dow: 3, grupo: 'b', nota: 'versión ligera', para: 'vigilar a la competencia' },
+                { id: 'B5', dow: 4, grupo: 'b', para: 'explicar por qué se movió la conversión' },
+                { id: 'B12', dow: 5, grupo: 'b', para: 'destrabar lo que no avanza' }
+            ],
+            grupos: {
+                a: { t: 'Semanas 1 y 3', s: 'Calidad de campañas y búsquedas', gerente: 'Decide qué campañas se escalan y qué hacer con lo que los clientes no encuentran.' },
+                b: { t: 'Semanas 2 y 4', s: 'Causas, segmentos, llamadas y bloqueos', gerente: 'Revisa bloqueos y aprueba ajustes correctivos con lo que entrega el checkpoint B12.' }
+            },
+            // Mensual: sem = semana del mes; dow = día de la semana si aplica
+            mensual: [
+                { id: 'C3', sem: 1, dow: 1, cuando: 'Primer lunes' }, { id: 'D1', sem: 1, cuando: 'Día 3' }, { id: 'B14', sem: 1, cuando: 'Día 4' },
+                { id: 'B10', sem: 2, dow: 3, cuando: 'Miércoles' }, { id: 'D2', sem: 2, dow: 3, cuando: 'Miércoles' },
+                { id: 'B17', sem: 3, dow: 4, cuando: 'Jueves' }, { id: 'D3', sem: 3, dow: 4, cuando: 'Jueves' },
+                { id: 'C2', sem: 4, dow: 3, cuando: 'Miércoles (si hay prioridad)' }, { id: 'C4', sem: 4, dow: 3, cuando: 'Último miércoles', nota: 'versión profunda' }, { id: 'C5', sem: 4, dow: 4, cuando: 'Jueves' }, { id: 'B16', sem: 4, dow: 1, cuando: 'Último lunes' }, { id: 'B13', sem: 4, dow: 5, cuando: 'Último viernes' }
+            ],
+            semanasMes: [
+                { t: 'Semana 1', s: 'Cierre comercial', para: 'tener el cierre del mes y los insumos listos para la Revisión Ejecutiva' },
+                { t: 'Semana 2', s: 'Planeación', para: 'ver qué productos sostienen la meta' },
+                { t: 'Semana 3', s: 'Tech y datos', para: 'detectar fricciones que los números no muestran' },
+                { t: 'Semana 4', s: 'Gobernanza y cierre', para: 'medir el impacto acumulado y decidir qué continúa' }
+            ],
+            controlDiario: [
+                ['Venta real contra plan.', '¿Vamos al ritmo esperado?'],
+                ['Desviaciones relevantes.', 'Solo las que se salen de lo normal.'],
+                ['Alertas de tráfico y conversión.', 'Caídas o picos que no se explican.'],
+                ['Salud de Web y App.', 'Que el sitio y la app estén arriba.'],
+                ['Checkout y medios de pago.', 'Que se pueda comprar y pagar.'],
+                ['Precios y promociones publicadas.', 'Que lo publicado sea lo correcto.'],
+                ['Incidencias, negados y tickets.', 'Lo crítico que sigue abierto.'],
+                ['Acciones pendientes y escalamiento.', 'Los P0/P1 se escalan de inmediato.']
+            ],
+            gerenteMes: 'Evalúa resultados, impacto y decisiones estratégicas con los insumos B14, la retro B13 y el scorecard B16. Cada trimestre revisa estrategia y roadmap con lo aprendido.'
+        };
+
+        const mapaEstado = {};
+        function mapaBloque(id) { return analystBlocks.find(b => b.id === id) || { id, title: id }; }
+        function mapaChip(id, nota) {
+            const t = mapaBloque(id).title;
+            return `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-xs text-slate-800 leading-snug" title="${t}"><span class="font-extrabold text-teal-700 shrink-0">${id}</span><span>${t}${nota ? ' <span class="text-slate-500">(' + nota + ')</span>' : ''}</span></button>`;
+        }
+        function mapaCard(rol, hace, para, queda, extra) {
+            const an = rol === 'an';
+            return `<div class="rounded-2xl border border-slate-200 border-t-4 ${an ? 'border-t-teal-600' : 'border-t-indigo-600'} bg-white p-4 min-w-0">
+                <p class="text-xs font-extrabold uppercase tracking-wider ${an ? 'text-teal-700' : 'text-indigo-700'}">${an ? 'Analista' : 'Gerente'}</p>
+                <p class="text-sm sm:text-base font-bold text-slate-900 mt-0.5 leading-snug">${hace}</p>
+                <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">${para ? `<dt class="text-slate-500 font-semibold">Para</dt><dd class="text-slate-800">${para}</dd>` : ''}${queda ? `<dt class="text-slate-500 font-semibold">Queda</dt><dd class="text-slate-800">${queda}</dd>` : ''}</dl>${extra || ''}</div>`;
+        }
+        function mapaVacio(txt) { return `<div class="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 flex items-center">${txt}</div>`; }
+        function mapaGerenteTarea(t) {
+            const det = `<details class="mt-2 text-sm text-slate-600"><summary class="cursor-pointer font-semibold">Ver detalle</summary><p class="mt-1 leading-relaxed">${t.desc}</p></details>`;
+            return mapaCard('ge', t.title, '', t.control, det);
+        }
+        function mapaMomentos(dia) {
+            const rd = routineData;
+            const d = agendaPlan.dias.find(x => x.dow === dia);
+            const gd = rd.daily.tasks, gw = rd.weekly.tasks[dia - 1];
+            const hayE = d.semanal.filter(i => i.startsWith('E'));
+            const cierre = [
+                mapaCard('an', hayE.length ? 'Da seguimiento a las solicitudes de corrección abiertas' : 'Revisa en Acciones las solicitudes abiertas a otras áreas', 'que lo pedido avance con el área dueña y no se pierda', 'estado de cada solicitud: vigente, vencida o cerrada', hayE.length ? `<div class="flex flex-wrap gap-1.5 mt-2">${hayE.map(i => mapaChip(i)).join('')}</div>` : ''),
+                mapaCard('an', 'Registra acciones y pendientes en el registro único de Acciones', 'que la semana, la quincena y el mes consulten lo mismo', 'acciones con responsable y fecha')
+            ];
+            return [
+                { cuando: '9:30', tag: 'Documentado', an: [mapaCard('an', 'Control diario (A1): recorre los 8 puntos y se detiene solo en las excepciones', 'detectar a tiempo lo que se sale de lo normal', 'registro de excepciones, 15–20 min', `<details class="mt-2 text-sm text-slate-700"><summary class="cursor-pointer font-semibold">Ver los 8 puntos</summary><p class="mt-1">Dura 15–20 minutos y se centra en las EXCEPCIONES: no repite los análisis de la semana. Reparto de roles: el Analista detecta, valida y documenta; el Gerente decide, coordina y escala.</p><ol class="mt-2 space-y-1">${agendaPlan.controlDiario.map((c, i) => `<li><span class="font-bold">${i + 1}. ${c[0]}</span> ${c[1]}</li>`).join('')}</ol><p class="mt-2"><button type="button" onclick="openAnalystTaskDrawer('A1')" class="text-xs font-bold text-teal-700 underline">Ver ficha A1 ↗</button></p></details>`)], ge: [], pase: 'Al terminar, pasa el registro de excepciones al Gerente.' },
+                { cuando: 'Antes de las 10:00', tag: 'Documentado', an: [], ge: [mapaGerenteTarea(gd[0]), mapaGerenteTarea(gd[1])], vacioAn: 'El Analista ya entregó el registro' },
+                { cuando: 'Media mañana', an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="flex flex-wrap gap-1.5 mt-2">${d.semanal.map(i => mapaChip(i)).join('')}</div>`)], ge: [], vacioGe: 'El Gerente aún no interviene' },
+                { cuando: 'Todo el día', tag: 'Documentado', an: [mapaCard('an', 'Atiende tickets Nivel 1, incidencias y negados; escala P0/P1 al instante', 'que nada crítico espere al siguiente ciclo', 'ticket levantado y escalado')], ge: [mapaGerenteTarea(gd[2])] },
+                { cuando: 'Tras un despliegue', tag: 'Documentado', an: [mapaCard('an', 'Valida el etiquetado GTM/GA4 (A4)', 'que no se pierda la medición', 'ruptura escalada a TI si la hay', `<div class="flex flex-wrap gap-1.5 mt-2">${mapaChip('A4')}</div>`)], ge: [mapaGerenteTarea(gd[3])] },
+                { cuando: 'Por la tarde', an: [mapaCard('an', `Entrega «${d.entregable}» antes del ritual del Gerente de ese día`, 'que el Gerente decida con información ya procesada', 'entregable del día, con su recomendación y evidencia')], ge: [mapaCard('ge', `Ritual del día: ${gw.title}`, 'convertir el análisis en prioridades y decisiones', gw.control, `<p class="mt-2 text-sm text-slate-700"><strong>Recibe del Analista:</strong> «${d.entregable}», antes de su ritual de ese día.</p><p class="mt-1 text-sm text-slate-700"><strong>Qué decide:</strong> ${d.gerente}</p>`)] },
+                { cuando: 'Antes de cerrar el día', an: cierre, ge: [], vacioGe: 'El Gerente consulta el estado en Acciones cuando lo necesita' }
+            ];
+        }
+        function renderMapa(host) {
+            const el = document.getElementById(host);
+            if (!el) return;
+            const E = mapaEstado[host] || (mapaEstado[host] = { scope: 'dia', rol: el.dataset.rol || 'analista', dia: (() => { const g = new Date().getDay(); return g >= 1 && g <= 5 ? g : 1; })() });
+            const seg = (items, key, val) => `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-slate-200">${items.map(([k, t]) => `<button type="button" onclick="mapaSet('${host}','${key}','${k}')" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${val === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('')}</div>`;
+            const bar = `<div class="flex flex-wrap items-center gap-x-5 gap-y-2">${seg([['dia', 'Día'], ['semana', 'Semana'], ['quincena', 'Quincena'], ['mes', 'Mes']], 'scope', E.scope)}<div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${seg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'rol', E.rol)}</div></div>`;
+            const showA = E.rol !== 'gerente', showG = E.rol !== 'analista';
+            let body = '';
+            if (E.scope === 'dia') {
+                const d = agendaPlan.dias.find(x => x.dow === E.dia);
+                const pick = `<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Día</span>${seg(agendaPlan.dias.map(x => [String(x.dow), x.n]), 'dia', String(E.dia))}</div>`;
+                const goal = `<div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-base font-bold text-slate-900">${d.n}: ${d.tema}</p><p class="text-sm text-slate-600 mt-0.5">${d.pregunta} Entregable del día: <strong class="text-slate-900">${d.entregable}</strong>.</p></div>`;
+                const rows = mapaMomentos(E.dia).map(m => {
+                    const a = showA && m.an.length, g = showG && m.ge.length;
+                    if (!a && !g) return '';
+                    const cols = E.rol === 'ambos';
+                    const colA = a ? m.an.join('') : (cols ? mapaVacio(m.vacioAn || 'El Analista no interviene en este momento') : '');
+                    const colG = g ? m.ge.join('') : (cols ? mapaVacio(m.vacioGe || 'El Gerente aún no interviene') : '');
+                    const cuando = `<div class="sm:pt-1"><p class="text-base font-extrabold text-slate-900 leading-tight">${m.cuando}</p>${m.tag ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">${m.tag}</span>` : ''}</div>`;
+                    return `<div class="grid grid-cols-1 ${cols ? 'md:grid-cols-[8.5rem_1fr_1fr]' : 'md:grid-cols-[8.5rem_1fr]'} gap-2 md:gap-3 pb-4">${cuando}${cols ? '' : ''}<div class="space-y-2 min-w-0">${cols ? colA : (a ? colA : colG)}</div>${cols ? `<div class="space-y-2 min-w-0">${colG}</div>` : ''}${cols && m.pase ? `<p class="md:col-start-2 md:col-span-2 text-xs text-slate-500 -mt-1">↳ ${m.pase}</p>` : ''}</div>`;
+                }).join('');
+                const reserva = `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800"><p class="font-bold">Lo que no se agenda: capacidad reservada</p><p class="mt-1">Las prioridades dinámicas (${mapaChip('C0')}) y las contingencias no tienen hora. Cuando llegan, desplazan el bloque de media mañana. Las alertas de competencia (${mapaChip('C1')}) salen en cuanto ocurren. El reparto 30/35/25/10 es una hipótesis de planeación, no tiempo medido.</p></div>`;
+                body = pick + goal + `<div class="border-l-4 border-slate-200 pl-3 sm:pl-4 space-y-1">${rows}</div>` + reserva + `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). El resto son momentos del día; P1.2 medirá cuánto toma cada uno.</p>`;
+            } else if (E.scope === 'semana') {
+                body = `<p class="text-sm text-slate-600 max-w-2xl">Cada día tiene un tema y termina en un entregable que el Gerente usa para decidir. El control diario va todos los días y no se repite aquí.</p><div class="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-5">${agendaPlan.dias.map(d => {
+                    const q = agendaPlan.quincenal.filter(x => x.dow === d.dow), m = agendaPlan.mensual.filter(x => x.dow === d.dow);
+                    const mas = (q.length + m.length) ? `<details class="mt-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><summary class="cursor-pointer text-sm font-semibold text-slate-700">También puede tocar (${q.length + m.length})</summary><div class="mt-2 space-y-1.5">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></details>` : '';
+                    return `<div class="rounded-2xl border ${d.dow === new Date().getDay() ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white p-4 min-w-0"><h4 class="text-lg font-extrabold text-slate-900">${d.n}</h4><p class="text-sm font-semibold text-teal-800">${d.tema}</p>${showA ? `<p class="text-xs font-bold uppercase text-slate-500 mt-3 mb-1">Analista hace</p><div class="space-y-1.5">${d.semanal.map(i => `<div>${mapaChip(i)}</div>`).join('')}</div><div class="mt-3 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2"><p class="text-xs font-bold uppercase text-teal-800">Entrega</p><p class="text-sm font-bold text-slate-900">${d.entregable}</p></div>` : ''}${showG ? `<div class="mt-2 rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Gerente decide${showA ? '' : ' con «' + d.entregable + '»'}</p><p class="text-sm text-slate-800">${d.gerente}</p></div>` : ''}${showA ? mas : ''}</div>`;
+                }).join('')}</div>`;
+            } else if (E.scope === 'quincena') {
+                body = `<p class="text-sm text-slate-600 max-w-2xl">En la quincena el foco pasa de «qué pasó» a «por qué pasó y qué lo bloquea». Las semanas se alternan; en un mes de cinco semanas, la quinta repite la semana 1.</p><div class="grid gap-3 grid-cols-1 lg:grid-cols-2">${['a', 'b'].map(g => { const G = agendaPlan.grupos[g]; return `<div class="rounded-2xl border border-slate-200 bg-white p-4"><h4 class="text-lg font-extrabold text-slate-900">${G.t}</h4><p class="text-sm text-slate-600 mb-2">${G.s}</p>${showA ? agendaPlan.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2.5"><p class="text-xs font-bold uppercase text-slate-500">${agendaPlan.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('') : ''}${showG ? `<div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Gerente decide</p><p class="text-sm text-slate-800">${G.gerente}</p></div>` : ''}</div>`; }).join('')}</div>`;
+            } else {
+                body = `<p class="text-sm text-slate-600 max-w-2xl">Cada mes se mide el impacto acumulado y se decide qué continúa. Sigue las cuatro semanas del Gerente.</p><div class="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-4">${agendaPlan.semanasMes.map((w, i) => `<div class="rounded-2xl border border-slate-200 bg-white p-4"><h4 class="text-lg font-extrabold text-slate-900">${w.t}</h4><p class="text-sm text-slate-600 mb-2">${w.s}</p>${showA ? agendaPlan.mensual.filter(x => x.sem === i + 1).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.cuando}</p>${mapaChip(x.id, x.nota)}</div>`).join('') + `<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-sm"><span class="text-xs font-bold uppercase text-teal-800 block">Para conseguir</span>${w.para}</div>` : ''}</div>`).join('')}</div>${showG ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 px-4 py-3"><p class="text-xs font-bold uppercase text-indigo-800">Gerente, cada mes</p><p class="text-sm text-slate-800">${agendaPlan.gerenteMes}</p></div>` : ''}`;
+            }
+            el.innerHTML = `<div class="space-y-4">${bar}${body}</div>`;
+        }
+        function mapaSet(host, key, val) {
+            const E = mapaEstado[host];
+            E[key] = key === 'dia' ? Number(val) : val;
+            try { sessionStorage.setItem('aogd_mapa_' + host, JSON.stringify({ scope: E.scope, rol: E.rol })); } catch (e) {}
+            renderMapa(host);
+        }
+        function iniciarMapas() {
+            ['mapa-analista', 'mapa-gerente'].forEach(h => {
+                try { const g = JSON.parse(sessionStorage.getItem('aogd_mapa_' + h) || 'null'); if (g && ['dia', 'semana', 'quincena', 'mes'].includes(g.scope) && ['analista', 'gerente', 'ambos'].includes(g.rol)) mapaEstado[h] = { scope: g.scope, rol: g.rol, dia: (() => { const x = new Date().getDay(); return x >= 1 && x <= 5 ? x : 1; })() }; } catch (e) {}
+                renderMapa(h);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', iniciarMapas);
+
 
         function setAnalystTab(tabId) {
             activeAnalystTab = tabId;
@@ -1920,7 +1979,7 @@
 
         const routineData = {
                     "daily": {
-                                "bannerTitle": "Daily: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
+                                "bannerTitle": "Diaria: Excepciones y Decisiones Críticas — Ventana antes de las 10:00 AM",
                                 "bannerDesc": "El Analista detecta, valida y documenta en el Control diario obligatorio (15–20 min, A1). El Gerente decide, coordina y escala. No reproducen el mismo análisis.",
                                 "tasks": [
                                             {
@@ -1981,12 +2040,12 @@
                                 ]
                     },
                     "weekly": {
-                                "bannerTitle": "Weekly: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
+                                "bannerTitle": "Semanal: Prioridades Comerciales y Coordinación de Dependencias (Lunes a Viernes)",
                                 "bannerDesc": "Cada día el Gerente decide con el entregable que prepara el Analista (Diagnóstico, Oportunidades, Recomendaciones, Hallazgos y Cierre semanal): no hay doble elaboración de diagnósticos ni de reportes.",
                                 "tasks": [
                                             {
                                                         "timing": "Lunes",
-                                                        "owner": "Gerente (recibe el Diagnóstico del Analista)",
+                                                        "owner": "Gerente (recibe: Desviaciones y alertas priorizadas)",
                                                         "title": "Ventas, presupuesto, negados y Abasto",
                                                         "goals": [
                                                                     "Vender",
@@ -2002,7 +2061,7 @@
                                             },
                                             {
                                                         "timing": "Martes",
-                                                        "owner": "Gerente + TI (recibe las Diagnóstico inicial de oportunidades)",
+                                                        "owner": "Gerente + TI (reciben el Diagnóstico inicial de oportunidades)",
                                                         "title": "Backlog, TI e incidencias",
                                                         "goals": [
                                                                     "Mejorar la venta"
@@ -2015,7 +2074,7 @@
                                             },
                                             {
                                                         "timing": "Miércoles",
-                                                        "owner": "Gerente (recibe las Oportunidades comerciales y correcciones)",
+                                                        "owner": "Gerente (recibe: Oportunidades comerciales y correcciones)",
                                                         "title": "Categorías, productos, AOV, UPT y coordinación con MKT Digital y CRM",
                                                         "goals": [
                                                                     "Mejorar la venta",
@@ -2032,7 +2091,7 @@
                                             },
                                             {
                                                         "timing": "Jueves",
-                                                        "owner": "Gerente + TI/UX (recibe los Fricciones e hipótesis de mejora)",
+                                                        "owner": "Gerente + TI/UX (reciben: Fricciones e hipótesis de mejora)",
                                                         "title": "SEO, Clarity y embudo",
                                                         "goals": [
                                                                     "Mejorar la venta"
@@ -2047,7 +2106,7 @@
                                             },
                                             {
                                                         "timing": "Viernes",
-                                                        "owner": "Gerente (recibe el Cierre semanal del Analista)",
+                                                        "owner": "Gerente (recibe: Cierre y prioridades de la siguiente semana)",
                                                         "title": "Rendición de cuentas y compromisos",
                                                         "goals": [
                                                                     "Prevenir caídas"
@@ -2111,7 +2170,7 @@
                                 ]
                     },
                     "monthly": {
-                                "bannerTitle": "Monthly + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
+                                "bannerTitle": "Mensual + Revisión Ejecutiva — Resultados, Impacto y Decisiones Estratégicas",
                                 "bannerDesc": "Cierre comercial, planeación de eventos, evolución tecnológica/SEO, gobernanza POL-ECOM y presentación ejecutiva a Gerencia Sr., con los insumos que prepara el Analista (sin rehacerlos).",
                                 "tasks": [
                                             {
@@ -2316,23 +2375,25 @@
             };
 
             document.getElementById('routine-cards-grid').innerHTML = filteredTasks.map((task, idx) => `
-                <div id="routine-card-${currentFreq}-${idx}" class="fade-in bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div id="routine-card-${currentFreq}-${idx}" class="fade-in bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${task.timing}</span>
+                        ${task.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${goalColors[g]}">${g}</span>`).join('')}
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 leading-snug">${task.title}</h4>
+                    <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2">
+                        <span class="font-bold text-indigo-800 uppercase text-xs block">Quién y qué recibe</span>
+                        <span class="text-sm text-slate-800">${task.owner}</span>
+                    </div>
                     <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">${task.timing}</span>
-                            <span class="text-xs font-semibold text-slate-500">Rol: <strong class="text-slate-800">${task.owner}</strong></span>
-                        </div>
-                        <h4 class="text-base font-bold text-slate-900 mb-2">${task.title}</h4>
-                        <div class="flex flex-wrap gap-1.5 mb-3">
-                            ${task.goals.map(g => `<span class="px-2 py-0.5 rounded text-[11px] font-bold ${goalColors[g]}">${g}</span>`).join('')}
-                        </div>
-                        <p class="text-xs text-slate-600 leading-relaxed mb-3">${task.desc}</p>
-                        ${task.cubre ? `<div class="flex flex-wrap gap-1 mb-3">${task.cubre.map(c => { const r = respGerente(c); return `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div>` : ''}
+                        <span class="font-bold text-slate-500 uppercase text-xs block mb-0.5">Qué se hace</span>
+                        <p class="text-sm text-slate-700 leading-relaxed">${task.desc}</p>
                     </div>
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
-                        <span class="font-bold text-indigo-700 uppercase text-[10px] block">Control / Entregable:</span>
-                        <span class="text-slate-800 font-medium">${task.control}</span>
+                    <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
+                        <span class="font-bold text-emerald-800 uppercase text-xs block">Cómo sabes que salió bien</span>
+                        <span class="text-sm text-slate-800 font-medium">${task.control}</span>
                     </div>
+                    ${task.cubre ? `<details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">Responsabilidades que cubre (${task.cubre.length})</summary><div class="flex flex-wrap gap-1 mt-1.5">${task.cubre.map(c => { const r = respGerente(c); return `<span class="px-1.5 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></details>` : ''}
                 </div>
             `).join('');
         }
@@ -2938,7 +2999,7 @@
         }
 
         // Cada KPI indica en qué ritual de la cadencia se revisa y qué responsabilidad de los 4 pilares mide
-        const nombresFreq = { daily: 'Daily', weekly: 'Weekly', biweekly: 'Quincenal', monthly: 'Monthly', roadmap: 'Roadmap' };
+        const nombresFreq = { daily: 'Diaria', weekly: 'Semanal', biweekly: 'Quincenal', monthly: 'Mensual', roadmap: 'Trimestral' };
         function ritualDeKPI(k) {
             const t = k.ritual && routineData[k.ritual[0]] && routineData[k.ritual[0]].tasks[k.ritual[1]];
             return t ? { freq: k.ritual[0], idx: k.ritual[1], texto: `${nombresFreq[k.ritual[0]]} · ${t.timing}`, tarea: t.title } : null;
@@ -5406,24 +5467,23 @@
                             <div class="fade-in bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md hover:border-teal-300 transition flex flex-col justify-between">
                                 <div>
                                     <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-                                        <span class="flex items-center gap-1.5 text-[10px] font-bold text-teal-700 uppercase tracking-wider"><span class="text-slate-500">#${t.n}</span> ${analystCatBadge(t.categoryLetter, t.categorySec)} ${t.pillarLabel}</span>
-                                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">${t.window}</span>
+                                        <span class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-teal-700 uppercase tracking-wider"><span class="text-slate-500">#${t.n}</span> ${analystCatBadge(t.categoryLetter, t.categorySec)} ${t.pillarLabel}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold">${t.window}</span>
                                     </div>
-                                    <h4 class="text-sm font-bold text-slate-900 mb-1.5 leading-snug">${t.title}</h4>
-                                    <p class="text-xs text-slate-600 leading-relaxed mb-3">${t.objective}</p>
+                                    <h4 class="text-base font-bold text-slate-900 mb-1.5 leading-snug">${t.title}</h4>
+                                    <p class="text-sm text-slate-600 leading-relaxed mb-3">${t.objective}</p>
                                 </div>
 
                                 <div class="space-y-2 pt-2.5 border-t border-slate-100 text-xs">
-                                    <div class="flex items-center justify-between text-[11px]">
+                                    <div class="flex flex-wrap items-center justify-between gap-x-3 text-xs">
                                         <span class="text-slate-500">Frecuencia: <strong class="text-slate-800">${t.freq}</strong></span>
                                         <button type="button" onclick="openContextDrawer('${t.drawerKey}')" class="font-bold text-indigo-600 hover:text-indigo-800 underline decoration-indigo-300">${t.managerLink}</button>
                                     </div>
                                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
-                                        <span class="block text-[11px] text-slate-500">Entregable: <strong class="text-slate-800">${t.deliverable}</strong></span>
-                                        <span class="block text-[11px] text-slate-500">Herramienta: <strong class="text-slate-800">${t.tool}</strong></span>
-                                        <span class="block text-[11px] text-emerald-700 font-semibold">KPI: ${t.kpi}</span>
+                                        <span class="block text-xs text-slate-500">Entregable</span>
+                                        <span class="block text-sm text-slate-800 font-semibold">${t.deliverable}</span>
                                     </div>
-                                    <button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 underline">Ver ficha completa (14 campos) →</button>
+                                    <button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="text-xs font-bold text-teal-700 hover:text-teal-900 underline">Ver ficha completa (herramienta, KPI y más) →</button>
                                 </div>
                             </div>
                         `).join('')}

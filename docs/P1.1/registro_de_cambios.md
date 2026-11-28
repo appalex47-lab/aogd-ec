@@ -38,3 +38,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - Las actividades de categoría E (y las B/C con dependencia) requieren SLA con Catálogo/Contenido, Precios, Abasto, MKT Digital/CRM y TI: están **por acordar**; el documento no los asigna ni los inventa.
 - La automatización de D1, D2 y D3 requiere definición con BI/TI.
 - La Revisión Ejecutiva Mensual de 9 puntos, el Playbook de crisis, la matriz de KPIs y los documentos normativos no se modificaron salvo las referencias cruzadas listadas.
+
+## Mapa de trabajo (día, semana, quincena, mes)
+
+- La agenda del Analista y la cadencia del Gerente comparten un mismo componente, dibujado desde una fuente única (`agendaPlan`). Los títulos salen de `analystBlocks` y los rituales y controles del Gerente de `routineData`; no se copian.
+- Solo se muestran horas donde ya están documentadas (control diario 9:30, decisión del Gerente antes de las 10:00). El resto son momentos del día, no horarios.
+- La capacidad reservada (prioridades dinámicas y contingencias) se muestra aparte, sin hora.
+- Cada entregable indica que el Gerente lo recibe antes de su ritual de ese día.
+- Comprobación C36: el entregable de cada día coincide entre la agenda y `routineData`.
