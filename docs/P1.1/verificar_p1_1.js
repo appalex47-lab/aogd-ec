@@ -98,6 +98,16 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   check('C32', 'Los bloques de seguimiento, canales asistidos y control diario tienen actividades originales asociadas', frecIncompat.length === 0, frecIncompat.join(',') || 'ok');
   const fuente = await p.evaluate(() => { const malos = []; agendaPlan.dias.forEach(d => { const g = routineData.weekly.tasks[d.dow - 1]; if (!g.owner.includes(d.entregable)) malos.push(d.n + ': ' + d.entregable); [...d.semanal].forEach(i => { if (!analystBlocks.find(b => b.id === i)) malos.push(i); }); }); return malos; });
   check('C36', 'Fuente única: el entregable de cada día en la agenda coincide con el que recibe el Gerente en routineData, y los bloques del mapa existen', fuente.length === 0, fuente.join(' | ') || '5/5 días coinciden');
+  const deriva = await p.evaluate(() => { const malos = []; const nom = d => agendaPlan.dias.find(x => x.dow === d).n; const txt = b => (b.dia + ' ' + b.commitment).toLowerCase(); const grupos = { a: 'semanas 1 y 3', b: 'semanas 2 y 4' };
+    agendaPlan.dias.forEach(d => d.semanal.forEach(i => { const b = analystBlocks.find(x => x.id === i); if (!txt(b).includes(d.n.toLowerCase())) malos.push('semanal ' + i + ' no cae en ' + d.n); }));
+    agendaPlan.quincenal.forEach(q => { const b = analystBlocks.find(x => x.id === q.id); if (!txt(b).includes(nom(q.dow).toLowerCase())) malos.push('quincenal ' + q.id + ' día'); if (!txt(b).includes(grupos[q.grupo])) malos.push('quincenal ' + q.id + ' semanas'); });
+    agendaPlan.mensual.forEach(m => { const b = analystBlocks.find(x => x.id === m.id); const t = txt(b); const ok = m.dow ? t.includes(nom(m.dow).toLowerCase()) : t.includes(m.cuando.toLowerCase().replace('día ', 'día ')); if (!ok) malos.push('mensual ' + m.id + ' (' + m.cuando + ')'); });
+    return malos; });
+  check('C37', 'El día y las semanas de cada actividad en el mapa coinciden con lo definido en analystBlocks (sin copias divergentes)', deriva.length === 0, deriva.join(' | ') || 'coinciden');
+  const foco = await p.evaluate(() => { setAnalystTab('agenda'); mapaSet('mapa-analista', 'scope', 'dia'); const b = document.querySelector('#mapa-analista [data-mk="scope:semana"]'); b.focus(); mapaSet('mapa-analista', 'scope', 'semana'); const a = document.activeElement; return a && a.dataset && a.dataset.mk; });
+  check('C38', 'Al cambiar de vista con el teclado el foco permanece en el control pulsado', foco === 'scope:semana', String(foco));
+  const chicos = await p.evaluate(() => { const r = []; document.querySelectorAll('#an-panel-agenda *').forEach(el => { if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12 && el.offsetParent !== null) r.push(el.textContent.trim().slice(0, 25)); }); return r; });
+  check('C39', 'El panel de la agenda no usa texto menor de 12 px', chicos.length === 0, chicos.slice(0, 4).join(' | ') || '0 elementos');
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones
