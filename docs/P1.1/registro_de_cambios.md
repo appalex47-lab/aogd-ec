@@ -107,3 +107,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Mismo diseño que el Analista, con acento índigo:** pestañas con subrayado, una escala común de títulos y textos de introducción, texto mínimo de 12 px, encabezado de Estrategia más compacto, tarjetas de pilares y de documentos con radios y sombras coherentes, tablas con más aire y color de acento por tipo de documento (PRO, POL, CHECK, FOR).
 - **Qué no cambió:** ningún texto, dato, orden ni sección. La vista única de cadencia conserva su diseño.
 - **Accesibilidad, medida:** pruebas P21a a P21c de P1.2 en las cinco pestañas y todas sus subvistas, a 1280 y 390 px: sin desbordes, sin texto menor de 12 px (antes había unos 200 elementos), controles de al menos 24 px y contraste AA. Para lograrlo se oscurecieron los textos grises secundarios y los acentos verde y azul claros sobre fondo claro, y se mantuvieron legibles los textos grises sobre fondos oscuros.
+
+## Herramientas: marco del portal y navegación desde el Ecosistema
+
+- **Marco del portal (solo `index.html`):** pestañas con subrayado (acento pizarra), títulos con la misma escala que Analista y Gerente, «Abrir en otra pestaña» como botón secundario, y el marco de cada tablero ocupa el alto disponible para que en escritorio haya un solo scroll.
+- **Estados del marco:** «Cargando el tablero…» desde que se abre hasta que el tablero termina de cargar, y, si no carga en 12 segundos, un aviso con «Reintentar» y «Abrir en otra pestaña ↗».
+- **Ecosistema del Analista:** cada herramienta con tablero propio ofrece «Ver en el portal →» (abre la herramienta dentro del portal) además del enlace a otra pestaña. En móvil, la pestaña elegida se desplaza a la vista.
+- **No se tocó ninguno de los cinco tableros** ni sus datos, cálculos, Supabase o autenticación.
+- **Pruebas:** P22a a P22e de P1.2 (accesibilidad del marco, un solo scroll, navegación desde el Ecosistema, estados de carga y aviso de fallo). Un control negativo sin el ajuste de alto ni la corrección de contraste hizo fallar P22a y P22b.
+- **Queda fuera:** el modo incrustado dentro de los tableros (ocultar su encabezado propio para no repetir el título) y el cambio del acento azul de los tableros. Requieren autorización expresa por tocar los archivos de las herramientas.

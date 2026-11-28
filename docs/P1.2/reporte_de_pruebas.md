@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Script: `docs/P1.2/verificar_p1_2.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.2/verificar_p1_2.js` (con `P12_INDEX=<ruta>` se prueba otra copia).
 
-**Resultado: 47 de 47 casos aprobados.** Fallidos: ninguno. No ejecutados: ninguno.
+**Resultado: 52 de 52 casos aprobados.** Fallidos: ninguno. No ejecutados: ninguno.
 
 Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan datos de prueba (por ejemplo, minutos de prueba en B2) solo dentro de las pruebas; no forman parte del producto.
 
@@ -55,6 +55,11 @@ Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan 
 | P21a | Diseño visual del Gerente | En las 5 pestañas del Gerente y todas sus subvistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px | Sin hallazgos | {"a":{"over":[],"small":0,"tap":[]},"b":{"over":[],"small":0,"tap":[]}} | ✅ Aprobada |
 | P21b | Diseño visual del Gerente | Todo el texto de la sección del Gerente cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px | Sin textos por debajo | {"a":[],"b":[]} | ✅ Aprobada |
 | P21c | Diseño visual del Gerente | Cada documento del repositorio normativo lleva su acento por tipo (PRO, POL, CHECK, FOR) | 9 de 9 | 9 de 9 | ✅ Aprobada |
+| P22a | Marco de Herramientas | En las 6 pestañas de Herramientas, a 1280 y 390 px, el marco del portal no tiene desbordes, texto menor de 12 px ni controles menores de 24 px, y cumple el contraste AA | Sin hallazgos | {"a":{"over":[],"small":0,"contraste":[],"tap":[]},"b":{"over":[],"small":0,"contraste":[],"tap":[]}} | ✅ Aprobada |
+| P22b | Marco de Herramientas | En escritorio (1280×900) el marco ocupa el alto disponible: la página no tiene un segundo scroll en ninguno de los 5 tableros | Alto de la página ≤ alto de la ventana | {"tablero":[900,900],"trafico":[900,900],"comercial":[900,900],"demanda":[900,900],"acciones":[900,900]} | ✅ Aprobada |
+| P22c | Marco de Herramientas | Las 5 herramientas del Ecosistema ofrecen «Ver en el portal» además del enlace a otra pestaña, y el botón abre la herramienta correcta dentro del portal | 5 botones; abre tool-panel-tablero | {"lista":["tablero","trafico","acciones","comercial","demanda"],"enlaces":5,"vista":true,"panel":["tool-panel-tablero"]} | ✅ Aprobada |
+| P22d | Marco de Herramientas | El marco muestra «Cargando el tablero…», un aviso con «Reintentar» y enlace a otra pestaña si no carga, y se oculta al terminar | Los 3 estados correctos | {"cargando":true,"fallo":true,"listo":true} | ✅ Aprobada |
+| P22e | Marco de Herramientas | Al abrir una herramienta el marco inicia la carga y retira el aviso cuando el tablero termina de cargar | Aviso oculto tras cargar | {"antes":true,"despues":true} | ✅ Aprobada |
 
 ## Control negativo
 
