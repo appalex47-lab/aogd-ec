@@ -54,3 +54,19 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - El panel de la agenda no usa texto menor de 12 px (C39).
 - Los momentos del día sin documentación se llaman «Después del control diario», «Al entregar el análisis» y «Al cerrar el día»; las tarjetas del cierre del día se marcan «Propuesta por validar».
 - El día y las semanas de las actividades en el mapa se comparan con `analystBlocks` (C37).
+
+## Mapa de trabajo: de «día» a una semana con el día de hoy abierto
+
+- Las vistas son Semana, Quincena y Mes. La vista de día se integró en la semana: arriba, «Lo que se repite cada día» (control diario, decisión del Gerente antes de las 10:00, tickets, validación tras un despliegue y cierre) y debajo cinco filas, de lunes a viernes, con lo propio de cada día.
+- El día de hoy aparece abierto (en fin de semana, el lunes); los demás se abren con un clic o con «Abrir todos los días».
+- Quincena y mes marcan «Estás aquí» según la fecha de hoy.
+- Las pruebas de P1.1 recorren la semana con todos los días abiertos, la quincena y el mes.
+
+## Vista única de cadencia del Gerente y mejoras de la revisión previa
+
+- **Vista única:** «Operación, Cadencia y Crisis → Cadencia & Roadmap» fusiona el mapa de trabajo y el detalle por cadencia. Pestañas Diaria, Semanal, Quincenal, Mensual y Trimestral; filtro de objetivo; Ver Analista, Gerente o Ambos; Detalle Completo o Resumido (Resumido por defecto en móvil). Cada fila muestra lo que hace el Analista y la tarjeta completa del Gerente; no se quitó ningún dato de `routineData`.
+- **Qué decide:** cada ritual del Gerente declara explícitamente qué decide (`decide`). En la cadencia semanal, el «Qué decide» de la agenda del Analista sale de ese mismo campo.
+- **Rituales por identificador:** cada ritual tiene `id` y `ancla` (momento, día, grupo de semanas o semana del mes). El mapa y la vista única los buscan por ese dato, no por su posición en la lista.
+- **Semanas 1 y 3 de la quincena:** se agregó el ritual `q-campanas`, marcado «Propuesta por validar». Se redactó con las decisiones de los bloques B4 y B18; la pauta la ejecuta MKT Digital y el alta de sinónimos o productos, Catálogo y SEO. El propietario debe confirmarlo, ajustarlo o retirarlo.
+- **Glosario:** se agregaron 19 términos de la operación diaria (Backlog, Benchmark, Bundling, Checkpoint, CRM, Cross-selling, Funnel/embudo, GA4, GTM, Microsoft Clarity, Negados, Nivel 1, P0/P1/P2/P3, PDP, Retro, Scorecard, SEO, Uptime y YoY), marcados «Por validar». Se redactaron con el texto del portal y con el uso estándar del sector.
+- **Pruebas:** C40 a C49 (identificadores y anclas, «qué decide», independencia del orden, referencias de KPI, vista única completa, filtro, enlaces, detalle por defecto y glosario).
