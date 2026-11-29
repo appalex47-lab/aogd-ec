@@ -229,3 +229,18 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **«Se mide con» del Analista** también en la diaria (A5, A4, E1 y E2), la quincenal, la mensual y la trimestral. El trimestral tiene ahora una tarjeta del Analista con los insumos B13 y C5.
 - **Preguntas en la ficha:** los bloques de la quincena, el mes y el trimestre indican «N preguntas antes de empezar, en la ficha», igual que en la semana.
 - **Pruebas:** C68 (parejas de tarjetas, «Se mide con» y preguntas en todas las cadencias) y P23 de P1.2 (mismo alto a 1280 px con el CSS compilado).
+
+## Decisiones del propietario: Tickets Nivel 1, anclas y Deck de Insights
+
+- **Tickets Nivel 1 y escalamiento P0/P1** mide ahora «Gobernanza documental» (flujos de escalamiento) en lugar de «Diagnóstico». Uptime sigue con la fuente «Por definir».
+- **Anclas aprobadas:** Revisión Ejecutiva en la semana 1, después del día 4; trimestral en la semana 1 del primer mes del trimestre, después de la Revisión Ejecutiva; rituales mensuales en el miércoles de la semana 2, el jueves de la semana 3 y el último viernes; decisión quincenal de las semanas 1 y 3 el viernes. Ya no llevan la marca «propuesta» y salieron de los pendientes del propietario.
+- **Deck de Insights:** queda como la presentación viva para **cualquier insight** (un hallazgo con su recomendación, venga de un tablero, del Excel o de los canales). Los cuatro bloques de la pestaña Ecosistema son los insights base de cada ciclo, pero pueden sumarse otros. Se conserva en el campo «Herramienta» de los bloques que ya lo usaban; el seguimiento de las acciones sigue en Acciones.
+- **Pendientes que siguen:** RACI (14 filas contra 15), Core Web Vitals, fuente de Uptime, SLA con las áreas dueñas y la pregunta diaria de WhatsApp y Llamadas. 
+- **Prueba C69.**
+
+## Canales asistidos: preguntas de WhatsApp y Llamadas
+
+- **Control diario (tres preguntas, por validar, fuera de los 8 puntos documentados):** ¿funcionan WhatsApp y Llamadas?, volumen contra patrón y plan, y venta contra plan. Están en el cajón del ritual diario que les corresponde (incidencias críticas; venta contra presupuesto).
+- **Lunes (cuatro preguntas, por validar):** conversión por canal (ficha de B1), dónde llegó y se transfirió el cliente, qué productos consultan y atención de llamadas (ficha de A3). Cada una indica el dato por confirmar. No se agregan umbrales ni metas numéricas.
+- **Decisiones del propietario:** Tickets Nivel 1 se queda en «Gobernanza documental».
+- **Prueba C70.**

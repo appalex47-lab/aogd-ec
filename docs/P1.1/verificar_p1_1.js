@@ -257,6 +257,23 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return res;
   });
   check('C68', 'En todas las cadencias (diaria, semanal, quincenal, mensual y trimestral) hay parejas de tarjetas Analista y Gerente, la tarjeta del Analista trae «Se mide con» y los bloques indican sus preguntas en la ficha (la igualdad de alto se prueba en P1.2, con el CSS compilado)', eq.pares >= 14 && eq.sinIndicador.length === 0 && eq.conPreg >= 3, JSON.stringify(eq));
+  const dk = await p.evaluate(() => {
+    const deck = ecosystemToolsData.find(e => /Deck de Insights/.test(e.title));
+    const tk = kpisData.find(k => /^Tickets Nivel 1/.test(k.title));
+    const bloquesDeck = analystBlocks.filter(b => /Deck/i.test(b.tool)).length;
+    return { itemsDeck: deck.items.length, titulo: deck.title, desc: deck.desc, bloquesDeck, tkMide: tk.mide.join('|') };
+  });
+  check('C69', 'El Deck de Insights es para cualquier insight (los 4 bloques son los insights base) y sigue como herramienta de los bloques que lo usan, y Tickets Nivel 1 mide Gobernanza documental', dk.itemsDeck === 4 && /insights base/.test(dk.titulo) && /cualquier insight/.test(dk.desc) && dk.bloquesDeck >= 10 && dk.tkMide === 'Gobernanza documental', JSON.stringify({ itemsDeck: dk.itemsDeck, titulo: dk.titulo, bloquesDeck: dk.bloquesDeck, tkMide: dk.tkMide }));
+  const ca = await p.evaluate(() => {
+    const diarias = ARRANQUE.daily[0].filter(q => /WhatsApp|Llamadas/.test(q.c)).length;
+    const lunes = ARRANQUE.weekly[0].filter(q => /WhatsApp|Llamadas/.test(q.c) && q.b.length).length;
+    openAnalystTaskDrawer('A3'); const a3 = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    openAnalystTaskDrawer('B1'); const b1 = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    openRitualDrawer('daily', 0); const r0 = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    openRitualDrawer('daily', 2); const r2 = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    return { diarias, lunes, a3: /Qué consultan/.test(a3) && /Atención:/.test(a3) && /Por validar/.test(a3), b1: /Conversión:/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) && !/¿Funcionan WhatsApp/.test(r0), r2: /¿Funcionan WhatsApp/.test(r2) && !/Volumen:/.test(r2) };
+  });
+  check('C70', 'Canales asistidos: tres preguntas diarias (funcionan, volumen, venta) en el ritual diario que les corresponde y cuatro del lunes (conversión, dónde, qué consultan, atención) en las fichas de B1 y A3, todas por validar', ca.diarias === 3 && ca.lunes >= 5 && ca.a3 && ca.b1 && ca.r0 && ca.r2, JSON.stringify(ca));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones
