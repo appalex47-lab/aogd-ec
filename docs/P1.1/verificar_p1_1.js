@@ -274,6 +274,46 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return { diarias, lunes, sinFalla, a3: /Qué compran/.test(a3) && /Atención: ¿cuántas llamadas no se atendieron/.test(a3) && /Por validar/.test(a3) && /el origen todavía no se captura/.test(a3), b1: /Conversión:/.test(b1) && /ya se cargan en el reporte diario/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) };
   });
   check('C70', 'Canales asistidos según los datos confirmados: dos preguntas diarias (volumen y venta, con datos del reporte diario), sin la de falla de canalización; cuatro del lunes en las fichas de B1 y A3 (conversión, dónde en proceso, qué compran con Comercial y atención solo de llamadas)', ca.diarias === 2 && ca.sinFalla && ca.lunes >= 5 && ca.a3 && ca.b1 && ca.r0, JSON.stringify(ca));
+  const hoyDias = await p.evaluate(() => {
+    const f = iso => { const q = iso.split('-'); return new Date(+q[0], +q[1] - 1, +q[2]); };
+    const dia = iso => { const d = f(iso), I = hoyInfo(d); return { b: hoyBloques(I, d).map(x => x.id), r: hoyRituales(I, d).map(x => x.t.title) }; };
+    return { vie4: dia('2026-12-04'), sab: dia('2026-12-05'), mie9: dia('2026-12-09'), vie25: dia('2026-12-25'), lun28: dia('2026-12-28'), mar5: dia('2027-01-05'), jue3: dia('2026-12-03'), jue17: dia('2026-12-17') };
+  });
+  const tiene = (x, ids, rs) => ids.every(i => x.b.includes(i)) && rs.every(t => x.r.some(y => y.includes(t)));
+  const ok71 = tiene(hoyDias.vie4, ['A1', 'B11', 'A5', 'B14'], ['Cierre comercial', 'Campañas y búsquedas', 'Rendición de cuentas']) && !hoyDias.vie4.b.includes('B12')
+    && hoyDias.sab.b.length === 0 && hoyDias.sab.r.length === 0
+    && tiene(hoyDias.mie9, ['B7', 'B8', 'E1', 'B9', 'C4', 'B10', 'D2'], ['Planeación comercial']) && !hoyDias.mie9.b.includes('B13')
+    && tiene(hoyDias.vie25, ['B11', 'A5', 'B12', 'B13'], ['Gobernanza, POL-ECOM']) && tiene(hoyDias.lun28, ['A2', 'B1', 'A3', 'B16'], [])
+    && tiene(hoyDias.mar5, ['B2', 'B3'], ['Revisión Ejecutiva mensual', 'RUN • GROW • TRANSFORM', 'Plan de implementación del modelo']) && tiene(hoyDias.jue3, ['D1', 'A4', 'E2'], [])
+    && tiene(hoyDias.jue17, ['B17', 'D3', 'C5', 'B18'], ['Evolución tecnológica']);
+  check('C71', 'Hoy calcula con la fecha qué toca: diaria de lunes a viernes, semanal por día, quincenal por semana del mes (1 y 3 / 2 y 4), mensual por semana, primer y último día, día 3 y 4, Revisión Ejecutiva, trimestral en enero, abril, julio y octubre, y nada en fin de semana', ok71, JSON.stringify(hoyDias).slice(0, 900));
+  const pm = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const errsM = []; pm.on('pageerror', e => errsM.push(e.message));
+  await pm.route(/cdn\.tailwindcss/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.tailwind={};' }));
+  await pm.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs/, r => r.abort());
+  await pm.addInitScript(() => {
+    const DATOS = { tablero_estado: [{ id: 'a1', accion: 'Corregir precio publicado', hallazgo: 'x', responsable: 'Analista', estatus: 'En curso', fechaCompromiso: '2026-12-06' }], trafico_estado: [{ id: 't1', titulo: 'Validar caída en Android', responsable: 'TI', estatus: 'Pendiente', fechaCompromiso: '2026-12-08' }], comercial_estado: [{ id: 'c1', titulo: 'Revisar bundling', responsable: 'Analista', estatus: 'En curso', fechaCompromiso: '2026-12-09' }], demanda_estado: [{ id: 'd1', titulo: 'Confirmar riesgo con Abasto', responsable: 'Gerente', estatus: 'Pendiente', fechaCompromiso: '2026-12-09' }, { id: 'd2', titulo: 'Acción cerrada', responsable: 'Gerente', estatus: 'Completada', fechaCompromiso: '2026-12-09' }] };
+    let activado = false; window.__escrituras = 0;
+    window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), signInAnonymously: async () => ({ error: null }) }, rpc: async (fn, args) => fn === 'tablero_es_dispositivo_autorizado' ? { data: activado, error: null } : (args.codigo === 'clave-compartida-1' ? (activado = true, { data: 'ok', error: null }) : { data: 'incorrecta', error: null }), from: tabla => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { acciones: DATOS[tabla], version: 1 }, error: null }) }) }), insert: () => { window.__escrituras++; }, update: () => { window.__escrituras++; }, upsert: () => { window.__escrituras++; } }) }) };
+  });
+  await pm.goto(URL); await pm.waitForTimeout(300);
+  const acc = await pm.evaluate(async () => {
+    const out = {}; switchRoleView('hoy'); hoyIr('fecha', '2026-12-09'); await new Promise(r => setTimeout(r, 100));
+    out.pideClave = hoyAcc.estado === 'clave' && !!document.getElementById('hoy-clave');
+    document.getElementById('hoy-clave').value = 'mala'; await hoyActivarClave({ preventDefault() { } }); out.errorClave = /Clave incorrecta/.test(document.getElementById('hoy-acciones').innerText);
+    document.getElementById('hoy-clave').value = 'clave-compartida-1'; await hoyActivarClave({ preventDefault() { } }); await new Promise(r => setTimeout(r, 100));
+    out.estado = hoyAcc.estado; out.total = hoyAcc.lista.length;
+    hoyElegirRol('ambos'); const t = () => document.getElementById('hoy-acciones').innerText;
+    out.ambos = /Vencidas \(2\)/.test(t()) && /Vencen hoy \(2\)/.test(t()) && !/Acción cerrada/.test(t());
+    hoyElegirRol('analista'); out.analista = /Corregir precio publicado/.test(t()) && /Revisar bundling/.test(t()) && !/Confirmar riesgo con Abasto/.test(t()) && !/Validar caída/.test(t());
+    hoyElegirRol('gerente'); out.gerente = /Confirmar riesgo con Abasto/.test(t()) && !/Corregir precio/.test(t());
+    hoyVerTodas(true); out.todas = /Validar caída/.test(t()); hoyVerTodas(false);
+    hoyElegirRol('analista'); const board = document.getElementById('hoy-board').innerText; out.colAnalista = /Analista/.test(board) && !document.querySelector('#hoy-board section.border-t-indigo-600 h3'); 
+    out.escrituras = window.__escrituras;
+    return out;
+  });
+  check('C72', 'Hoy lee las acciones con la misma clave compartida (la pide, rechaza la incorrecta y entra con la correcta), muestra vencidas, de hoy y próximas, filtra por perfil Gerente o Analista (con «Ver todas»), oculta las completadas y no escribe nada', acc.pideClave && acc.errorClave && acc.estado === 'ok' && acc.total === 5 && acc.ambos && acc.analista && acc.gerente && acc.todas && acc.colAnalista && acc.escrituras === 0 && errsM.length === 0, JSON.stringify({ ...acc, errs: errsM.slice(0, 2) }));
+  await pm.close();
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones

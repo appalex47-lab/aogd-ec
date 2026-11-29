@@ -225,6 +225,17 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
       return res;
     });
     T('P23', 'Diseño visual de la cadencia', 'En las 5 cadencias, a 1280 px, la tarjeta del Analista y la del Gerente de cada pareja miden lo mismo', 'Sin parejas desiguales', JSON.stringify(igual), igual.pares >= 14 && igual.distintos.length === 0);
+    const auditarHoy = pg => pg.evaluate(() => {
+      const out = { over: [], small: new Set(), tap: new Set() };
+      const scan = et => { if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.over.push(et);
+        document.querySelectorAll('#view-hoy *').forEach(el => { if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.offsetParent !== null) { const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 12) out.small.add(et + '|' + (el.textContent || '').trim().slice(0, 30)); }
+          if (el.matches('button,a,input,summary') && el.offsetParent !== null) { const b2 = el.getBoundingClientRect(); if (b2.height && b2.height < 24) out.tap.add(et + '|' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)); } }); };
+      switchRoleView('hoy');
+      ['2026-12-04', '2026-12-09', '2026-12-25', '2027-01-05', '2026-12-05'].forEach(f => { hoyIr('fecha', f); ['ambos', 'gerente', 'analista'].forEach(r => { hoyElegirRol(r); scan(f + '/' + r); }); });
+      return { over: out.over, small: [...out.small].slice(0, 6), tap: [...out.tap].slice(0, 6) };
+    });
+    const ha = await auditarHoy(gv), hb = await auditarHoy(gv2);
+    T('P24', 'Diseño visual de Hoy', 'En la vista Hoy, con cinco fechas y tres perfiles, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: ha, b: hb }), !ha.over.length && !hb.over.length && !ha.small.length && !hb.small.length && !ha.tap.length && !hb.tap.length);
     const docs = await gv.evaluate(() => { setManagerTab('procesos'); const a = [...document.querySelectorAll('#docs-grid article')]; return { n: a.length, tipos: a.filter(x => x.dataset.tipo).length }; });
     T('P21c', 'Diseño visual del Gerente', 'Cada documento del repositorio normativo lleva su acento por tipo (PRO, POL, CHECK, FOR)', '9 de 9', `${docs.tipos} de ${docs.n}`, docs.n === 9 && docs.tipos === 9);
     await gv.close(); await gv2.close();
