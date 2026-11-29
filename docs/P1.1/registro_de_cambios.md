@@ -171,3 +171,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Indicadores propuestos que faltaban** (borde punteado, por validar): Abandono de carrito y checkout en la salud del sitio (diario); Fill Rate en la decisión de incidencias y negados (diario); Ventas digitales y Cumplimiento de presupuesto el lunes; CR el jueves; Venta por categoría en planeación; Integridad de medición en tecnología y datos; Calidad de canales asistidos y Cumplimiento de acciones en gobernanza.
 - **Prueba C64:** todo indicador citado en «Cómo sabes que salió bien» aparece en «Se mide con»; las 17 responsabilidades están cubiertas; los 36 indicadores miden al menos una responsabilidad; catálogo y precios se miden en la tarjeta que los cubre.
 - **Por decidir del propietario:** tres indicadores tienen una responsabilidad asignada que no es la natural (Uptime mide «Roadmap tecnológico», Incidencias críticas mide «Gobernanza documental» y Tickets Nivel 1 mide «Diagnóstico»); Competitividad de precios y Cumplimiento de acciones son quincenales pero se miden en tarjetas semanales.
+
+## Cajones desde la cadencia
+
+- **Indicadores:** cada chip de «Se mide con» abre un cajón (como el de las tareas del Analista) con qué mide, las responsabilidades que mide, los rituales donde se revisa (enlazados) y un acceso a la pestaña KPIs.
+- **Responsabilidades:** los chips «A · Estrategia comercial por canal», etc. abren un cajón con lo que incluye, los indicadores que la miden y los rituales que la cubren.
+- **Bloques del Analista:** los identificadores de «Se mide con» y de la tabla de cobertura abren la ficha del bloque. La ficha suma «Antes de empezar» (sus preguntas) y «Dónde lo recibe el Gerente» (enlaces a los rituales).
+- **Preguntas del Analista dentro de la ficha:** en la fila de la cadencia el bloque muestra solo «N preguntas antes de empezar, en la ficha»; las preguntas del Gerente siguen en su columna, plegadas.
+- **Corrección:** el bloque A4 abría la ficha de la actividad AN-35 en lugar de la del bloque (la búsqueda por título coincidía con «GA4»). Ahora un identificador de bloque siempre abre el bloque.
+- **Pruebas:** C59 ajustada y C65 (cajones de indicadores, responsabilidades y bloques).

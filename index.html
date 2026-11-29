@@ -3089,7 +3089,7 @@
             freq = Object.keys(routineData).find(k => routineData[k].tasks.includes(t)) || freq;
             const idx = routineData[freq].tasks.indexOf(t);
             const colores = { A: 'bg-indigo-100 text-indigo-800', B: 'bg-emerald-100 text-emerald-800', C: 'bg-violet-100 text-violet-800', D: 'bg-sky-100 text-sky-800' };
-            const cubre = t.cubre && t.cubre.length ? `<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Responsabilidades que cubre (${t.cubre.length})</p><div class="flex flex-wrap gap-1.5">${t.cubre.map(c => { const r = respGerente(c); return `<span class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}" title="${r.pilar}: ${c}">${r.letra} · ${c}</span>`; }).join('')}</div></div>` : '';
+            const cubre = t.cubre && t.cubre.length ? `<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Responsabilidades que cubre (${t.cubre.length})</p><div class="flex flex-wrap gap-1.5">${t.cubre.map(c => { const r = respGerente(c); return `<button type="button" onclick="openRespDrawer('${c}')" class="px-2 py-0.5 rounded-md text-xs font-bold min-h-[1.5rem] hover:ring-2 hover:ring-indigo-400 ${r.cls}" title="${r.pilar}: ${c}. Clic para ver el detalle">${r.letra} · ${c}</button>`; }).join('')}</div></div>` : '';
             const cuerpo = `<div><p class="text-xs font-bold uppercase text-slate-500 mb-0.5">Qué se hace</p><p class="text-sm text-slate-700 leading-relaxed">${t.desc}</p></div>
                 <div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2"><p class="text-xs font-bold uppercase text-violet-800">Qué decide el Gerente</p><p class="text-sm text-slate-800">${t.decide}</p></div>
                 ${cadDetalle ? `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><p class="text-xs font-bold uppercase text-emerald-800">Cómo sabes que salió bien</p><p class="text-sm text-slate-800 font-medium">${t.control}</p></div>${cadMide(freq, idx)}` : ''}${cubre}`;
@@ -3117,7 +3117,7 @@
                 const puede = ev ? `<div class="mt-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Puede ocurrir este día</p><ul class="mt-1 list-disc pl-5 text-sm text-slate-800">${ev}</ul></div>` : '';
                 const gx = { 1: [['biweekly', 2]], 3: [['monthly', 1]], 4: [['monthly', 2]], 5: [['biweekly', 0], ['biweekly', 1], ['biweekly', 3], ['monthly', 3]] }[d.dow] || [];
                 const panorama = d.dow === 1 ? `<div class="mb-3 rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-sm text-slate-900"><strong>Panorama completo del lunes</strong> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Propuesta</span><br>Para decidir la semana, el Analista lee el titular de cada herramienta (pacing y meta, tráfico y conversión, comercial, demanda, canales asistidos) y el Gerente revisa negados y Fill Rate con Abasto. De ahí sale una sola lista priorizada; de martes a jueves se profundiza lo que esa lista marque y el viernes se cierra.</div>` : '';
-                return { cuando: d.n, hoy: d.dow === hoy, sub: 'Antes de las 10:00: control diario (A1) y decisión de excepciones.', panorama, geExtra: gx.map(([f, k]) => routineData[f].tasks[k]), an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `${d.semanal.map(i => `<div class="mt-1.5">${mapaChip(i)}${cadPreguntasBloque(ARRANQUE.weekly[d.dow - 1].filter(q => q.b[0] === i))}</div>`).join('')}${mapaKpis(d.semanal)}${mas}${puede}`)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
+                return { cuando: d.n, hoy: d.dow === hoy, sub: 'Antes de las 10:00: control diario (A1) y decisión de excepciones.', panorama, geExtra: gx.map(([f, k]) => routineData[f].tasks[k]), an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="grid gap-1.5 mt-2 xl:grid-cols-2">${d.semanal.map(i => { const n = ARRANQUE.weekly[d.dow - 1].filter(q => q.b[0] === i).length; return mapaChip(i, n ? n + ' pregunta' + (n === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''); }).join('')}</div>${mapaKpis(d.semanal)}${mas}${puede}`)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
             });
             if (freq === 'biweekly') {
                 const items = g => P.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${P.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('');
@@ -3155,13 +3155,13 @@
         function cadMide(freq, idx) {
             const lista = kpisDeRitual(freq, idx);
             if (!lista.length) return '';
-            const chip = ({ k, propuesto }) => `<button type="button" onclick="verKPI('${k.title.replace(/'/g, "\\'")}')" class="inline-flex flex-col text-left px-2.5 py-1 rounded-lg border ${propuesto ? 'border-dashed border-amber-400 bg-amber-50' : 'border-slate-300 bg-white'} hover:border-indigo-500 min-h-[2rem]" title="${k.desc}"><span class="text-sm font-bold text-indigo-800">${k.title}</span><span class="text-xs text-slate-700">${k.target}${propuesto ? ' · propuesto' : ''}</span></button>`;
+            const chip = ({ k, propuesto }) => `<button type="button" onclick="openKpiDrawer('${k.title.replace(/'/g, "\\'")}')" class="inline-flex flex-col text-left px-2.5 py-1 rounded-lg border ${propuesto ? 'border-dashed border-amber-400 bg-amber-50' : 'border-slate-300 bg-white'} hover:border-indigo-500 min-h-[2rem]" title="${k.desc}"><span class="text-sm font-bold text-indigo-800">${k.title}</span><span class="text-xs text-slate-700">${k.target}${propuesto ? ' · propuesto' : ''}</span></button>`;
             const vis = lista.slice(0, 3), resto = lista.slice(3);
             return `<div class="border-t border-dashed border-slate-300 pt-2"><p class="text-xs font-bold uppercase text-slate-500 mb-1">Se mide con (${lista.length})${lista.some(x => x.propuesto) ? ' <span class="normal-case text-amber-800">· indicadores propuestos por validar</span>' : ''}</p><div class="flex flex-wrap gap-1.5">${vis.map(chip).join('')}</div>${resto.length ? `<details class="mt-1.5"><summary class="cursor-pointer text-sm font-semibold text-indigo-700 min-h-[2rem] flex items-center">Ver los ${resto.length} restantes</summary><div class="flex flex-wrap gap-1.5 mt-1">${resto.map(chip).join('')}</div></details>` : ''}</div>`;
         }
         function mapaKpis(ids) {
             const f = ids.map(id => mapaBloque(id)).filter(b => b.kpi);
-            return f.length ? `<div class="mt-2 border-t border-dashed border-slate-300 pt-2"><p class="text-xs font-bold uppercase text-slate-500 mb-1">Se mide con</p><ul class="space-y-0.5 text-sm text-slate-800">${f.map(b => `<li><span class="font-extrabold text-teal-700">${b.id}</span> · ${b.kpi}</li>`).join('')}</ul></div>` : '';
+            return f.length ? `<div class="mt-2 border-t border-dashed border-slate-300 pt-2"><p class="text-xs font-bold uppercase text-slate-500 mb-1">Se mide con</p><ul class="space-y-0.5 text-sm text-slate-800">${f.map(b => `<li><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="font-extrabold text-teal-800 underline decoration-dotted min-h-[1.5rem]">${b.id}</button> · ${b.kpi}</li>`).join('')}</ul></div>` : '';
         }
 
         const CAD_PENDIENTES = [
@@ -3178,7 +3178,7 @@
         function cadPendientes() {
             const th = 'border border-slate-200 px-2 py-1 text-left bg-slate-50';
             const rec = id => { for (const f of ['weekly', 'biweekly', 'monthly']) { const k = routineData[f].tasks.findIndex(t => (t.desc + t.owner).includes(id)); if (k >= 0) return nombresFreq[f] + ' · ' + routineData[f].tasks[k].title; } return 'Ritual del día'; };
-            const filas = analystBlocks.map(b => `<tr><td class="border border-slate-200 px-2 py-1 font-bold">${b.id}</td><td class="border border-slate-200 px-2 py-1">${b.title}</td><td class="border border-slate-200 px-2 py-1">${b.freq} · ${b.commitment}</td><td class="border border-slate-200 px-2 py-1">${rec(b.id)}</td></tr>`).join('');
+            const filas = analystBlocks.map(b => `<tr><td class="border border-slate-200 px-2 py-1 font-bold"><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="font-extrabold text-teal-800 underline decoration-dotted min-h-[1.5rem]">${b.id}</button></td><td class="border border-slate-200 px-2 py-1">${b.title}</td><td class="border border-slate-200 px-2 py-1">${b.freq} · ${b.commitment}</td><td class="border border-slate-200 px-2 py-1">${rec(b.id)}</td></tr>`).join('');
             const resp = fourPilarsData.flatMap(p => p.items.map(it => { const n = ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].reduce((s, f) => s + routineData[f].tasks.filter(t => (t.cubre || []).includes(it.title)).length, 0); return `<tr><td class="border border-slate-200 px-2 py-1">${p.code}</td><td class="border border-slate-200 px-2 py-1">${it.title}</td><td class="border border-slate-200 px-2 py-1">${n} ritual(es)</td></tr>`; })).join('');
             return `<details class="rounded-2xl border border-amber-300 bg-amber-50/60 px-4 py-2"><summary class="cursor-pointer select-none font-bold text-slate-900 text-sm min-h-[2.25rem] flex items-center">Pendientes del propietario (${CAD_PENDIENTES.length}) y cobertura</summary>
                 <ul class="mt-2 grid gap-2 lg:grid-cols-2">${CAD_PENDIENTES.map(([t, d]) => `<li class="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm text-slate-900"><strong>${t}.</strong> ${d}</li>`).join('')}</ul>
@@ -3236,7 +3236,7 @@
                 4: [
                     aq('¿Qué acciones avanzaron, cuáles se bloquearon y qué sigue?', 'P', 'Todos', 'D', 'Acciones', ['B11'], 'El Gerente confirma las prioridades de la semana siguiente.'),
                     aq('¿Qué tickets siguen abiertos, vencidos o escalados?', 'P', 'Web y App', 'D', 'Bandeja Nivel 1', ['A5'], 'El Gerente destraba con el área dueña.'),
-                    aq('¿Cada prioridad del lunes quedó cerrada, bloqueada o escalada, con responsable y fecha?', 'P', 'Todos', 'D', 'Acciones', ['B11'], 'Lo que sigue abierto pasa a la lista del lunes siguiente.', { nuevo: 'Cierre del ciclo semanal (propuesta).' })
+                    aq('¿Cada prioridad del lunes quedó cerrada, bloqueada o escalada, con responsable y fecha?', 'P', 'Todos', 'D', 'Acciones', [], 'Lo que sigue abierto pasa a la lista del lunes siguiente.', { nuevo: 'Cierre del ciclo semanal (propuesta).' })
                 ]
             },
             biweekly: {
@@ -3295,9 +3295,9 @@
             const vacio = t => `<div class="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 flex items-center">${t}</div>`;
             const html = filas.map((r, fi) => {
                 const arr = (ARRANQUE[currentFreq] || {})[fi] || [];
-                const arrAn = r.an.length && currentFreq !== 'weekly' ? arr.filter(q => q.b.length && !(q.b.length === 1 && q.b[0] === 'C0')) : [];
-                const arrGe = arr.filter(q => !arrAn.includes(q) && (currentFreq !== 'weekly' || !q.b.length || q.b[0] === 'C0'));
-                const qA = arrAn.length ? cadArranque(arrAn, cadDetalle, 'Analista') : '';
+                const arrAn = r.an.length ? arr.filter(q => q.b.length && !(q.b.length === 1 && q.b[0] === 'C0')) : [];
+                const arrGe = arr.filter(q => !arrAn.includes(q));
+                const qA = '';
                 const qG = arrGe.length ? cadArranque(arrGe, cadDetalle, 'Gerente') : '';
                 if (!ambos && !((showA && r.an.length) || (showG && r.ge.length))) return '';
                 const colA = r.an.length ? qA + r.an.join('') : (ambos ? vacio(r.vacioAn || 'El Analista no interviene en este momento') : '');
@@ -6533,7 +6533,8 @@
         }
         function openAnalystTaskDrawer(searchTerm) {
             const key = String(searchTerm).toLowerCase();
-            const task = analystTasksData.find(t => t.id.toLowerCase() === key) || analystTasksData.find(t => t.title.toLowerCase().includes(key));
+            const esBloque = analystBlocks.some(b => b.id.toLowerCase() === key);
+            const task = analystTasksData.find(t => t.id.toLowerCase() === key) || (esBloque ? null : analystTasksData.find(t => t.title.toLowerCase().includes(key)));
             const block = task ? null : analystBlocks.find(b => b.id.toLowerCase() === key);
             if (!task && !block) return;
 
@@ -6612,6 +6613,8 @@
                         <div><strong class="text-indigo-900">Enlace con Gerencia:</strong> <span class="text-indigo-800 font-semibold">${block.managerLink}</span></div>
                         <div><strong class="text-slate-900">Actividades originales que cubre:</strong> ${acts.length ? acts.map(a => analystActChip(a.n)).join(' ') : 'Bloque nuevo (no existía en las 36 originales)'}</div>
                         <div><strong class="text-slate-900">Tratamiento:</strong> <span class="text-slate-700">${block.nota}</span></div>
+                        <div><strong class="text-slate-900">Antes de empezar (propuesta por validar):</strong> ${(() => { const q = preguntasDeBloque(block.id); return q.length ? '<ol class="mt-1 space-y-1.5 list-decimal pl-5">' + q.map(([ctx, x]) => `<li><span class="font-semibold text-slate-900">${x.q}</span> <span class="text-slate-600">(${ctx})</span><br><span class="text-slate-700">${x.c === '—' ? '' : x.c + ' · '}${x.f === '—' ? '' : 'Fuente: ' + x.f + ' · '}<strong>Qué se hace:</strong> ${x.si}</span></li>`).join('') + '</ol>' : '<span class="text-slate-700">Este bloque no tiene preguntas propias.</span>'; })()}</div>
+                        <div><strong class="text-slate-900">Dónde lo recibe el Gerente:</strong> ${(() => { const r = []; ['weekly', 'biweekly', 'monthly', 'daily'].forEach(f => routineData[f].tasks.forEach((t, i) => { if ((t.desc + ' ' + t.owner).includes(block.id)) r.push(cajonRituales(f, i)); })); return r.join(' ') || '<span class="text-slate-700">En el ritual del día correspondiente</span>'; })()}</div>
                     </div>
                 `;
                 footer.innerHTML = `
@@ -6619,6 +6622,54 @@
                     <button type="button" onclick="closeContextDrawer(); setAnalystTab('agenda');" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Ver en la agenda →</button>
                 `;
             }
+            showDrawer();
+        }
+
+        // ==================== CAJONES DE INDICADORES Y RESPONSABILIDADES (DESDE LA CADENCIA) ====================
+        function cajonCampo(l, v) { return `<div class="py-1.5 border-b border-slate-100 last:border-0"><span class="text-[11px] font-bold uppercase text-slate-500 block">${l}</span><span class="text-xs text-slate-800 leading-relaxed">${v}</span></div>`; }
+        function cajonRituales(f, i) { return `<button type="button" onclick="closeContextDrawer(); irARitual('${f}', ${i})" class="inline-flex px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-900 hover:border-indigo-500 text-left">${nombresFreq[f]} · ${routineData[f].tasks[i].title}</button>`; }
+        function ritualesDeKPI(titulo) {
+            const out = [];
+            ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => routineData[f].tasks.forEach((t, i) => { const x = kpisDeRitual(f, i).find(y => y.k.title === titulo); if (x) out.push([f, i, x.propuesto]); }));
+            return out;
+        }
+        function preguntasDeBloque(id) {
+            const rot = { daily: ['Diaria'], weekly: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'], biweekly: ['Quincenal · semanas 1 y 3', 'Quincenal · semanas 2 y 4'], monthly: ['Mensual · semana 1', 'Mensual · semana 2', 'Mensual · semana 3', 'Mensual · semana 4', 'Revisión Ejecutiva'], roadmap: ['Trimestral', 'Trimestral', 'Trimestral', 'Trimestral'] };
+            const out = [];
+            Object.entries(ARRANQUE).forEach(([f, filas]) => Object.entries(filas).forEach(([i, items]) => items.forEach(x => { if (x.b.includes(id)) out.push([(rot[f] || [])[+i] || f, x]); })));
+            return out;
+        }
+        function openKpiDrawer(titulo) {
+            const k = kpisData.find(x => x.title === titulo); if (!k) return;
+            document.getElementById('drawer-subtitle').textContent = 'Gerente • Indicador • ' + k.label;
+            document.getElementById('drawer-title').textContent = k.title;
+            const rit = ritualesDeKPI(titulo);
+            document.getElementById('drawer-body').innerHTML = `
+                <div class="flex flex-wrap gap-2"><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${k.target}</span></div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Qué mide</span><p class="text-slate-800 text-xs leading-relaxed">${k.desc}</p></div>
+                <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                    ${cajonCampo('Responsabilidades que mide', (k.mide || []).map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join(' ') || '—')}
+                    ${cajonCampo('Se revisa en', rit.length ? rit.map(([f, i, p]) => cajonRituales(f, i) + (p ? ' <span class="text-xs font-bold text-amber-800">propuesto</span>' : '')).join('<br>') : 'Ningún ritual lo tiene asignado')}
+                    ${cajonCampo('Bloques del Analista', 'No hay un vínculo directo a un bloque: cada bloque tiene su propio «Indicador de resultado», que se ve al abrir su ficha.')}
+                </div>`;
+            document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button><button type="button" onclick="closeContextDrawer(); verKPI('${k.title.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Ver en la pestaña KPIs →</button>`;
+            showDrawer();
+        }
+        function openRespDrawer(nombre) {
+            const pil = fourPilarsData.find(p => p.items.some(i => i.title === nombre)); if (!pil) return;
+            const it = pil.items.find(i => i.title === nombre);
+            document.getElementById('drawer-subtitle').textContent = 'Gerente • Responsabilidad • ' + pil.code;
+            document.getElementById('drawer-title').textContent = nombre;
+            const kp = kpisData.filter(k => (k.mide || []).includes(nombre));
+            const rit = []; ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => routineData[f].tasks.forEach((t, i) => { if ((t.cubre || []).includes(nombre)) rit.push([f, i]); }));
+            document.getElementById('drawer-body').innerHTML = `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="text-[11px] font-bold uppercase text-slate-500 block mb-1">${pil.title}</span><p class="text-slate-800 text-xs leading-relaxed">${pil.objective}</p></div>
+                <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                    ${cajonCampo('Qué incluye', it.text)}
+                    ${cajonCampo('Indicadores que la miden', kp.map(k => `<button type="button" onclick="openKpiDrawer('${k.title.replace(/'/g, "\\'")}')" class="inline-flex px-2 py-0.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-indigo-800 hover:border-indigo-500">${k.title}</button>`).join(' ') || '—')}
+                    ${cajonCampo('Rituales que la cubren', rit.map(([f, i]) => cajonRituales(f, i)).join('<br>') || '—')}
+                </div>`;
+            document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button>`;
             showDrawer();
         }
 
