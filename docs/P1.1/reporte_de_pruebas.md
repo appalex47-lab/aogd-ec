@@ -75,7 +75,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C67 | Cada fila abre con su titular y descripción sobre las tarjetas | ✅ Aprobada | 5 cadencias con titular |
 | C68 | En las 5 cadencias hay parejas de tarjetas, la del Analista trae «Se mide con» y los bloques indican sus preguntas en la ficha | ✅ Aprobada | 17 parejas |
 | C69 | El Deck de Insights es para cualquier insight (4 base), sigue en los bloques que lo usan y Tickets Nivel 1 mide Gobernanza documental | ✅ Aprobada | Deck con 4 insights base |
-| C70 | Canales asistidos: tres preguntas diarias y cuatro del lunes en las fichas y cajones que corresponden, por validar | ✅ Aprobada | 3 diarias, 4 del lunes |
+| C70 | Canales asistidos según los datos confirmados: dos preguntas diarias (volumen y venta), cuatro del lunes en las fichas de B1 y A3 y sin la pregunta de falla de canalización | ✅ Aprobada | 2 diarias, 4 del lunes |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
