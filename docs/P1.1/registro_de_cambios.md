@@ -215,3 +215,9 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 ## Se quita el recuadro «Panorama completo del lunes»
 
 - Se eliminó el recuadro amarillo de la fila del lunes. La lectura del titular de cada herramienta se conserva solo como preguntas de «Antes de empezar» de A2 y como parte de la entrada de A2 en su ficha.
+
+## Indicadores del Gerente y del Analista con el mismo formato y cajón
+
+- **Gerente:** «Se mide con» usa el mismo formato de línea que el Analista (nombre del indicador · meta o frecuencia). El nombre y la meta se pueden abrir en el cajón del indicador.
+- **Analista:** el cajón de su indicador de resultado (que es un objetivo medible del bloque, no uno de los 36 oficiales) tiene la misma estructura que el del Gerente: qué mide (con una nota «Cómo leerlo»), responsabilidades que mide, dónde se revisa, indicadores oficiales relacionados, y el bloque con su entregable, decisión, datos y herramienta.
+- **Prueba C66** ajustada a la nueva estructura. En pantallas angostas el nombre del indicador puede partirse en dos líneas para no desbordar.
