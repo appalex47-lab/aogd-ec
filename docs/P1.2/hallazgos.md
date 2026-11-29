@@ -9,7 +9,7 @@ Resultados con los supuestos por defecto (escenario base). Son **indicativos**: 
 3. **Por categoría (base).** Control fijo: 3.46 h de 9.00 h de referencia (capacidad no utilizada); Análisis recurrente: 9.35 h de 10.50 h de referencia (capacidad ajustada); Prioridades dinámicas y mejora: 0.84 h de 7.50 h de referencia (reserva disponible). El control fijo aparece con baja carga porque la atención continua de tickets e incidencias no tiene frecuencia fija y no está modelada; requiere medición.
 4. **Mayor consumo.** A1 (1.46 h), B2 (1.25 h), B7 (1.25 h), A2 (0.67 h), A3 (0.67 h).
 5. **Duplicidad potencial.** Bloques con varias actividades originales, contados una sola vez: A1 (6), B2 (3), B5 (3), B8 (2).
-6. **Día con más carga (semana pico).** Miércoles. Por día: Lunes típica 1.96 h, pico 3.87 h; Martes típica 2.21 h, pico 2.88 h; Miércoles típica 2.54 h, pico 4.79 h; Jueves típica 0.96 h, pico 2.54 h; Viernes típica 1.13 h, pico 3.04 h.
+6. **Día con más carga (semana pico).** Miércoles. Por día: Lunes típica 1.96 h, pico 3.87 h; Martes típica 2.21 h, pico 2.88 h; Miércoles típica 2.54 h, pico 4.79 h; Jueves típica 0.96 h, pico 2.63 h; Viernes típica 1.13 h, pico 3.04 h.
 7. **Automatización.** A4 (media), B14 (media), D1 (alta), D2 (alta), D3 (alta). El ahorro por nivel es un supuesto sin validar.
 8. **Dependencias externas.** A1, A3, A5, B2, B3, B4, B6, B8, B15, B16, B18, C1, C2, C4, C5, D3, E1, E2: su espera y la ejecución de terceros no se suman a las horas del Analista y requieren medición.
 9. **Requieren intervención del Gerente.** A1, A5, B4, B14, C1.

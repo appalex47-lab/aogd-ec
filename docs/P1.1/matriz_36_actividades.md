@@ -699,7 +699,7 @@ Las duraciones solo se indican cuando ya existían en el modelo vigente (#27: 15
 | C2 | Bundling para catálogo estancado (+90 días) | C+E | Mensual | Miércoles de la semana 4, cuando haya inventario estancado priorizado | Propuesta de bundles para inventario estancado | #19 |
 | C3 | Análisis de tendencias de búsqueda | C | Mensual | Primer lunes del mes | Oportunidades de categorías con demanda creciente | #21 |
 | C4 | Benchmark de precios, envíos y beneficios de la competencia | C+E | Quincenal / Mensual | Miércoles, semanas 2 y 4 (ligero) · último miércoles (profundo) | Comparativo con recomendaciones para Precios (versión ligera quincenal, profunda mensual) | #24 |
-| C5 | Monitoreo de funcionalidades tecnológicas de la competencia | C+E | Mensual | Jueves de la semana 4 | Funcionalidades evaluadas con propuesta para el roadmap | #26 |
+| C5 | Monitoreo de funcionalidades tecnológicas de la competencia | C+E | Mensual | Jueves de la semana 3 | Funcionalidades evaluadas con propuesta para el roadmap | #26 |
 | D1 | Comparativo contra año anterior (YoY) — automatizable | D | Mensual | Día 3 de cada mes | Comparativo YoY generado por el tablero; el Analista solo valida y comenta | #3 |
 | D2 | Share y contribución al segmento — automatizable | D | Mensual | Miércoles de la semana 2 (antes día 12) | Share y contribución por segmento generados por la herramienta; el Analista valida | #17 |
 | D3 | Validación de indexación SEO (Search Console) — automatizable | D+E | Mensual | Jueves de la semana 3 | Reporte de páginas nuevas indexadas, generado por la herramienta o alerta; el Analista revisa excepciones | #9 |
