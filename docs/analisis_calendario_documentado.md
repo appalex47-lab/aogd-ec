@@ -87,3 +87,5 @@ Resultado: **36 de 36 coinciden** con su frecuencia documentada.
 
 ---
 **Actualización:** el propietario aprobó las propuestas del especialista. Quedaron aplicadas en el portal dentro de Cadencia y Roadmap (C5 a la semana 3; panorama completo del lunes; cierre del ciclo el viernes; Revisión Ejecutiva y trimestral con ancla propuesta; «Salud SEO» y «Uptime» sin cambios no documentados). Los pendientes del propietario están en Cadencia y Roadmap → «Pendientes del propietario y cobertura».
+
+**Indicadores:** el propietario aprobó los indicadores asignados a los rituales; quedaron fijos en el portal.
