@@ -267,3 +267,8 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 ## Menú principal en pantallas angostas
 
 - Con la cuarta vista «Hoy», los cuatro botones del menú principal (Gerente, Analista, Herramientas y Hoy) no cabían en una fila en el móvil: «Herramientas» se cortaba y se encimaba con «Analista». Ahora el menú móvil pone el ícono arriba y el nombre abajo en cada botón, con menos relleno, y los cuatro caben completos.
+
+## Hoy: las actividades se ven como las tarjetas de la cadencia
+
+- Cada actividad de «Hoy» usa ahora la misma tarjeta que la cadencia. **Analista:** entregable y con quién, decisión que habilita, «Se mide con» (clicable, abre el cajón del indicador), número de preguntas «antes de empezar» y «Ver detalle». **Gerente:** la tarjeta de la cadencia (quién y qué recibe, qué decide, «Se mide con» y «Ver detalle»).
+- Cada tarjeta lleva arriba la casilla «Hecho» y la etiqueta de su cadencia (diaria, semanal, quincenal, mensual o trimestral); las quincenales, mensuales y trimestrales se resaltan.
