@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 64 de 64 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 65 de 65 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -70,6 +70,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C62 | La cadencia integra el plan por día (panorama del lunes, «puede ocurrir», rituales quincenales y mensuales de cada día, pendientes) sin pestaña aparte | ✅ Aprobada | 5 días; sin «undefined» |
 | C63 | Salud SEO conserva su frecuencia documentada y Uptime no atribuye fuente sin documentación | ✅ Aprobada | Semanal / Por definir |
 | C64 | Los indicadores concuerdan con las tarjetas: citados presentes, 17 responsabilidades cubiertas, 36 indicadores con responsabilidad y catálogo y precios en la tarjeta que los cubre | ✅ Aprobada | 0 discrepancias |
+| C65 | Los indicadores y las responsabilidades abren un cajón con su detalle y enlaces; la ficha del bloque trae sus preguntas y dónde lo recibe el Gerente | ✅ Aprobada | cajones de indicador, responsabilidad y bloque |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

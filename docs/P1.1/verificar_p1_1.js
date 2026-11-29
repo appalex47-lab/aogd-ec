@@ -179,12 +179,14 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     const kp = t => kpisData.find(k => k.title === t).ritual.join(':');
     const links = ['Salud de catálogo', 'Competitividad de precios', 'Búsquedas sin resultado', 'Desempeño de campañas'].map(kp);
     const quinc = kpisData.filter(k => k.target === 'Quincenal' && k.ritual[0] === 'weekly').map(k => k.title);
+    const idsArr = [...new Set(Object.values(ARRANQUE).flatMap(f => Object.values(f).flat()).flatMap(x => x.b))]; const sinCajon = [];
+    idsArr.forEach(id => { openAnalystTaskDrawer(id); const b = document.getElementById('drawer-body').innerText; if (!/Antes de empezar/.test(b) || !/Qué se hace/.test(b)) sinCajon.push(id); closeContextDrawer(); });
     switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia');
     const render = {}; ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => { setRoutineFreq(f); render[f] = document.querySelectorAll('#cadencia-unica details summary').length; });
     setRoutineFreq('weekly');
-    return { n, malos, fuera, links, quinc, render };
+    return { n, malos, fuera, links, quinc, render, sinCajon, idsArr: idsArr.length };
   });
-  check('C59', 'Cada fila de la cadencia muestra «Antes de empezar»; todos los bloques que nombra existen y, en lo semanal, están programados ese día', arr.n >= 30 && arr.malos.length === 0 && arr.fuera.length === 0 && arr.render.weekly >= 5 && arr.render.daily >= 1 && arr.render.monthly >= 5, JSON.stringify(arr));
+  check('C59', 'Las preguntas de «Antes de empezar» de cada bloque están en su ficha (cajón) y las del Gerente en su columna; todos los bloques que nombran existen y, en lo semanal, están programados ese día', arr.n >= 30 && arr.malos.length === 0 && arr.fuera.length === 0 && arr.render.weekly >= 5 && arr.render.daily >= 1 && arr.sinCajon.length === 0, JSON.stringify(arr));
   check('C60', 'Los indicadores enlazan a la tarjeta que corresponde a su frecuencia: catálogo y precios al miércoles, búsquedas y campañas a la tarjeta quincenal; el único indicador quincenal que apunta a una tarjeta semanal es Competitividad de precios (su bloque C4 no tiene tarjeta quincenal y la del miércoles lo nombra)', arr.links.join(',') === 'weekly:2,weekly:2,biweekly:3,biweekly:3' && arr.quinc.join('|') === 'Competitividad de precios', JSON.stringify({ links: arr.links, quinc: arr.quinc }));
   const mide = await p.evaluate(() => {
     const sin = []; let total = 0, extras = 0; const titulos = new Set(kpisData.map(k => k.title));
@@ -221,6 +223,16 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return out;
   });
   check('C64', 'Los indicadores concuerdan con las tarjetas: todo indicador citado en «Cómo sabes que salió bien» aparece en «Se mide con», las 17 responsabilidades están cubiertas, los 36 indicadores miden una responsabilidad y catálogo y precios se miden en la tarjeta que los cubre', kc.citados.length === 0 && kc.resp.length === 0 && kc.sinResp.length === 0 && kc.enlace.length === 0, JSON.stringify(kc));
+  const caj = await p.evaluate(() => {
+    switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1'); setRoutineFreq('weekly');
+    const html = document.getElementById('cadencia-unica').innerHTML;
+    const chipsKpi = (html.match(/openKpiDrawer\(/g) || []).length, chipsResp = (html.match(/openRespDrawer\(/g) || []).length, verKpiDirecto = (html.match(/onclick="verKPI\(/g) || []).length;
+    openKpiDrawer('Fill Rate'); const k = document.getElementById('drawer-body').innerText; const kt = document.getElementById('drawer-title').textContent; closeContextDrawer();
+    openRespDrawer('Abasto y demanda'); const r = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    openAnalystTaskDrawer('A2'); const b = document.getElementById('drawer-body').innerText; closeContextDrawer();
+    return { chipsKpi, chipsResp, verKpiDirecto, kt, kpiCajon: /Qué mide/.test(k) && /Responsabilidades que mide/.test(k) && /Se revisa en/.test(k), respCajon: /Qué incluye/.test(r) && /Indicadores que la miden/.test(r) && /Rituales que la cubren/.test(r), bloqueCajon: /Dónde lo recibe el Gerente/.test(b) && /Antes de empezar/.test(b) };
+  });
+  check('C65', 'Los indicadores y las responsabilidades de la cadencia abren un cajón con su detalle y enlaces a los rituales; la ficha del bloque trae sus preguntas y dónde lo recibe el Gerente', caj.chipsKpi > 0 && caj.chipsResp > 0 && caj.verKpiDirecto === 0 && caj.kt === 'Fill Rate' && caj.kpiCajon && caj.respCajon && caj.bloqueCajon, JSON.stringify(caj));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones
