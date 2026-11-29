@@ -234,10 +234,10 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   });
   check('C65', 'Los indicadores y las responsabilidades de la cadencia abren un cajón con su detalle y enlaces a los rituales; la ficha del bloque trae sus preguntas y dónde lo recibe el Gerente', caj.chipsKpi > 0 && caj.chipsResp > 0 && caj.verKpiDirecto === 0 && caj.kt === 'Fill Rate' && caj.kpiCajon && caj.respCajon && caj.bloqueCajon, JSON.stringify(caj));
   const bk = await p.evaluate(() => {
-    const mal = []; analystBlocks.forEach(b => { openBlockKpiDrawer(b.id); const t = document.getElementById('drawer-title').textContent, x = document.getElementById('drawer-body').innerText; if (t !== b.kpi || !/Qué mide/.test(x) || !/Bloque/.test(x) || !/Lo recibe el Gerente en/.test(x)) mal.push(b.id); closeContextDrawer(); });
+    const mal = []; analystBlocks.forEach(b => { openBlockKpiDrawer(b.id); const t = document.getElementById('drawer-title').textContent, x = document.getElementById('drawer-body').innerText; if (t !== b.kpi || !/Qué mide/.test(x) || !/Responsabilidades que mide/.test(x) || !/Se revisa en/.test(x) || !/Bloque del Analista/.test(x)) mal.push(b.id); closeContextDrawer(); });
     switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1'); setRoutineFreq('weekly');
     const h = document.getElementById('cadencia-unica').innerHTML;
-    const gerenteLista = /<li><button[^>]*openKpiDrawer/.test(h), analistaClic = (h.match(/openBlockKpiDrawer\(/g) || []).length, chipsViejos = /inline-flex flex-col text-left px-2\.5/.test(h);
+    const gerenteLista = /<li class="flex items-start gap-1\.5"><button[^>]*openKpiDrawer/.test(h), analistaClic = (h.match(/openBlockKpiDrawer\(/g) || []).length, chipsViejos = /inline-flex flex-col text-left px-2\.5/.test(h);
     return { mal, gerenteLista, analistaClic, chipsViejos };
   });
   check('C66', '«Se mide con» del Gerente se presenta como lista igual a la del Analista y ambos indicadores se pueden abrir en un cajón con más detalle (los 34 indicadores de bloque abren su cajón)', bk.mal.length === 0 && bk.gerenteLista && bk.analistaClic >= 5 && !bk.chipsViejos, JSON.stringify(bk));
