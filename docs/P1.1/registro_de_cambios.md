@@ -244,3 +244,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Lunes (cuatro preguntas, por validar):** conversión por canal (ficha de B1), dónde llegó y se transfirió el cliente, qué productos consultan y atención de llamadas (ficha de A3). Cada una indica el dato por confirmar. No se agregan umbrales ni metas numéricas.
 - **Decisiones del propietario:** Tickets Nivel 1 se queda en «Gobernanza documental».
 - **Prueba C70.**
+
+## Canales asistidos ajustados a los datos que confirmó el responsable operativo
+
+- **Existen:** contactos por día y pedidos por canal (se cargan en el reporte diario) y los productos comprados (Comercial). Las preguntas de volumen y de conversión indican ya su fuente.
+- **En proceso:** el origen del cliente (la pregunta «Dónde» sigue marcada por validar).
+- **Se registra solo en parte:** la atención de llamadas (cuántas no se atendieron); la de WhatsApp no. La pregunta de atención queda solo para Llamadas.
+- **Cambio de pregunta:** «Qué consultan» pasa a «Qué compran» (productos o categorías comprados por WhatsApp y Llamadas, con Comercial), porque los consultados no se registran.
+- **Se quita** la pregunta diaria «¿Funcionan WhatsApp y Llamadas?» porque nadie reporta la falla de canalización; el escenario sigue en el playbook de crisis. Quedan dos preguntas diarias: volumen y venta.
+- El pendiente del propietario pasa a «Datos de canales asistidos» (origen, atención de WhatsApp y falla de canalización). Prueba C70 ajustada.

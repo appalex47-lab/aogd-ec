@@ -270,10 +270,10 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     openAnalystTaskDrawer('A3'); const a3 = document.getElementById('drawer-body').innerText; closeContextDrawer();
     openAnalystTaskDrawer('B1'); const b1 = document.getElementById('drawer-body').innerText; closeContextDrawer();
     openRitualDrawer('daily', 0); const r0 = document.getElementById('drawer-body').innerText; closeContextDrawer();
-    openRitualDrawer('daily', 2); const r2 = document.getElementById('drawer-body').innerText; closeContextDrawer();
-    return { diarias, lunes, a3: /Qué consultan/.test(a3) && /Atención:/.test(a3) && /Por validar/.test(a3), b1: /Conversión:/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) && !/¿Funcionan WhatsApp/.test(r0), r2: /¿Funcionan WhatsApp/.test(r2) && !/Volumen:/.test(r2) };
+    const sinFalla = !ARRANQUE.daily[0].some(q => /Funcionan WhatsApp/.test(q.q));
+    return { diarias, lunes, sinFalla, a3: /Qué compran/.test(a3) && /Atención: ¿cuántas llamadas no se atendieron/.test(a3) && /Por validar/.test(a3) && /el origen todavía no se captura/.test(a3), b1: /Conversión:/.test(b1) && /ya se cargan en el reporte diario/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) };
   });
-  check('C70', 'Canales asistidos: tres preguntas diarias (funcionan, volumen, venta) en el ritual diario que les corresponde y cuatro del lunes (conversión, dónde, qué consultan, atención) en las fichas de B1 y A3, todas por validar', ca.diarias === 3 && ca.lunes >= 5 && ca.a3 && ca.b1 && ca.r0 && ca.r2, JSON.stringify(ca));
+  check('C70', 'Canales asistidos según los datos confirmados: dos preguntas diarias (volumen y venta, con datos del reporte diario), sin la de falla de canalización; cuatro del lunes en las fichas de B1 y A3 (conversión, dónde en proceso, qué compran con Comercial y atención solo de llamadas)', ca.diarias === 2 && ca.sinFalla && ca.lunes >= 5 && ca.a3 && ca.b1 && ca.r0, JSON.stringify(ca));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones
