@@ -221,3 +221,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Gerente:** «Se mide con» usa el mismo formato de línea que el Analista (nombre del indicador · meta o frecuencia). El nombre y la meta se pueden abrir en el cajón del indicador.
 - **Analista:** el cajón de su indicador de resultado (que es un objetivo medible del bloque, no uno de los 36 oficiales) tiene la misma estructura que el del Gerente: qué mide (con una nota «Cómo leerlo»), responsabilidades que mide, dónde se revisa, indicadores oficiales relacionados, y el bloque con su entregable, decisión, datos y herramienta.
 - **Prueba C66** ajustada a la nueva estructura. En pantallas angostas el nombre del indicador puede partirse en dos líneas para no desbordar.
+
+## Los cambios de la vista semanal, aplicados a las cadencias diaria, quincenal, mensual y trimestral
+
+- **Titular y descripción** en cada fila: diaria («9:30 · Control diario», «Antes de las 10:00 · Decisión de excepciones», «Todo el día · Incidencias y negados», «Tras un despliegue · Tracking», «Al cerrar el día · Acciones»), quincenal y mensual (grupo o semana del mes) y trimestral (el ritual con su descripción).
+- **Tarjetas Analista y Gerente del mismo tamaño** en todas las cadencias. En la quincena de semanas 2 y 4, que tiene tres rituales, cada ritual se empareja con su bloque (B15, B5, B12) y los bloques sin ritual propio (B6, B9, C4) forman una pareja aparte que indica dónde los ve el Gerente. Cuando un lado no tiene tarjeta, el recuadro vacío se estira al alto de la otra.
+- **«Se mide con» del Analista** también en la diaria (A5, A4, E1 y E2), la quincenal, la mensual y la trimestral. El trimestral tiene ahora una tarjeta del Analista con los insumos B13 y C5.
+- **Preguntas en la ficha:** los bloques de la quincena, el mes y el trimestre indican «N preguntas antes de empezar, en la ficha», igual que en la semana.
+- **Pruebas:** C68 (parejas de tarjetas, «Se mide con» y preguntas en todas las cadencias) y P23 de P1.2 (mismo alto a 1280 px con el CSS compilado).

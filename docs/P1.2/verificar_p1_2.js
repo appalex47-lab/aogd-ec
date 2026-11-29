@@ -218,6 +218,13 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     const rga = await auditarGerente(gv), rgb = await auditarGerente(gv2);
     T('P21a', 'Diseño visual del Gerente', 'En las 5 pestañas del Gerente y todas sus subvistas, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: { over: rga.over, small: rga.small, tap: rga.tap }, b: { over: rgb.over, small: rgb.small, tap: rgb.tap } }), !rga.over.length && !rgb.over.length && !rga.small && !rgb.small && !rga.tap.length && !rgb.tap.length);
     T('P21b', 'Diseño visual del Gerente', 'Todo el texto de la sección del Gerente cumple el contraste AA (4.5, o 3 en texto grande) a 1280 y 390 px', 'Sin textos por debajo', JSON.stringify({ a: rga.contraste, b: rgb.contraste }), !rga.contraste.length && !rgb.contraste.length);
+    const igual = await gv.evaluate(() => {
+      switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1');
+      const res = { pares: 0, distintos: [] };
+      Object.keys(routineData).forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll(':scope > div.flex > div.grid').forEach((g, k) => { const a = g.querySelector('div.rounded-2xl.border-t-teal-600'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) { res.pares++; if (Math.abs(a.getBoundingClientRect().height - c.getBoundingClientRect().height) > 1) res.distintos.push(f + ':' + i + '.' + k); } })); });
+      return res;
+    });
+    T('P23', 'Diseño visual de la cadencia', 'En las 5 cadencias, a 1280 px, la tarjeta del Analista y la del Gerente de cada pareja miden lo mismo', 'Sin parejas desiguales', JSON.stringify(igual), igual.pares >= 14 && igual.distintos.length === 0);
     const docs = await gv.evaluate(() => { setManagerTab('procesos'); const a = [...document.querySelectorAll('#docs-grid article')]; return { n: a.length, tipos: a.filter(x => x.dataset.tipo).length }; });
     T('P21c', 'Diseño visual del Gerente', 'Cada documento del repositorio normativo lleva su acento por tipo (PRO, POL, CHECK, FOR)', '9 de 9', `${docs.tipos} de ${docs.n}`, docs.n === 9 && docs.tipos === 9);
     await gv.close(); await gv2.close();

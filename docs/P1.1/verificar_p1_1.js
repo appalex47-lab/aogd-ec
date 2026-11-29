@@ -249,6 +249,14 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   });
   const titOk = Object.values(tit.out).every(v => v.filas > 0 && v.titulares === v.filas);
   check('C67', 'Cada fila de la cadencia abre con su titular y descripción (día, quincena, semana del mes, trimestre) sobre las tarjetas,', titOk && /^Lunes: /.test(tit.lun), JSON.stringify(tit));
+  const eq = await p.evaluate(() => {
+    switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1');
+    const res = { pares: 0, distintos: [], sinIndicador: [], conPreg: 0 };
+    ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll(':scope > div.flex > div.grid').forEach((g, k) => { const a = g.querySelector('div.rounded-2xl.border-t-teal-600'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) res.pares++; if (a && !/Se mide con/.test(a.textContent)) res.sinIndicador.push(f + ':' + i + '.' + k); })); });
+    setRoutineFreq('biweekly'); res.conPreg = (document.getElementById('cadencia-unica').textContent.match(/pregunta[s]? antes de empezar, en la ficha/g) || []).length;
+    return res;
+  });
+  check('C68', 'En todas las cadencias (diaria, semanal, quincenal, mensual y trimestral) hay parejas de tarjetas Analista y Gerente, la tarjeta del Analista trae «Se mide con» y los bloques indican sus preguntas en la ficha (la igualdad de alto se prueba en P1.2, con el CSS compilado)', eq.pares >= 14 && eq.sinIndicador.length === 0 && eq.conPreg >= 3, JSON.stringify(eq));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
   // 9. Restricciones
