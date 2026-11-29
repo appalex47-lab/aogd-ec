@@ -277,3 +277,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 
 - Las tarjetas del **Analista** en «Hoy» son las mismas de la cadencia: el control diario (A1) con «Para», «Queda», «Ver los 8 puntos» y «Se mide con»; el «Bloque protegido de análisis» del día, con la pregunta del día, el entregable, los bloques como chips (con su aviso de preguntas en la ficha) y «Se mide con»; y las tarjetas de los bloques quincenales y mensuales que tocan hoy. Reemplazan a las tarjetas propias que se habían hecho para «Hoy».
 - Las del **Gerente** siguen siendo las de la cadencia. Arriba de cada una va la casilla «Hecho» (una por bloque en la tarjeta del bloque protegido) y la etiqueta de su cadencia.
+
+---
+
+# Agenda del Analista, Indicadores y Pilares con el mismo diseño
+
+- **Analista → Agenda híbrida y cadencias** usa ahora el mismo componente que la Cadencia del Gerente: cinco frecuencias (diaria, semanal, quincenal, mensual, trimestral), «Ver» (por defecto Analista) y «Detalle». Su estado es independiente del de la Cadencia. Se conserva el panel «Lo que no se agenda: capacidad reservada». Sustituye al mapa anterior (semana/quincena/mes).
+- **Gerente → Indicadores:** cada indicador (tarjeta o tabla) abre el cajón con las responsabilidades que mide, los rituales donde se revisa y, nuevo, los **indicadores relacionados** (comparten responsabilidad).
+- **Analista → Pilares:** cada una de las 36 actividades muestra **«Cuándo toca»** (tomado de la programación de sus bloques, con enlace a la ficha) y **«Se mide con»** (indicador del bloque, abre su cajón). La tarjeta de catálogo se conserva.
+- Pruebas: C73–C75 nuevas; C27, C38 y la lectura de la agenda adaptadas al nuevo componente. 75/75.

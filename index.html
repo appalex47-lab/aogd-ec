@@ -1259,9 +1259,9 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
                     <div class="max-w-3xl">
                         <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Guía de ritmo del Analista</span>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Cómo se vive el trabajo: semana, quincena y mes</h2>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Cómo se vive el trabajo: día, semana, quincena, mes y trimestre</h2>
                         <p class="text-slate-700 mt-2 text-base leading-relaxed">Empieza cada día con el control diario de 15–20 minutos y sigue el tema del día. Es una guía de organización, no una lista rígida: las prioridades dinámicas pueden desplazar actividades de análisis recurrente cuando aparece una oportunidad o incidencia comercial relevante.</p>
-                        <p class="text-slate-500 mt-1 text-sm">Elige semana, quincena o mes, y si quieres ver al Analista, al Gerente o a los dos. Toca cualquier actividad para ver su ficha.</p>
+                        <p class="text-slate-500 mt-1 text-sm">Elige la frecuencia (diaria, semanal, quincenal, mensual o trimestral) y si quieres ver al Analista, al Gerente o a los dos. Toca cualquier tarjeta para ver su ficha.</p>
                     </div>
 
                     <div id="mapa-analista" data-rol="analista" aria-live="polite"></div>
@@ -1672,47 +1672,21 @@
                 return `<div class="grid grid-cols-1 ${cols ? 'md:grid-cols-[8.5rem_1fr_1fr]' : 'md:grid-cols-[8.5rem_1fr]'} gap-2 md:gap-3 pb-4">${cuando}<div class="space-y-2 min-w-0">${cols ? colA : (a ? colA : colG)}</div>${cols ? `<div class="space-y-2 min-w-0">${colG}</div>` : ''}${cols && m.pase ? `<p class="md:col-start-2 md:col-span-2 text-xs text-slate-500 -mt-1">↳ ${m.pase}</p>` : ''}</div>`;
             }).join('');
         }
-        function renderMapa(host) {
-            const el = document.getElementById(host);
-            if (!el) return;
-            const E = mapaEstado[host] || (mapaEstado[host] = { scope: 'semana', rol: el.dataset.rol || 'analista' });
-            if (!E.abiertos) E.abiertos = [mapaHoy()];
-            if (E.fijos == null) E.fijos = true;
-            const seg = (items, key, val) => `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white border border-slate-200">${items.map(([k, t]) => `<button type="button" onclick="mapaSet('${host}','${key}','${k}')" data-mk="${key}:${k}" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${val === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('')}</div>`;
-            const bar = `<div class="flex flex-wrap items-center gap-x-5 gap-y-2">${seg([['semana', 'Semana'], ['quincena', 'Quincena'], ['mes', 'Mes']], 'scope', E.scope)}<div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${seg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'rol', E.rol)}</div></div>`;
-            const showA = E.rol !== 'gerente', showG = E.rol !== 'analista';
-            const hoySem = mapaSemanaMes();
-            let body = '';
-            if (E.scope === 'semana') {
-                const hoy = new Date().getDay();
-                const fijos = `<div class="rounded-2xl border border-rose-200 bg-white p-4 sm:p-5"><button type="button" onclick="mapaSet('${host}','fijos','')" data-mk="fijos:" aria-expanded="${E.fijos}" class="w-full flex flex-wrap items-center justify-between gap-2 text-left min-h-[2.5rem]"><span><span class="block text-xs font-bold uppercase tracking-wider text-rose-700">Todos los días, de lunes a viernes</span><span class="block text-lg font-extrabold text-slate-900">Lo que se repite cada día</span></span><span class="text-sm font-semibold text-slate-600">${E.fijos ? 'Ocultar' : 'Mostrar'}</span></button>${E.fijos ? `<div class="mt-3 border-l-4 border-slate-200 pl-3 sm:pl-4 space-y-1">${mapaFilas(mapaFijos(), E.rol)}</div>` : ''}</div>`;
-                const dias = agendaPlan.dias.map(d => {
-                    const abierto = E.abiertos.includes(d.dow), esHoy = d.dow === hoy;
-                    const q = agendaPlan.quincenal.filter(x => x.dow === d.dow), m = agendaPlan.mensual.filter(x => x.dow === d.dow);
-                    const mas = (q.length + m.length) && showA ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-700">Este día también puede tocar (${q.length + m.length})</p><div class="mt-2 grid gap-1.5 xl:grid-cols-2 [&>div>button]:w-full">${q.map(x => `<div>${mapaChip(x.id, 'quincenal · ' + (x.grupo === 'a' ? 'sem. 1 y 3' : 'sem. 2 y 4') + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}${m.map(x => `<div>${mapaChip(x.id, 'mensual · ' + x.cuando.toLowerCase() + (x.nota ? ' · ' + x.nota : ''))}</div>`).join('')}</div></div>` : '';
-                    const resumen = `${showA ? `<span class="block text-sm font-semibold text-teal-800">${d.tema}</span><span class="block text-sm text-slate-700">Entrega: <strong class="text-slate-900">${d.entregable}</strong></span>` : `<span class="block text-sm text-slate-700">Recibe: <strong class="text-slate-900">${d.entregable}</strong></span>`}${showG ? `<span class="block text-sm text-indigo-800">Gerente decide: ${d.gerente}</span>` : ''}`;
-                    return `<div class="rounded-2xl border ${esHoy ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white"><button type="button" onclick="mapaSet('${host}','abrir','${d.dow}')" data-mk="abrir:${d.dow}" aria-expanded="${abierto}" class="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-3 min-h-[2.5rem]"><span class="min-w-0"><span class="flex flex-wrap items-center gap-2"><span class="text-lg font-extrabold text-slate-900">${d.n}</span>${esHoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Hoy</span>' : ''}</span>${resumen}</span><span class="shrink-0 text-sm font-semibold text-slate-600 pt-1">${abierto ? 'Cerrar' : 'Ver el día'}</span></button>${abierto ? `<div class="px-4 sm:px-5 pb-4 space-y-3"><div class="border-l-4 border-slate-200 pl-3 sm:pl-4 space-y-1">${mapaFilas(mapaDelDia(d.dow), E.rol)}</div>${mas}</div>` : ''}</div>`;
-                }).join('');
-                const reserva = `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800"><p class="font-bold">Lo que no se agenda: capacidad reservada</p><p class="mt-1">Las prioridades dinámicas (${mapaChip('C0')}) y las contingencias no tienen hora. Cuando llegan, desplazan el bloque de análisis del día. Las alertas de competencia (${mapaChip('C1')}) salen en cuanto ocurren. El reparto ${ANALYST_CAPACITY.map(c => c.pct).join('/')} es una hipótesis de planeación, no tiempo medido.</p></div>`;
-                body = `<p class="text-sm text-slate-600 max-w-2xl">Primero lo que se repite todos los días; después, lo propio de cada día. El día de hoy aparece abierto; abre cualquier otro con un clic. <button type="button" onclick="mapaSet('${host}','todos','')" class="inline-flex items-center min-h-[2rem] font-bold text-teal-700 underline">Abrir todos los días</button></p>${fijos}<div class="space-y-3">${dias}</div>${reserva}<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Los demás son momentos en orden lógico, no horarios; la medición real (pestaña Carga y Capacidad) confirmará cuánto toma cada uno. Las tarjetas marcadas «Propuesta por validar» son sugerencias de redacción que el propietario debe confirmar.</p>`;
-            } else if (E.scope === 'quincena') {
-                const gHoy = (hoySem === 1 || hoySem === 3 || hoySem === 5) ? 'a' : 'b';
-                body = `<p class="text-sm text-slate-600 max-w-2xl">En la quincena el foco pasa de «qué pasó» a «por qué pasó y qué lo bloquea». Las semanas se alternan; en un mes de cinco semanas, la quinta repite la semana 1. Según la fecha de hoy, estamos en la semana ${hoySem} del mes.</p><div class="grid gap-3 grid-cols-1 lg:grid-cols-2">${['a', 'b'].map(g => { const G = agendaPlan.grupos[g]; return `<div class="rounded-2xl border ${g === gHoy ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white p-4"><div class="flex flex-wrap items-center gap-2"><h4 class="text-lg font-extrabold text-slate-900">${G.t}</h4>${g === gHoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Estás aquí</span>' : ''}</div><p class="text-sm text-slate-600 mb-2">${G.s}</p>${showA ? agendaPlan.quincenal.filter(x => x.grupo === g).map(x => `<div class="mb-2.5"><p class="text-xs font-bold uppercase text-slate-500">${agendaPlan.dias.find(d => d.dow === x.dow).n}</p>${mapaChip(x.id, x.nota)}<p class="text-sm text-slate-600 mt-0.5">Para ${x.para}.</p></div>`).join('') : ''}${showG ? `<div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Gerente decide</p><p class="text-sm text-slate-800">${G.gerente}</p></div>` : ''}</div>`; }).join('')}</div>`;
-            } else {
-                const sHoy = Math.min(4, hoySem);
-                body = `<p class="text-sm text-slate-600 max-w-2xl">Cada mes se mide el impacto acumulado y se decide qué continúa. Sigue las cuatro semanas del Gerente. Según la fecha de hoy, estamos en la semana ${sHoy}.</p><div class="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-4">${agendaPlan.semanasMes.map((w, i) => `<div class="rounded-2xl border ${i + 1 === sHoy ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} bg-white p-4"><div class="flex flex-wrap items-center gap-2"><h4 class="text-lg font-extrabold text-slate-900">${w.t}</h4>${i + 1 === sHoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Estás aquí</span>' : ''}</div><p class="text-sm text-slate-600 mb-2">${w.s}</p>${showA ? agendaPlan.mensual.filter(x => x.sem === i + 1).map(x => `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.cuando}</p>${mapaChip(x.id, x.nota)}</div>`).join('') + `<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-sm"><span class="text-xs font-bold uppercase text-teal-800 block">Para conseguir</span>${w.para}</div>` : ''}</div>`).join('')}</div>${showG ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 px-4 py-3"><p class="text-xs font-bold uppercase text-indigo-800">Gerente, cada mes</p><p class="text-sm text-slate-800">${agendaPlan.gerenteMes}</p></div>` : ''}`;
-            }
-            const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
-            el.innerHTML = `<div class="space-y-4">${bar}${body}</div>`;
-            if (foco) { const b = el.querySelector(`[data-mk="${foco}"]`); if (b) b.focus(); }
+        function mapaReserva() {
+            return `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800"><p class="font-bold">Lo que no se agenda: capacidad reservada</p><p class="mt-1">Las prioridades dinámicas (${mapaChip('C0')}) y las contingencias no tienen hora. Cuando llegan, desplazan el bloque de análisis del día. Las alertas de competencia (${mapaChip('C1')}) salen en cuanto ocurren. El reparto ${ANALYST_CAPACITY.map(c => c.pct).join('/')} es una hipótesis de planeación, no tiempo medido.</p></div>`;
         }
+        // La agenda del Analista usa el mismo componente que la Cadencia (host propio, Ver = Analista por defecto).
+        function renderMapa(host) {
+            const el = document.getElementById(host); if (!el) return;
+            if (!document.getElementById('cadencia-analista')) el.innerHTML = '<div id="cadencia-analista" aria-live="polite"></div><div id="cadencia-analista-reserva" class="mt-4"></div>';
+            renderRoutine('cadencia-analista');
+            document.getElementById('cadencia-analista-reserva').innerHTML = mapaReserva();
+        }
+        // Compatibilidad: semana/quincena/mes ↔ frecuencias de la cadencia; el resto de controles ya no existe.
         function mapaSet(host, key, val) {
-            const E = mapaEstado[host];
-            if (key === 'abrir') { const n = Number(val); E.abiertos = (E.abiertos || []).includes(n) ? E.abiertos.filter(x => x !== n) : (E.abiertos || []).concat(n); }
-            else if (key === 'todos') E.abiertos = [1, 2, 3, 4, 5];
-            else if (key === 'fijos') E.fijos = !E.fijos;
-            else E[key] = val;
-            try { sessionStorage.setItem('aogd_mapa_' + host, JSON.stringify({ scope: E.scope, rol: E.rol })); } catch (e) {}
+            const E = CAD_EST_AUX['cadencia-analista'];
+            if (key === 'scope') E.freq = { semana: 'weekly', quincena: 'biweekly', mes: 'monthly' }[val] || E.freq;
+            else if (key === 'rol') E.rol = val;
             renderMapa(host);
         }
 
@@ -1754,12 +1728,7 @@
             if (ag) ag.textContent = ANALYST_CAPACITY.map(c => c.pct).join('/');
         }
         document.addEventListener('DOMContentLoaded', renderCapacidadPerfil);
-        function iniciarMapas() {
-            ['mapa-analista'].forEach(h => {
-                try { const g = JSON.parse(sessionStorage.getItem('aogd_mapa_' + h) || 'null'); if (g && ['semana', 'quincena', 'mes'].includes(g.scope) && ['analista', 'gerente', 'ambos'].includes(g.rol)) mapaEstado[h] = { scope: g.scope, rol: g.rol }; } catch (e) {}
-                renderMapa(h);
-            });
-        }
+        function iniciarMapas() { renderMapa('mapa-analista'); }
         document.addEventListener('DOMContentLoaded', iniciarMapas);
         // Diseño visual del Gerente: acento por tipo de documento (PRO, POL, CHECK, FOR) en el repositorio normativo.
         (function () {
@@ -3096,9 +3065,12 @@
         const CAD_META_CLS = { 'Vender': 'bg-indigo-100 text-indigo-800', 'Mejorar la venta': 'bg-emerald-100 text-emerald-800', 'Prevenir caídas': 'bg-amber-100 text-amber-800' };
         let cadRol = 'ambos';
         let cadDetalle = !(window.matchMedia && window.matchMedia('(max-width: 639px)').matches);
-        function setRoutineFreq(freq) { currentFreq = freq; renderRoutine(); }
-        function setCadRol(r) { cadRol = r; renderRoutine(); }
-        function setCadDetalle(v) { cadDetalle = v === '1'; renderRoutine(); }
+        const CAD_PRINCIPAL = 'cadencia-unica';
+        const CAD_EST_AUX = { 'cadencia-analista': { freq: 'weekly', rol: 'analista', det: cadDetalle } };
+        let cadHost = CAD_PRINCIPAL;
+        function setRoutineFreq(freq, host) { if (host && host !== CAD_PRINCIPAL) CAD_EST_AUX[host].freq = freq; else currentFreq = freq; renderRoutine(host); }
+        function setCadRol(r, host) { if (host && host !== CAD_PRINCIPAL) CAD_EST_AUX[host].rol = r; else cadRol = r; renderRoutine(host); }
+        function setCadDetalle(v, host) { if (host && host !== CAD_PRINCIPAL) CAD_EST_AUX[host].det = v === '1'; else cadDetalle = v === '1'; renderRoutine(host); }
         function cadTarjeta(freq, t, extra, prefijo) {
             freq = Object.keys(routineData).find(k => routineData[k].tasks.includes(t)) || freq;
             const idx = routineData[freq].tasks.indexOf(t);
@@ -3323,10 +3295,21 @@
         }
 
         function cadSeg(items, fn, val, extraCls) {
-            return `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">${items.map(([k, t, sub]) => `<button type="button" onclick="${fn}('${k}')" data-mk="${fn}:${k}" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold ${val === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}${sub ? ` <span class="font-medium ${val === k ? 'text-indigo-700' : 'text-slate-600'}">${sub}</span>` : ''}</button>`).join('')}</div>`;
+            return `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">${items.map(([k, t, sub]) => `<button type="button" onclick="${fn}('${k}','${cadHost}')" data-mk="${fn}:${k}" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold ${val === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}${sub ? ` <span class="font-medium ${val === k ? 'text-indigo-700' : 'text-slate-600'}">${sub}</span>` : ''}</button>`).join('')}</div>`;
         }
-        function renderRoutine() {
-            const el = document.getElementById('cadencia-unica'); if (!el) return;
+        function renderRoutine(host) {
+            host = host || CAD_PRINCIPAL;
+            if (host !== CAD_PRINCIPAL) {
+                const E = CAD_EST_AUX[host], g = { currentFreq, cadRol, cadDetalle };
+                currentFreq = E.freq; cadRol = E.rol; cadDetalle = E.det;
+                try { renderRoutineEn(host); } finally { currentFreq = g.currentFreq; cadRol = g.cadRol; cadDetalle = g.cadDetalle; }
+                return;
+            }
+            renderRoutineEn(host);
+        }
+        function renderRoutineEn(host) {
+            cadHost = host;
+            const el = document.getElementById(host); if (!el) return;
             const group = routineData[currentFreq], cob = coberturaGerente();
             const showA = cadRol !== 'gerente', showG = cadRol !== 'analista', ambos = cadRol === 'ambos';
             const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
@@ -3358,7 +3341,7 @@
                 return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4">${titular}<div class="flex flex-col gap-3">${(r.pares || [r]).map(par).join('')}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2">↳ ${r.pase}</p>` : ''}</section>`;
             }).join('');
             const pie = `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» y las preguntas de «Antes de empezar» son sugerencias que el propietario debe confirmar.</p>`;
-            el.innerHTML = `<div class="space-y-4">${barra}${banner}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}${cadPendientes()}</div>`;
+            el.innerHTML = `<div class="space-y-4">${barra}${banner}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}${host === CAD_PRINCIPAL ? cadPendientes() : ''}</div>`;
             if (foco) { const b = el.querySelector(`[data-mk="${foco}"]`); if (b) b.focus(); }
         }
 
@@ -4032,7 +4015,7 @@
                                 ${filtered.map(k => `
                                     <tr class="hover:bg-slate-50">
                                         <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColors[k.color]}">${k.label}</span></td>
-                                        <td class="py-2.5 px-3 font-bold text-slate-900">${k.title}</td>
+                                        <td class="py-2.5 px-3 font-bold text-slate-900"><button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(k)}].title)" class="text-left font-bold text-slate-900 underline decoration-dotted decoration-slate-400 hover:text-indigo-700 min-h-[1.5rem]">${k.title}</button></td>
                                         <td class="py-2.5 px-3 text-slate-600">${k.desc}</td>
                                         <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-900 text-emerald-300 text-[10px] font-bold">${k.target}</span></td>
                                         <td class="py-2.5 px-3">${chipRitual(k)}</td>
@@ -4049,7 +4032,7 @@
                             <div class="fade-in bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between">
                                 <div>
                                     <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeColors[k.color]} mb-2">${k.label}</span>
-                                    <h4 class="text-sm font-bold text-slate-900 leading-snug mb-1.5">${k.title}</h4>
+                                    <h4 class="text-sm font-bold leading-snug mb-1.5"><button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(k)}].title)" class="text-left text-slate-900 hover:text-indigo-700 underline decoration-dotted decoration-slate-300 min-h-[1.5rem]" aria-label="Ver detalle del indicador ${k.title}">${k.title}</button></h4>
                                     <p class="text-xs text-slate-600 leading-relaxed mb-3">${k.desc}</p>
                                 </div>
                                 <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
@@ -6146,6 +6129,12 @@
                 </div>`;
         }
 
+        // Pilares: «Cuándo toca» sale de la programación de los bloques de la actividad (fuente única).
+        function pilarCuando(t) {
+            const bl = (t.bloques || []).map(id => analystBlocks.find(b => b.id === id)).filter(Boolean);
+            if (!bl.length) return '';
+            return `<div class="rounded-xl border border-slate-200 bg-white px-2.5 py-2"><p class="text-xs font-extrabold uppercase text-slate-700 mb-1">Cuándo toca</p><ul class="space-y-0.5 text-sm text-slate-800">${bl.map(b => `<li class="flex items-start gap-1.5"><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="shrink-0 font-extrabold text-teal-800 underline decoration-dotted min-h-[1.5rem]">${b.id}</button><span aria-hidden="true">·</span><span class="min-w-0">${b.commitment}</span></li>`).join('')}</ul></div>`;
+        }
         function renderAnalystTasks() {
             const info = analystPillarInfo[currentAnalystPillar];
             document.getElementById('analyst-pillar-banner').innerHTML = `
@@ -6235,6 +6224,8 @@
                                         <span class="block text-xs text-slate-500">Entregable</span>
                                         <span class="block text-sm text-slate-800 font-semibold">${t.deliverable}</span>
                                     </div>
+                                    ${pilarCuando(t)}
+                                    ${analistaMide(t.bloques || [])}
                                     <button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="text-xs font-bold text-teal-700 hover:text-teal-900 underline">Ver ficha completa (herramienta, KPI y más) →</button>
                                 </div>
                             </div>
@@ -6698,12 +6689,14 @@
             document.getElementById('drawer-subtitle').textContent = 'Gerente • Indicador • ' + k.label;
             document.getElementById('drawer-title').textContent = k.title;
             const rit = ritualesDeKPI(titulo);
+            const relK = kpisData.filter(x => x !== k && (x.mide || []).some(r => (k.mide || []).includes(r)));
             document.getElementById('drawer-body').innerHTML = `
                 <div class="flex flex-wrap gap-2"><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${k.target}</span></div>
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Qué mide</span><p class="text-slate-800 text-xs leading-relaxed">${k.desc}</p></div>
                 <div class="p-4 rounded-2xl bg-white border border-slate-200">
                     ${cajonCampo('Responsabilidades que mide', (k.mide || []).map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join(' ') || '—')}
                     ${cajonCampo('Se revisa en', rit.length ? rit.map(([f, i, p]) => cajonRituales(f, i) + (p ? ' <span class="text-xs font-bold text-amber-800">propuesto</span>' : '')).join('<br>') : 'Ningún ritual lo tiene asignado')}
+                    ${cajonCampo('Indicadores relacionados', relK.length ? relK.map(x => `<button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(x)}].title)" class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-indigo-50">${x.title}</button>`).join(' ') : 'No comparte responsabilidades con otro indicador')}
                     ${cajonCampo('Bloques del Analista', 'No hay un vínculo directo a un bloque: cada bloque tiene su propio «Indicador de resultado», que se ve al abrir su ficha.')}
                 </div>`;
             document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button><button type="button" onclick="closeContextDrawer(); verKPI('${k.title.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Ver en la pestaña KPIs →</button>`;
