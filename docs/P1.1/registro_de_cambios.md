@@ -272,3 +272,8 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 
 - Cada actividad de «Hoy» usa ahora la misma tarjeta que la cadencia. **Analista:** entregable y con quién, decisión que habilita, «Se mide con» (clicable, abre el cajón del indicador), número de preguntas «antes de empezar» y «Ver detalle». **Gerente:** la tarjeta de la cadencia (quién y qué recibe, qué decide, «Se mide con» y «Ver detalle»).
 - Cada tarjeta lleva arriba la casilla «Hecho» y la etiqueta de su cadencia (diaria, semanal, quincenal, mensual o trimestral); las quincenales, mensuales y trimestrales se resaltan.
+
+## Hoy: tarjetas idénticas a las de la cadencia
+
+- Las tarjetas del **Analista** en «Hoy» son las mismas de la cadencia: el control diario (A1) con «Para», «Queda», «Ver los 8 puntos» y «Se mide con»; el «Bloque protegido de análisis» del día, con la pregunta del día, el entregable, los bloques como chips (con su aviso de preguntas en la ficha) y «Se mide con»; y las tarjetas de los bloques quincenales y mensuales que tocan hoy. Reemplazan a las tarjetas propias que se habían hecho para «Hoy».
+- Las del **Gerente** siguen siendo las de la cadencia. Arriba de cada una va la casilla «Hecho» (una por bloque en la tarjeta del bloque protegido) y la etiqueta de su cadencia.
