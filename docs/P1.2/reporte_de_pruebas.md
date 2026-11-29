@@ -34,7 +34,7 @@ Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan 
 | P12b | Comparación estimado vs. real | Con «usar tiempos medidos» B2 usa 120 min por ejecución y su base cambia a Medición real | 2 h/sem; Medición real | 2 h; Medición real | ✅ Aprobada |
 | P12c | Comparación estimado vs. real | El comparativo sigue usando la estimación (no la medición) como referencia aunque se active el uso de tiempos medidos | 1.25 h | 1.25 | ✅ Aprobada |
 | P12d | Comparación estimado vs. real | Exportar a JSON e importar restituye el registro (para que el Gerente consulte el comparativo) | 1 registro tras importar | 1 | ✅ Aprobada |
-| P13a | Navegación y filtros | Las 6 vistas del Analista se muestran con contenido | 6 vistas con texto | {"resumen":2808,"matriz":9760,"agenda":3141,"analisis":5077,"medicion":2820,"metodo":3030} | ✅ Aprobada |
+| P13a | Navegación y filtros | Las 6 vistas del Analista se muestran con contenido | 6 vistas con texto | {"resumen":2808,"matriz":9760,"agenda":3283,"analisis":5077,"medicion":2820,"metodo":3030} | ✅ Aprobada |
 | P13b | Navegación y filtros | El filtro por categoría D muestra 3 actividades y «Todas» muestra 36 filas | 3 y 36 filas | 3 y 36 | ✅ Aprobada |
 | P13c | Navegación y filtros | La opción «Mostrar todas las columnas» agrega las columnas de detalle | Más de 7 columnas | 19 | ✅ Aprobada |
 | P13d | Navegación y filtros | La agenda dimensionada muestra los 5 días con sus horas | 5 días | 5 | ✅ Aprobada |

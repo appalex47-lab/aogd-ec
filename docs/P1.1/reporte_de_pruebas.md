@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 58 de 58 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 64 de 64 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -64,6 +64,12 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C56 | Cambiar el día de una actividad en un solo lugar (B4 al miércoles) se propaga a la ficha, a su actividad original, al mapa y al cálculo de P1.2, y se puede revertir | ✅ Aprobada | {"texto":"Miércoles, semanas 1 y 3","dia":"Miércoles","plan":3,"actividad":"Miércoles, semanas 1 y 3","miercoles":3,"periodicidad":"quincenal","horas":0.3333333333333333,"restaurado":"Martes, semanas 1 y 3","mapaMiercoles":["B4","B9","C4"]} |
 | C57 | El texto visible de Gerente y Analista no menciona códigos internos (P1.1, P1.2), lenguaje de registro de cambios ni erratas conocidas | ✅ Aprobada | 0 códigos, 0 frases |
 | C58 | Los conteos de gobernanza salen de los datos y la duración de cada bloque coincide con Carga y Capacidad | ✅ Aprobada | 14/12/9 = 14/12/9; 0 duraciones distintas |
+| C59 | Cada fila de la cadencia muestra «Antes de empezar»; los bloques que nombra existen y, en lo semanal, están programados ese día | ✅ Aprobada | 39 preguntas; 0 bloques inexistentes; 0 fuera de día |
+| C60 | Los indicadores enlazan a la tarjeta que corresponde a su frecuencia | ✅ Aprobada | weekly:2, weekly:2, biweekly:3, biweekly:3 |
+| C61 | Cada ritual del Gerente muestra «Se mide con» con indicadores oficiales | ✅ Aprobada | 22 rituales; ninguno sin indicador |
+| C62 | La cadencia integra el plan por día (panorama del lunes, «puede ocurrir», rituales quincenales y mensuales de cada día, pendientes) sin pestaña aparte | ✅ Aprobada | 5 días; sin «undefined» |
+| C63 | Salud SEO conserva su frecuencia documentada y Uptime no atribuye fuente sin documentación | ✅ Aprobada | Semanal / Por definir |
+| C64 | Los indicadores concuerdan con las tarjetas: citados presentes, 17 responsabilidades cubiertas, 36 indicadores con responsabilidad y catálogo y precios en la tarjeta que los cubre | ✅ Aprobada | 0 discrepancias |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
