@@ -180,3 +180,15 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Preguntas del Analista dentro de la ficha:** en la fila de la cadencia el bloque muestra solo «N preguntas antes de empezar, en la ficha»; las preguntas del Gerente siguen en su columna, plegadas.
 - **Corrección:** el bloque A4 abría la ficha de la actividad AN-35 en lugar de la del bloque (la búsqueda por título coincidía con «GA4»). Ahora un identificador de bloque siempre abre el bloque.
 - **Pruebas:** C59 ajustada y C65 (cajones de indicadores, responsabilidades y bloques).
+
+## Tarjetas del Gerente y del Analista del mismo tamaño
+
+- **Misma altura por fila:** la fila de la cadencia usa una rejilla de tres niveles (preguntas del Gerente, tarjetas principales, «Además este día»), de modo que la tarjeta del Analista y la del Gerente miden lo mismo en cada día (medido: 5 de 5 filas con alturas idénticas).
+- **Tarjeta del Gerente compacta:** quién y qué recibe, qué decide, cómo sabes que salió bien y «Se mide con». «Qué se hace» y las responsabilidades pasan al nuevo cajón «Ver detalle» del ritual, que también trae sus indicadores y las preguntas de «Antes de empezar» del Gerente.
+- **«Además este día»** (bloques quincenales y mensuales y «Puede ocurrir») y los rituales extra del Gerente quedan en desplegables bajo las tarjetas, uno por perfil.
+- **Pruebas:** C44 adaptada (tarjeta compacta y cajón completo) y C65 (responsabilidades dentro del cajón del ritual).
+
+## Indicadores de los rituales aprobados
+
+- **Los indicadores que el especialista asignó a los rituales quedan fijos** (aprobación del propietario): ya no llevan el borde punteado ni la etiqueta «propuesto», y «Se mide con» no avisa «indicadores propuestos por validar». Se quitó el pendiente «Indicadores de las tarjetas sin indicador».
+- Siguen por decidir los tres indicadores con una responsabilidad poco natural (Uptime, Incidencias críticas y Tickets Nivel 1) y las frecuencias de Competitividad de precios y Cumplimiento de acciones.
