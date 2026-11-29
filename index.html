@@ -1503,7 +1503,7 @@
                 const d = document.getElementById('role-tab-' + r);
                 const m = document.getElementById('mobile-role-tab-' + r);
                 if (d) d.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ' + (active ? cfg[r].on + ' shadow-sm' : 'text-slate-600 hover:text-slate-900');
-                if (m) m.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ' + (active ? cfg[r].mob + ' shadow-sm' : 'text-slate-600 hover:text-slate-900');
+                if (m) m.className = 'py-1.5 px-0.5 rounded-lg text-xs font-bold tracking-tight transition flex flex-col items-center justify-center gap-0 ' + (active ? cfg[r].mob + ' shadow-sm' : 'text-slate-600 hover:text-slate-900');
             });
             // Carga diferida de la herramienta activa (solo la primera vez que se abre)
             if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);

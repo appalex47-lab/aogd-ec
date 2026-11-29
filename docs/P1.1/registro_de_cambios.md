@@ -263,3 +263,7 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Acciones (solo lectura):** usa la misma conexión y la misma clave compartida que el tablero de Acciones (la pide una vez y no modifica nada). Muestra vencidas, vencen hoy y próximos 7 días, sin las completadas; filtra por el perfil (el responsable es texto libre en Acciones: coincide con la palabra «Gerente» o «Analista», o con el nombre que se escriba) y permite «Ver todas». Cada actividad abre su ficha o cajón.
 - **Pruebas:** C71 (reglas de calendario con 8 fechas), C72 (acciones con conexión simulada: pide la clave, rechaza la incorrecta, filtra por perfil y no escribe) y P24 de P1.2 (sin desbordes, texto de 12 px ni controles menores de 24 px a 1280 y 390 px). Con conexión real no se pudo probar desde este entorno; el flujo reproduce el del tablero de Acciones.
 - **Decisiones del propietario:** «Hoy» como cuarta vista y por defecto entre semana; Acciones en lectura con la clave compartida y filtro por perfil; reglas del día 4, la Revisión Ejecutiva y el trimestral aceptadas; sin botón de día inhábil.
+
+## Menú principal en pantallas angostas
+
+- Con la cuarta vista «Hoy», los cuatro botones del menú principal (Gerente, Analista, Herramientas y Hoy) no cabían en una fila en el móvil: «Herramientas» se cortaba y se encimaba con «Analista». Ahora el menú móvil pone el ícono arriba y el nombre abajo en cada botón, con menos relleno, y los cuatro caben completos.
