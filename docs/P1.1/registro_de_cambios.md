@@ -192,3 +192,26 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 
 - **Los indicadores que el especialista asignó a los rituales quedan fijos** (aprobación del propietario): ya no llevan el borde punteado ni la etiqueta «propuesto», y «Se mide con» no avisa «indicadores propuestos por validar». Se quitó el pendiente «Indicadores de las tarjetas sin indicador».
 - Siguen por decidir los tres indicadores con una responsabilidad poco natural (Uptime, Incidencias críticas y Tickets Nivel 1) y las frecuencias de Competitividad de precios y Cumplimiento de acciones.
+
+## Preguntas y «Cómo sabes que salió bien» dentro de los desplegables
+
+- **Tarjeta del Gerente:** ya no muestra «Cómo sabes que salió bien»; queda en el cajón «Ver detalle», junto con las preguntas de «Antes de empezar» del Gerente. Fuera de la tarjeta ya no hay recuadro de preguntas.
+- **Ficha del bloque del Analista:** las preguntas de «Antes de empezar» van justo debajo del objetivo.
+- Las tarjetas siguen midiendo lo mismo en cada fila (5 de 5). Prueba C44 adaptada.
+
+## «Se mide con» igual en los dos perfiles, con cajón de detalle
+
+- **Gerente:** «Se mide con» pasa de chips con caja a una lista de líneas («Fill Rate · Referencia: ≥ 95 %»), igual a la del Analista. Cada indicador abre su cajón.
+- **Analista:** el identificador sigue abriendo la ficha del bloque y el texto del indicador abre un cajón nuevo con qué mide, el bloque, cuándo, entregable, decisión que habilita, datos de donde sale, herramienta, el ritual donde lo recibe el Gerente y los indicadores oficiales de ese ritual.
+- **Dónde lo recibe el Gerente** se deduce ahora de la programación del bloque (día, quincena, semana del mes), no solo del texto de las tarjetas.
+- **Prueba C66:** los 34 indicadores de bloque abren su cajón; el «Se mide con» del Gerente es una lista clicable.
+
+## Titular arriba de las tarjetas y «Se mide con» del Analista con indicadores oficiales
+
+- **Titular y descripción de cada fila** (día, quincena, semana del mes, momento del día, trimestre) arriba de las tarjetas del Analista y del Gerente, ocupando todo el ancho. Ejemplo del lunes: «Lunes: Cierre semanal, venta vs. meta, demanda y continuidad de canales», con la pregunta del día, el entregable y lo que decide el Gerente. La columna izquierda con el nombre del día desaparece y las tarjetas ganan ancho.
+- **«Se mide con» del Analista:** se mantiene como lista del indicador de cada bloque (identificador y texto clicables). Se descartó la propuesta de sumar los indicadores oficiales del Gerente en la tarjeta del Analista.
+- **Pruebas:** C67 (titular en cada fila). Alturas de tarjetas iguales en las 5 filas de la vista semanal.
+
+## Se quita el recuadro «Panorama completo del lunes»
+
+- Se eliminó el recuadro amarillo de la fila del lunes. La lectura del titular de cada herramienta se conserva solo como preguntas de «Antes de empezar» de A2 y como parte de la entrada de A2 en su ficha.

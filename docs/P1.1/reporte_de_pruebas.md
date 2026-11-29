@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 65 de 65 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 67 de 67 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -71,6 +71,8 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C63 | Salud SEO conserva su frecuencia documentada y Uptime no atribuye fuente sin documentación | ✅ Aprobada | Semanal / Por definir |
 | C64 | Los indicadores concuerdan con las tarjetas: citados presentes, 17 responsabilidades cubiertas, 36 indicadores con responsabilidad y catálogo y precios en la tarjeta que los cubre | ✅ Aprobada | 0 discrepancias |
 | C65 | Los indicadores y las responsabilidades abren un cajón con su detalle y enlaces; la ficha del bloque trae sus preguntas y dónde lo recibe el Gerente | ✅ Aprobada | cajones de indicador, responsabilidad y bloque |
+| C66 | «Se mide con» del Gerente es una lista igual a la del Analista y los 34 indicadores de bloque abren su cajón con detalle | ✅ Aprobada | 34/34 cajones |
+| C67 | Cada fila abre con su titular y descripción sobre las tarjetas | ✅ Aprobada | 5 cadencias con titular |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
