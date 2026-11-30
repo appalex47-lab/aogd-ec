@@ -286,3 +286,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Gerente → Indicadores:** cada indicador (tarjeta o tabla) abre el cajón con las responsabilidades que mide, los rituales donde se revisa y, nuevo, los **indicadores relacionados** (comparten responsabilidad).
 - **Analista → Pilares:** cada una de las 36 actividades muestra **«Cuándo toca»** (tomado de la programación de sus bloques, con enlace a la ficha) y **«Se mide con»** (indicador del bloque, abre su cajón). La tarjeta de catálogo se conserva.
 - Pruebas: C73–C75 nuevas; C27, C38 y la lectura de la agenda adaptadas al nuevo componente. 75/75.
+
+---
+
+# Coherencia de «Antes de empezar» y desplegables más claros
+
+- **Preguntas ajustadas a su bloque:** A3 pregunta ahora si los canales respondieron en la prueba del Analista; «Dónde» y «Qué compran» pasan de A3 a B1 (demanda por canal). Las tarjetas mensuales ganan una pregunta por cada bloque que no cubrían: C3 (tendencias de búsqueda), C5 (funcionalidades de la competencia), C4 (benchmark profundo) y C2 (inventario estancado). Se retiran de la pregunta de la semana 3 Core Web Vitals, tracking y conciliación (siguen como pendiente del propietario).
+- **Desplegables (UX/UI/redacción):** «Además este día (n)» → «También puede tocar este [día] (n)», con una frase que explica que son actividades que tocan solo si la semana del mes coincide; chips con «cada 2 semanas: semanas 1 y 3» y «una vez al mes: …»; «Puede ocurrir este día, sin hora fija»; en el Gerente, «Solo en algunas semanas del mes (n)»; «n preguntas para arrancar» con una línea de uso («Léelas antes de abrir el tablero… se registra en Acciones»); «Qué se hace» → «Qué sigue»; «Ver los n indicadores restantes»; la etiqueta «Por validar» explica su significado al pasar el cursor.
+- Pruebas: C59, C70 y los textos de C45/C59 adaptados. 75/75 y 54/54.

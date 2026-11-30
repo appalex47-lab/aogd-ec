@@ -180,7 +180,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     const links = ['Salud de catálogo', 'Competitividad de precios', 'Búsquedas sin resultado', 'Desempeño de campañas'].map(kp);
     const quinc = kpisData.filter(k => k.target === 'Quincenal' && k.ritual[0] === 'weekly').map(k => k.title);
     const idsArr = [...new Set(Object.values(ARRANQUE).flatMap(f => Object.values(f).flat()).flatMap(x => x.b))]; const sinCajon = [];
-    idsArr.forEach(id => { openAnalystTaskDrawer(id); const b = document.getElementById('drawer-body').innerText; if (!/Antes de empezar/.test(b) || !/Qué se hace/.test(b)) sinCajon.push(id); closeContextDrawer(); });
+    idsArr.forEach(id => { openAnalystTaskDrawer(id); const b = document.getElementById('drawer-body').innerText; if (!/Antes de empezar/.test(b) || !/Qué sigue/.test(b)) sinCajon.push(id); closeContextDrawer(); });
     switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia');
     const render = {}; ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => { setRoutineFreq(f); render[f] = document.querySelectorAll('#cadencia-unica details summary').length; });
     setRoutineFreq('weekly');
@@ -204,7 +204,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     const mal = []; const cuenta = {};
     ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => { setRoutineFreq(f); const h = document.getElementById('cadencia-unica').innerText; if (/undefined|\[object|NaN/.test(h)) mal.push(f); cuenta[f] = document.querySelectorAll('#cadencia-unica [id^="routine-card-"]').length; });
     setRoutineFreq('weekly'); const sem = document.getElementById('cadencia-unica').textContent;
-    return { mal, cuenta, panorama: /Panorama completo del lunes/.test(sem), puede: /Puede ocurrir este día/.test(sem), ademas: (sem.match(/Además este día, según la semana/g) || []).length, c5: /C5/.test(sem), pend: /Pendientes del propietario/.test(sem) && /Core Web Vitals/.test(sem) && /RACI/.test(sem) && /SLA/.test(sem), pestanaPlan: !!document.getElementById('op-sub-plan'), sem: kpisData.find(k => k.title === 'Salud SEO').target, uptime: sourceOfTruthRows.find(r => /Uptime/.test(r.q)).src };
+    return { mal, cuenta, panorama: /Panorama completo del lunes/.test(sem), puede: /Puede ocurrir este día/.test(sem), ademas: (sem.match(/Solo en algunas semanas del mes/g) || []).length, c5: /C5/.test(sem), pend: /Pendientes del propietario/.test(sem) && /Core Web Vitals/.test(sem) && /RACI/.test(sem) && /SLA/.test(sem), pestanaPlan: !!document.getElementById('op-sub-plan'), sem: kpisData.find(k => k.title === 'Salud SEO').target, uptime: sourceOfTruthRows.find(r => /Uptime/.test(r.q)).src };
   });
   check('C62', 'La cadencia semanal integra el plan por día dentro de Cadencia y Roadmap (sin pestaña aparte): panorama del lunes, «puede ocurrir», rituales quincenales y mensuales de cada día y pendientes del propietario', hib.mal.length === 0 && hib.cuenta.weekly >= 12 && !hib.panorama && hib.puede && hib.ademas >= 4 && hib.pend && !hib.pestanaPlan, JSON.stringify(hib));
   check('C63', 'Salud SEO conserva su frecuencia documentada (semanal) y Uptime no atribuye una fuente a un área sin documentación', hib.sem === 'Semanal' && hib.uptime === 'Por definir', JSON.stringify({ sem: hib.sem, uptime: hib.uptime }));
@@ -271,7 +271,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     openAnalystTaskDrawer('B1'); const b1 = document.getElementById('drawer-body').innerText; closeContextDrawer();
     openRitualDrawer('daily', 0); const r0 = document.getElementById('drawer-body').innerText; closeContextDrawer();
     const sinFalla = !ARRANQUE.daily[0].some(q => /Funcionan WhatsApp/.test(q.q));
-    return { diarias, lunes, sinFalla, a3: /Qué compran/.test(a3) && /Atención: ¿cuántas llamadas no se atendieron/.test(a3) && /Por validar/.test(a3) && /el origen todavía no se captura/.test(a3), b1: /Conversión:/.test(b1) && /ya se cargan en el reporte diario/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) };
+    return { diarias, lunes, sinFalla, a3: /Atención: ¿cuántas llamadas no se atendieron/.test(a3) && /Respondieron las llamadas y WhatsApp/.test(a3) && /Por validar/.test(a3), b1: /Conversión:/.test(b1) && /ya se cargan en el reporte diario/.test(b1) && /Qué compran/.test(b1) && /el origen todavía no se captura/.test(b1), r0: /Volumen:/.test(r0) && /Venta:/.test(r0) };
   });
   check('C70', 'Canales asistidos según los datos confirmados: dos preguntas diarias (volumen y venta, con datos del reporte diario), sin la de falla de canalización; cuatro del lunes en las fichas de B1 y A3 (conversión, dónde en proceso, qué compran con Comercial y atención solo de llamadas)', ca.diarias === 2 && ca.sinFalla && ca.lunes >= 5 && ca.a3 && ca.b1 && ca.r0, JSON.stringify(ca));
   const hoyDias = await p.evaluate(() => {
