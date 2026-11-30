@@ -320,3 +320,14 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - Al **pasar el cursor, enfocar con teclado o tocar** una barra aparece el detalle del día: **venta, pedidos, clientes (pacientes: cliente_id distintos de las líneas de pedido, no usuarios de GA4) y el producto más vendido con su cantidad (unidades) y su venta**. Se quitó el texto del producto bajo cada barra.
 - **Pedidos y clientes exactos** salen de las líneas de pedido guardadas en la nube (se consultan al abrir la categoría, con aviso «Cargando…»). Si no hay líneas (modo demostración o días cargados solo con totales), los pedidos se muestran como aproximados (≈, suma de los pedidos de cada producto de la categoría) y los clientes como «no disponible». No se creó ninguna función ni tabla nueva en Supabase: solo lectura de `comercial_lineas`.
 - C76 actualizada (cabe en pantalla con mes a la fecha y el detalle trae venta, pedidos, clientes, producto y unidades). 76/76 y 54/54.
+
+---
+
+# Cajón de indicador más simple y Comercial: crecimiento con base visible y «desde cuándo»
+
+- **Cajón de indicador (opción A):** tres cajas con lo esencial (Entrega, Decide el Gerente, Se revisa en; en el indicador del Gerente: Qué mide, Meta, Se revisa en) y el resto plegado («Indicadores relacionados», «Más detalle»). Aplica al indicador del bloque del Analista y al del Gerente. «Cómo leerlo» se acorta y pasa a «Más detalle».
+- **Comercial → Categorías (opciones A + B):** las columnas «vs. benchmark» y «vs. año ant.» se reemplazan por **«Crecimiento»** y **«Desde cuándo»**.
+  - **Comparar contra:** 28 días previos (benchmark, escalado a los mismos días), mes anterior (mismos días del mes previo) o año anterior (mismo día de la semana). Bajo cada % se ve el periodo y el monto de la base; el total usa la misma base.
+  - **Desde cuándo:** cuántos bloques seguidos de 7 días (terminando en el corte) la categoría subió o bajó más de 1 % frente al anterior, y la fecha en que empezó («Crece desde 09/11 · 3 sem.»). Con menos de dos bloques con datos dice «Sin historial suficiente». Se puede ordenar por ambas columnas.
+  - Se explica en «¿Cómo se calcula…?». Solo usa los registros ya cargados; no consulta la nube.
+- Archivos de herramienta tocados: `herramientas/Comercial.html` y `herramientas/tailwind.css` (autorizado). Pruebas: 77/77 y 54/54.

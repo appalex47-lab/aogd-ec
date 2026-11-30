@@ -6686,6 +6686,10 @@
         // ==================== CAJONES DE INDICADORES Y RESPONSABILIDADES (DESDE LA CADENCIA) ====================
         function cajonCampo(l, v) { return `<div class="py-1.5 border-b border-slate-100 last:border-0"><span class="text-[11px] font-bold uppercase text-slate-500 block">${l}</span><span class="text-xs text-slate-800 leading-relaxed">${v}</span></div>`; }
         function cajonRituales(f, i) { return `<button type="button" onclick="closeContextDrawer(); irARitual('${f}', ${i})" class="inline-flex px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-900 hover:border-indigo-500 text-left">${nombresFreq[f]} · ${routineData[f].tasks[i].title}</button>`; }
+        // Cajón de indicador (opción A): tres cajas con lo esencial y el resto plegado.
+        function cajonCaja(k, v, cls) { return `<div class="rounded-xl border px-3 py-2 min-w-0 ${cls || 'bg-slate-50 border-slate-200'}"><p class="text-xs font-extrabold uppercase ${cls ? 'text-violet-800' : 'text-slate-600'}">${k}</p><div class="text-sm text-slate-900 leading-snug mt-0.5">${v}</div></div>`; }
+        function cajonPliegue(titulo, nota, cuerpo) { return `<details class="rounded-xl border border-slate-200 bg-white px-3 py-1"><summary class="cursor-pointer select-none text-sm font-bold text-slate-900 min-h-[2.25rem] flex items-center justify-between gap-3">${titulo}<span class="text-xs font-semibold text-slate-600">${nota}</span></summary><div class="pb-2">${cuerpo}</div></details>`; }
+        const CAJON_CAJAS = 'grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2';
         function ritualesDeKPI(titulo) {
             const out = [];
             ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].forEach(f => routineData[f].tasks.forEach((t, i) => { const x = kpisDeRitual(f, i).find(y => y.k.title === titulo); if (x) out.push([f, i, x.propuesto]); }));
@@ -6703,15 +6707,12 @@
             document.getElementById('drawer-title').textContent = k.title;
             const rit = ritualesDeKPI(titulo);
             const relK = kpisData.filter(x => x !== k && (x.mide || []).some(r => (k.mide || []).includes(r)));
+            const respK = (k.mide || []);
             document.getElementById('drawer-body').innerHTML = `
-                <div class="flex flex-wrap gap-2"><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${k.target}</span></div>
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Qué mide</span><p class="text-slate-800 text-xs leading-relaxed">${k.desc}</p></div>
-                <div class="p-4 rounded-2xl bg-white border border-slate-200">
-                    ${cajonCampo('Responsabilidades que mide', (k.mide || []).map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join(' ') || '—')}
-                    ${cajonCampo('Se revisa en', rit.length ? rit.map(([f, i, p]) => cajonRituales(f, i) + (p ? ' <span class="text-xs font-bold text-amber-800">propuesto</span>' : '')).join('<br>') : 'Ningún ritual lo tiene asignado')}
-                    ${cajonCampo('Indicadores relacionados', relK.length ? relK.map(x => `<button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(x)}].title)" class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-indigo-50">${x.title}</button>`).join(' ') : 'No comparte responsabilidades con otro indicador')}
-                    ${cajonCampo('Bloques del Analista', 'No hay un vínculo directo a un bloque: cada bloque tiene su propio «Indicador de resultado», que se ve al abrir su ficha.')}
-                </div>`;
+                <div class="${CAJON_CAJAS}">${cajonCaja('Qué mide', k.desc)}${cajonCaja('Meta', `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold">${k.target}</span>`)}${cajonCaja('Se revisa en', rit.length ? rit.map(([f, i, p]) => cajonRituales(f, i) + (p ? ' <span class="text-xs font-bold text-amber-800">propuesto</span>' : '')).join('<br>') : 'Ningún ritual lo tiene asignado')}</div>
+                ${cajonPliegue('Responsabilidades que mide', respK.length, respK.map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 mr-1 mb-1 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join('') || '—')}
+                ${cajonPliegue('Indicadores relacionados', relK.length, relK.map(x => `<button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(x)}].title)" class="px-2 py-0.5 mr-1 mb-1 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-indigo-50">${x.title}</button>`).join('') || 'No comparte responsabilidades con otro indicador')}
+                ${cajonPliegue('Bloques del Analista', 'ver nota', '<p class="text-xs text-slate-800">No hay un vínculo directo a un bloque: cada bloque tiene su propio «Indicador de resultado», que se ve al abrir su ficha.</p>')}`;
             document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button><button type="button" onclick="closeContextDrawer(); verKPI('${k.title.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Ver en la pestaña KPIs →</button>`;
             showDrawer();
         }
@@ -6733,20 +6734,16 @@
             const rit = ritualesDeBloque(b.id);
             const oficiales = new Map(), resp = new Set();
             rit.forEach(([f, i]) => { kpisDeRitual(f, i).forEach(x => oficiales.set(x.k.title, x.k)); (routineData[f].tasks[i].cubre || []).forEach(c => resp.add(c)); });
+            const ofi = [...oficiales.values()], respL = [...resp];
             document.getElementById('drawer-body').innerHTML = `
                 <div class="flex flex-wrap gap-2"><span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${b.freq} · ${b.commitment}</span></div>
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="text-[11px] font-bold uppercase text-slate-500 block mb-1">Qué mide</span><p class="text-slate-800 text-xs leading-relaxed">${b.kpi}</p>
-                    <p class="text-slate-700 text-xs leading-relaxed mt-2"><strong>Cómo leerlo:</strong> es el objetivo medible del bloque, lo que debe cumplirse en cada ejecución. No es uno de los 36 indicadores oficiales: esos los mide el Gerente en su ritual (abajo).</p></div>
-                <div class="p-4 rounded-2xl bg-white border border-slate-200">
-                    ${cajonCampo('Responsabilidades que mide', [...resp].map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join(' ') || '—')}
-                    ${cajonCampo('Se revisa en', rit.map(([f, i]) => cajonRituales(f, i)).join('<br>') || 'Es un bloque eventual: no tiene un ritual fijo')}
-                    ${cajonCampo('Indicadores oficiales relacionados', [...oficiales.values()].map(k => `<button type="button" onclick="openKpiDrawer('${k.title.replace(/'/g, "\\'")}')" class="inline-flex px-2 py-0.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-indigo-800 hover:border-indigo-500">${k.title}</button>`).join(' ') || '—')}
+                <div class="${CAJON_CAJAS}">${cajonCaja('Entrega', b.entregable)}${cajonCaja('Decide el Gerente', b.decision, 'bg-violet-50 border-violet-100')}${cajonCaja('Se revisa en', rit.length ? rit.map(([f, i]) => cajonRituales(f, i)).join('<br>') : 'Es un bloque eventual: no tiene un ritual fijo')}</div>
+                ${cajonPliegue('Indicadores oficiales relacionados', ofi.length, ofi.map(k => `<button type="button" onclick="openKpiDrawer('${k.title.replace(/'/g, "\\'")}')" class="inline-flex px-2 py-0.5 mr-1 mb-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-indigo-800 hover:border-indigo-500">${k.title}</button>`).join('') || '—')}
+                ${cajonPliegue('Más detalle', 'responsabilidades, datos y herramienta', `${cajonCampo('Cómo leerlo', 'Es el objetivo medible del bloque: lo que debe cumplirse en cada ejecución. No es uno de los 36 indicadores oficiales; esos los mide el Gerente en su ritual.')}
+                    ${cajonCampo('Responsabilidades que mide', respL.map(r => { const x = respGerente(r); return `<button type="button" onclick="openRespDrawer('${r}')" class="px-2 py-0.5 mr-1 rounded-md text-xs font-bold ${x.cls}">${x.letra} · ${r}</button>`; }).join('') || '—')}
                     ${cajonCampo('Bloque del Analista', `<button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="inline-flex px-2 py-0.5 rounded-lg border border-teal-300 bg-teal-50 text-xs font-bold text-teal-900 hover:border-teal-600 text-left">${b.id} · ${b.title}</button>`)}
-                    ${cajonCampo('Entregable', b.entregable)}
-                    ${cajonCampo('Decisión que habilita', b.decision)}
-                    ${cajonCampo('Datos de donde sale', b.entrada)}
-                    ${cajonCampo('Herramienta', b.tool)}
-                </div>`;
+                    ${cajonCampo('De dónde salen los datos', b.entrada)}
+                    ${cajonCampo('Herramienta', b.tool)}`)}`;
             document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Ver la ficha del bloque →</button>`;
             showDrawer();
         }
