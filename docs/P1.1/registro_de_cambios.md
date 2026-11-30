@@ -311,3 +311,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - En **Categorías**, el desplegable de cada fila (clic en la categoría) muestra ahora **«Venta por día»**: una barra por día de la ventana (mínimo los últimos 7 días del corte; gris = fin de semana) y, debajo de cada barra, el **producto más vendido** de ese día en esa categoría, con su venta y unidades al pasar el cursor.
 - Respeta el filtro de canal del tablero y usa los mismos registros que el resto de las cifras. Las filas son desplegables aunque no haya plan cargado (antes solo con meta).
 - Archivos: `herramientas/Comercial.html` y el CSS compilado `herramientas/tailwind.css` (regenerado con `construir-css.sh`). Es la única herramienta modificada, con autorización expresa del propietario. C30 conserva el resguardo para las demás.
+
+---
+
+# Comercial → Categorías: venta por día compacta, con detalle al pasar el cursor
+
+- La gráfica ya no crece con la ventana: **una barra por día que siempre cabe en el ancho** (incluso «Mes a la fecha»; en móvil se alternan las etiquetas de día para que no se encimen).
+- Al **pasar el cursor, enfocar con teclado o tocar** una barra aparece el detalle del día: **venta, pedidos, clientes (pacientes: cliente_id distintos de las líneas de pedido, no usuarios de GA4) y el producto más vendido con su cantidad (unidades) y su venta**. Se quitó el texto del producto bajo cada barra.
+- **Pedidos y clientes exactos** salen de las líneas de pedido guardadas en la nube (se consultan al abrir la categoría, con aviso «Cargando…»). Si no hay líneas (modo demostración o días cargados solo con totales), los pedidos se muestran como aproximados (≈, suma de los pedidos de cada producto de la categoría) y los clientes como «no disponible». No se creó ninguna función ni tabla nueva en Supabase: solo lectura de `comercial_lineas`.
+- C76 actualizada (cabe en pantalla con mes a la fecha y el detalle trae venta, pedidos, clientes, producto y unidades). 76/76 y 54/54.
