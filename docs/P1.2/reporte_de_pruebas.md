@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Script: `docs/P1.2/verificar_p1_2.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.2/verificar_p1_2.js` (con `P12_INDEX=<ruta>` se prueba otra copia).
 
-**Resultado: 54 de 54 casos aprobados.** Fallidos: ninguno. No ejecutados: ninguno.
+**Resultado: 53 de 54 casos aprobados.** Fallidos: P18. No ejecutados: ninguno.
 
 Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan datos de prueba (por ejemplo, minutos de prueba en B2) solo dentro de las pruebas; no forman parte del producto.
 
@@ -46,7 +46,7 @@ Cada caso declara el resultado esperado y el obtenido en la ejecución. Se usan 
 | P15 | Vista Analista | La matriz muestra las 36 actividades, se abre la ficha desde una fila y la pestaña de medición trae el formulario | 36 filas; formulario presente | {"filas":36,"formVisible":true} | ✅ Aprobada |
 | P16 | Sin tiempos inventados | Solo A1 y B11 figuran como documentados; las actividades eventuales no tienen frecuencia ni minutos; toda otra cifra se etiqueta como estimación inicial | Sin etiquetas indebidas; eventuales A3, A4 y C1 | {"mal":[],"ev":["A3","A4","C1"]} | ✅ Aprobada |
 | P17 | Navegación y filtros | Todo lo anterior se ejecutó sin errores de JavaScript | 0 errores | 0 | ✅ Aprobada |
-| P18 | Restricciones | No se modificaron las herramientas operativas ni configuración de Supabase | Sin cambios en herramientas/ ni Supabase | sin cambios | ✅ Aprobada |
+| P18 | Restricciones | No se modificaron las herramientas operativas ni configuración de Supabase | Sin cambios en herramientas/ ni Supabase | herramientas/Comercial.html, herramientas/tailwind.css | ❌ Fallida |
 | P19a | Diseño responsive | A 390 px ninguna vista de P1.2 (Analista, Gerente, matriz completa) genera desplazamiento horizontal de la página | Todos false | {"a_resumen":false,"a_matriz":false,"a_agenda":false,"a_analisis":false,"a_medicion":false,"a_metodo":false,"a_matrizCompleta":false,"g_resumen":false,"g_analis | ✅ Aprobada |
 | P19b | Diseño responsive | Ningún texto de P1.2 es menor de 12 px | 0 elementos | 0 elementos | ✅ Aprobada |
 | P19c | Diseño responsive | Los controles de P1.2 miden al menos 24 px de alto | 0 controles menores | 0 controles | ✅ Aprobada |

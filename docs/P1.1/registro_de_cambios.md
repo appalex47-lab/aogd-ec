@@ -303,3 +303,11 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **«Antes de empezar» (opción A):** cada pregunta lleva una casilla solo visual, «Mira: <fuente>» y «Si algo falla: <qué sigue>». Se retiraron de la vista los chips de objetivo y pilar (quedan como texto al pasar el cursor). Aplica a la cadencia, a Hoy, a la ficha del bloque y a la del ritual.
 - **ERP → Stratos:** el sistema se llama Stratos; se cambió en las fuentes de las preguntas, el playbook y los textos del portal. Las herramientas propias no se tocaron.
 - Pruebas: 75/75 y 54/54 (se adaptaron las que leían «Quién y qué recibe», «Qué decide el Gerente» y «Qué sigue»).
+
+---
+
+# Tablero Comercial: venta por día en cada categoría (cambio autorizado en una herramienta)
+
+- En **Categorías**, el desplegable de cada fila (clic en la categoría) muestra ahora **«Venta por día»**: una barra por día de la ventana (mínimo los últimos 7 días del corte; gris = fin de semana) y, debajo de cada barra, el **producto más vendido** de ese día en esa categoría, con su venta y unidades al pasar el cursor.
+- Respeta el filtro de canal del tablero y usa los mismos registros que el resto de las cifras. Las filas son desplegables aunque no haya plan cargado (antes solo con meta).
+- Archivos: `herramientas/Comercial.html` y el CSS compilado `herramientas/tailwind.css` (regenerado con `construir-css.sh`). Es la única herramienta modificada, con autorización expresa del propietario. C30 conserva el resguardo para las demás.

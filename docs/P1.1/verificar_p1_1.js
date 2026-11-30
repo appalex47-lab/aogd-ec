@@ -331,10 +331,18 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   check('C75', 'En Pilares las 36 actividades muestran «Cuándo toca» (desde la programación de sus bloques) y «Se mide con», con enlaces a la ficha', pil.n === 36 && pil.sin === 0 && pil.mide === 36, JSON.stringify(pil));
   check('C29', 'La página carga y navega sin errores de JavaScript', errs.length === 0, errs.join(' | ') || 'sin errores');
 
+  const com = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await com.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs/, r => r.abort());
+  await com.goto('file://' + path.join(raiz, 'herramientas', 'Comercial.html')); await com.waitForTimeout(500);
+  const cc = await com.evaluate(() => { entrarDemo(); S.ventana = 7; S.vista = 'categorias'; renderTodo(); const n = document.querySelectorAll('#panel-categorias tbody tr.cursor-pointer').length; document.querySelector('#panel-categorias tbody tr.cursor-pointer').click(); const t = document.getElementById('panel-categorias'); const barras = t.querySelectorAll('div[style*="height"][title*="$"]').length; const prods = [...t.querySelectorAll('span[title*=" u"]')].filter(x => /Más vendido/.test(x.textContent)).length; return { filas: n, barras, prods, titulo: /Venta por día/.test(t.innerText) }; });
+  await com.close();
+  check('C76', 'Comercial: al abrir una categoría se ve su venta por día (una barra por día) y, bajo cada barra, el producto más vendido', cc.titulo && cc.barras >= 7 && cc.prods === cc.barras && cc.filas > 0, JSON.stringify(cc));
   // 9. Restricciones
   let cambiados = '';
   try { cambiados = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { cambiados = ['(git no disponible)']; }
-  const prohibidos = cambiados.filter(f => /^herramientas\//.test(f) || /supabase/i.test(f));
+  // Excepción autorizada por el propietario: venta por día y producto más vendido en el desplegable de Categorías del tablero Comercial (y su CSS compilado).
+  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/tailwind.css'];
+  const prohibidos = cambiados.filter(f => !AUTORIZADOS.includes(f) && (/^herramientas\//.test(f) || /supabase/i.test(f)));
   check('C30', 'No se modificaron herramientas ni configuración de Supabase', prohibidos.length === 0, 'archivos modificados: ' + cambiados.join(', '));
   console.log(JSON.stringify({ total: R.length, ok: R.filter(r => r.ok).length, fallidas: R.filter(r => !r.ok).map(r => r.id), resultados: R }, null, 1));
   await b.close();
