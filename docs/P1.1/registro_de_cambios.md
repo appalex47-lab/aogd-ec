@@ -331,3 +331,18 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
   - **Desde cuándo:** cuántos bloques seguidos de 7 días (terminando en el corte) la categoría subió o bajó más de 1 % frente al anterior, y la fecha en que empezó («Crece desde 09/11 · 3 sem.»). Con menos de dos bloques con datos dice «Sin historial suficiente». Se puede ordenar por ambas columnas.
   - Se explica en «¿Cómo se calcula…?». Solo usa los registros ya cargados; no consulta la nube.
 - Archivos de herramienta tocados: `herramientas/Comercial.html` y `herramientas/tailwind.css` (autorizado). Pruebas: 77/77 y 54/54.
+
+---
+
+# Demanda → Negados: accionables claros (cambio autorizado en una herramienta)
+
+- **«Qué hacer esta semana»:** tres bloques con lo que hay que pedir a Abasto (prioridad alta y media, con las piezas por semana) y el estado de los pedidos (pendientes, solicitados, cubiertos).
+- **Tabla de productos:** de diez columnas de cifras a seis: Producto, **Qué pasa**, **Qué hacer**, **Prioridad y por qué**, Cifras clave y Pedido. El diagnóstico sale solo de los datos ya cargados:
+  - Constante en casi todas las sucursales → problema general de abasto: subir el pedido a Abasto y Planeación (y avisar a MKT Digital si el interés va en alza).
+  - Concentrado en 1–2 sucursales → problema local: traspaso o revisión del surtido.
+  - Empezó hace 1–3 semanas → quiebre reciente: confirmar la reposición.
+  - Sin constancia → no reforzar, vigilar.
+- **Ficha de Abasto en tres pasos:** Qué está pasando, **Qué hacer** (con responsable: Abasto/Planeación, MKT Digital, Analista) y **Cómo sabremos que funcionó**: al marcar «Cubierto», compara los negados de las semanas siguientes con los de las anteriores (meta propuesta por validar: bajar 50 % en 4 semanas). Debajo, el desglose de por qué la prioridad es alta, media o baja.
+- **Texto para Abasto** en cuatro renglones: Situación, Impacto, Pedimos y Para cuándo (lo define Abasto). El resumen corrido se conserva para «Registrar acción» y para imprimir.
+- Se mantiene el aviso de que el tablero no incluye existencias: «falta producto» se infiere de los negados.
+- Archivos: `herramientas/Demanda.html` y `herramientas/tailwind.css` (autorizado por el propietario). C30 y P18 admiten estos archivos. Pruebas: 78/78 y 54/54.
