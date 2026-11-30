@@ -867,6 +867,45 @@
     function barraPacing(real, esp) {
         return `<div class="relative h-3 rounded-full bg-slate-100 overflow-hidden mt-2"><div class="h-full rounded-full ${colorAvance(real, esp)}" style="width:${Math.min(100, real)}%"></div><div class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-900" style="left:${Math.min(100, esp)}%" title="Pacing esperado: ${esp.toFixed(1)}%"></div></div>`;
     }
+    // ---- Crecimiento de categorías: contra qué se compara y desde cuándo crece o cae ----
+    const BASES_CREC = [['bench', '28 días previos'], ['mes', 'Mes anterior'], ['anio', 'Año anterior']];
+    function mesAtras(iso) { const [y, m, d] = iso.split('-').map(Number), pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y, dm = new Date(Date.UTC(py, pm, 0)).getUTCDate(); return `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(d, dm)).padStart(2, '0')}`; }
+    function crecimientoCats(A) {
+        const V = A.V, b = S.baseCrec || 'bench', porCat = new Map(); let rango = null, total = { g: null, monto: null }, tip = '';
+        if (b === 'bench') {
+            rango = V.hayBase ? [V.bIni, V.bFin] : null; A.cats.forEach(c => porCat.set(c.n, { g: c.g, monto: c.vb }));
+            total = { g: A.vbRows ? deltaRel(A.vRows, A.vbRows) : null, monto: A.vbRows }; tip = 'Los 28 días previos a la ventana, escalados a los mismos días. Es su ritmo propio reciente.';
+        } else if (b === 'anio') {
+            rango = A.YD ? [A.YD.ini, A.YD.fin] : null; A.cats.forEach(c => porCat.set(c.n, { g: c.gY, monto: c.yv }));
+            total = { g: A.Y ? deltaRel(A.vRows, A.Y.v) : null, monto: A.Y ? A.Y.v : null }; tip = 'El mismo periodo del año anterior, alineado por día de la semana.';
+        } else {
+            const ini = mesAtras(V.ini), fin = mesAtras(V.fin), suma = new Map(); let t = 0;
+            S.registros.forEach(r => { if (r.f < ini || r.f > fin || !okC(r.c)) return; suma.set(r.cat, (suma.get(r.cat) || 0) + r.v); t += r.v; });
+            const hay = S.registros.some(r => r.f <= ini); rango = hay ? [ini, fin] : null;
+            A.cats.forEach(c => { const m = suma.get(c.n) || 0; porCat.set(c.n, { g: hay && m > 0 ? (c.v / m - 1) * 100 : null, monto: hay ? m : null }); });
+            total = { g: hay && t > 0 ? deltaRel(A.vRows, t) : null, monto: hay ? t : null }; tip = 'Los mismos días del mes anterior (sin ajustar por estacionalidad).';
+        }
+        return { base: b, rango, porCat, total, tip };
+    }
+    // Racha: bloques consecutivos de 7 días que terminan en el corte; cuántos seguidos subió o bajó (±1 %) frente al bloque anterior y desde qué fecha.
+    function rachasCats() {
+        const out = new Map(), corte = S.corte; if (!corte || !S.registros.length) return out;
+        const N = 14, t0 = Date.parse(corte), inicio = addDias(corte, -(7 * N - 1)); let minF = '9999-12-31'; const ser = new Map();
+        S.registros.forEach(r => { if (r.f < minF) minF = r.f; if (r.f < inicio || r.f > corte || !okC(r.c)) return; const k = Math.floor((t0 - Date.parse(r.f)) / 86400000 / 7); const a = ser.get(r.cat) || new Array(N).fill(0); a[k] += r.v; ser.set(r.cat, a); });
+        const valido = k => addDias(corte, -(7 * k + 6)) >= minF;
+        ser.forEach((a, cat) => {
+            const ch = k => (k + 1 < N && valido(k + 1) && a[k + 1] > 0) ? (a[k] / a[k + 1] - 1) * 100 : null, c0 = ch(0);
+            if (c0 === null) { out.set(cat, { dir: null }); return; }
+            const dirDe = c => c >= 1 ? 1 : c <= -1 ? -1 : 0, dir = dirDe(c0); let n = 0; while (true) { const c = ch(n); if (c === null || dirDe(c) !== dir) break; n++; }
+            out.set(cat, { dir, n, desde: addDias(corte, -(7 * (n - 1) + 6)) });
+        });
+        return out;
+    }
+    function chipRacha(r) {
+        if (!r || r.dir === null) return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold whitespace-nowrap" title="Se necesitan al menos dos bloques de 7 días con datos">Sin historial suficiente</span>';
+        const t = r.dir > 0 ? 'Crece' : r.dir < 0 ? 'Cae' : 'Estable', cls = r.dir > 0 ? 'bg-sky-100 text-sky-800' : r.dir < 0 ? 'bg-slate-200 text-slate-700' : 'bg-slate-100 text-slate-600';
+        return `<span title="Semanas consecutivas (bloques de 7 días hasta el corte) en que la venta ${r.dir > 0 ? 'subió' : r.dir < 0 ? 'bajó' : 'se mantuvo (±1 %)'} frente al bloque anterior. La fecha es el primer día del primer bloque de la racha." class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-bold ${cls}">${t} desde ${fechaCorta(r.desde)} · ${r.n} sem.</span>`;
+    }
     // Venta por día de una categoría en el desplegable: una barra por día (siempre cabe en el ancho, aunque sea el mes completo).
     // Al pasar el cursor (o tocar / enfocar) se ve el detalle del día: venta, pedidos, clientes (cliente_id distintos de las líneas de pedido, no usuarios de GA4) y el producto más vendido con su cantidad.
     // Pedidos y clientes exactos salen de las líneas de pedido guardadas en la nube; sin ellas, los pedidos se aproximan con los de cada producto y los clientes no están disponibles.
@@ -930,7 +969,7 @@
     }
     function tipDiaOcultar() { const t = document.getElementById('tip-dia'); if (t) t.style.display = 'none'; }
     function renderCategorias(A) {
-        VD.lista = []; tipDiaOcultar();
+        VD.lista = []; tipDiaOcultar(); const CR = crecimientoCats(A), RC = rachasCats();
         const { V } = A; const tieneMeta = A.planVent > 0, M = A.mes, mas = S.masCols;
         const mesPorCat = new Map((M ? M.cats : []).map(c => [c.n, c]));
         const celda = (x, cls = '') => `<td class="px-2 py-2 text-right num-tabular ${cls}">${x}</td>`;
@@ -938,16 +977,17 @@
         const nul = '<span class="text-slate-400">—</span>';
         // Se ordena por la brecha de cierre (pronóstico menos meta del mes): arriba lo que más necesita acción
         const br = r => r.m && r.m.pron !== null ? r.m.pron - r.m.meta : null;
-        const filasDatos = ordenarLista('cat', A.cats.map(c => ({ c, m: mesPorCat.get(c.n) || null })), 'v', { n: r => r.c.n, v: r => r.c.v, mv: r => r.c.meta, cv: r => r.c.cumpl, mm: r => r.m && r.m.meta, av: r => r.m && r.m.pacingReal, ci: r => r.m && r.m.cumplPron, br, g: r => r.c.g, gy: r => r.c.gY, sh: r => r.c.sh, dsh: r => r.c.shb === null ? null : r.c.sh - r.c.shb, ctr: r => r.c.ctr, aur: r => r.c.aur });
+        const filasDatos = ordenarLista('cat', A.cats.map(c => ({ c, m: mesPorCat.get(c.n) || null })), 'v', { n: r => r.c.n, v: r => r.c.v, mv: r => r.c.meta, cv: r => r.c.cumpl, mm: r => r.m && r.m.meta, av: r => r.m && r.m.pacingReal, ci: r => r.m && r.m.cumplPron, br, g: r => r.c.g, gy: r => r.c.gY, cr: r => (CR.porCat.get(r.c.n) || {}).g, rach: r => { const x = RC.get(r.c.n); return x && x.dir !== null ? x.dir * x.n : null; }, sh: r => r.c.sh, dsh: r => r.c.shb === null ? null : r.c.sh - r.c.shb, ctr: r => r.c.ctr, aur: r => r.c.aur });
         const analisis = c => `${celda(c.shb === null ? '—' : fmtPP(c.sh - c.shb), colorPP(c.shb === null ? null : c.sh - c.shb))}`;
         const extras = c => mas || !M ? `${celda(fmtP(c.sh))}${analisis(c)}${celda(fmtPP(c.ctr), `font-bold ${colorPP(c.ctr)}`)}${celda(fmtM(c.aur))}` : '';
         const filas = filasDatos.map(({ c, m }) => {
             const brecha = m && m.pron !== null ? m.pron - m.meta : null;
             const presup = M ? (m ? `${celda(c.meta !== null ? fmtM(c.meta) : '—')}<td class="px-2 py-2 text-right">${chipMeta(c.cumpl)}</td>${celda(fmtM(m.meta), 'border-l border-slate-200')}<td class="px-2 py-2 text-right num-tabular whitespace-nowrap">${fmtMeta(m.pacingReal)}${barraAvance(m.pacingReal, m.meta > 0 ? m.planMTD / m.meta * 100 : 0)}<div class="text-xs text-slate-500">esperado ${fmtP(m.meta > 0 ? m.planMTD / m.meta * 100 : 0, 0)}</div></td><td class="px-2 py-2 text-right" title="Si mantiene su ritmo del mes cierra en ${m.pron !== null ? fmtM(m.pron) : '—'}">${chipMeta(m.cumplPron)}</td>${celda(brecha === null ? '—' : `${brecha >= 0 ? '+' : '−'}${fmtM(Math.abs(brecha)).replace('−', '')}`, brecha === null ? '' : brecha < 0 ? 'font-bold text-rose-700' : 'font-bold text-emerald-700')}` : celda('—').repeat(6)) : '';
+            const crc = CR.porCat.get(c.n) || { g: null, monto: null };
             const k = 'c:' + c.n, abierta = !!S.detMeta[k];
             const det = `<tr class="${abierta ? '' : 'hidden'}"><td colspan="20" class="p-0">${abierta ? (M && m ? explicacionMeta(A, c.n, { v: c.v, metaV: c.meta, cumplV: c.cumpl, meta: m.meta, sh: m.sh, presupuesto: M.total.presupuesto, real: m.real, planMTD: m.planMTD, pron: m.pron, esp: m.meta > 0 ? m.planMTD / m.meta * 100 : 0 }) : '') + ventaDiariaCategoria(A, c.n) : ''}</td></tr>`;
             return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="alternarDetalleMeta('${esc(k).replace(/'/g, '&#39;')}')" title="Clic para ver el detalle"><td class="px-2 py-2 font-bold text-slate-900 whitespace-normal min-w-[9rem]"><span class="text-slate-500 mr-1">${abierta ? '▾' : '▸'}</span>${esc(c.n)}</td>${celda(fmtM(c.v))}${presup}
-                <td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${chipRitmo(c.g)}</td><td class="px-2 py-2 text-right">${c.gY === null ? nul : chipRitmo(c.gY)}</td>${extras(c)}</tr>${det}`; }).join('');
+                <td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${chipRitmo(crc.g)}${CR.rango ? `<span class="block text-xs text-slate-500 whitespace-nowrap" title="${esc(CR.tip)}">vs. ${fechaCorta(CR.rango[0])} – ${fechaCorta(CR.rango[1])}${crc.monto !== null && crc.monto !== undefined ? ' · ' + fmtM(crc.monto) : ''}</span>` : ''}</td><td class="px-2 py-2 text-right">${chipRacha(RC.get(c.n))}</td>${extras(c)}</tr>${det}`; }).join('');
         const tm = M ? M.total : null, brT = tm && tm.pron !== null ? tm.pron - tm.presupuesto : null;
         const totPres = M ? `${celda(tieneMeta ? fmtM(A.planVent) : '—')}<td class="px-2 py-2 text-right">${tieneMeta ? chipMeta(A.vRows / A.planVent * 100) : nul}</td>${celda(fmtM(tm.presupuesto), 'border-l border-slate-200')}<td class="px-2 py-2 text-right whitespace-nowrap">${fmtMeta(tm.pacingReal)}${barraAvance(tm.pacingReal, tm.pacingEsp)}</td><td class="px-2 py-2 text-right">${chipMeta(tm.cumplPron)}</td>${celda(brT === null ? '—' : `${brT >= 0 ? '+' : '−'}${fmtM(Math.abs(brT)).replace('−', '')}`, brT === null ? '' : brT < 0 ? 'font-bold text-rose-700' : 'font-bold text-emerald-700')}` : '';
         const totExtras = mas || !M ? `${celda('100%')}${celda('—')}${celda(A.vbRows ? fmtPP((A.vRows - A.vbRows) / A.vbRows * 100) : '—', colorPP(A.vbRows ? (A.vRows - A.vbRows) : null))}${celda(fmtM(razon(A.vRows, A.T.u)))}` : '';
@@ -958,14 +998,14 @@
                 <div class="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-3">
                     <div class="max-w-2xl"><h3 class="text-sm font-extrabold text-slate-900">Venta y meta por categoría</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Ordenado de mayor a menor venta; <strong>haz clic en el encabezado de cualquier columna para ordenar</strong>${M ? ' (por ejemplo, “Brecha de cierre” para ver arriba lo que más necesita acción)' : ''}. <strong>Meta en la ventana</strong> = plan de la Revisión Diaria de esos días × la participación que “Metas por categoría” asigna a la categoría; cambia con la ventana. Verde, ámbar y rojo comparan contra el presupuesto; azul y gris, contra su ritmo normal. <strong>Haz clic en una fila para ver paso a paso cómo se calculó su meta, su avance y su cierre.</strong></p></div>
-                    <div class="flex flex-wrap items-center gap-2" data-pdf-ocultar="true">${M ? selectorPronostico(A) : ''}${M ? `<button type="button" onclick="S.masCols=!S.masCols;renderTodo()" class="text-xs font-bold text-blue-700 hover:underline">${mas ? '− Ocultar share, contribución y AUR' : '+ Ver más columnas (share, contribución, AUR)'}</button>` : ''}
+                    <div class="flex flex-wrap items-center gap-2" data-pdf-ocultar="true"><div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="Comparar el crecimiento contra"><span class="px-1.5 text-xs font-bold uppercase text-slate-500">Comparar contra</span>${BASES_CREC.map(([k, t]) => `<button type="button" onclick="S.baseCrec='${k}';renderTodo()" aria-pressed="${CR.base === k}" class="px-2.5 py-1 rounded-lg text-xs font-bold ${CR.base === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('')}</div>${M ? selectorPronostico(A) : ''}${M ? `<button type="button" onclick="S.masCols=!S.masCols;renderTodo()" class="text-xs font-bold text-blue-700 hover:underline">${mas ? '− Ocultar share, contribución y AUR' : '+ Ver más columnas (share, contribución, AUR)'}</button>` : ''}
                     <button type="button" onclick="abrirMetas()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">🎯 Metas por categoría</button></div>
                 </div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular whitespace-nowrap"><thead class="bg-slate-50 text-xs uppercase text-slate-500">
                     ${M ? `<tr><th></th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700" colspan="3">Ventana · ${nombreVentana()} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700 border-l border-slate-200" colspan="5">${etiquetaMes(S.mes)} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-slate-500 border-l border-slate-200" colspan="${2 + nExtra}">Diagnóstico · contra su ritmo normal</th></tr>` : ''}
-                    <tr>${thO('cat', 'n', 'Categoría', '', 't')}${thO('cat', 'v', 'Venta')}${M ? thO('cat', 'mv', 'Meta en la ventana') + thO('cat', 'cv', 'Cumpl. ventana') + thO('cat', 'mm', 'Meta del mes', 'border-l border-slate-200') + thO('cat', 'av', 'Avance del mes') + thO('cat', 'ci', '% meta al cierre') + thO('cat', 'br', 'Brecha de cierre') : ''}${thO('cat', 'g', 'vs. benchmark', M ? 'border-l border-slate-200' : '')}${thO('cat', 'gy', 'vs. año ant.')}${mas || !M ? thO('cat', 'sh', 'Share') + thO('cat', 'dsh', 'Δ share') + thO('cat', 'ctr', 'Contribución') + thO('cat', 'aur', 'AUR') : ''}</tr></thead>
+                    <tr>${thO('cat', 'n', 'Categoría', '', 't')}${thO('cat', 'v', 'Venta')}${M ? thO('cat', 'mv', 'Meta en la ventana') + thO('cat', 'cv', 'Cumpl. ventana') + thO('cat', 'mm', 'Meta del mes', 'border-l border-slate-200') + thO('cat', 'av', 'Avance del mes') + thO('cat', 'ci', '% meta al cierre') + thO('cat', 'br', 'Brecha de cierre') : ''}${thO('cat', 'cr', 'Crecimiento', M ? 'border-l border-slate-200' : '')}${thO('cat', 'rach', 'Desde cuándo')}${mas || !M ? thO('cat', 'sh', 'Share') + thO('cat', 'dsh', 'Δ share') + thO('cat', 'ctr', 'Contribución') + thO('cat', 'aur', 'AUR') : ''}</tr></thead>
                     <tbody class="divide-y divide-slate-100">${filas || '<tr><td class="px-3 py-6 text-center text-slate-500" colspan="13">Sin ventas en la ventana.</td></tr>'}
-                    <tr class="bg-slate-50 font-extrabold"><td class="px-2 py-2">Total</td>${celda(fmtM(A.vRows))}${totPres}<td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${chipRitmo(A.vbRows ? deltaRel(A.vRows, A.vbRows) : null)}</td><td class="px-2 py-2 text-right">${A.Y ? chipRitmo(deltaRel(A.vRows, A.Y.v)) : nul}</td>${totExtras}</tr>
+                    <tr class="bg-slate-50 font-extrabold"><td class="px-2 py-2">Total</td>${celda(fmtM(A.vRows))}${totPres}<td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${chipRitmo(CR.total.g)}${CR.rango ? `<span class="block text-xs font-normal text-slate-500 whitespace-nowrap">vs. ${fechaCorta(CR.rango[0])} – ${fechaCorta(CR.rango[1])}${CR.total.monto !== null ? ' · ' + fmtM(CR.total.monto) : ''}</span>` : ''}</td><td class="px-2 py-2 text-right">${nul}</td>${totExtras}</tr>
                 </tbody></table></div>
             </div>
             <details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calcula la meta por categoría?</summary>
@@ -974,6 +1014,7 @@
                     <p>La <strong>meta en la ventana</strong> y la <strong>meta del mes</strong> usan exactamente el mismo reparto (el de “Metas por categoría”): la primera es la parte del plan que corresponde a los días de la ventana. Cambia si cambias la ventana; la del mes no.</p>
                     <p><strong>Avance del mes</strong> = venta acumulada del mes ÷ meta del mes; la marca negra es el avance esperado al corte según el plan. <strong>Brecha de cierre</strong> = pronóstico de cierre − meta del mes.</p>
                     <p>El pronóstico de cierre de cada categoría aplica el mismo ritmo observado del total (fórmula de la Revisión Diaria): supone que lo que falta del mes se vende con la misma mezcla del mes a la fecha. La suma de las categorías es exactamente el pronóstico total.</p>
+                    <p><strong>Crecimiento</strong> compara la venta de la ventana contra la base que elijas en «Comparar contra»; bajo cada % se ve el periodo y el monto de esa base. <strong>Desde cuándo</strong> cuenta cuántos bloques seguidos de 7 días (terminando en el corte) la categoría subió o bajó (más de 1 %) frente al bloque anterior, y la fecha en que empezó esa racha. Sin al menos dos bloques con datos dice «Sin historial suficiente».</p>
                     <p>El benchmark son los 28 días previos a la ventana, escalados a los mismos días. Es el ritmo propio reciente, no una meta ni un estándar externo, y no corrige estacionalidad ni promociones del periodo base.</p>
                 </div></details>`;
     }
