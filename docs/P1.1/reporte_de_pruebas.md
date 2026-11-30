@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 75 de 75 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 76 de 76 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -81,6 +81,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C73 | La agenda del Analista usa el componente de la Cadencia (cinco frecuencias, estado independiente) y conserva la capacidad reservada | ✅ Aprobada | 5 frecuencias; estado independiente |
 | C74 | En Indicadores (Gerente) cada indicador abre su cajón con responsabilidades, dónde se revisa e indicadores relacionados | ✅ Aprobada | 36/36 en tarjetas y tabla |
 | C75 | En Pilares las 36 actividades muestran «Cuándo toca» y «Se mide con» | ✅ Aprobada | 36/36 |
+| C76 | Comercial: el desplegable de cada categoría muestra la venta por día y el producto más vendido bajo cada barra | ✅ Aprobada | 7 barras, 7 productos |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
