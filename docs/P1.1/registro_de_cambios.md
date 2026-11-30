@@ -294,3 +294,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Preguntas ajustadas a su bloque:** A3 pregunta ahora si los canales respondieron en la prueba del Analista; «Dónde» y «Qué compran» pasan de A3 a B1 (demanda por canal). Las tarjetas mensuales ganan una pregunta por cada bloque que no cubrían: C3 (tendencias de búsqueda), C5 (funcionalidades de la competencia), C4 (benchmark profundo) y C2 (inventario estancado). Se retiran de la pregunta de la semana 3 Core Web Vitals, tracking y conciliación (siguen como pendiente del propietario).
 - **Desplegables (UX/UI/redacción):** «Además este día (n)» → «También puede tocar este [día] (n)», con una frase que explica que son actividades que tocan solo si la semana del mes coincide; chips con «cada 2 semanas: semanas 1 y 3» y «una vez al mes: …»; «Puede ocurrir este día, sin hora fija»; en el Gerente, «Solo en algunas semanas del mes (n)»; «n preguntas para arrancar» con una línea de uso («Léelas antes de abrir el tablero… se registra en Acciones»); «Qué se hace» → «Qué sigue»; «Ver los n indicadores restantes»; la etiqueta «Por validar» explica su significado al pasar el cursor.
 - Pruebas: C59, C70 y los textos de C45/C59 adaptados. 75/75 y 54/54.
+
+---
+
+# Tarjetas en tres cajas y «Antes de empezar» como lista de verificación
+
+- **Tarjetas (opción B):** el Analista muestra «Responde», «Entrega» y «Decide el Gerente»; el Gerente, «Recibe» y «Decide». Se quitó del titular del día la línea «Entregable del día / Decide el Gerente», que ahora está en las cajas.
+- **«Antes de empezar» (opción A):** cada pregunta lleva una casilla solo visual, «Mira: <fuente>» y «Si algo falla: <qué sigue>». Se retiraron de la vista los chips de objetivo y pilar (quedan como texto al pasar el cursor). Aplica a la cadencia, a Hoy, a la ficha del bloque y a la del ritual.
+- **ERP → Stratos:** el sistema se llama Stratos; se cambió en las fuentes de las preguntas, el playbook y los textos del portal. Las herramientas propias no se tocaron.
+- Pruebas: 75/75 y 54/54 (se adaptaron las que leían «Quién y qué recibe», «Qué decide el Gerente» y «Qué sigue»).

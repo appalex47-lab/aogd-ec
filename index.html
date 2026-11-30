@@ -1627,12 +1627,12 @@
             const t = mapaBloque(id).title;
             return `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-teal-500 text-left text-xs text-slate-800 leading-snug" title="${t}"><span class="font-extrabold text-teal-700 shrink-0">${id}</span><span>${t}${nota ? ' <span class="text-slate-500">(' + nota + ')</span>' : ''}</span></button>`;
         }
-        function mapaCard(rol, hace, para, queda, extra, propuesta) {
+        function mapaCard(rol, hace, para, queda, extra, propuesta, decide) {
             const an = rol === 'an';
             return `<div class="rounded-2xl border border-slate-200 border-t-4 ${an ? 'border-t-teal-600' : 'border-t-indigo-600'} bg-white p-4 min-w-0 flex-1">
                 <p class="text-xs font-extrabold uppercase tracking-wider ${an ? 'text-teal-700' : 'text-indigo-700'}">${an ? 'Analista' : 'Gerente'}${propuesta ? ' <span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 normal-case tracking-normal">Propuesta por validar</span>' : ''}</p>
                 <p class="text-sm sm:text-base font-bold text-slate-900 mt-0.5 leading-snug">${hace}</p>
-                <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">${para ? `<dt class="text-slate-500 font-semibold">Para</dt><dd class="text-slate-800">${para}</dd>` : ''}${queda ? `<dt class="text-slate-500 font-semibold">Queda</dt><dd class="text-slate-800">${queda}</dd>` : ''}</dl>${extra || ''}</div>`;
+                ${(() => { const resp = /^responder: /i.test(para || ''); const caja = (k, v) => v ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 min-w-0"><p class="text-xs font-extrabold uppercase text-slate-600">${k}</p><p class="text-sm text-slate-900 leading-snug">${v}</p></div>` : ''; const cajas = caja(resp ? 'Responde' : 'Para qué', resp ? para.replace(/^responder: /i, '') : para) + caja('Entrega', queda) + (decide ? `<div class="rounded-xl bg-violet-50 border border-violet-100 px-2.5 py-1.5 min-w-0"><p class="text-xs font-extrabold uppercase text-violet-800">Decide el Gerente</p><p class="text-sm text-slate-900 leading-snug">${decide}</p></div>` : ''); return cajas ? `<div class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">${cajas}</div>` : ''; })()}${extra || ''}</div>`;
         }
         function mapaVacio(txt) { return `<div class="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 flex items-center">${txt}</div>`; }
         function mapaGerenteTarea(t) {
@@ -1644,7 +1644,7 @@
         // Lo que se repite todos los días (no cambia de lunes a viernes)
         function mapaFijos() {
             return [
-                { cuando: '9:30', tag: 'Documentado', an: [mapaCard('an', 'Control diario (A1): recorre los 8 puntos y se detiene solo en las excepciones', 'detectar a tiempo lo que se sale de lo normal', 'registro de excepciones, 15–20 min', `<details class="mt-2 text-sm text-slate-700"><summary class="cursor-pointer font-semibold min-h-[2rem] flex items-center">Ver los 8 puntos</summary><p class="mt-1">Dura 15–20 minutos y se centra en las EXCEPCIONES: no repite los análisis de la semana. Reparto de roles: el Analista detecta, valida y documenta; el Gerente decide, coordina y escala.</p><ol class="mt-2 space-y-1">${agendaPlan.controlDiario.map((c, i) => `<li><span class="font-bold">${i + 1}. ${c[0]}</span> ${c[1]}</li>`).join('')}</ol><p class="mt-2"><button type="button" onclick="openAnalystTaskDrawer('A1')" class="inline-flex items-center min-h-[2rem] text-xs font-bold text-teal-700 underline">Ver ficha A1 ↗</button></p></details>`)], ge: [], pase: 'Al terminar, pasa el registro de excepciones al Gerente.' },
+                { cuando: '9:30', tag: 'Documentado', an: [mapaCard('an', 'Control diario (A1): recorre los 8 puntos y se detiene solo en las excepciones', 'detectar a tiempo lo que se sale de lo normal', 'registro de excepciones, 15–20 min', `<details class="mt-2 text-sm text-slate-700"><summary class="cursor-pointer font-semibold min-h-[2rem] flex items-center">Ver los 8 puntos</summary><p class="mt-1">Dura 15–20 minutos y se centra en las EXCEPCIONES: no repite los análisis de la semana. Reparto de roles: el Analista detecta, valida y documenta; el Gerente decide, coordina y escala.</p><ol class="mt-2 space-y-1">${agendaPlan.controlDiario.map((c, i) => `<li><span class="font-bold">${i + 1}. ${c[0]}</span> ${c[1]}</li>`).join('')}</ol><p class="mt-2"><button type="button" onclick="openAnalystTaskDrawer('A1')" class="inline-flex items-center min-h-[2rem] text-xs font-bold text-teal-700 underline">Ver ficha A1 ↗</button></p></details>`, false, 'Si una excepción requiere acción hoy')], ge: [], pase: 'Al terminar, pasa el registro de excepciones al Gerente.' },
                 { cuando: 'Antes de las 10:00', tag: 'Documentado', an: [], ge: ritMomento('antes10').map(mapaGerenteTarea), vacioAn: 'El Analista ya entregó el registro' },
                 { cuando: 'Todo el día', tag: 'Documentado', an: [mapaCard('an', 'Atiende tickets Nivel 1, incidencias y negados; escala P0/P1 al instante', 'que nada crítico espere al siguiente ciclo', 'ticket levantado y escalado')], ge: ritMomento('todoDia').map(mapaGerenteTarea) },
                 { cuando: 'Tras un despliegue', tag: 'Documentado', an: [mapaCard('an', 'Valida el etiquetado GTM/GA4 (A4)', 'que no se pierda la medición', 'ruptura escalada a TI si la hay', `<div class="flex flex-wrap gap-1.5 mt-2">${mapaChip('A4')}</div>`)], ge: ritMomento('despliegue').map(mapaGerenteTarea) },
@@ -2442,12 +2442,12 @@
         ];
 
         const sourceOfTruthRows = [
-            { q: 'Venta oficial', src: 'ERP / fuente financiera definida' },
+            { q: 'Venta oficial', src: 'Stratos / fuente financiera definida' },
             { q: 'Pedidos', src: 'Sistema transaccional' },
             { q: 'Sesiones', src: 'GA4' },
             { q: 'Abandono', src: 'GA4 / Clarity' },
             { q: 'Publicidad', src: 'Plataformas publicitarias / GA4' },
-            { q: 'Inventario', src: 'ERP' },
+            { q: 'Inventario', src: 'Stratos' },
             { q: 'SEO', src: 'GSC / GA4' },
             { q: 'App', src: 'Analítica de aplicación' },
             { q: 'Reportes', src: 'Looker / Power BI' },
@@ -2687,7 +2687,7 @@
                             "Vender",
                             "Prevenir caídas"
                         ],
-                        "desc": "Revisión de ventas contra presupuesto, partiendo de las Desviaciones y alertas priorizadas que entrega el Analista (cierre semanal, demanda por canal y pruebas de canales asistidos); el Gerente no duplica ese análisis. Los negados, la disponibilidad, el inventario y el Fill Rate los revisa con Abasto sobre el ERP: no los entrega el Analista en este día. Define las prioridades comerciales de la semana, decide los planes de recuperación y fija las prioridades dinámicas del Analista (C0).",
+                        "desc": "Revisión de ventas contra presupuesto, partiendo de las Desviaciones y alertas priorizadas que entrega el Analista (cierre semanal, demanda por canal y pruebas de canales asistidos); el Gerente no duplica ese análisis. Los negados, la disponibilidad, el inventario y el Fill Rate los revisa con Abasto sobre el Stratos: no los entrega el Analista en este día. Define las prioridades comerciales de la semana, decide los planes de recuperación y fija las prioridades dinámicas del Analista (C0).",
                         "control": "Fill Rate ≥ 95%, plan de acción sobre desviaciones y fallas de canales asistidos atendidas.",
                         "decide": "Las prioridades comerciales de la semana, los planes de recuperación y las prioridades dinámicas del Analista (C0).",
                         "cubre": [
@@ -3074,12 +3074,12 @@
         function cadTarjeta(freq, t, extra, prefijo) {
             freq = Object.keys(routineData).find(k => routineData[k].tasks.includes(t)) || freq;
             const idx = routineData[freq].tasks.indexOf(t);
-            const decide = `<div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2"><p class="text-xs font-bold uppercase text-violet-800">Qué decide el Gerente</p><p class="text-sm text-slate-800">${t.decide}</p></div>`;
+            const decide = `<div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2 min-w-0"><p class="text-xs font-extrabold uppercase text-violet-800">Decide</p><p class="text-sm text-slate-900 leading-snug">${t.decide}</p></div>`;
             return `<div id="${prefijo || 'routine-card'}-${freq}-${idx}" class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 sm:p-5 min-w-0 flex flex-col gap-3 flex-1">
                 <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${t.title}</h4>
                 <div class="flex flex-wrap items-center gap-2">${freq === 'weekly' ? '' : `<span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.timing}</span>`}${t.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[g]}">${g}</span>`).join('')}${t.propuesta ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Propuesta por validar</span>' : ''}</div>
-                <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><p class="text-xs font-bold uppercase text-indigo-800">Quién y qué recibe</p><p class="text-sm text-slate-800">${t.owner}</p>${extra ? `<div class="mt-1 text-sm text-slate-700">${extra}</div>` : ''}</div>
-                ${cadDetalle ? decide : ''}${cadMide(freq, idx)}
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2"><div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2 min-w-0"><p class="text-xs font-extrabold uppercase text-indigo-800">Recibe</p><p class="text-sm text-slate-900 leading-snug">${t.owner}</p>${extra ? `<div class="mt-1 text-sm text-slate-700">${extra}</div>` : ''}</div>
+                ${cadDetalle ? decide : ''}</div>${cadMide(freq, idx)}
                 <button type="button" onclick="openRitualDrawer('${freq}', ${idx})" class="mt-auto self-start px-3 py-1.5 rounded-lg border border-indigo-300 bg-white text-sm font-bold text-indigo-800 hover:border-indigo-600 min-h-[2rem]">Ver detalle →</button>
             </div>`;
         }
@@ -3104,7 +3104,7 @@
                 const gx = { 1: [['biweekly', 2]], 3: [['monthly', 1]], 4: [['monthly', 2]], 5: [['biweekly', 0], ['biweekly', 1], ['biweekly', 3], ['monthly', 3]] }[d.dow] || [];
                 const nAdem = q.length + m.length + (ev ? (ev.match(/<li>/g) || []).length : 0);
                 const adem = nAdem ? `<details class="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1"><summary class="cursor-pointer select-none text-sm font-bold text-slate-800 min-h-[2.25rem] flex items-center">También puede tocar este ${d.n.toLowerCase()} (${nAdem})</summary>${mas}${puede}</details>` : '';
-                return { cuando: d.n, hoy: d.dow === hoy, anExtra: adem, sub: 'Antes de las 10:00: control diario (A1) y decisión de excepciones.', geExtra: gx.map(([f, k]) => routineData[f].tasks[k]), an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="grid gap-1.5 mt-2 xl:grid-cols-2">${d.semanal.map(i => { const n = ARRANQUE.weekly[d.dow - 1].filter(q => q.b[0] === i).length; return mapaChip(i, n ? n + ' pregunta' + (n === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''); }).join('')}</div>`)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
+                return { cuando: d.n, hoy: d.dow === hoy, anExtra: adem, sub: 'Antes de las 10:00: control diario (A1) y decisión de excepciones.', geExtra: gx.map(([f, k]) => routineData[f].tasks[k]), an: [mapaCard('an', `Bloque protegido de análisis: ${d.tema.toLowerCase()}`, 'responder: ' + d.pregunta, d.entregable, `<div class="grid gap-1.5 mt-2 xl:grid-cols-2">${d.semanal.map(i => { const n = ARRANQUE.weekly[d.dow - 1].filter(q => q.b[0] === i).length; return mapaChip(i, n ? n + ' pregunta' + (n === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''); }).join('')}</div>`, false, d.gerente)], ge: [ritDia(d.dow)], extraGe: `Lo recibe del Analista antes de su ritual de ese día.` };
             });
             if (freq === 'biweekly') {
                 const dn = dow => P.dias.find(d => d.dow === dow).n;
@@ -3173,7 +3173,7 @@
         }
         function cadTitular(freq, r, fi) {
             const P = agendaPlan;
-            if (freq === 'weekly') { const d = P.dias[fi]; return { t: `${d.n}: ${d.tema}`, d: d.pregunta, x: `Entregable del día: ${d.entregable} · Decide el Gerente: ${d.gerente}` }; }
+            if (freq === 'weekly') { const d = P.dias[fi]; return { t: `${d.n}: ${d.tema}`, d: d.pregunta }; }
             if (freq === 'biweekly') { const g = fi === 0 ? P.grupos.a : P.grupos.b; return { t: `${g.t}: ${g.s}`, d: g.gerente, x: '' }; }
             if (freq === 'monthly') { if (fi < 4) { const w = P.semanasMes[fi]; return { t: `${w.t}: ${w.s}`, d: `Para ${w.para}.`, x: '' }; } return { t: 'Cierre mensual: Revisión Ejecutiva', d: P.gerenteMes, x: '' }; }
             if (freq === 'daily') { const D = [['9:30 · Control diario', 'El Analista recorre los 8 puntos y se detiene solo en las excepciones (15–20 min, documentado).'], ['Antes de las 10:00 · Decisión de excepciones', 'El Gerente revisa únicamente las excepciones del control diario y decide el mismo día; el análisis profundo se deja a los bloques semanales.'], ['Todo el día · Incidencias y negados', 'El Analista levanta tickets, incidencias y negados y escala de inmediato los P0/P1; el Gerente decide y escala.'], ['Tras un despliegue · Tracking', 'El Analista valida la medición GTM/GA4 tras cada despliegue y escala cualquier ruptura; el Gerente decide la prioridad con TI.'], ['Al cerrar el día · Acciones', 'El Analista revisa las solicitudes abiertas a otras áreas y registra acciones y pendientes en el registro único de Acciones.']][fi]; return { t: D ? D[0] : r.cuando, d: D ? D[1] : '', x: '' }; }
@@ -3206,29 +3206,29 @@
         function aq(q, o, c, p, f, b, si, extra) { return Object.assign({ q, o, c, p, f, b, si }, extra || {}); }
         const ARRANQUE = {
             daily: { 0: [
-                aq('¿La venta de ayer va al ritmo del plan, por canal?', 'V', 'Todos', 'A·D', 'ERP / Revisión Diaria', ['A1'], 'El Gerente decide si requiere acción hoy.'),
+                aq('¿La venta de ayer va al ritmo del plan, por canal?', 'V', 'Todos', 'A·D', 'Stratos / Revisión Diaria', ['A1'], 'El Gerente decide si requiere acción hoy.'),
                 aq('¿Qué desviaciones se salen de lo normal y en cuál de las 4 dimensiones están?', 'P', 'Todos', 'D', 'Revisión Diaria', ['A1'], 'Se registra en Acciones con responsable.'),
                 aq('¿Hay caídas o picos de tráfico y conversión sin explicar?', 'M·P', 'Web y App', 'A·C', 'GA4', ['A1'], 'El Gerente decide con TI y MKT Digital.'),
                 aq('¿Web y App están arriba?', 'P', 'Web y App', 'C', 'Navegación manual', ['A1'], 'Se escala a TI.'),
                 aq('¿Se puede comprar y pagar?', 'P', 'Web y App', 'B·C', 'Sistema transaccional', ['A1'], 'Si hay checkout detenido (P0), escalamiento inmediato según el playbook.'),
                 aq('¿Lo publicado (precios, promociones, banners) es lo correcto?', 'P', 'Web y App', 'B', 'Navegación manual', ['A1'], 'El Gerente solicita la corrección a Precios, Catálogo o MKT Digital.'),
-                aq('¿Hay incidencias, negados o tickets críticos abiertos?', 'P', 'Web y App', 'B', 'ERP (inventario)', ['A1'], 'El Gerente escala y retroalimenta a Planeación y Abasto.'),
+                aq('¿Hay incidencias, negados o tickets críticos abiertos?', 'P', 'Web y App', 'B', 'Stratos (inventario)', ['A1'], 'El Gerente escala y retroalimenta a Planeación y Abasto.'),
                 aq('¿Qué acciones siguen pendientes o requieren escalar (P0/P1)?', 'P', 'Todos', 'D', 'Acciones', ['A1'], 'El Gerente decide y escala.'),
                 aq('Volumen: ¿cuántos mensajes y llamadas llegaron ayer contra su patrón (mismo día de la semana) y contra el plan?', 'V·P', 'WhatsApp y Llamadas', 'A·D', 'Reporte diario (Revisión Diaria) y Demanda', [], 'Si se sale del umbral del canal, se avisa al responsable operativo y a Abasto y Planeación.', { nuevo: 'Los contactos por día ya se cargan en el reporte diario; no forma parte de los 8 puntos documentados del control diario.', rit: [0] }),
                 aq('Venta: ¿cuánto vendió cada canal asistido ayer contra el plan?', 'V', 'WhatsApp y Llamadas', 'A·D', 'Reporte diario (Revisión Diaria)', [], 'El Gerente decide si requiere acción hoy.', { nuevo: 'Usa la venta de WhatsApp y Llamadas que ya se captura en el reporte diario.', rit: [0] })
             ] },
             weekly: {
                 0: [
-                    aq('¿Cómo va el pacing y la meta del mes, por canal, y cómo cerramos la semana?', 'V', 'Todos', 'A·D', 'ERP / Revisión Diaria', ['A2'], 'El Gerente fija las prioridades comerciales y los planes de recuperación.'),
+                    aq('¿Cómo va el pacing y la meta del mes, por canal, y cómo cerramos la semana?', 'V', 'Todos', 'A·D', 'Stratos / Revisión Diaria', ['A2'], 'El Gerente fija las prioridades comerciales y los planes de recuperación.'),
                     aq('¿Qué alertas del titular de Tráfico y Conversión piden profundizar esta semana?', 'M·P', 'Web y App', 'A·C', 'GA4', ['A2'], 'Se agregan a la lista priorizada y se profundizan el martes.', { nuevo: 'El Analista lee el titular el lunes; el análisis a fondo es el martes (B2, B3).' }),
-                    aq('¿Qué muestra el resumen de Comercial (categoría, producto, ticket) y qué pide revisión?', 'M', 'Todos', 'A', 'ERP', ['A2'], 'Se agrega a la lista priorizada y se profundiza el miércoles.', { nuevo: 'El Analista lee el resumen el lunes; el análisis a fondo es el miércoles (B7).' }),
-                    aq('¿La demanda de algún canal se salió de su patrón o del plan?', 'V·P', 'Web, App, WhatsApp y Llamadas', 'A·B', 'GA4 / ERP', ['B1'], 'Si hay riesgo de inventario, se retroalimenta a Abasto y Planeación.'),
+                    aq('¿Qué muestra el resumen de Comercial (categoría, producto, ticket) y qué pide revisión?', 'M', 'Todos', 'A', 'Stratos', ['A2'], 'Se agrega a la lista priorizada y se profundiza el miércoles.', { nuevo: 'El Analista lee el resumen el lunes; el análisis a fondo es el miércoles (B7).' }),
+                    aq('¿La demanda de algún canal se salió de su patrón o del plan?', 'V·P', 'Web, App, WhatsApp y Llamadas', 'A·B', 'GA4 / Stratos', ['B1'], 'Si hay riesgo de inventario, se retroalimenta a Abasto y Planeación.'),
                     aq('¿Respondieron las llamadas y WhatsApp en la prueba que hizo el Analista como cliente?', 'P', 'WhatsApp y Llamadas', 'A', 'Pruebas del Analista', ['A3'], 'El Gerente solicita la acción al responsable operativo.'),
                     aq('Conversión: ¿qué parte de los contactos de WhatsApp y Llamadas terminó en pedido, por canal?', 'M', 'WhatsApp y Llamadas', 'A', 'Reporte diario (contactos y pedidos por canal)', ['B1'], 'Si baja, se revisa dónde se pierde y se pide la acción al responsable operativo.', { nuevo: 'Contactos y pedidos por canal ya se cargan en el reporte diario.' }),
                     aq('Dónde: ¿de qué canal o pantalla llegó el cliente (Web, App, carrito, ficha de producto) y a dónde se transfirió?', 'M·P', 'Web, App, WhatsApp y Llamadas', 'A', 'Venta asistida: oportunidades transferidas y recuperadas', ['B1'], 'Se coordina con TI y UX si el origen es una fricción del sitio.', { nuevo: 'En proceso: el origen todavía no se captura; se está trabajando en ello.' }),
                     aq('Qué compran: ¿qué productos o categorías compraron por WhatsApp y Llamadas?', 'M', 'WhatsApp y Llamadas', 'A', 'Comercial (venta por producto y canal)', ['B1'], 'Se pasa a categorías y catálogo del miércoles.', { nuevo: 'Los productos consultados no se registran; se usan los comprados, que están en Comercial.' }),
                     aq('Atención: ¿cuántas llamadas no se atendieron?', 'P', 'Llamadas', 'A', 'Responsable operativo de Llamadas', ['A3'], 'El Gerente solicita la acción al responsable operativo.', { nuevo: 'Solo Llamadas: la atención de WhatsApp todavía no se registra.' }),
-                    aq('Con Abasto: ¿qué productos están negados y cómo van el Fill Rate (≥ 95 %) y las cancelaciones?', 'P', 'Web y App', 'B', 'ERP', [], 'El Gerente retroalimenta a Planeación y Abasto.', { nuevo: 'Ningún bloque semanal del Analista lo produce; el negado diario sale del control diario (A1).' }),
+                    aq('Con Abasto: ¿qué productos están negados y cómo van el Fill Rate (≥ 95 %) y las cancelaciones?', 'P', 'Web y App', 'B', 'Stratos', [], 'El Gerente retroalimenta a Planeación y Abasto.', { nuevo: 'Ningún bloque semanal del Analista lo produce; el negado diario sale del control diario (A1).' }),
                     aq('¿Cuál es la lista priorizada de la semana y qué prioridades dinámicas fija el Analista?', 'V·M·P', '—', 'A', '—', ['C0'], 'El Gerente decide; de martes a jueves se profundiza lo que la lista marque.')
                 ],
                 1: [
@@ -3239,7 +3239,7 @@
                     aq('¿Qué pasó con los puntos de la lista del lunes que tocan hoy?', 'P', 'Todos', 'D', 'Acciones', [], 'Se actualiza su estado en Acciones con responsable y fecha.', { nuevo: 'Cierre diario de la lista del lunes (propuesta).' })
                 ],
                 2: [
-                    aq('¿Qué categorías, productos y canales mueven la venta y el ticket (AOV, UPT, AUR)?', 'M', 'Todos', 'A', 'ERP', ['B7'], 'El Gerente decide qué se impulsa y lo coordina con MKT Digital y CRM.'),
+                    aq('¿Qué categorías, productos y canales mueven la venta y el ticket (AOV, UPT, AUR)?', 'M', 'Todos', 'A', 'Stratos', ['B7'], 'El Gerente decide qué se impulsa y lo coordina con MKT Digital y CRM.'),
                     aq('¿Hay errores de catálogo, de precio o en promociones publicadas?', 'P', 'Web y App', 'B', 'Navegación manual / monitoreo de precios', ['B8'], 'Se registra la solicitud de corrección.'),
                     aq('¿La solicitud de corrección quedó registrada con evidencia?', 'P', 'Web y App', 'B', 'Acciones', ['E1'], 'Precios, Catálogo o Abasto aprueban y ejecutan; el Analista no.'),
                     aq('¿Qué pasó con los puntos de la lista del lunes que tocan hoy?', 'P', 'Todos', 'D', 'Acciones', [], 'Se actualiza su estado en Acciones con responsable y fecha.', { nuevo: 'Cierre diario de la lista del lunes (propuesta).' })
@@ -3261,20 +3261,20 @@
                 ],
                 1: [
                     aq('¿Cómo va la calidad de las llamadas y qué se acuerda con el líder del canal?', 'P', 'Llamadas', 'A', 'Grabaciones', ['B15'], 'El Gerente acuerda mejoras con el líder del canal.'),
-                    aq('¿Qué desviaciones llegan analizadas en las 4 dimensiones y qué acción correctiva toca?', 'M·P', 'Todos', 'D', 'GA4 / ERP', ['B5'], 'El Gerente valida y asigna responsable y fecha.'),
+                    aq('¿Qué desviaciones llegan analizadas en las 4 dimensiones y qué acción correctiva toca?', 'M·P', 'Todos', 'D', 'GA4 / Stratos', ['B5'], 'El Gerente valida y asigna responsable y fecha.'),
                     aq('¿Qué acciones están bloqueadas: continuar, corregir, escalar o descartar?', 'P', 'Todos', 'D', 'Acciones', ['B12'], 'El Gerente decide cada una.'),
-                    aq('¿Cómo se comportan los segmentos, qué cross-selling se recomienda y cómo está la competencia (versión ligera)?', 'M', 'Web y App', 'A', 'GA4 / ERP', ['B6', 'B9', 'C4'], 'Se coordina con MKT Digital y CRM en la tarjeta del miércoles.')
+                    aq('¿Cómo se comportan los segmentos, qué cross-selling se recomienda y cómo está la competencia (versión ligera)?', 'M', 'Web y App', 'A', 'GA4 / Stratos', ['B6', 'B9', 'C4'], 'Se coordina con MKT Digital y CRM en la tarjeta del miércoles.')
                 ]
             },
             monthly: {
-                0: [aq('¿Cerramos el mes contra presupuesto y contra el año anterior, y qué desviaciones se diagnostican?', 'V', 'Todos', 'A·D', 'ERP', ['D1', 'B14'], 'El Gerente valida el balance y define qué se diagnostica en las 4 dimensiones.'),
+                0: [aq('¿Cerramos el mes contra presupuesto y contra el año anterior, y qué desviaciones se diagnostican?', 'V', 'Todos', 'A·D', 'Stratos', ['D1', 'B14'], 'El Gerente valida el balance y define qué se diagnostica en las 4 dimensiones.'),
                     aq('¿Qué búsquedas o categorías vienen creciendo y conviene empujar?', 'M', 'Web y App', 'A', 'Tendencias de búsqueda', ['C3'], 'El Gerente decide qué categorías se impulsan con MKT Digital.')],
-                1: [aq('¿Qué productos sostienen la meta y qué categorías y eventos se priorizan?', 'V·M', 'Todos', 'A', 'ERP', ['B10', 'D2'], 'El Gerente define prioridades con MKT Digital y CRM.')],
+                1: [aq('¿Qué productos sostienen la meta y qué categorías y eventos se priorizan?', 'V·M', 'Todos', 'A', 'Stratos', ['B10', 'D2'], 'El Gerente define prioridades con MKT Digital y CRM.')],
                 2: [aq('¿Qué fricciones de uso no muestran los números y qué páginas nuevas siguen sin indexarse?', 'M·P', 'Web y App', 'C', 'Clarity / Search Console', ['B17', 'D3'], 'El Gerente ajusta el roadmap con TI.'),
                     aq('¿Qué funcionalidades digitales de la competencia conviene evaluar para el roadmap?', 'M', 'Web y App', 'C', 'Revisión de sitios y apps de la competencia', ['C5'], 'TI evalúa la viabilidad; el Gerente prioriza.')],
                 3: [aq('¿Qué impacto acumulado hubo, qué se aprende y qué canales asistidos cumplen?', 'P', 'Todos', 'B·D', 'Acciones', ['B13', 'B16'], 'El Gerente actualiza políticas y SLA y decide qué acciones continúan.'),
                     aq('¿Alguna competencia mejora en precio, envío o beneficios en los productos clave?', 'M', 'Web y App', 'A', 'Benchmark profundo', ['C4'], 'El Gerente decide la respuesta con Precios y MKT Digital.'),
-                    aq('¿Qué inventario estancado (más de 90 días) conviene combinar con productos ancla?', 'M', 'Web y App', 'A·B', 'ERP / Comercial', ['C2'], 'El Gerente decide con Abasto y MKT Digital.')],
+                    aq('¿Qué inventario estancado (más de 90 días) conviene combinar con productos ancla?', 'M', 'Web y App', 'A·B', 'Stratos / Comercial', ['C2'], 'El Gerente decide con Abasto y MKT Digital.')],
                 4: [aq('¿Los 9 puntos de la Revisión Ejecutiva están respaldados?', 'V·M·P', 'Todos', 'D', 'Looker / Power BI', ['B14', 'B13', 'B16'], 'El Gerente presenta a Gerencia Sr. y solicita decisiones y apoyos.')]
             },
             roadmap: {
@@ -3286,16 +3286,25 @@
                 3: [aq('¿Qué avanzó del plan de implementación por fases con las áreas involucradas?', 'P', 'Todos', 'B·D', '—', [], 'El Gerente y Gerencia Sr. deciden el avance de fase.')]
             }
         };
+        // Pregunta de «Antes de empezar» como lista de verificación: casilla (solo visual), «Mira» y «Si algo falla».
+        const ARR_CASILLA = '<span aria-hidden="true" class="mt-0.5 inline-block w-4 h-4 shrink-0 rounded border-2 border-slate-400 bg-white"></span>';
+        const ARR_POR_VALIDAR = ' <span title="Sugerencia que el propietario aún debe confirmar" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Por validar</span>';
+        function arrItem(x, ctx) {
+            const mira = x.f === '—' ? '' : `<strong>Mira:</strong> ${x.f} · `;
+            const bl = ctx === 'bloque' && x.b.length ? ` · ${x.b.map(id => `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="font-extrabold text-teal-700 underline decoration-dotted min-h-[1.5rem]">${id}</button>`).join(', ')}` : '';
+            const tip = [x.o.split('·').map(k => ARR_OBJ[k]).join(' y '), x.c === '—' ? '' : x.c].filter(Boolean).join(' · ');
+            return `<li title="${tip}" class="rounded-lg bg-white border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-900 flex items-start gap-2">${ARR_CASILLA}<span>${x.q}${x.nuevo ? ARR_POR_VALIDAR : ''}</span></p><p class="text-xs text-slate-800 mt-1 leading-relaxed pl-6">${mira}<strong>Si algo falla:</strong> ${x.si}${bl}</p>${x.nuevo ? `<p class="text-xs text-slate-600 mt-0.5 pl-6">${x.nuevo}</p>` : ''}</li>`;
+        }
         function cadPreguntasBloque(items) {
             if (!items.length) return '';
             const obj = o => o.split('·').map(k => `<span class="px-1.5 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[ARR_OBJ[k]]}">${ARR_OBJ[k]}</span>`).join(' ');
-            return `<details class="mt-1 mb-1 ml-2 pl-3 border-l-2 border-teal-300"><summary class="cursor-pointer select-none text-sm font-semibold text-teal-800 min-h-[2rem] flex items-center">${items.length} pregunta${items.length === 1 ? '' : 's'} para arrancar <span class="ml-1 text-xs font-medium text-slate-700">(por validar)</span></summary><p class="text-xs text-slate-700 mt-1">Léelas antes de abrir el tablero: te dicen qué buscar. Si la respuesta no es la esperada, se registra en Acciones.</p><ul class="space-y-1.5 pb-1 mt-1">${items.map(x => `<li class="text-sm text-slate-900"><strong>${x.q}</strong>${x.nuevo ? ' <span title="Sugerencia que el propietario aún debe confirmar" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Por validar</span>' : ''}<span class="block text-xs text-slate-700">${obj(x.o)} · ${x.c === '—' ? '' : x.c + ' · '}${x.f === '—' ? '' : 'Fuente: ' + x.f + ' · '}<strong>Qué sigue:</strong> ${x.si}</span></li>`).join('')}</ul></details>`;
+            return `<details class="mt-1 mb-1 ml-2 pl-3 border-l-2 border-teal-300"><summary class="cursor-pointer select-none text-sm font-semibold text-teal-800 min-h-[2rem] flex items-center">${items.length} pregunta${items.length === 1 ? '' : 's'} para arrancar <span class="ml-1 text-xs font-medium text-slate-700">(por validar)</span></summary><p class="text-xs text-slate-700 mt-1">Léelas antes de abrir el tablero: te dicen qué buscar. Si la respuesta no es la esperada, se registra en Acciones.</p><ul class="space-y-1.5 pb-1 mt-1">${items.map(x => arrItem(x)).join('')}</ul></details>`;
         }
         function cadArranque(items, abierto, rol) {
             const obj = o => o.split('·').map(k => `<span class="px-1.5 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[ARR_OBJ[k]]}">${ARR_OBJ[k]}</span>`).join(' ');
             const pil = p => (p.includes('·') ? 'Pilares ' : 'Pilar ') + p.split('·').join(' · ');
             const bl = b => b.length ? ` · Bloque: ${b.map(id => `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="font-extrabold text-teal-700 underline decoration-dotted min-h-[1.5rem]">${id}</button>`).join(', ')}` : '';
-            return `<details class="mb-3 rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2"><summary class="cursor-pointer select-none font-bold text-teal-900 text-sm min-h-[2rem] flex flex-wrap items-center gap-x-2">Antes de empezar${rol ? ' · ' + rol : ''} <span class="text-xs font-semibold text-slate-700">(${items.length} pregunta${items.length === 1 ? '' : 's'} · propuesta por validar)</span></summary><p class="text-xs text-slate-700 mt-2">Léelas antes de abrir el tablero: te dicen qué buscar. Si la respuesta no es la esperada, se registra en Acciones.</p><ol class="mt-2 grid gap-2">${items.map((x, i) => `<li class="rounded-lg bg-white border border-slate-200 px-3 py-2"><p class="text-sm font-semibold text-slate-900"><span class="text-teal-700">${i + 1}.</span> ${x.q}${x.nuevo ? ' <span title="Sugerencia que el propietario aún debe confirmar" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Por validar</span>' : ''}</p><p class="text-xs text-slate-700 mt-1 leading-relaxed">${obj(x.o)} · ${pil(x.p)}${x.c === '—' ? '' : ' · ' + x.c}${x.f === '—' ? '' : ' · Fuente: ' + x.f}${bl(x.b)}</p><p class="text-xs text-slate-800 mt-0.5 leading-relaxed"><strong>Qué sigue:</strong> ${x.si}</p>${x.nuevo ? `<p class="text-xs text-slate-600 mt-0.5">${x.nuevo}</p>` : ''}</li>`).join('')}</ol></details>`;
+            return `<details class="mb-3 rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2"><summary class="cursor-pointer select-none font-bold text-teal-900 text-sm min-h-[2rem] flex flex-wrap items-center gap-x-2">Antes de empezar${rol ? ' · ' + rol : ''} <span class="text-xs font-semibold text-slate-700">(${items.length} pregunta${items.length === 1 ? '' : 's'} · propuesta por validar)</span></summary><p class="text-xs text-slate-700 mt-2">Léelas antes de abrir el tablero: te dicen qué buscar. Si la respuesta no es la esperada, se registra en Acciones.</p><ol class="mt-2 grid gap-2">${items.map(x => arrItem(x, 'bloque')).join('')}</ol></details>`;
         }
 
         function cadSeg(items, fn, val, extraCls) {
@@ -3385,7 +3394,7 @@
 
         const playbookData = [
             { cat: 'ti', catLabel: 'Plataforma', severity: 'P0', sevColor: 'bg-rose-100 text-rose-800 border-rose-200', title: 'Checkout detenido', impact: 'Bloqueo crítico de ventas y conversión.', action: 'Escalamiento inmediato a TI. Validar pasarelas y flujo de órdenes, monitorear recuperación y confirmar transacciones afectadas.' },
-            { cat: 'ti', catLabel: 'Plataforma', severity: 'P1 o P0 según alcance', sevColor: 'bg-amber-100 text-amber-800 border-amber-200', title: 'Error ERP-Web', impact: 'Desfase de inventario y precio en plataforma.', action: 'Coordinar con Integraciones. Identificar SKUs y sucursales afectados y validar inventario y precio después de la corrección.' },
+            { cat: 'ti', catLabel: 'Plataforma', severity: 'P1 o P0 según alcance', sevColor: 'bg-amber-100 text-amber-800 border-amber-200', title: 'Error Stratos-Web', impact: 'Desfase de inventario y precio en plataforma.', action: 'Coordinar con Integraciones. Identificar SKUs y sucursales afectados y validar inventario y precio después de la corrección.' },
             { cat: 'ti', catLabel: 'Tracking', severity: 'P1 (P0 si afecta venta)', sevColor: 'bg-amber-100 text-amber-800 border-amber-200', title: 'Ruptura GTM / GA4', impact: 'Pérdida de visibilidad de medición comercial.', action: 'Validar y solicitar corrección o rollback a TI. Identificar despliegue involucrado y validar eventos de compra.' },
             { cat: 'ti', catLabel: 'Plataforma', severity: 'P0 si es general', sevColor: 'bg-rose-100 text-rose-800 border-rose-200', title: 'Caída de sitio o App', impact: 'Indisponibilidad general del canal digital.', action: 'Activar atención crítica y escalamiento inmediato. Comunicar impacto y recuperación.' },
 
@@ -6245,7 +6254,7 @@
                 badge: 'Herramienta BI • Looker Studio / Power BI',
                 badgeClass: 'bg-teal-100 text-teal-800',
                 title: 'Master Dashboard (5 pestañas y Registro de Acciones)',
-                desc: 'La información se extrae de GA4, las plataformas de e-commerce y el ERP, y se carga en tableros automáticos (Looker Studio / Power BI) que eliminan los reportes manuales y permiten auditar tendencias al instante.',
+                desc: 'La información se extrae de GA4, las plataformas de e-commerce y el Stratos, y se carga en tableros automáticos (Looker Studio / Power BI) que eliminan los reportes manuales y permiten auditar tendencias al instante.',
                 items: [
                     {
                         name: 'Salud del negocio • Revisión Diaria', herramienta: 'tablero',
@@ -6645,7 +6654,7 @@
                     </div>
 <div class="p-4 rounded-2xl bg-teal-50/60 border border-teal-200">
                         <span class="text-[11px] font-bold uppercase text-teal-900 block mb-1">Antes de empezar <span class="normal-case font-semibold text-slate-700">(propuesta por validar)</span></span>
-                        ${(() => { const q = preguntasDeBloque(block.id); return q.length ? '<ol class="space-y-1.5 list-decimal pl-5 text-xs text-slate-800">' + q.map(([ctx, x]) => `<li><span class="font-semibold text-slate-900">${x.q}</span>${x.nuevo ? ' <span title="Sugerencia que el propietario aún debe confirmar" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Por validar</span>' : ''} <span class="text-slate-600">(${ctx})</span><br><span class="text-slate-700">${x.c === '—' ? '' : x.c + ' · '}${x.f === '—' ? '' : 'Fuente: ' + x.f + ' · '}<strong>Qué sigue:</strong> ${x.si}</span>${x.nuevo ? `<br><span class="text-slate-600">${x.nuevo}</span>` : ''}</li>`).join('') + '</ol>' : '<p class="text-xs text-slate-700">Este bloque no tiene preguntas propias.</p>'; })()}
+                        ${(() => { const q = preguntasDeBloque(block.id); return q.length ? '<ol class="space-y-1.5">' + q.map(([ctx, x]) => arrItem(x).replace('</p><p class="text-xs text-slate-800', ` <span class="text-slate-600 text-xs font-normal">(${ctx})</span></p><p class="text-xs text-slate-800`)).join('') + '</ol>' : '<p class="text-xs text-slate-700">Este bloque no tiene preguntas propias.</p>'; })()}
                     </div>
                     <div class="p-4 rounded-2xl bg-white border border-slate-200">
                         ${campo('Día o ventana', block.commitment)}
@@ -6757,7 +6766,7 @@
                     ${cajonCampo('Cómo sabes que salió bien', t.control)}
                     ${cajonCampo('Responsabilidades que cubre', (t.cubre || []).map(c => { const r = respGerente(c); return `<button type="button" onclick="openRespDrawer('${c}')" class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}">${r.letra} · ${c}</button>`; }).join(' ') || '—')}
                     ${cajonCampo('Se mide con', kp.map(({ k, propuesto }) => `<button type="button" onclick="openKpiDrawer('${k.title.replace(/'/g, "\\'")}')" class="inline-flex px-2 py-0.5 rounded-lg border ${propuesto ? 'border-dashed border-amber-500 bg-amber-50' : 'border-slate-300 bg-white'} text-xs font-bold text-indigo-800">${k.title}${propuesto ? ' · propuesto' : ''}</button>`).join(' ') || '—')}
-                    ${preg.length ? cajonCampo('Antes de empezar (propuesta por validar)', '<ol class="mt-1 space-y-1.5 list-decimal pl-5">' + preg.map(x => `<li><span class="font-semibold text-slate-900">${x.q}</span><br><span class="text-slate-700">${x.c === '—' ? '' : x.c + ' · '}${x.f === '—' ? '' : 'Fuente: ' + x.f + ' · '}<strong>Qué sigue:</strong> ${x.si}</span></li>`).join('') + '</ol>') : ''}
+                    ${preg.length ? cajonCampo('Antes de empezar (propuesta por validar)', '<ol class="mt-1 space-y-1.5">' + preg.map(x => arrItem(x)).join('') + '</ol>') : ''}
                 </div>`;
             document.getElementById('drawer-footer').innerHTML = `<button type="button" onclick="closeContextDrawer()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Cerrar</button>`;
             showDrawer();
