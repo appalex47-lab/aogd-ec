@@ -402,3 +402,12 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - Funciona con las acciones que ya existen (se guardan igual, con dos campos nuevos: referencia y cifras base) y, por vivir en `accesibilidad.js`, para todas las herramientas.
 - **Glosario** (compartido): «Qué hacer esta semana y prioridad», «Recuperar, Vigilar, Impulsar y Sostener», «Racha» y «Seguimiento de una acción».
 - Archivos de herramientas: las cuatro de siempre más `accesibilidad.js`, `glosario.js` y `tailwind.css` (autorizado). Pruebas: 83/83 y 54/54.
+
+---
+
+# Hoy: «Dónde mirar esta semana» (camino 1, solo portal)
+
+- En la vista **Hoy**, debajo del encabezado y antes de las actividades, aparece un bloque plegable **«Dónde mirar esta semana»** con seis tarjetas: Revisión Diaria (Qué decidir hoy), Negados, Comercial → Categorías, Tráfico → Campañas y Funnel, Demanda → Búsquedas y Demanda → Gente de siempre.
+- Cada tarjeta abre la herramienta directamente en esa pestaña (enlace `#vista=…`) y dice, según el perfil elegido, qué le toca: **Gerente** (decide), **Analista** (detecta, pide y valida) o ambos. No muestra cifras ni guarda nada: solo orienta.
+- El bloque recuerda su estado (abierto o plegado) en el navegador.
+- Solo toca `index.html` (portal); las herramientas no se modificaron. Pruebas: 84/84 y 54/54.
