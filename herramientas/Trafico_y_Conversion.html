@@ -1575,6 +1575,27 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         recalcular() { IG.raw = null; refrescarIntegridad(true); }
     };
     function igRepintar() { if (!IG.modelo) return; Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS); if (S.vista === 'config') pintarConfig(); }
+
+    function resumenHoyItems() {
+        const A = analisis(), out = [], href = 'herramientas/Trafico_y_Conversion.html#vista=', C = clasificarCampanas(A);
+        C.filter(x => x.gr === 'a').sort((p, q) => q.perd - p.perd).slice(0, 2).forEach(x => out.push({ tipo: 'semana', pri: x.alta ? 'alta' : 'media', rol: ['g', 'a'], t: `Ajustar la campaña «${x.g.campana}» (${x.g.fuente})`, x: `Trae sesiones pero convierte ${x.g.efic !== null ? x.g.efic.toFixed(2) + '×' : 'menos que'} el promedio${x.perd > 0 ? '; ≈ ' + Math.round(x.perd) + ' pedidos que no llegan' : ''}. MKT Digital decide; no escalar hasta corregir.`, href: href + 'campanas' }));
+        C.filter(x => x.gr === 'e').slice(0, 1).forEach(x => out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Escalar la campaña «${x.g.campana}» (${x.g.fuente})`, x: 'Convierte arriba de su normal. Revisar inventario con Abasto antes de empujar.', href: href + 'campanas' }));
+        A.porDisp.filter(d => !d.subtotal && d.diag && d.diag.peor && d.diag.perdidosCR > 0).sort((p, q) => q.diag.perdidosCR - p.diag.perdidosCR).slice(0, 1).forEach(d => out.push({ tipo: 'semana', pri: d.diag.perdidosCR >= 10 ? 'alta' : 'media', rol: ['g', 'a'], t: `Escalar a TI: ${d.dispositivo}, ${d.diag.peor.paso.n}`, x: `La etapa baja ${Math.abs(d.diag.peor.delta).toFixed(0)} % contra su normal (≈ ${Math.round(d.diag.perdidosCR)} pedidos). Evidencia: dispositivo, etapa y fecha.`, href: href + 'funnel' }));
+        return out;
+    }
+
+    // ---- Resumen para «Hoy» (camino 2): la herramienta guarda en su configuración sus renglones más importantes ----
+    function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
+    function publicarResumenHoy() {
+        try {
+            if (!(NUBE.activo && !S.demo && S.canal === 'Total' && S.ventana === 7) || !(S.registros.length > 0 && S.corte)) return;
+            const items = resumenHoyItems().slice(0, 6), prev = S.config.resumenHoy, igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
+            if (igual && !viejo) return;
+            S.config.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Últimos 7 días · Consolidado', items }; persistirEstado();
+        } catch (e) { console.error(e); }
+    }
+    (function () { const o = renderTodo; renderTodo = function () { const r = o.apply(this, arguments); programarResumenHoy(); return r; }; })();
+
     function pintarConfig() {
         const el = document.getElementById('panel-config'); if (!el) return;
         if (!IG.modelo) { el.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-sm text-slate-500">Revisando los datos…</div>'; return; }

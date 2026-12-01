@@ -411,3 +411,15 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - Cada tarjeta abre la herramienta directamente en esa pestaña (enlace `#vista=…`) y dice, según el perfil elegido, qué le toca: **Gerente** (decide), **Analista** (detecta, pide y valida) o ambos. No muestra cifras ni guarda nada: solo orienta.
 - El bloque recuerda su estado (abierto o plegado) en el navegador.
 - Solo toca `index.html` (portal); las herramientas no se modificaron. Pruebas: 84/84 y 54/54.
+
+---
+
+# Hoy: «Lo más importante esta semana» (camino 2: resumen guardado por cada herramienta)
+
+- **Cada herramienta** (Revisión Diaria, Tráfico y Conversión, Comercial y Demanda) guarda en su configuración un **resumen de hasta 6 renglones** (`config.resumenHoy`) con lo más importante de sus pestañas nuevas: decidir hoy, pedir a Abasto, recuperar categorías, ajustar o escalar campañas, pedir a Catálogo, reactivar, impulsar, etc.
+  - Se guarda solo con la nube conectada, con los filtros por omisión (últimos 7 días y consolidado) y fuera del modo demostración.
+  - **Se escribe a lo mucho una vez cada 6 horas y solo si el resumen cambió**, usando el guardado que la herramienta ya tiene (con su control de versión).
+- **Hoy** lo lee con las mismas Acciones (misma clave compartida, solo lectura) y muestra **«Lo más importante esta semana»**: Decidir hoy, Esta semana y Oportunidad, ordenado por prioridad, con la herramienta de origen, la fecha de actualización (⚠ si tiene más de 2 días), el filtro con que se calculó y un botón «Abrir ↗» a la pestaña. Se filtra por perfil (Gerente decide; Analista pide y valida).
+- **Seguridad:** el texto que llega de la nube se escapa y los enlaces solo pueden apuntar a `herramientas/*.html`; cualquier otro destino se cambia por Acciones.
+- Si una herramienta aún no guardó su resumen, lo dice («se guarda al abrir esa herramienta»). El bloque «Dónde mirar esta semana» (camino 1) se conserva debajo.
+- Archivos: `index.html`, `Comercial.html`, `Demanda.html`, `Trafico_y_Conversion.html` y `Tablero_de_Control_-_Revision_Diaria.html` (autorizado). Pruebas: 85/85 y 54/54.

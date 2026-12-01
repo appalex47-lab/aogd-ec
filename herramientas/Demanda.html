@@ -1207,6 +1207,27 @@ function agregarEvento(e) {
     S.config.eventos = [...eventosCfg(), { id: 'e' + Date.now().toString(36), nombre: n, desde: d, hasta: h }]; persistirEstado(); renderTodo(); toast('✅ Evento agregado.');
 }
 function quitarEvento(id) { S.config.eventos = eventosCfg().filter(e => e.id !== id); persistirEstado(); renderTodo(); }
+
+function resumenHoyItems() {
+    const out = [], href = 'herramientas/Demanda.html#vista=', fmtPz = n => Math.round(n).toLocaleString('es-MX');
+    if (S.neg && S.neg.length) { const L = serieNegados(); S._negLista = L; L.filter(o => o.pri === 'a').slice(0, 2).forEach(o => out.push({ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: `Pedir a Abasto: ${o.n || o.sku}`, x: `Cubrir ${fmtPz(o.aCubrir)} pzs/sem; se niega ${o.sem} de ${SEMANAS} semanas. Abasto y Planeación.`, href: href + 'negados' })); }
+    if (S.busq && S.busq.length) { const F = analisisBusquedas().filas; F.filter(r => r.g === 'a').slice(0, 1).forEach(r => out.push({ tipo: 'semana', pri: 'alta', rol: ['a'], t: `Pedir a Catálogo: «${r.t}»`, x: `${fmtPz(r.v)} búsquedas, ${r.pct.toFixed(0)} % sin resultado. Alta de producto o sinónimo; el Analista solicita.`, href: href + 'busquedas' })); F.filter(r => r.g === 'p').slice(0, 1).forEach(r => out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Promover: «${r.t}»`, x: 'En alza y con resultado. Destacarlo en buscador, banners y SEO; confirmar stock.', href: href + 'busquedas' })); }
+    if (S.rec && S.rec.filas) { clasificarGente(analisisRec()).filter(z => z.gr === 'r').slice(0, 1).forEach(z => out.push({ tipo: 'semana', pri: z.alta ? 'alta' : 'media', rol: ['g'], t: `Reactivar con CRM: ${z.x.k}`, x: `Faltan unos ${fmtPz(z.x.perdidos)} clientes de siempre al día. CRM decide el mensaje en su ciclo.`, href: href + 'gente' })); }
+    return out;
+}
+
+// ---- Resumen para «Hoy» (camino 2): la herramienta guarda en su configuración sus renglones más importantes ----
+function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
+function publicarResumenHoy() {
+    try {
+        if (!(NUBE.activo && !S.demo && S.canal === 'Todos' && S.ventana === 7) || !((S.neg.length > 0 || S.busq.length > 0 || (S.rec && S.rec.filas)) && S.corte)) return;
+        const items = resumenHoyItems().slice(0, 6), prev = S.config.resumenHoy, igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
+        if (igual && !viejo) return;
+        S.config.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Últimos 7 días · Todos los canales', items }; persistirEstado();
+    } catch (e) { console.error(e); }
+}
+(function () { const o = renderTodo; renderTodo = function () { const r = o.apply(this, arguments); programarResumenHoy(); return r; }; })();
+
 function pintarConfig() { const el = document.getElementById('panel-config'); if (!IG.modelo) IG.modelo = construirIntegridad(); IG.modelo.extras = [{ titulo: 'Eventos', html: htmlEventos }, { titulo: 'Descargas', html: htmlDescargas }]; Integridad.montar(el, IG.modelo, IG_HOOKS); }
 
 // =====================================================================
