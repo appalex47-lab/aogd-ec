@@ -1160,14 +1160,29 @@ async function confirmarImport() {
     try {
         const e = ESQ[I.tipo], fs = I.registros.map(r => r.fecha).sort(), a = fs[0], z = fs[fs.length - 1];
         if (NUBE.activo && !S.demo) {
-            if (!I0.solo) { let q = NUBE.client.from(e.tabla).delete().gte('fecha', a).lte('fecha', z); if (I.tipo === 'busquedas' || I.tipo === 'ga4') q = q.in('canal', [...new Set(I.registros.map(r => r.canal))]); const d = await q; if (d.error) throw d.error; }
-            for (let i = 0; i < I.registros.length; i += 1000) { const r = await NUBE.client.from(e.tabla).insert(I.registros.slice(i, i + 1000)); if (r.error) throw r.error; nubeEstado(`☁️ Subiendo ${Math.min(i + 1000, I.registros.length)} / ${I.registros.length}…`); }
+            // Reemplazo seguro: primero se escriben las filas nuevas (con una marca de tiempo común) y solo al final se borran las
+            // filas viejas del mismo rango. Si algo falla a medias, los datos anteriores siguen en la nube.
+            const PK = { ga4: 'fecha,canal,sku', busquedas: 'fecha,canal,termino', negados: 'fecha,sucursal,sku' }[I.tipo], t0 = new Date().toISOString(), rech = [];
+            const ENT = ['vistas', 'carritos', 'checkouts', 'compras', 'veces', 'sin_resultado'], NULOS = ['ingreso', 'monto'];
+            const limpia = r => { const o = { actualizado_en: t0 }; Object.keys(r).forEach(k => { let v = r[k];
+                if (typeof v === 'string') v = v.replace(/\u0000/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+                else if (typeof v === 'number') { if (!isFinite(v)) v = NULOS.includes(k) ? null : 0; else if (ENT.includes(k)) v = Math.max(-2147483648, Math.min(2147483647, Math.round(v))); }
+                o[k] = v; }); return o; };
+            const pausa = ms => new Promise(res => setTimeout(res, ms));
+            const lote = async filas => {
+                let res = null; for (let k = 0; k < 4; k++) { res = await NUBE.client.from(e.tabla).upsert(filas.map(limpia), { onConflict: PK }); if (!res.error || (res.status >= 400 && res.status < 500)) break; await pausa(600 * (k + 1)); }
+                if (!res.error) return; if (!(res.status >= 400 && res.status < 500)) throw res.error;
+                if (filas.length === 1) { rech.push({ fila: filas[0], motivo: res.error.message || String(res.error) }); return; }
+                const m = filas.length >> 1; await lote(filas.slice(0, m)); await lote(filas.slice(m)); };
+            for (let i = 0; i < I.registros.length; i += 1000) { await lote(I.registros.slice(i, i + 1000)); nubeEstado(`☁️ Subiendo ${Math.min(i + 1000, I.registros.length)} / ${I.registros.length}…`); }
+            if (!I0.solo) { let q = NUBE.client.from(e.tabla).delete().gte('fecha', a).lte('fecha', z).neq('actualizado_en', t0); if (I.tipo === 'busquedas' || I.tipo === 'ga4') q = q.in('canal', [...new Set(I.registros.map(r => r.canal))]); const d = await q; if (d.error) throw d.error; }
             nubeEstado('☁️ Sincronizado', 'ok');
+            S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas por la base de datos', rech);
         }
         const dentro = r => !I0.solo && r.fecha >= a && r.fecha <= z; if (I.tipo === 'ga4') { S.ga4Rows = (S.ga4Rows || []).filter(r => !(dentro(r) && I.registros.some(x => x.canal === r.canal))).concat(I.registros); } else if (I.tipo === 'busquedas') { S.busq = S.busq.filter(r => !dentro(r)).concat(I.registros); } else { S.neg = S.neg.filter(r => !dentro(r)).concat(I.registros); }
         delete COB[I.tipo];
-        const n = I.registros.length, tipo = I.tipo; cerrarImport(); S.vista = tipo === 'ga4' ? 'productos' : tipo; S.ga4Cob = null; if (tipo === 'ga4') { if (NUBE.activo && !S.demo) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); } renderTodo(); toast(`✅ ${fmtN(n)} registros importados${I0.solo ? ' (solo días nuevos)' : ''}.`);
-    } catch (x) { console.error(x); toast('❌ No se pudo guardar la importación. No se aplicó ningún cambio.'); }
+        const n = I.registros.length, tipo = I.tipo; cerrarImport(); S.vista = tipo === 'ga4' ? 'productos' : tipo; S.ga4Cob = null; if (tipo === 'ga4') { if (NUBE.activo && !S.demo) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); } renderTodo(); const rj = S.rechImp || []; S.rechImp = null; toast(rj.length ? `⚠️ ${fmtN(n - rj.length)} registros importados; la base rechazó ${fmtN(rj.length)} (ej.: «${String(rj[0].fila.sku || rj[0].fila.termino || '').slice(0, 40)}» · ${rj[0].motivo.slice(0, 90)}).` : `✅ ${fmtN(n)} registros importados${I0.solo ? ' (solo días nuevos)' : ''}.`);
+    } catch (x) { console.error(x); toast(`❌ No se pudo guardar la importación (${String((x && x.message) || x).slice(0, 120)}). Los datos que ya estaban cargados no se borraron; vuelve a cargar el mismo archivo.`); }
     finally { btn.disabled = false; btn.textContent = 'Confirmar e importar'; }
 }
 

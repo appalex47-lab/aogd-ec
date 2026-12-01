@@ -533,3 +533,14 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Carga:** el archivo de negados acepta la columna opcional «Sustancia activa» (el machote ya la trae). Si un archivo posterior no la trae, se conserva la sustancia que ya tenía cada SKU. Base de datos: columna `sustancia` (texto, opcional) en `demanda_negados`.
 - **Vista nueva «Ver negados por: Producto | Sustancia activa»:** agrupa lo negado por sustancia (todas las marcas y presentaciones): productos, sucursales, semanas con negados, veces, piezas, monto y productos de prioridad alta; despliega los productos de cada sustancia, agrupa lo que no trae sustancia como «Sin sustancia», muestra qué parte del monto tiene sustancia identificada y se descarga en CSV. La vista por producto no cambia.
 - Autorizado por el propietario. Pruebas: 95/95 (nueva C95).
+
+---
+
+# Demanda: importación segura de GA4, búsquedas y negados
+
+- **Causa del fallo reportado:** al cargar GA4 (735,556 registros) la base rechazó un lote (error 400) y, como la herramienta borraba primero el rango y luego insertaba, quedó solo una parte de los datos y el aviso decía «no se aplicó ningún cambio».
+- **Reemplazo seguro:** se escriben primero las filas nuevas (con una marca de tiempo común, sobre su llave) y solo al final se borran las viejas del mismo rango. Si algo falla a medias, lo cargado antes sigue en la nube.
+- **Filas rechazadas:** si la base rechaza una fila, se aísla, se importa el resto y se avisa cuál fue y por qué. Los valores inválidos (números fuera de rango o no finitos, caracteres nulos o sustitutos sueltos) se limpian antes de enviar.
+- **Red:** los errores de conexión o de servidor se reintentan hasta 4 veces.
+- **Mensaje de error:** muestra el motivo real y dice que los datos anteriores no se borraron.
+- Autorizado por el propietario. Pruebas: 96/96 (nueva C96).
