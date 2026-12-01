@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de diseño AOGD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="componentes.css">
+<style>
+  /* Solo para esta guía (no forma parte del sistema) */
+  body { margin: 0; }
+  .g-sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--ds-s-3); }
+  .g-sw > div { border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); overflow: hidden; background: var(--ds-surface); }
+  .g-sw i { display: block; height: 44px; border-bottom: 1px solid var(--ds-line); }
+  .g-sw span { display: block; padding: var(--ds-s-2) var(--ds-s-3); font-size: var(--ds-t-xs); }
+  .g-sw code, code.g { font-size: var(--ds-t-xs); background: var(--ds-chip); padding: 1px 5px; border-radius: 4px; }
+  .g-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s-4); }
+  .g-do ul { margin: 0; padding-left: 18px; } .g-do li { margin-bottom: var(--ds-s-1); }
+  .g-demo { padding: var(--ds-s-4); display: grid; gap: var(--ds-s-4); grid-template-columns: minmax(0, 1fr); }
+  .g-demo.ds-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 960px) { .g-demo.ds-grid-3 { grid-template-columns: minmax(0, 1fr); } }
+  .g-sec { scroll-margin-top: 72px; }
+  .g-sec > h2 { margin: var(--ds-s-8) 0 var(--ds-s-1); }
+  .g-sec > p { margin: 0 0 var(--ds-s-3); color: var(--ds-mut); max-width: 72ch; }
+  .g-type > div { display: flex; align-items: baseline; gap: var(--ds-s-4); padding: var(--ds-s-2) 0; border-bottom: 1px solid var(--ds-line); }
+  .g-type small { width: 120px; flex: none; color: var(--ds-mut); font-size: var(--ds-t-xs); }
+  @media (max-width: 960px) { .g-do { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body class="ds-root">
+<div class="ds-app">
+  <aside class="ds-side">
+    <div class="ds-brand"><span class="ds-brand-mark">AO</span>Sistema de diseño</div>
+    <div class="ds-navgrp">FUNDAMENTOS</div>
+    <nav class="ds-nav" aria-label="Secciones de la guía">
+      <a class="ds-nav-item" href="#principios">Principios</a>
+      <a class="ds-nav-item" href="#color">Color</a>
+      <a class="ds-nav-item" href="#tipo">Tipografía y espacio</a>
+    </nav>
+    <div class="ds-navgrp">COMPONENTES</div>
+    <nav class="ds-nav" aria-label="Componentes">
+      <a class="ds-nav-item" href="#marco">Marco y navegación</a>
+      <a class="ds-nav-item" href="#tarjetas">Tarjetas y KPI</a>
+      <a class="ds-nav-item" href="#botones">Botones y enlaces</a>
+      <a class="ds-nav-item" href="#filtros">Filtros y vistas</a>
+      <a class="ds-nav-item" href="#campos">Campos</a>
+      <a class="ds-nav-item" href="#estados">Estados y avisos</a>
+      <a class="ds-nav-item" href="#tablas">Tablas</a>
+      <a class="ds-nav-item" href="#desplegables">Desplegables</a>
+      <a class="ds-nav-item" href="#cajon">Cajón de detalle</a>
+      <a class="ds-nav-item" href="#marcos-h">Marco de herramienta</a>
+    </nav>
+    <div class="ds-navgrp">REFERENCIA</div>
+    <nav class="ds-nav" aria-label="Referencia">
+      <a class="ds-nav-item" href="#mapa">Mapa del inventario</a>
+    </nav>
+    <div class="ds-side-foot">tokens.css + componentes.css. Prefijo <code class="g">ds-</code>.</div>
+  </aside>
+
+  <main class="ds-main">
+    <div class="ds-top">
+      <div><h1>Sistema de diseño AOGD</h1><div class="ds-top-sub">Una sola base visual para el portal y las cinco herramientas</div></div>
+      <div class="ds-top-actions">
+        <div class="ds-seg" role="group" aria-label="Tema" id="tema">
+          <button type="button" data-t="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-t="light" aria-pressed="false">Claro</button>
+          <button type="button" data-t="dark" aria-pressed="false">Oscuro</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-body">
+
+      <section class="g-sec" id="principios">
+        <h2 class="ds-t-h2">Principios</h2>
+        <p>Siete reglas que toda pantalla cumple. Las pruebas automáticas verifican las que se pueden medir.</p>
+        <div class="g-do">
+          <div class="ds-card"><div class="ds-card-h"><h3>Se hace</h3></div><div class="ds-card-b"><ul>
+            <li>Una sola familia tipográfica y la escala de tamaños del sistema (mínimo 12 px; texto de interfaz 14 px).</li>
+            <li>Un solo acento. Verde, rojo y ámbar solo para estados.</li>
+            <li>Tablas para comparar, desplegables para el detalle, cajón lateral para fichas.</li>
+            <li>Todo control se ve y se usa con teclado, con foco visible.</li>
+            <li>Toda cifra con unidad y alineada a la derecha (números tabulares).</li>
+            <li>Textos cortos, con verbo, escritos desde quien los usa.</li>
+          </ul></div></div>
+          <div class="ds-card"><div class="ds-card-h"><h3>No se hace</h3></div><div class="ds-card-b"><ul>
+            <li>Emojis como íconos, degradados, bordes de color decorativos ni sombras en tarjetas.</li>
+            <li>Color para distinguir categorías sin significado (un color por pilar, por área…).</li>
+            <li>Cajas dentro de cajas con fondos pastel.</li>
+            <li>Ámbar en el semáforo de cumplimiento: va en el pacing o no va.</li>
+            <li>Texto de menos de 12 px ni gris claro sin contraste de 4.5:1.</li>
+            <li>Quitar una función para que el diseño se vea más limpio: se simplifica la forma, no la función.</li>
+          </ul></div></div>
+        </div>
+      </section>
+
+      <section class="g-sec" id="color">
+        <h2 class="ds-t-h2">Color</h2>
+        <p>Tokens en <code class="g">tokens.css</code>. Cada color de texto se mide contra su fondo; la razón de contraste se calcula en vivo para el tema activo.</p>
+        <div class="g-sw" id="sw"></div>
+      </section>
+
+      <section class="g-sec" id="tipo">
+        <h2 class="ds-t-h2">Tipografía, espacio y forma</h2>
+        <p>Una familia (Inter, con respaldo del sistema). Espacio en múltiplos de 4. Dos radios y la píldora.</p>
+        <div class="ds-card"><div class="ds-card-b g-type">
+          <div><small>Display · 30</small><span style="font-size:var(--ds-t-display);font-weight:700;letter-spacing:-.02em">$34.31 M</span></div>
+          <div><small>Título 1 · 24</small><span class="ds-t-h1">Gerencia de E-commerce</span></div>
+          <div><small>Título 2 · 20</small><span class="ds-t-h2">Pacing por canal</span></div>
+          <div><small>Título 3 · 18</small><span class="ds-t-h3">Qué decidir hoy</span></div>
+          <div><small>Lectura · 15</small><span style="font-size:var(--ds-t-md)">Va en 88.6 % de su plan acumulado.</span></div>
+          <div><small>Interfaz · 14</small><span>Texto de interfaz y celdas de tabla.</span></div>
+          <div><small>Denso · 13</small><span style="font-size:var(--ds-t-sm)">Enlaces, botones y tablas densas.</span></div>
+          <div><small>Etiqueta · 12</small><span class="ds-t-label">Etiqueta de campo, nota al pie</span></div>
+        </div></div>
+        <div class="ds-row" style="margin-top:var(--ds-s-4)">
+          <span class="ds-tag">Espacio 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48</span>
+          <span class="ds-tag">Radio 8 (tarjetas) · 6 (controles) · píldora</span>
+          <span class="ds-tag">Sombra solo en cajón y globo de ayuda</span>
+          <span class="ds-tag">Altura de control 36 px (44 px en táctil)</span>
+        </div>
+      </section>
+
+      <section class="g-sec" id="marco">
+        <h2 class="ds-t-h2">Marco y navegación</h2>
+        <p>Esta misma página es el ejemplo: barra lateral con roles y secciones en escritorio; en celular pasa a pestañas horizontales. <code class="g">ds-app</code>, <code class="g">ds-side</code>, <code class="g">ds-nav-item</code>, <code class="g">ds-top</code>, <code class="g">ds-body</code>.</p>
+        <div class="ds-card"><div class="ds-card-b ds-row">
+          <button type="button" class="ds-nav-item" style="width:auto"><span>Normal</span></button>
+          <button type="button" class="ds-nav-item is-on" style="width:auto"><span>Activo</span><span class="ds-nav-count">9</span></button>
+          <button type="button" class="ds-nav-item" style="width:auto" disabled>Deshabilitado</button>
+        </div></div>
+      </section>
+
+      <section class="g-sec" id="tarjetas">
+        <h2 class="ds-t-h2">Tarjetas y KPI</h2>
+        <p><code class="g">ds-card</code> con encabezado, cuerpo y pie. <code class="g">ds-kpi</code> para cifras; el color del delta indica estado, no decoración.</p>
+        <div class="ds-grid ds-grid-4">
+          <div class="ds-card ds-kpi"><div class="ds-kpi-l">Venta acumulada (mes)</div><div class="ds-kpi-v">$34.31 M</div><div class="ds-kpi-d ds-pos">+3.6 % sobre el plan acumulado</div></div>
+          <div class="ds-card ds-kpi"><div class="ds-kpi-l">Pedidos acumulados</div><div class="ds-kpi-v">9,346</div><div class="ds-kpi-d ds-neg">−110 contra el plan</div></div>
+          <div class="ds-card ds-kpi"><div class="ds-kpi-l">Actividades del día</div><div class="ds-kpi-v">2 de 5</div><div class="ds-kpi-d">hechas</div><div class="ds-progress"><i style="width:40%"></i></div></div>
+          <div class="ds-card ds-kpi"><div class="ds-kpi-l">Canales fuera de pacing</div><div class="ds-kpi-v">3 de 4</div><div class="ds-kpi-d ds-neg">Ecommerce, App, WhatsApp</div></div>
+        </div>
+        <div class="ds-card" style="margin-top:var(--ds-s-4)">
+          <div class="ds-card-b"><h3 class="ds-t-h2">Gerencia de E-commerce y Canales Digitales</h3><p class="ds-lead">Convierte los canales digitales de FESA en un motor sostenible de crecimiento.</p></div>
+          <dl class="ds-meta"><div><dt>Reporta a</dt><dd>Gerencia Sr. E-commerce y MKT Digital</dd></div><div><dt>Equipo directo</dt><dd>1 Analista de E-commerce</dd></div><div><dt>Modelo</dt><dd>Dirección comercial y coordinación transversal</dd></div></dl>
+          <div class="ds-card-f">Pie de tarjeta para notas y enlaces.</div>
+        </div>
+      </section>
+
+      <section class="g-sec" id="botones">
+        <h2 class="ds-t-h2">Botones y enlaces</h2>
+        <p>Un botón principal por pantalla. El resto, secundarios. Los enlaces llevan flecha: → dentro del portal, ↗ fuera.</p>
+        <div class="ds-card"><div class="ds-card-b ds-row">
+          <button type="button" class="ds-btn ds-btn-primary">Principal</button>
+          <button type="button" class="ds-btn">Secundario</button>
+          <button type="button" class="ds-btn ds-btn-ghost">Discreto</button>
+          <button type="button" class="ds-btn ds-btn-sm">Pequeño</button>
+          <button type="button" class="ds-btn" disabled>Deshabilitado</button>
+          <button type="button" class="ds-icon-btn" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          <button type="button" class="ds-link ds-link-go">Abrir Revisión Diaria</button>
+          <a class="ds-link ds-link-ext" href="#botones">Abrir en otra pestaña</a>
+        </div></div>
+      </section>
+
+      <section class="g-sec" id="filtros">
+        <h2 class="ds-t-h2">Filtros y vistas</h2>
+        <p>Segmentado para pocas opciones excluyentes; chips para muchas; alternar vista (cuadrícula, lista) con íconos; búsqueda con botón de limpiar. Cada grupo lleva <code class="g">aria-pressed</code>.</p>
+        <div class="ds-card"><div class="g-demo">
+          <div class="ds-row"><span class="ds-t-label">Segmentado</span>
+            <div class="ds-seg" role="group" aria-label="Frecuencia" data-grupo="uno"><button type="button" aria-pressed="true">Diaria</button><button type="button" aria-pressed="false">Semanal</button><button type="button" aria-pressed="false">Quincenal</button><button type="button" aria-pressed="false">Mensual</button><button type="button" aria-pressed="false">Trimestral</button></div></div>
+          <div class="ds-row"><span class="ds-t-label">Chips</span>
+            <div class="ds-chipset" role="group" aria-label="Incidencias" data-grupo="uno"><button type="button" class="ds-chip-btn" aria-pressed="true">Todos (12)</button><button type="button" class="ds-chip-btn" aria-pressed="false">Plataforma (4)</button><button type="button" class="ds-chip-btn" aria-pressed="false">Precios y catálogo (2)</button><button type="button" class="ds-chip-btn" aria-pressed="false">Abasto (2)</button><button type="button" class="ds-chip-btn" aria-pressed="false">Pagos (2)</button></div></div>
+          <div class="ds-row"><span class="ds-t-label">Vista</span>
+            <div class="ds-viewtoggle" role="group" aria-label="Vista" data-grupo="uno">
+              <button type="button" aria-pressed="true" aria-label="Cuadrícula"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+              <button type="button" aria-pressed="false" aria-label="Lista"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div>
+          <div class="ds-row"><span class="ds-t-label">Búsqueda</span>
+            <label class="ds-search" style="width:min(360px,100%)"><span class="ds-sr">Buscar tarea, día o KPI</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              <input class="ds-input" id="busca" type="search" placeholder="Buscar tarea, día o KPI…" autocomplete="off">
+              <button type="button" class="ds-icon-btn" id="limpia" aria-label="Limpiar búsqueda" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label></div>
+          <div class="ds-tabs" role="tablist" aria-label="Pestañas de ejemplo"><button type="button" role="tab" aria-selected="true">Resumen de capacidad</button><button type="button" role="tab" aria-selected="false">Matriz de las 36</button><button type="button" role="tab" aria-selected="false">Agenda dimensionada</button><button type="button" role="tab" aria-selected="false">Medición real</button></div>
+        </div></div>
+      </section>
+
+      <section class="g-sec" id="campos">
+        <h2 class="ds-t-h2">Campos</h2>
+        <p>Etiqueta visible, ayuda y error con texto (el color no es la única señal).</p>
+        <div class="ds-card"><div class="g-demo ds-grid-3 ds-grid">
+          <div class="ds-field"><label class="ds-label" for="f1">Jornada contractual (h/semana)</label><input id="f1" class="ds-input ds-input-num" type="number" value="40"><span class="ds-hint">Confirma con Recursos Humanos.</span></div>
+          <div class="ds-field"><label class="ds-label" for="f2">Reserva de contingencias (%)</label><input id="f2" class="ds-input ds-input-num" type="number" value="150" aria-invalid="true" aria-describedby="f2e"><span id="f2e" class="ds-error">Debe estar entre 0 y 100.</span></div>
+          <div class="ds-field"><label class="ds-label" for="f3">Fecha</label><input id="f3" class="ds-input" type="date" value="2026-12-01"></div>
+          <div class="ds-field"><label class="ds-label" for="f4">Escenario</label><select id="f4" class="ds-select"><option>Conservador</option><option selected>Base</option><option>Alta disponibilidad</option></select></div>
+          <div class="ds-field"><span class="ds-label">Opciones</span><label class="ds-check"><input type="checkbox" checked> Solo tiempo documentado</label></div>
+          <div class="ds-field"><label class="ds-label" for="f5">Deshabilitado</label><input id="f5" class="ds-input" value="No editable" disabled></div>
+        </div></div>
+      </section>
+
+      <section class="g-sec" id="estados">
+        <h2 class="ds-t-h2">Estados y avisos</h2>
+        <p>El color expresa estado, siempre con texto. <code class="g">ds-pill</code> para estado, <code class="g">ds-tag</code> para clasificación neutra, <code class="g">ds-notice</code> para mensajes.</p>
+        <div class="ds-card"><div class="g-demo">
+          <div class="ds-row"><span class="ds-pill is-ok">En pacing</span><span class="ds-pill is-bad">Fuera de pacing</span><span class="ds-pill is-warn">Vigilar</span><span class="ds-pill is-info">Vigente</span><span class="ds-pill">Pendiente</span><span class="ds-pill is-plain">Sin punto</span><span class="ds-tag">Vender</span><span class="ds-tag">Mejorar venta</span><span class="ds-example">Ejemplo</span></div>
+          <div class="ds-notice is-info"><span><b>Información.</b> Resumen guardado por cada herramienta, con su fecha de actualización.</span></div>
+          <div class="ds-notice is-ok"><span><b>Listo.</b> Se agregaron 28 días nuevos sin tocar lo anterior.</span></div>
+          <div class="ds-notice is-warn"><span><b>Atención.</b> Faltan días por capturar; el pacing se compara solo contra los capturados.</span></div>
+          <div class="ds-notice is-bad"><span><b>Error.</b> No se pudieron cargar las acciones. <button type="button" class="ds-link">Reintentar</button></span></div>
+          <p style="margin:0">Globo de ayuda en un término: <span class="ds-tip" tabindex="0" data-tip="Identificador único del registro de acciones, con el canal al que pertenece.">1. Folio y canal</span></p>
+          <div class="ds-empty"><strong>No hay acciones abiertas para este día</strong>Se muestran las del tablero de Acciones.</div>
+        </div></div>
+      </section>
+
+      <section class="g-sec" id="tablas">
+        <h2 class="ds-t-h2">Tablas</h2>
+        <p>Cifras alineadas a la derecha, filas de grupo, fila desplegable para el detalle y fila clicable. En celular la tabla se desplaza dentro de su tarjeta.</p>
+        <div class="ds-card"><div class="ds-card-h"><h2>Excepciones del corte</h2><span class="ds-card-meta">Mes a la fecha, contra el plan acumulado <span class="ds-example">Ejemplo</span></span></div>
+          <div class="ds-table-wrap"><table class="ds-table" id="tb">
+            <thead><tr><th>Canal</th><th class="is-num">Venta</th><th class="is-num">Pacing</th><th class="is-num">Falta / sobra</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              <tr class="ds-row-group"><td colspan="6">Decidir ahora · 1</td></tr>
+              <tr><td class="ds-t-strong">Ecommerce<div class="ds-why"><b>Por qué:</b> conversión −9 % (−$0.9 M) · ticket −5 % (−$0.35 M)</div></td><td class="is-num">$9.75 M</td><td class="is-num">88.6 %</td><td class="is-num ds-neg">−$1.25 M</td><td><span class="ds-pill is-bad">Fuera de pacing</span></td><td><button type="button" class="ds-link" data-x="d1" aria-expanded="false" aria-controls="d1">Ver detalle ▾</button></td></tr>
+              <tr class="ds-row-detail" id="d1" hidden><td colspan="6"><dl class="ds-kv"><dt>Recibe</dt><dd>Gerente (recibe el control diario del Analista)</dd><dt>Decide</dt><dd>Qué excepciones de venta requieren decisión hoy.</dd></dl></td></tr>
+              <tr class="ds-row-group"><td colspan="6">En pacing · 1</td></tr>
+              <tr class="ds-row-click"><td class="ds-t-strong">Llamadas</td><td class="is-num">$11.19 M</td><td class="is-num">159.3 %</td><td class="is-num ds-pos">+$4.16 M</td><td><span class="ds-pill is-ok">En pacing</span></td><td><span class="ds-link ds-link-go">Abrir</span></td></tr>
+            </tbody></table></div></div>
+      </section>
+
+      <section class="g-sec" id="desplegables">
+        <h2 class="ds-t-h2">Desplegables</h2>
+        <p><code class="g">ds-disclosure</code> sobre <code class="g">details/summary</code>: funciona con teclado y sin JavaScript. Se usa para «Ver los N indicadores restantes», «Ajustar supuestos», los frentes de cada pilar y las guías de lectura.</p>
+        <div class="ds-accordion">
+          <details class="ds-disclosure" open><summary>Estrategia comercial por canal</summary><div class="ds-disclosure-b">Definir objetivos comerciales, identificar oportunidades de crecimiento, analizar participación por canal y desarrollar planes de recuperación ante desviaciones.</div></details>
+          <details class="ds-disclosure"><summary>Optimización de conversión</summary><div class="ds-disclosure-b">Revisar el funnel PDP → carrito → checkout y priorizar fricciones.</div></details>
+          <details class="ds-disclosure"><summary>También puede tocar este lunes (6)</summary><div class="ds-disclosure-b">Actividades eventuales que dependen de la semana del mes.</div></details>
+        </div>
+        <div class="ds-row" style="margin-top:var(--ds-s-3)"><button type="button" class="ds-btn ds-btn-sm" id="todos">Expandir todos (3)</button></div>
+      </section>
+
+      <section class="g-sec" id="cajon">
+        <h2 class="ds-t-h2">Cajón de detalle</h2>
+        <p>Una sola estructura para las 9 fichas del portal: glosario, actividad (14 campos), KPI, documento, responsabilidad, ritual, KPI de un bloque, cierre mensual y pilares. Se cierra con Escape, con el fondo o con el botón, y devuelve el foco a quien lo abrió.</p>
+        <div class="ds-row"><button type="button" class="ds-btn ds-btn-primary" id="abre">Abrir ficha de ejemplo</button><button type="button" class="ds-btn" id="abre2">Abrir glosario</button></div>
+      </section>
+
+      <section class="g-sec" id="marcos-h">
+        <h2 class="ds-t-h2">Marco de herramienta</h2>
+        <p>Contenedor del iframe de cada herramienta con estados de carga y de fallo con reintento.</p>
+        <div class="ds-grid ds-grid-2">
+          <div class="ds-frame" style="min-height:160px"><div class="ds-frame-overlay"><span class="ds-spinner" role="status" aria-label="Cargando"></span><span>Cargando Revisión Diaria…</span></div></div>
+          <div class="ds-frame" style="min-height:160px"><div class="ds-frame-overlay"><span class="ds-t-strong" style="color:var(--ds-ink)">No se pudo cargar la herramienta</span><span>Revisa la conexión e inténtalo de nuevo.</span><button type="button" class="ds-btn ds-btn-sm">Reintentar</button></div></div>
+        </div>
+      </section>
+
+      <section class="g-sec" id="mapa">
+        <h2 class="ds-t-h2">Mapa del inventario</h2>
+        <p>Cada función del portal actual (docs/inventario_funcionalidades.md) tiene un componente de destino. Ninguna se elimina.</p>
+        <div class="ds-card"><div class="ds-table-wrap"><table class="ds-table ds-table-compact">
+          <thead><tr><th>Función actual</th><th>Componente</th><th>Clase</th></tr></thead>
+          <tbody id="mapa-b"></tbody></table></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="ds-scrim" id="scrim"></div>
+<aside class="ds-drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dt" aria-hidden="true">
+  <div class="ds-drawer-h"><div><div class="ds-drawer-eyebrow" id="de">Actividad del Analista</div><h2 class="ds-drawer-title" id="dt">Monitoreo ritmo de venta vs. meta mensual</h2></div>
+    <button type="button" class="ds-icon-btn" id="cierra" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="ds-drawer-b" id="db">
+    <dl class="ds-kv"><dt>Responsable</dt><dd>Analista</dd><dt>Frecuencia</dt><dd>Diaria / semanal</dd><dt>Herramienta</dt><dd>Tablero Revisión Diaria</dd><dt>Entregable</dt><dd>Excepciones de venta dentro del registro del control diario. Lunes: desviaciones y alertas priorizadas.</dd><dt>Decisión</dt><dd>Qué desviación requiere decisión hoy.</dd></dl>
+  </div>
+  <div class="ds-drawer-f"><span class="ds-card-meta">Ficha completa de 14 campos</span><button type="button" class="ds-btn ds-btn-sm" id="cierra2">Cerrar</button></div>
+</aside>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+  /* Tema */
+  $$('#tema button').forEach(function (b) { b.addEventListener('click', function () { var t = b.dataset.t, root = document.documentElement; if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); $$('#tema button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); pintar(); }); });
+  /* Muestras de color con contraste */
+  var PARES = [['--ds-bg', 'Fondo de página', '--ds-ink'], ['--ds-surface', 'Superficie', '--ds-ink'], ['--ds-surface-2', 'Superficie 2', '--ds-ink'], ['--ds-chip', 'Chip neutro', '--ds-ink'], ['--ds-ink-2', 'Texto secundario', '--ds-surface'], ['--ds-mut', 'Texto de apoyo', '--ds-surface'], ['--ds-acc', 'Acento (texto)', '--ds-surface'], ['--ds-acc-bg', 'Acento (fondo)', '--ds-acc'], ['--ds-ok-bg', 'Correcto', '--ds-ok'], ['--ds-bad-bg', 'Error', '--ds-bad'], ['--ds-warn-bg', 'Atención', '--ds-warn'], ['--ds-line', 'Borde', null]];
+  function rgb(c) { var m = c.match(/\d+(\.\d+)?/g).map(Number); return m.slice(0, 3); }
+  function lum(a) { var r = a.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]; }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function css(v) { var t = document.createElement('i'); t.style.color = 'var(' + v + ')'; document.body.appendChild(t); var c = getComputedStyle(t).color; t.remove(); return c; }
+  window.__contrastes = function () { return PARES.filter(function (p) { return p[2]; }).map(function (p) { return { par: p[0] + ' / ' + p[2], r: ratio(rgb(css(p[0])), rgb(css(p[2]))) }; }); };
+  function pintar() { $('#sw').innerHTML = PARES.map(function (p) { var r = p[2] ? ratio(rgb(css(p[0])), rgb(css(p[2]))).toFixed(1) + ':1 con ' + p[2].replace('--ds-', '') : ''; return '<div><i style="background:var(' + p[0] + ')"></i><span><b>' + p[1] + '</b><br><code class="g">' + p[0] + '</code>' + (r ? '<br>' + r : '') + '</span></div>'; }).join(''); }
+  pintar(); window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pintar);
+  /* Grupos de filtros */
+  $$('.ds-seg[data-grupo], .ds-chipset[data-grupo], .ds-viewtoggle[data-grupo]').forEach(function (g) { g.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !g.contains(b)) return; $$('button', g).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); });
+  $('.ds-tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $$('.ds-tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); }); });
+  /* Búsqueda */
+  $('#busca').addEventListener('input', function () { $('#limpia').hidden = !this.value; }); $('#limpia').addEventListener('click', function () { var i = $('#busca'); i.value = ''; $('#limpia').hidden = true; i.focus(); });
+  /* Fila desplegable */
+  $$('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var d = document.getElementById(b.dataset.x), a = d.hidden; d.hidden = !a; b.setAttribute('aria-expanded', a ? 'true' : 'false'); b.textContent = a ? 'Ocultar ▴' : 'Ver detalle ▾'; }); });
+  /* Expandir todos */
+  $('#todos').addEventListener('click', function () { var ds = $$('#desplegables details'), abrir = ds.some(function (d) { return !d.open; }); ds.forEach(function (d) { d.open = abrir; }); this.textContent = abrir ? 'Contraer todos' : 'Expandir todos (' + ds.length + ')'; });
+  /* Cajón */
+  var prev = null; function abrir(t, e, cuerpo) { prev = document.activeElement; $('#dt').textContent = t; $('#de').textContent = e; if (cuerpo) $('#db').innerHTML = cuerpo; $('#drawer').classList.add('is-open'); $('#scrim').classList.add('is-open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#cierra').focus(); }
+  function cerrar() { $('#drawer').classList.remove('is-open'); $('#scrim').classList.remove('is-open'); $('#drawer').setAttribute('aria-hidden', 'true'); if (prev && prev.focus) prev.focus(); }
+  var ficha = $('#db').innerHTML;
+  $('#abre').addEventListener('click', function () { abrir('Monitoreo ritmo de venta vs. meta mensual', 'Actividad del Analista', ficha); });
+  $('#abre2').addEventListener('click', function () { abrir('Glosario oficial (18 términos)', 'Lenguaje común FESA', '<label class="ds-search"><span class="ds-sr">Buscar término</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input class="ds-input" type="search" placeholder="Buscar término (AOV, OTIF, POL-ECOM)…"></label><dl class="ds-kv"><dt>AOV</dt><dd>Average Order Value, ticket promedio.</dd><dt>AUR</dt><dd>Average Unit Retail, ingreso promedio por unidad.</dd><dt>CR</dt><dd>Conversion Rate.</dd></dl>'); });
+  $('#cierra').addEventListener('click', cerrar); $('#cierra2').addEventListener('click', cerrar); $('#scrim').addEventListener('click', cerrar);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#drawer').classList.contains('is-open')) cerrar(); });
+  /* Mapa del inventario */
+  var MAPA = [['Cambiar de rol (Gerente, Analista, Herramientas, Hoy)', 'Elemento de navegación', 'ds-nav-item'], ['Subpestañas de cada rol y enlaces entre pestañas', 'Elemento de navegación', 'ds-nav-item'], ['Pestañas internas (Carga, Operación)', 'Pestañas', 'ds-tabs'], ['Selector de canal, objetivo, clúster o herramienta', 'Segmentado con panel (o tabla fija)', 'ds-seg'], ['Filtros por área, frecuencia, categoría, nivel, documento, incidencia', 'Segmentado o chips', 'ds-seg · ds-chip-btn'], ['Vista cuadrícula / lista / Trazabilidad', 'Alternar vista', 'ds-viewtoggle'], ['Escenario Conservador / Base / Alta', 'Segmentado', 'ds-seg'], ['Vista por rol y detalle Completo / Resumido', 'Segmentado', 'ds-seg'], ['Frentes del pilar, «Ver los N indicadores restantes», supuestos', 'Desplegable', 'ds-disclosure'], ['Expandir todos / Contraer todos', 'Botón', 'ds-btn ds-btn-sm'], ['Fila con detalle en tablas (rituales, actividades)', 'Fila desplegable', 'ds-row-detail'], ['Fichas: actividad, KPI, documento, responsabilidad, ritual, bloque, cierre mensual, pilares, glosario', 'Cajón de detalle', 'ds-drawer'], ['Búsquedas (incidencias, documentos, KPI, glosario, tareas)', 'Búsqueda', 'ds-search'], ['Supuestos de capacidad, casilla, fecha', 'Campos', 'ds-input · ds-check'], ['Restablecer, Descargar, Previsualizar, Reintentar', 'Botón', 'ds-btn'], ['«Se revisa en…», «Ver en el portal», «Abrir en otra pestaña»', 'Enlace con flecha', 'ds-link-go · ds-link-ext'], ['Significado de un campo del registro', 'Globo de ayuda', 'ds-tip'], ['Alta / Vigilar / En pacing / Vigente / Pendiente', 'Estado', 'ds-pill'], ['Avisos, errores y estados vacíos', 'Aviso / vacío', 'ds-notice · ds-empty'], ['Carga de una herramienta y reintento', 'Marco de herramienta', 'ds-frame'], ['Anterior / Hoy / Siguiente y selector de rol en Hoy', 'Botones y segmentado', 'ds-btn · ds-seg'], ['Impresión', 'Reglas de impresión', '@media print']];
+  $('#mapa-b').innerHTML = MAPA.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td><code class="g">' + r[2] + '</code></td></tr>'; }).join('');
+})();
+</script>
+</body>
+</html>
