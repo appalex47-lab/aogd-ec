@@ -1994,10 +1994,17 @@
 
 
     function resumenHoyItems() {
-        const A = A_ULTIMO || analisis(), out = [], L = clasificarCategorias(A), href = 'herramientas/Comercial.html#vista=';
-        L.filter(x => x.gr === 'r').sort((a, b) => (a.brecha ?? 0) - (b.brecha ?? 0)).slice(0, 2).forEach(x => out.push({ tipo: 'semana', pri: x.alta ? 'alta' : 'media', rol: ['g', 'a'], t: `Recuperar: ${x.c.n}`, x: `${x.cierre !== null ? 'Cierra en ' + x.cierre.toFixed(0) + ' % de la meta' : 'Por debajo de la meta'}${x.brecha !== null ? ', brecha ' + fmtM(x.brecha) : ''}. Plan de recuperación (Gerente con MKT Digital y CRM).`, href: href + 'categorias' }));
-        L.filter(x => x.gr === 'i').slice(0, 1).forEach(x => out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Impulsar: ${x.c.n}`, x: `Supera la meta${x.g !== null ? ' y crece +' + x.g.toFixed(0) + ' %' : ''}${x.sube >= 2 ? ', ' + x.sube + ' semanas seguidas' : ''}. Confirmar el abasto antes de empujar.`, href: href + 'categorias' }));
-        clasificarProductos(A).filter(x => x.gr === 'p').slice(0, 1).forEach(x => out.push({ tipo: 'semana', pri: x.alta ? 'alta' : 'media', rol: ['g', 'a'], t: `Proteger: ${x.p.n}`, x: 'Ancla que sostiene la venta y baja. Revisar abasto y precio.', href: href + 'productos' }));
+        const A = A_ULTIMO || analisis(), out = [], L = clasificarCategorias(A), href = 'herramientas/Comercial.html#vista=', pc = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(0)} %`;
+        L.filter(x => x.gr === 'r').sort((a, b) => (a.brecha ?? 0) - (b.brecha ?? 0)).slice(0, 2).forEach(x => {
+            const m = x.m, esp = m && m.meta > 0 ? m.planMTD / m.meta * 100 : null, por = [];
+            if (m && m.pacingReal !== null && esp !== null) por.push(['Avance', `${m.pacingReal.toFixed(0)} % vs ${esp.toFixed(0)} % esperado`, 'mal']);
+            if (x.g !== null) por.push(['Crecimiento', pc(x.g) + ' vs. sus 28 días', x.g < 0 ? 'mal' : 'neutro']);
+            if (x.baja >= 2) por.push(['Racha', `${x.baja} sem. bajando`, 'mal']);
+            if (x.brecha !== null) por.push(['Brecha de cierre', fmtM(x.brecha), 'mal']);
+            out.push({ tipo: 'semana', pri: x.alta ? 'alta' : 'media', rol: ['g', 'a'], t: `Recuperar: ${x.c.n}`, x: `${x.cierre !== null ? 'Cierra en ' + x.cierre.toFixed(0) + ' % de la meta' : 'Por debajo de la meta'}${x.brecha !== null ? ', brecha ' + fmtM(x.brecha) : ''}. Plan de recuperación (Gerente con MKT Digital y CRM).`, por, causa: x.g !== null && x.g < 0 ? 'cae contra su ritmo normal' : 'crece menos de lo que pide la meta', href: href + 'categorias' });
+        });
+        L.filter(x => x.gr === 'i').slice(0, 1).forEach(x => out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Impulsar: ${x.c.n}`, x: `Supera la meta${x.g !== null ? ' y crece +' + x.g.toFixed(0) + ' %' : ''}${x.sube >= 2 ? ', ' + x.sube + ' semanas seguidas' : ''}. Confirmar el abasto antes de empujar.`, por: [['Cierre', x.cierre !== null ? x.cierre.toFixed(0) + ' %' : '—', 'bien'], ['Crece', x.g !== null ? pc(x.g) : '—', 'bien'], ['Racha', `${x.sube} sem.`, 'bien']], causa: 'supera la meta y crece', href: href + 'categorias' }));
+        clasificarProductos(A).filter(x => x.gr === 'p').slice(0, 1).forEach(x => out.push({ tipo: 'semana', pri: x.alta ? 'alta' : 'media', rol: ['g', 'a'], t: `Proteger: ${x.p.n}`, x: 'Ancla que sostiene la venta y baja. Revisar abasto y precio.', por: [['Cambio vs. su normal', x.p.g !== null ? pc(x.p.g) : '—', 'mal'], ['Racha', x.baja >= 2 ? `${x.baja} sem. bajando` : 'sin racha', x.baja >= 2 ? 'mal' : 'neutro'], ['Tipo', 'ancla (sostiene la venta)', 'neutro']], causa: 'ancla que pierde fuerza', href: href + 'productos' }));
         return out;
     }
 
