@@ -392,3 +392,13 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Revisión Diaria → «Qué decidir hoy»:** excepciones del corte por canal (Decidir ahora, Vigilar, Completar captura, En plan) con el gerente como decisor. No cambia el control diario de 15–20 minutos.
 - Límites avisados en pantalla: no hay inventario ni gasto publicitario en los datos; los cruces con Negados son indicativos (Comercial no consulta Demanda).
 - Archivos: `Demanda.html`, `Comercial.html`, `Trafico_y_Conversion.html`, `Tablero_de_Control_-_Revision_Diaria.html` y `tailwind.css` (autorizado). Pruebas: 82/82 y 54/54.
+
+---
+
+# Seguimiento antes y después, «Registrar acción» en las pestañas nuevas y glosario
+
+- **Registrar acción** en cada renglón de Categorías, Estrella vs. ancla, Campañas, Funnel (por dispositivo y etapa), Gente de siempre, Búsquedas y «Qué decidir hoy» (Revisión Diaria). Negados y Búsquedas ya lo tenían.
+- **Seguimiento antes y después:** la acción guarda una referencia al renglón y las cifras de ese día. Después, el mismo renglón muestra «Seguimiento: acción del 05/12 (En proceso). Cierre proyectado: 71 % → 78 % · +7 pp · mejora», con el estado de la acción. Mide: cierre y crecimiento (Categorías), cambio contra su ritmo normal (Productos), conversión (Campañas), pedidos perdidos por etapa (Funnel), clientes al día (Gente de siempre), búsquedas sin resultado o del término (Búsquedas) y venta contra plan (Revisión Diaria).
+- Funciona con las acciones que ya existen (se guardan igual, con dos campos nuevos: referencia y cifras base) y, por vivir en `accesibilidad.js`, para todas las herramientas.
+- **Glosario** (compartido): «Qué hacer esta semana y prioridad», «Recuperar, Vigilar, Impulsar y Sostener», «Racha» y «Seguimiento de una acción».
+- Archivos de herramientas: las cuatro de siempre más `accesibilidad.js`, `glosario.js` y `tailwind.css` (autorizado). Pruebas: 83/83 y 54/54.

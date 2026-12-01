@@ -32,6 +32,10 @@
         ['Cross-selling', 'Productos que se compran juntos más de lo esperado; la adjunción es el % de pedidos que llevan el segundo producto.'],
         ['Sin movimiento', 'Productos que vendían y llevan 90 días o más sin venta.'],
         ['Integridad y cobertura', 'Verifica que haya datos de todos los días y canales hasta ayer, y que las fuentes cuadren entre sí (por ejemplo pedidos de GA4 vs Comercial).'],
+        ['Qué hacer esta semana y prioridad', 'Bloque que resume, con los datos ya cargados, qué pedir y a quién. La lista se agrupa por prioridad (alta, media, baja) y cada renglón dice qué pasa, qué hacer y por qué tiene esa prioridad. Los umbrales son una propuesta por validar.'],
+        ['Recuperar, Vigilar, Impulsar y Sostener', 'Grupos de categorías, productos o campañas. Recuperar: cierra por debajo de la meta. Vigilar: en ritmo pero con riesgo o crecimiento menor. Impulsar (o Escalar, Promover, Fidelizar): cumple y crece con racha; se cuida el abasto antes de empujar. Sostener o Mantener: cumple sin crecer fuerte.'],
+        ['Racha', 'Semanas (o días) seguidos, hasta el corte, en que algo subió o bajó contra el periodo anterior. «Crece desde 09/11, 3 semanas seguidas» indica desde cuándo y cuántas.'],
+        ['Seguimiento de una acción', 'Al registrar una acción desde un renglón se guardan las cifras de ese día. Después, el mismo renglón compara lo de entonces contra lo de hoy y dice si mejora, empeora o no cambia.'],
         ['Provisional', 'Dato capturado a mano que se reemplaza cuando llega la carga oficial de Comercial o Tráfico.']
     ];
     const E = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
