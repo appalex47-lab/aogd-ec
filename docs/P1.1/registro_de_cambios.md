@@ -544,3 +544,11 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Red:** los errores de conexión o de servidor se reintentan hasta 4 veces.
 - **Mensaje de error:** muestra el motivo real y dice que los datos anteriores no se borraron.
 - Autorizado por el propietario. Pruebas: 96/96 (nueva C96).
+
+---
+
+# Demanda: ventana «Mes a la fecha»
+
+- El selector de ventana cambia «Últimos 28 días» por **«Mes a la fecha»**: del día 1 del mes de la fecha de corte hasta el corte. Se recalcula sola al cambiar el corte (día 18 = 18 días, día 1 = 1 día) y se guarda con la configuración; una configuración guardada con 28 días pasa a mes a la fecha.
+- Las comparaciones siguen siendo contra la ventana anterior del mismo largo, y el esperado, el ruido normal y los benchmarks de 28 días no cambian.
+- Autorizado por el propietario. Pruebas: 97/97 (nueva C97).

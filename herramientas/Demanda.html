@@ -43,7 +43,7 @@
                     </div>
                     <label class="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500">Canal <select id="sel-canal" onchange="cambiarCanal(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 cursor-pointer"></select></label>
                     <label class="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500">Ventana <select id="sel-ventana" onchange="cambiarVentana(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 cursor-pointer">
-                        <option value="1">Día de corte</option><option value="7" selected>Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="28">Últimos 28 días</option></select></label>
+                        <option value="1">Día de corte</option><option value="7" selected>Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="mtd">Mes a la fecha</option></select></label>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
@@ -160,7 +160,7 @@ const CACHE_KEY = 'demanda_cache_v1';
 const CFG_DEF = { piso: { Web: 10, App: 10, WhatsApp: 10, Llamadas: 10 }, k: 1.5, minBase: 2, ventana: 7 };
 const S = {
     acciones: [], ga4Win: null, ga4Cob: null, ga4Rows: null, rec: null, recKey: '', recProd: {}, recSel: null, recCargando: false, recError: null, recProdCargando: false, negSel: 0, ventasSem: null, ga4: null, config: JSON.parse(JSON.stringify(CFG_DEF)), ses: {}, plan: {}, com: {}, fuentes: null, prod: null, busq: [], neg: [],
-    corte: null, canal: 'Todos', ventana: 7, vista: 'resumen', demo: false, chart: null, rangoMax: null, rangoMin: null, ult: {}, cargando: false, imp: null
+    corte: null, canal: 'Todos', _v: 7, mtd: false, get ventana() { return this.mtd && this.corte ? Number(this.corte.slice(8)) : this._v; }, set ventana(v) { this._v = v; }, vista: 'resumen', demo: false, chart: null, rangoMax: null, rangoMin: null, ult: {}, cargando: false, imp: null
 };
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
@@ -281,10 +281,11 @@ function textoAlerta(x) {
 // =====================================================================
 // 3. VISTAS
 // =====================================================================
-function nombreVentana() { return S.ventana === 1 ? 'Día de corte' : `Últimos ${S.ventana} días`; }
+function aplicarVentanaGuardada() { const v = S.config.ventana; S.mtd = v === 'mtd' || Number(v) === 28; if (!S.mtd) S.ventana = Number(v) || 7; if (S.mtd) S.config.ventana = 'mtd'; }
+function nombreVentana() { return S.mtd ? 'Mes a la fecha' : S.ventana === 1 ? 'Día de corte' : `Últimos ${S.ventana} días`; }
 function renderTabs() {
     document.getElementById('sel-canal').innerHTML = ['Todos', ...CANALES].map(x => `<option value="${x}" ${S.canal === x ? 'selected' : ''}>${x === 'Todos' ? 'Los cuatro canales' : x}</option>`).join('');
-    document.getElementById('sel-ventana').value = String(S.ventana);
+    document.getElementById('sel-ventana').value = S.mtd ? 'mtd' : String(S._v);
     const sc = document.getElementById('sel-corte'); if (S.corte) { sc.value = S.corte; sc.max = hoyISO(); }
     const pend = S.acciones.filter(a => a.estatus !== 'Completada').length;
     document.getElementById('tabs-vista').innerHTML = VISTAS.map(v => `<button type="button" onclick="cambiarVista('${v.id}')" class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${S.vista === v.id ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${v.n}${v.id === 'acciones' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-xs">${pend}</span>` : ''}</button>`).join('');
@@ -1305,7 +1306,7 @@ function renderTodo() {
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
 function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos' && !S.prod) cargarProductos(); if (v === 'gente') cargarRecurrencia(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; renderTodo(); await cargarProductos(); } else renderTodo(); }
-async function cambiarVentana(v) { S.ventana = Number(v); S.config.ventana = S.ventana; S.prod = null; S.fuentes = null; S.ga4Win = null; renderTodo(); await cargarDerivados(); }
+async function cambiarVentana(v) { if (v === 'mtd') { S.mtd = true; S.config.ventana = 'mtd'; } else { S.mtd = false; S.ventana = Number(v); S.config.ventana = S.ventana; } S.prod = null; S.fuentes = null; S.ga4Win = null; renderTodo(); await cargarDerivados(); }
 async function cambiarCorte(f) { if (!f) return; S.corte = f; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; renderTodo(); await cargarDerivados(); }
 
 function generarDemo() {
@@ -1346,10 +1347,10 @@ const NUBE = {
 function nubeEstado(texto, tono) { const el = document.getElementById('nube-estado'); el.textContent = texto; el.className = 'fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 px-2.5 py-1 rounded-lg bg-white/90 border text-xs font-semibold shadow-sm ' + (tono === 'error' ? 'border-rose-300 text-rose-700' : tono === 'ok' ? 'border-emerald-300 text-emerald-700 max-sm:hidden' : 'border-slate-200 text-slate-600'); }
 function nubeOverlay(mostrar, error) { const o = document.getElementById('nube-overlay'); o.classList.toggle('hidden', !mostrar); o.classList.toggle('flex', mostrar); const e = document.getElementById('nube-error'); e.textContent = error || ''; e.classList.toggle('hidden', !error); if (mostrar) document.getElementById('nube-clave').focus(); }
 function guardarCacheLocal() { if (S.demo) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify({ a: S.acciones, c: S.config })); } catch (e) {} }
-function cargarCacheLocal() { try { const d = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (!d) return; S.acciones = d.a || []; S.config = Object.assign(JSON.parse(JSON.stringify(CFG_DEF)), d.c || {}); S.config.piso = Object.assign({ ...CFG_DEF.piso }, (d.c || {}).piso || {}); S.ventana = S.config.ventana || 7; } catch (e) {} }
+function cargarCacheLocal() { try { const d = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (!d) return; S.acciones = d.a || []; S.config = Object.assign(JSON.parse(JSON.stringify(CFG_DEF)), d.c || {}); S.config.piso = Object.assign({ ...CFG_DEF.piso }, (d.c || {}).piso || {}); aplicarVentanaGuardada(); } catch (e) {} }
 async function cargarEstadoNube() {
     const { data, error } = await NUBE.client.from('demanda_estado').select('*').eq('id', 'principal').maybeSingle(); if (error) throw error;
-    if (data) { S.acciones = data.acciones || []; const c = data.config || {}; S.config = Object.assign(JSON.parse(JSON.stringify(CFG_DEF)), c); S.config.piso = Object.assign({ ...CFG_DEF.piso }, c.piso || {}); S.ventana = S.config.ventana || 7; NUBE.version = data.version; return; }
+    if (data) { S.acciones = data.acciones || []; const c = data.config || {}; S.config = Object.assign(JSON.parse(JSON.stringify(CFG_DEF)), c); S.config.piso = Object.assign({ ...CFG_DEF.piso }, c.piso || {}); aplicarVentanaGuardada(); NUBE.version = data.version; return; }
     const ins = await NUBE.client.from('demanda_estado').insert({ id: 'principal', acciones: S.acciones, config: S.config, version: 1 }); if (ins.error && ins.error.code !== '23505') throw ins.error; NUBE.version = 1;
 }
 function persistirEstado() { guardarCacheLocal(); if (!NUBE.activo || S.demo) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800); }
