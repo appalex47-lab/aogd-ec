@@ -12,7 +12,7 @@
 ## Los seis puntos que conviene decidir primero
 | # | Decisión | Propuesta | Por qué importa |
 |---|---|---|---|
-| 1 | **Revisión Diaria: cuándo una venta es «alta»** | Alta: menos de 90 % del plan; Media: menos de 95 % | El semáforo del glosario pone ámbar de 90 % a 98 %. Hay que decidir si «Media» baja a 98 % para alinearlo |
+| 1 | **Revisión Diaria: cuándo hay alerta** | Ya no es un umbral: alerta cuando la venta acumulada va por debajo del plan acumulado al corte o de la ventana (pacing) | Decidido por el propietario; queda solo por confirmar la gradación «Decidir ahora» / «Vigilar» |
 | 2 | **Impulsar** (Categorías, Búsquedas, Campañas, Productos) | Cumple la meta (100 %) y crece 10 % o más, con racha de 2 semanas | Evita empujar lo que apenas se mueve |
 | 3 | **Recuperar** (Categorías) | Cierre proyectado menor a 95 % de la meta (alta: menor a 92 %) | Con 95 % casi todas las categorías en riesgo entran |
 | 4 | **Meta de los negados** | Bajar 50 % en 4 semanas tras marcar «Cubierto» | Define cuándo el seguimiento dice «meta alcanzada» |
@@ -81,8 +81,9 @@
 ## 7 · Revisión Diaria → «Qué decidir hoy»
 | Regla | Valor propuesto | Editable hoy | Decisión |
 |---|---|---|---|
-| Decidir ahora (Alta) | Venta de ayer menor a 90 % del plan, o menor a 95 % con 2 días seguidos | No | ☐ De acuerdo ☐ Cambiar a ___ |
-| Vigilar (Media) | Menor a 95 % del plan | No | ☐ De acuerdo ☐ Cambiar a ___ |
+| Alerta | Acumulado (mes a la fecha o ventana elegida) por debajo del plan acumulado al corte (pacing); sin umbral fijo | No | ☐ De acuerdo |
+| Decidir ahora (Alta) | En alerta y el día de corte también quedó bajo su plan | No | ☐ De acuerdo ☐ Cambiar a ___ |
+| Vigilar (Media) | En alerta, pero el día de corte ya vendió en plan | No | ☐ De acuerdo ☐ Cambiar a ___ |
 | Seguimiento | Acciones abiertas con compromiso al corte o vencido | — | ☐ De acuerdo |
 
 ## Reglas de toda la plataforma

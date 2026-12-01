@@ -436,3 +436,18 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Revisión Diaria — captura incompleta:** si la venta del día es menor a 30 % del plan, no se pide «Decidir ahora» sino «Validar la captura» (suele ser un dato incompleto y no una caída real).
 - **Tráfico — texto de campañas:** una campaña que convierte por encima del promedio pero cae contra su propio normal ya no dice «convierte menos»; dice «Revisar la caída» y «Revisar qué cambió antes de escalar».
 - Archivos: `index.html` y las cuatro herramientas (autorizado). Pruebas: 86/86 y 54/54.
+
+---
+
+# Revisión Diaria: la alerta se define por el pacing, no por umbral
+
+- «Qué decidir hoy» ya no usa 90 %, 95 % ni 30 % del plan del día. Un canal entra en alerta cuando su **venta acumulada** (mes a la fecha, o la ventana elegida) va **por debajo del plan acumulado al corte** (pacing).
+- **Decidir ahora:** en alerta y el día de corte también quedó bajo su plan. **Vigilar:** en alerta, pero el día de corte ya vendió en plan. **En pacing:** al día o por encima.
+- Se retira la regla de «captura incompleta (<30 %)»; el día parcial se avisa con la integridad de captura que ya existe.
+- «Por qué» se calcula con el acumulado (sesiones, conversión, ticket y pedidos contra su plan) y también viaja a «Hoy».
+- Corrección de plurales («excepciones», «acciones»).
+
+
+- **«Por qué» por drivers:** venta = sesiones × conversión × ticket. Si el canal va por debajo del pacing, se señalan los factores que están por debajo de su plan (uno, dos o los tres) y la brecha en pesos se reparte entre ellos. Ejemplo: «Conversión −3 % (−$293,909) · Ticket −1 % (−$66,965) → afectan: conversión y ticket». Los factores sobre el plan se muestran, pero no se cuentan como causa.
+
+- **Semáforo por pacing (Revisión Diaria):** verde solo si el acumulado va en su plan acumulado al corte o por encima (100 % o más); rojo en cualquier otro caso, sin ámbar. Aplica a las tarjetas por canal, los KPI, la barra de pacing y las tablas. Cada canal muestra «Faltan $X para su pacing» o «+$X sobre su pacing». El glosario se actualizó. Pruebas: 87/87 y 54/54.
