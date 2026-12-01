@@ -423,3 +423,16 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Seguridad:** el texto que llega de la nube se escapa y los enlaces solo pueden apuntar a `herramientas/*.html`; cualquier otro destino se cambia por Acciones.
 - Si una herramienta aún no guardó su resumen, lo dice («se guarda al abrir esa herramienta»). El bloque «Dónde mirar esta semana» (camino 1) se conserva debajo.
 - Archivos: `index.html`, `Comercial.html`, `Demanda.html`, `Trafico_y_Conversion.html` y `Tablero_de_Control_-_Revision_Diaria.html` (autorizado). Pruebas: 85/85 y 54/54.
+
+---
+
+# Hoy: el «por qué», enlaces dentro de las tareas y correcciones (a partir de una captura del portal publicado)
+
+- **«Por qué» en cada renglón de «Lo más importante esta semana»:** cada herramienta calcula, junto con el resumen, las cifras que explican el renglón y la causa principal.
+  - Revisión Diaria: sesiones, conversión, ticket y pedidos contra su plan, y cuál pesa más (venta = sesiones × conversión × ticket). Ejemplo: «Sesiones −4 % · Conversión −41 % · Ticket +2 % · Pedidos −43 % → pesa más conversión».
+  - Comercial: avance contra lo esperado, crecimiento, racha y brecha de cierre. Tráfico: eficiencia, conversión contra su normal, paso que más pierde y pedidos que no llegan. Demanda: constancia, sucursales y demanda no atendida (Negados); % sin resultado y racha (Búsquedas); clientes al día y faltantes (Gente de siempre).
+- **«Dónde mirar esta semana»** deja de estar arriba: aparece solo como **respaldo plegado** cuando el resumen no puede mostrarse (acciones sin cargar o sin la clave).
+- **Enlaces dentro de las tareas del día:** las tareas del Analista que se hacen en una herramienta muestran «Abrir en la herramienta» (A1 → Revisión Diaria y Negados; A2, B7, D1 y D2 → Comercial; B2–B5 → Tráfico; B9 y B10 → Comercial; B11–B13 → Acciones; B18 y C3 → Búsquedas; C2 → Sin movimiento). Solo aparece cuando esa tarea toca hoy.
+- **Revisión Diaria — captura incompleta:** si la venta del día es menor a 30 % del plan, no se pide «Decidir ahora» sino «Validar la captura» (suele ser un dato incompleto y no una caída real).
+- **Tráfico — texto de campañas:** una campaña que convierte por encima del promedio pero cae contra su propio normal ya no dice «convierte menos»; dice «Revisar la caída» y «Revisar qué cambió antes de escalar».
+- Archivos: `index.html` y las cuatro herramientas (autorizado). Pruebas: 86/86 y 54/54.
