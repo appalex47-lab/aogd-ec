@@ -968,6 +968,49 @@
         t.style.left = x + 'px'; t.style.top = y + 'px';
     }
     function tipDiaOcultar() { const t = document.getElementById('tip-dia'); if (t) t.style.display = 'none'; }
+
+    // ---- Plan por categoría: recuperar, vigilar, impulsar y sostener (reglas con meta, crecimiento y racha ya calculados) ----
+    const CAT_UMBRAL = { recuperar: 95, alta: 92, cumple: 100, crec: 10, rachaMin: 2 };   // propuesta por validar
+    const GRUPOS_CAT = { r: ['Recuperar', 'bg-rose-50 text-rose-800 border-rose-200', 'cierran por debajo de la meta'], v: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'en ritmo, con riesgo o crecimiento menor'], i: ['Impulsar', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'superan la meta y crecen · cuidar el abasto antes de empujar'], s: ['Sostener', 'bg-slate-100 text-slate-700 border-slate-200', 'cumplen sin crecer fuerte · no mover'] };
+    const grupoCatAbierto = g => (S.catGrp && S.catGrp[g] !== undefined) ? S.catGrp[g] : g !== 's';
+    function alternarGrupoCat(g) { S.catGrp = S.catGrp || {}; S.catGrp[g] = !grupoCatAbierto(g); renderTodo(); }
+    function clasificarCategorias(A) {
+        const M = A.mes, RC = rachasCats(), U = CAT_UMBRAL, mes = new Map((M ? M.cats : []).map(c => [c.n, c]));
+        return A.cats.map(c => { const m = mes.get(c.n) || null, rc = RC.get(c.n) || { dir: null }, cierre = m && m.meta > 0 && m.pron !== null ? m.pron / m.meta * 100 : null, brecha = m && m.pron !== null ? m.pron - m.meta : null, g = c.g, sube = rc.dir > 0 ? rc.n : 0, baja = rc.dir < 0 ? rc.n : 0;
+            let gr, pts = [];
+            if (cierre !== null) {
+                if (cierre < U.recuperar) { gr = 'r'; pts = [['Cierra en ' + cierre.toFixed(0) + ' %', true], ['Racha a la baja ' + baja + ' sem.', baja >= U.rachaMin]]; }
+                else if (cierre >= U.cumple && g !== null && g >= U.crec && sube >= U.rachaMin) { gr = 'i'; pts = [['Cumple (' + cierre.toFixed(0) + ' %)', true], ['Crece ' + g.toFixed(0) + ' %', true], ['Racha ' + sube + ' sem.', true]]; }
+                else if (cierre < U.cumple || (g !== null && g < -3) || baja >= 3) { gr = 'v'; pts = [['Cierra en ' + cierre.toFixed(0) + ' %', cierre < U.cumple], ['Crecimiento bajo', g !== null && g < 3]]; }
+                else { gr = 's'; pts = [['Cumple (' + cierre.toFixed(0) + ' %)', true]]; }
+            } else { if (g !== null && g >= U.crec && sube >= U.rachaMin) { gr = 'i'; pts = [['Crece ' + g.toFixed(0) + ' %', true], ['Racha ' + sube + ' sem.', true]]; } else if (g !== null && g < -3) { gr = 'v'; pts = [['Cae ' + Math.abs(g).toFixed(0) + ' %', true]]; } else { gr = 's'; pts = [['Sin plan cargado', false]]; } }
+            const alta = gr === 'r' && (cierre < U.alta || baja >= U.rachaMin);
+            return { c, m, rc, cierre, brecha, g, sube, baja, gr, pts, alta };
+        });
+    }
+    function textoCat(x) {
+        const { c, m, cierre, brecha, g, sube, baja, rc } = x, cr = g === null ? '' : ` ${g >= 0 ? 'Crece' : 'Cae'} <b>${Math.abs(g).toFixed(1)} %</b> contra sus 28 días previos.`, rach = sube >= 2 ? ` <b>Crece desde ${fechaCorta(rc.desde)}, ${sube} semanas seguidas.</b>` : baja >= 2 ? ` <b>Lleva ${baja} semanas bajando.</b>` : '', av = m && m.meta > 0 ? `Lleva <b>${fmtMeta(m.pacingReal)}</b> de avance y debería llevar ${fmtP(m.meta > 0 ? m.planMTD / m.meta * 100 : 0, 0)}. ` : '';
+        if (x.gr === 'r') return { que: `${av}Cierra en <b>${cierre.toFixed(0)} %</b> de la meta (brecha ${fmtM(brecha)}).${cr}${rach}`, hacer: '<b>Plan de recuperación:</b> el Gerente decide con MKT Digital y CRM. Revisar precio y promociones publicadas (B8) y los negados de la categoría.' };
+        if (x.gr === 'v') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta.` : ''}${cr}${rach}`, hacer: '<b>Vigilar</b> el ritmo; si sigue cayendo o la brecha crece, pasa a recuperación.' };
+        if (x.gr === 'i') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta y c` : 'C'}rece${g !== null ? ` <b>+${g.toFixed(1)} %</b>` : ''} contra sus 28 días previos.${rach}`, hacer: '<b>El Gerente decide qué se impulsa</b> con MKT Digital y CRM. <b>Antes, confirmar con Abasto</b> que no hay negados (Demanda). Úsala en cross-selling con las categorías en recuperación.' };
+        return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta; c` : 'C'}rece poco o se mantiene.`, hacer: '<b>Sostener:</b> no mover. Se revisa cada semana.' };
+    }
+    function planCategorias(A) {
+        const L = clasificarCategorias(A), por = g => L.filter(x => x.gr === g), tiene = !!A.mes;
+        const nom = a => a.slice(0, 3).map(x => esc(x.c.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : ''), r = por('r'), v = por('v'), i = por('i'), sg = por('s');
+        const brR = r.reduce((t, x) => t + (x.brecha || 0), 0);
+        const bloque = (t, cu, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></div>`;
+        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
+            ${bloque(`1 · Recuperar: ${r.length} categoría${r.length === 1 ? '' : 's'}`, r.length ? `${esc(nom(r))}. Cierran por debajo de la meta${tiene ? `: brecha <b>${fmtM(brR)}</b>` : ''}. Plan de recuperación.` : 'Ninguna cierra por debajo de la meta.')}
+            ${bloque(`2 · Vigilar: ${v.length} categoría${v.length === 1 ? '' : 's'}`, v.length ? `${esc(nom(v))}. En ritmo, pero con riesgo o crecimiento menor.` : 'Ninguna en vigilancia.')}
+            ${bloque(`3 · Impulsar: ${i.length} categoría${i.length === 1 ? '' : 's'}`, i.length ? `${esc(nom(i))}. Superan la meta y <b>crecen con racha</b>. Aprovecha el impulso, cuidando el abasto.` : 'Ninguna cumple aún las condiciones para impulsarse.', true)}
+            ${bloque(`4 · Sostener: ${sg.length} categoría${sg.length === 1 ? '' : 's'}`, sg.length ? `${esc(nom(sg))}. Cumplen sin crecer fuerte: no mover.` : 'Ninguna en este grupo.')}</div></div>`;
+        const fila = x => { const t = textoCat(x), pri = x.gr === 'r' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'i' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Impulsar</span>' : x.gr === 'v' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Vigilar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Sostener</span>';
+            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[8rem]">${esc(x.c.n)}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(p => p[1]).map(p => p[0]).join(' · ') || 'Sin señal fuerte'}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.c.v)}</b><div class="text-xs text-slate-500">${x.cierre !== null ? fmtP(x.cierre, 0) + ' al cierre' : 'sin plan'}</div></td></tr>`; };
+        const grupos = ['r', 'i', 'v', 's'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoCatAbierto(g), br = g === 'r' ? ` · brecha ${fmtM(its.reduce((t, x) => t + (x.brecha || 0), 0))}` : '';
+            return `<tr class="cursor-pointer select-none" onclick="alternarGrupoCat('${g}')" role="button" aria-expanded="${ab}"><td colspan="5" class="px-3 py-2 border-t-2 ${GRUPOS_CAT[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_CAT[g][0]} · ${its.length} categoría${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_CAT[g][2]}${br}</span></td></tr>` + (ab ? its.sort((a, b) => (a.brecha ?? 0) - (b.brecha ?? 0)).map(fila).join('') : ''); }).join('');
+        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Categorías por prioridad</h3><p class="text-xs text-slate-500">${tiene && A.mes.diasTrans < 5 ? '<b>Es inicio de mes: el pronóstico de cierre aún tiene poca información.</b> ' : ''}${tiene ? 'Se agrupan por la meta de cierre, el crecimiento contra sus 28 días previos y la racha semanal.' : 'No hay plan de venta cargado: se agrupan solo por crecimiento y racha.'} Los umbrales son una propuesta por validar. La tabla completa de cifras está debajo.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Categoría</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+    }
     function renderCategorias(A) {
         VD.lista = []; tipDiaOcultar(); const CR = crecimientoCats(A), RC = rachasCats();
         const { V } = A; const tieneMeta = A.planVent > 0, M = A.mes, mas = S.masCols;
@@ -994,6 +1037,7 @@
         const nExtra = mas || !M ? 4 : 0;
         document.getElementById('panel-categorias').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(V)}${A.YD ? ` · Año anterior (mismo día de la semana): ${fechaCorta(A.YD.ini)} – ${fechaCorta(A.YD.fin)}` : ''} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${sinBase(A)}
+            ${planCategorias(A)}
             <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-3">
                     <div class="max-w-2xl"><h3 class="text-sm font-extrabold text-slate-900">Venta y meta por categoría</h3>
@@ -1019,6 +1063,56 @@
                 </div></details>`;
     }
 
+
+    // ---- Plan por producto (Estrella vs. ancla): proteger, impulsar, revisar y mantener ----
+    const GRUPOS_PROD = { p: ['Proteger', 'bg-rose-50 text-rose-800 border-rose-200', 'anclas que sostienen la venta y bajan'], i: ['Impulsar', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'promesas que crecen desde abajo · confirmar stock antes de empujar'], r: ['Revisar', 'bg-amber-50 text-amber-900 border-amber-200', 'rezagados que pierden venta'], m: ['Mantener', 'bg-slate-100 text-slate-700 border-slate-200', 'estrellas y estables · asegurar el abasto'] };
+    const grupoProdAbierto = g => (S.prodGrp && S.prodGrp[g] !== undefined) ? S.prodGrp[g] : g !== 'm';
+    function alternarGrupoProd(g) { S.prodGrp = S.prodGrp || {}; S.prodGrp[g] = !grupoProdAbierto(g); renderTodo(); }
+    function rachasProd() {
+        const out = new Map(), corte = S.corte; if (!corte) return out; const N = 12, t0 = Date.parse(corte), ini = addDias(corte, -(7 * N - 1)), ser = new Map();
+        S.registros.forEach(r => { if (r.f < ini || r.f > corte || !okC(r.c)) return; const k = Math.floor((t0 - Date.parse(r.f)) / 86400000 / 7), a = ser.get(r.sku) || new Array(N).fill(0); a[k] += r.v; ser.set(r.sku, a); });
+        ser.forEach((a, sku) => { const dirDe = i => { if (!(a[i + 1] > 0)) return null; const c = (a[i] / a[i + 1] - 1) * 100; return c > 0.5 ? 1 : c < -0.5 ? -1 : 0; }, d0 = dirDe(0); if (d0 === null) { out.set(sku, { dir: null, n: 0 }); return; } let n = 0; while (n < N - 1 && dirDe(n) === d0) n++; out.set(sku, { dir: d0, n, desde: addDias(corte, -(7 * (n - 1) + 6)) }); });
+        return out;
+    }
+    function clasificarProductos(A) {
+        const RP = rachasProd(); return A.productos.map(p => { const rc = RP.get(p.sku) || { dir: null }, sube = rc.dir > 0 ? rc.n : 0, baja = rc.dir < 0 ? rc.n : 0, g = p.g;
+            let gr, pts = [];
+            if (p.tipo === 'Ancla' && g !== null && g < -5) { gr = 'p'; pts = [['Ancla', true], ['Cae ' + Math.abs(g).toFixed(0) + ' %', true], ['Racha a la baja ' + baja + ' sem.', baja >= 2]]; }
+            else if (p.tipo === 'Promesa') { gr = 'i'; pts = [['Promesa', true], ['Crece ' + (g === null ? '—' : g.toFixed(0)) + ' %', true], ['Racha ' + sube + ' sem.', sube >= 2]]; }
+            else if (p.tipo === 'Rezagado') { gr = 'r'; pts = [['Rezagado', true], ['Cae ' + (g === null ? '—' : Math.abs(g).toFixed(0)) + ' %', true]]; }
+            else { gr = 'm'; pts = [[p.tipo, true]]; }
+            return { p, rc, sube, baja, gr, pts, alta: gr === 'p' && baja >= 2 }; });
+    }
+    function textoProd(x) {
+        const { p, g, sube, baja, rc } = x, gt = g === null ? '' : ` ${g >= 0 ? 'Crece' : 'Cae'} <b>${Math.abs(g).toFixed(0)} %</b> contra su ritmo normal.`, rach = sube >= 2 ? ` <b>Sube ${sube} semanas seguidas.</b>` : baja >= 2 ? ` <b>Baja ${baja} semanas seguidas.</b>` : '';
+        if (x.gr === 'p') return { que: `Es <b>ancla</b> (sostiene la venta) y baja.${gt}${rach}`, hacer: '<b>Revisar con Abasto</b> y el precio contra la competencia antes de que afecte a su categoría.' };
+        if (x.gr === 'i') return { que: `Es <b>promesa</b>: crece desde abajo.${gt}${rach}`, hacer: '<b>Impulsar:</b> incluirla en campañas y en cross-selling (MKT Digital y CRM). <b>Confirmar stock</b> con Abasto.' };
+        if (x.gr === 'r') return { que: `Es <b>rezagado</b>: pierde venta.${gt}${rach}`, hacer: '<b>Revisar</b> precio, ficha y visibilidad; si no repunta, combinarlo con un ancla (bundling, bloque C2).' };
+        return { que: `${p.tipo === 'Estrella' ? 'Es <b>estrella</b>: sostiene la venta y crece.' : 'Estable.'}${gt}`, hacer: '<b>Mantener</b> y asegurar el abasto.' };
+    }
+    function planProductos(A) {
+        const L = clasificarProductos(A), por = g => L.filter(x => x.gr === g), nom = a => a.slice(0, 3).map(x => esc(x.p.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : ''), pr = por('p'), im = por('i'), re = por('r'), ma = por('m'), sm = (A.sinMov && A.sinMov.lista) || [];
+        const bloque = (t, cu, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></div>`;
+        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
+            ${bloque(`1 · Proteger: ${pr.length} ancla${pr.length === 1 ? '' : 's'}`, pr.length ? `${nom(pr)}. Sostienen la venta pero bajan: confirmar abasto y precio.` : 'Ninguna ancla pierde fuerza.')}
+            ${bloque(`2 · Revisar: ${re.length} rezagado${re.length === 1 ? '' : 's'}`, re.length ? `${nom(re)}. Pierden venta: revisar precio y visibilidad; bundling si no repuntan.${sm.length ? ` Además hay ${sm.length} sin movimiento (pestaña «Sin movimiento»).` : ''}` : (sm.length ? `Hay ${sm.length} producto(s) sin movimiento: ver la pestaña «Sin movimiento».` : 'Ninguno.'))}
+            ${bloque(`3 · Impulsar: ${im.length} promesa${im.length === 1 ? '' : 's'}`, im.length ? `${nom(im)}. Crecen desde abajo: candidatas a campaña y cross-selling.` : 'Ninguna promesa por impulsar.', true)}
+            ${bloque(`4 · Mantener: ${ma.length} producto${ma.length === 1 ? '' : 's'}`, 'Estrellas y estables: sin cambios, asegurar el abasto.')}</div></div>`;
+        const fila = x => { const t = textoProd(x), pri = x.gr === 'p' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'i' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Impulsar</span>' : x.gr === 'r' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Revisar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Mantener</span>';
+            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem]">${esc(x.p.n)}<div class="text-xs text-slate-500 font-normal">${esc(x.p.sku)} · ${esc(x.p.cat)}</div></td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.p.v)}</b><div class="text-xs text-slate-500">${g2(x.p.g)}</div></td></tr>`; };
+        const g2 = g => g === null || g === undefined ? 'sin base' : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(0)} %`;
+        const grupos = ['p', 'i', 'r', 'm'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoProdAbierto(g);
+            return `<tr class="cursor-pointer select-none" onclick="alternarGrupoProd('${g}')" role="button" aria-expanded="${ab}"><td colspan="5" class="px-3 py-2 border-t-2 ${GRUPOS_PROD[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_PROD[g][0]} · ${its.length} producto${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_PROD[g][2]}</span></td></tr>` + (ab ? its.sort((a, b) => b.p.v - a.p.v).slice(0, g === 'm' ? 25 : 60).map(fila).join('') : ''); }).join('');
+        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Productos por acción</h3><p class="text-xs text-slate-500">Se agrupan por su tipo (estrella, ancla, promesa, rezagado), su cambio contra el ritmo normal y su racha semanal. No hay inventario en los datos: se confirma con Abasto. Los umbrales son una propuesta por validar. La tabla completa está debajo.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Producto</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+    }
+    function planSinMov(A) {
+        const sm = A.sinMov.lista; if (!sm.length) return '';
+        const top = [...sm].sort((a, b) => (b.prev || 0) - (a.prev || 0)).slice(0, 3);
+        return `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">1 · Bundling: ${sm.length} producto${sm.length === 1 ? '' : 's'}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">Llevan ${S.config.sinMovDias} días o más sin vender. Empieza por los que más vendían: ${top.map(x => esc(x.n)).join(', ')}.</div></div>
+            <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">2 · Confirmar existencia con Abasto</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">El tablero no incluye inventario: sin venta no significa sin stock. Solo se arma el combo con lo que sí hay.</div></div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">3 · Cómo sabremos que funcionó</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">Venta del producto en las 4 semanas posteriores al combo, contra las 4 previas. Si vuelve a vender, sale de esta lista.</div></div></div></div>`;
+    }
     function renderProductos(A) {
         const q = S.filtroTipo; const prods = A.productos.filter(p => q === 'todos' || p.tipo === q);
         const prodsO = ordenarLista('prod', prods, 'v', { n: p => p.n, tipo: p => p.tipo, v: p => p.v, sh: p => p.sh, g: p => p.g, rec: p => p.rec });
@@ -1028,6 +1122,7 @@
         const filaMini = x => `<li class="flex items-start justify-between gap-2 py-1.5"><span class="min-w-0 text-xs"><strong class="text-slate-900 break-words">${esc(x.n)}</strong><span class="block text-xs text-slate-500">${esc(x.sku)} · ${esc(x.cat)}</span></span><span class="shrink-0 text-xs font-bold num-tabular ${colorPP(x.d)}">${x.d >= 0 ? '+' : ''}${fmtM(x.d)}</span></li>`;
         document.getElementById('panel-productos').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${sinBase(A)}
+            ${planProductos(A)}
             <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 sm:p-5"><h3 class="text-sm font-extrabold text-slate-900">Productos estrella vs. ancla</h3>
                     <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
@@ -1268,6 +1363,7 @@
     function renderSinMov(A) {
         const { lista, suficiente } = A.sinMov;
         document.getElementById('panel-sinmov').innerHTML = `
+            ${planSinMov(A)}
             <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 sm:p-5"><h3 class="text-sm font-extrabold text-slate-900">Productos sin movimiento (+${S.config.sinMovDias} días) y bundling</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Se detectan solo con el CSV de ventas: productos que sí vendían y llevan ${S.config.sinMovDias} días o más sin una venta. No incluye existencias; el Analista valida en el ERP cuáles tienen inventario antes de armar el combo.</p>
                 ${!suficiente ? `<p class="mt-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Aún no hay suficiente historial (se recomiendan al menos ${S.config.sinMovDias + 90} días): la lista puede estar incompleta.</p>` : ''}</div>

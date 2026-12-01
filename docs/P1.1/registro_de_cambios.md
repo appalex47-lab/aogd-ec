@@ -377,3 +377,18 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Comercial:** ya tenía «Qué cambia esta carga» y «Borrar datos». Se agrega el panel **«Datos cargados»** en Configuración y la casilla **«Solo agregar días nuevos»** dentro de «Qué cambia esta carga»: con ella no se borra el rango del archivo en la nube, solo se agregan los días-canal que no estaban. El borrado existente no cambia.
 - **Revisión Diaria:** sin cambios (guarda capturas manuales por mes; un borrado requiere un diseño aparte).
 - Archivos: `Trafico_y_Conversion.html`, `Comercial.html` y `tailwind.css` (autorizado). C30 y P18 admiten los tres archivos de herramientas. Pruebas: 81/81 y 54/54.
+
+---
+
+# El patrón «qué hacer» en otras pestañas (Demanda, Comercial, Tráfico y Revisión Diaria)
+
+Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupada por prioridad** con «Qué pasa», «Qué hacer» y «Prioridad y por qué». Todo se calcula con datos ya cargados; los umbrales son una **propuesta por validar** por el propietario. Las tablas y cifras originales se conservan debajo.
+
+- **Demanda → Búsquedas:** Prioridad alta (sin resultado: pedir a Catálogo alta o sinónimo), Promover (en alza y con resultado), Prioridad media (producto con negados → Abasto) y baja. Botón «Registrar acción».
+- **Demanda → Gente de siempre:** Reactivar con CRM (caída sostenida de clientes al día), Vigilar, Fidelizar (al día y base creciente) y Mantener.
+- **Comercial → Categorías:** Recuperar, Vigilar, **Impulsar** (cumple, crece más de 10 % y tiene racha) y Sostener, con la meta de cierre, el crecimiento y la racha semanal. Aviso de inicio de mes.
+- **Comercial → Estrella vs. ancla:** Proteger (anclas que bajan), Impulsar (promesas), Revisar (rezagados) y Mantener. **Sin movimiento:** qué hacer esta semana (bundling, confirmar existencia con Abasto).
+- **Tráfico → Campañas:** Ajustar o pausar, **Escalar** y Mantener, con el perfil ya calculado, el cambio de conversión y la racha. **Funnel:** qué escalar a TI por dispositivo y etapa.
+- **Revisión Diaria → «Qué decidir hoy»:** excepciones del corte por canal (Decidir ahora, Vigilar, Completar captura, En plan) con el gerente como decisor. No cambia el control diario de 15–20 minutos.
+- Límites avisados en pantalla: no hay inventario ni gasto publicitario en los datos; los cruces con Negados son indicativos (Comercial no consulta Demanda).
+- Archivos: `Demanda.html`, `Comercial.html`, `Trafico_y_Conversion.html`, `Tablero_de_Control_-_Revision_Diaria.html` y `tailwind.css` (autorizado). Pruebas: 82/82 y 54/54.
