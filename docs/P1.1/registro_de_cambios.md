@@ -552,3 +552,12 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - El selector de ventana cambia «Últimos 28 días» por **«Mes a la fecha»**: del día 1 del mes de la fecha de corte hasta el corte. Se recalcula sola al cambiar el corte (día 18 = 18 días, día 1 = 1 día) y se guarda con la configuración; una configuración guardada con 28 días pasa a mes a la fecha.
 - Las comparaciones siguen siendo contra la ventana anterior del mismo largo, y el esperado, el ruido normal y los benchmarks de 28 días no cambian.
 - Autorizado por el propietario. Pruebas: 97/97 (nueva C97).
+
+---
+
+# Demanda: «Mes a la fecha» se compara contra el mismo periodo del mes anterior
+
+- **Regla:** con la ventana «Mes a la fecha» (días 1 a N del mes del corte), la comparación es contra los días 1 a N del mes anterior; si el mes anterior tuvo menos días, contra el mes completo y el texto lo avisa; enero se compara contra diciembre. Las demás ventanas (día de corte, 7 y 14 días) siguen comparando contra la ventana anterior de la misma duración.
+- **Dónde aplica:** Productos (GA4, unidades de Comercial y negados), fuentes de tráfico y búsquedas. Los textos y el encabezado de la columna («Mes anterior») lo dicen. No cambia el esperado ni el ruido normal de las alertas (4 semanas del mismo día de la semana).
+- **Base de datos:** las funciones `demanda_productos`, `demanda_ga4_ventana` y `demanda_fuentes` aceptan opcionalmente el periodo de comparación (`p_prev_ini`, `p_prev_fin`); sin esos parámetros se comportan igual que antes. Mismos permisos que antes.
+- Autorizado por el propietario. Pruebas: 98/98 (nueva C98).
