@@ -222,7 +222,7 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     const igual = await gv.evaluate(() => {
       switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1');
       const res = { pares: 0, distintos: [] };
-      Object.keys(routineData).forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll(':scope > div.flex > div.grid').forEach((g, k) => { const a = g.querySelector('div.rounded-2xl.border-t-teal-600'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) { res.pares++; if (Math.abs(a.getBoundingClientRect().height - c.getBoundingClientRect().height) > 1) res.distintos.push(f + ':' + i + '.' + k); } })); });
+      Object.keys(routineData).forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll('.cad-pares > div.grid').forEach((g, k) => { const a = g.querySelector('div.rounded-2xl.border-t-teal-600'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) { res.pares++; if (Math.abs(a.getBoundingClientRect().height - c.getBoundingClientRect().height) > 1) res.distintos.push(f + ':' + i + '.' + k); } })); });
       return res;
     });
     T('P23', 'Diseño visual de la cadencia', 'En las 5 cadencias, a 1280 px, la tarjeta del Analista y la del Gerente de cada pareja miden lo mismo', 'Sin parejas desiguales', JSON.stringify(igual), igual.pares >= 14 && igual.distintos.length === 0);
@@ -237,8 +237,8 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     });
     const ha = await auditarHoy(gv), hb = await auditarHoy(gv2);
     T('P24', 'Diseño visual de Hoy', 'En la vista Hoy, con cinco fechas y tres perfiles, a 1280 y 390 px, no hay desbordes, texto menor de 12 px ni controles menores de 24 px', 'Sin hallazgos', JSON.stringify({ a: ha, b: hb }), !ha.over.length && !hb.over.length && !ha.small.length && !hb.small.length && !ha.tap.length && !hb.tap.length);
-    const docs = await gv.evaluate(() => { setManagerTab('procesos'); const a = [...document.querySelectorAll('#docs-grid article')]; return { n: a.length, tipos: a.filter(x => x.dataset.tipo).length }; });
-    T('P21c', 'Diseño visual del Gerente', 'Cada documento del repositorio normativo lleva su acento por tipo (PRO, POL, CHECK, FOR)', '9 de 9', `${docs.tipos} de ${docs.n}`, docs.n === 9 && docs.tipos === 9);
+    const docs = await gv.evaluate(() => { setManagerTab('procesos'); const a = [...document.querySelectorAll('#docs-grid tbody tr')]; return { n: a.length, tipos: a.filter(x => /^(PRO|POL|CHECK|FOR)-ECOM-\d{3}/.test(x.cells[0].textContent.trim()) && /Proceso|Pol|Checklist|Formato/.test(x.cells[0].textContent)).length }; });
+    T('P21c', 'Diseño visual del Gerente', 'Cada documento del repositorio normativo muestra su código y su tipo (PRO, POL, CHECK, FOR)', '9 de 9', `${docs.tipos} de ${docs.n}`, docs.n === 9 && docs.tipos === 9);
     await gv.close(); await gv2.close();
     // Marco de Herramientas: accesibilidad del marco, un solo scroll, navegación desde el Ecosistema y estados de carga
     const auditarHerr = async (pg) => pg.evaluate(() => {

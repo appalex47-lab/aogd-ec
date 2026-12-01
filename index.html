@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" class="scroll-smooth">
+<html lang="es" class="scroll-smooth" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +14,24 @@
     
     <link rel="stylesheet" href="sistema-diseno/tokens.css">
     <link rel="stylesheet" href="sistema-diseno/componentes.css">
-    <style>#view-hoy{background:var(--ds-bg)}.ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
+    <style>#view-hoy{background:var(--ds-bg)}
+/* Cadencia (Gerente y Agenda del Analista): estructura con el sistema de diseño; las tarjetas internas se adaptan aquí y se rehacen en la etapa del Analista */
+.cad-titular{padding:0 0 var(--ds-s-3);margin-bottom:var(--ds-s-3);border-bottom:1px solid var(--ds-line)}
+.cad-fila.is-ahora{border-left:3px solid var(--ds-acc)}
+.cad-pares{display:grid;gap:var(--ds-s-3)}
+.cad-vacio{border:1px dashed var(--ds-line-strong);border-radius:8px;padding:var(--ds-s-4);color:var(--ds-mut);font-size:14px;display:flex;align-items:center;flex:1}
+:is(#cadencia-unica,#cadencia-analista) [class*="rounded-2xl"][class*="border-t-4"]{border-top-width:1px!important;border-top-color:var(--ds-line)!important;border-radius:8px!important;background:var(--ds-surface)!important;box-shadow:none!important}
+:is(#cadencia-unica,#cadencia-analista) :is([class*="bg-indigo-50"],[class*="bg-violet-50"],[class*="bg-slate-50"],[class*="bg-amber-50"],[class*="bg-sky-50"],[class*="bg-emerald-50"]){background:var(--ds-surface-2)!important;border-color:var(--ds-line)!important;border-radius:8px!important}
+:is(#cadencia-unica,#cadencia-analista) :is([class*="text-indigo-"],[class*="text-violet-"],[class*="text-teal-"],[class*="text-amber-"]):not(button){color:var(--ds-ink-2)!important}
+:is(#cadencia-unica,#cadencia-analista) button:is([class*="text-indigo-8"],[class*="text-teal-8"],[class*="text-teal-7"],[class*="text-indigo-7"]){color:var(--ds-acc)!important}
+:is(#cadencia-unica,#cadencia-analista) [class*="bg-slate-900"][class*="text-white"]{background:var(--ds-chip)!important;color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista) :is([class*="bg-indigo-100"],[class*="bg-emerald-100"],[class*="bg-amber-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista) [class*="bg-amber-100"][class*="rounded-full"]{background:var(--ds-warn-bg)!important;color:var(--ds-warn)!important}
+:is(#cadencia-unica,#cadencia-analista) :is(details[class*="rounded"],div[class*="rounded-xl"][class*="bg-white"]){border-color:var(--ds-line)!important;border-radius:8px!important}
+:is(#cadencia-unica,#cadencia-analista) button[onclick^="openRitualDrawer"]{min-height:30px;padding:0 12px!important;border:1px solid var(--ds-line-strong)!important;border-radius:6px!important;background:var(--ds-surface)!important;color:var(--ds-ink)!important;font-size:13px!important;font-weight:600!important}
+:is(#cadencia-unica,#cadencia-analista) button[onclick^="openRitualDrawer"]:hover{background:var(--ds-chip)!important}
+:is(#cadencia-unica,#cadencia-analista) h3,:is(#cadencia-unica,#cadencia-analista) h4{font-family:inherit}
+.ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
     <script>
         tailwind.config = {
             theme: {
@@ -163,29 +180,17 @@
     
 /* ===== Diseño visual del Gerente: mismo diseño que el Analista, con acento índigo; solo presentación ===== */
 #view-gerente{background:#f5f6fb}
-#view-gerente h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
-#view-gerente .max-w-3xl>p,#view-gerente .max-w-2xl>p,#view-gerente h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
+#view-gerente h2:not(.ds-root h2){font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
+#view-gerente .max-w-3xl>p,#view-gerente .max-w-2xl>p,#view-gerente h2+p:not(.ds-root *){font-size:15.5px!important;line-height:1.65!important;color:#475569}
 #view-gerente [class*="text-[9px]"],#view-gerente [class*="text-[10px]"],#view-gerente [class*="text-[11px]"],#subnav-gerente [class*="text-[9px]"],#subnav-gerente [class*="text-[10px]"],#subnav-gerente [class*="text-[11px]"]{font-size:12px!important}
 #view-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
 #view-gerente [class*="bg-slate-900"] h2,#view-gerente [class*="from-slate-900"] h2{color:#fff!important}
 #view-gerente [class*="bg-slate-900"] .max-w-3xl>p,#view-gerente [class*="from-slate-900"] .max-w-3xl>p,#view-gerente [class*="bg-slate-900"] h2+p{color:#cbd5e1!important}
-/* Encabezado de Estrategia y Pilares */
-#mgr-panel-estrategia>div:first-child{padding-block:30px!important;background:linear-gradient(120deg,#1e1b4b 0%,#0f172a 72%)!important}
-#mgr-panel-estrategia>div:first-child .rounded-3xl{border-radius:24px!important;padding:28px!important}
-#mgr-panel-estrategia>div:first-child h1{font-size:clamp(30px,3.4vw,42px)!important;letter-spacing:-.025em;line-height:1.12!important}
-#mgr-panel-estrategia>div:first-child p{font-size:15.5px!important;line-height:1.65!important;color:#cbd5e1}
-#mgr-panel-estrategia>div:first-child .grid>div{padding:20px!important;border-radius:20px!important}
-#mgr-panel-estrategia>div:first-child [class*="text-xs"],#mgr-panel-estrategia>div:first-child [class*="text-[11px]"]{font-size:13px!important}
-#mgr-panel-estrategia>div:first-child .rounded-3xl a{min-height:28px;display:inline-flex;align-items:center}
 /* Ritmo entre bloques y superficies */
-#view-gerente section>div+div{padding-top:48px}
-#four-pilars-grid{gap:20px!important}
-#four-pilars-grid>div{padding:28px!important;border-radius:22px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.18)!important}
-#four-pilars-grid button{font-size:15px!important}
-#four-pilars-grid p,#four-pilars-grid li{font-size:14.5px!important;line-height:1.6!important}
+#view-gerente section:not(.ds-root section)>div+div{padding-top:48px}
 #view-gerente .rounded-3xl.bg-white,#view-gerente .rounded-3xl.border{box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -20px rgba(15,23,42,.25)}
-#view-gerente table td,#view-gerente table th{padding:12px 16px!important}
-#view-gerente table{font-size:14px!important}
+#view-gerente table:not(.ds-root table) td,#view-gerente table:not(.ds-root table) th{padding:12px 16px!important}
+#view-gerente table:not(.ds-root table){font-size:14px!important}
 #view-gerente .rounded-2xl.bg-white,#view-gerente article.rounded-2xl{box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -18px rgba(15,23,42,.25)}
 /* Documentos: acento por tipo */
 #docs-grid article{border-radius:20px!important;padding:22px!important;border-top:4px solid var(--c,#cbd5e1)!important;transition:transform .15s,box-shadow .15s}
@@ -205,8 +210,7 @@
 #view-gerente .bg-indigo-600:hover{background-color:#4338ca}
 #kpi-container button,#view-gerente .underline{min-height:28px;display:inline-flex;align-items:center}
 @media(max-width:640px){
- #view-gerente section>div+div{padding-top:32px}
- #four-pilars-grid>div{padding:20px!important}
+ #view-gerente section:not(.ds-root section)>div+div{padding-top:32px}
  #mgr-panel-procesos .flex.flex-wrap.gap-1\.5,#mgr-panel-kpis .flex.flex-wrap.gap-1\.5.mb-5{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
  #mgr-panel-procesos .flex.flex-wrap.gap-1\.5>*,#mgr-panel-kpis .flex.flex-wrap.gap-1\.5.mb-5>*{flex-shrink:0}
 }
@@ -283,337 +287,167 @@
 
             <!-- ==================== MÓDULO G1: ESTRATEGIA, BENTO HERO Y 4 PILARES ==================== -->
             <section id="mgr-panel-estrategia" class="workspace-panel fade-in">
-                <!-- HERO COMPACTO EN BENTO GRID (2 NIVELES) -->
-                <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-7 sm:py-9 border-b border-slate-800">
-                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-                        
-                        <!-- Nivel 1 del Bento: Identidad y Ficha Técnica Condensada -->
-                        <div class="bg-white/5 border border-white/15 rounded-3xl p-5 sm:p-6 backdrop-blur-sm">
-                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                                <div class="max-w-2xl">
-                                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                                        Gerencia de <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300">E-commerce y Canales Digitales</span>
-                                    </h1>
-                                    <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                                        Convierte los canales digitales de FESA en un motor sostenible de crecimiento mediante estrategia de venta, conversión, ticket promedio y coordinación transversal.
-                                    </p>
-                                </div>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
-                                <!-- Badges Ficha Técnica -->
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:w-[440px] shrink-0 text-xs">
-                                    <div class="bg-slate-950/60 border border-white/10 rounded-xl p-3">
-                                        <span class="text-[10px] font-bold uppercase text-indigo-300 block">Reporta a</span>
-                                        <strong class="text-white">Gerencia Sr. E-commerce y MKT Digital</strong>
-                                    </div>
-                                    <div class="bg-slate-950/60 border border-white/10 rounded-xl p-3">
-                                        <span class="text-[10px] font-bold uppercase text-emerald-300 block">Equipo Directo</span>
-                                        <button type="button" onclick="switchRoleView('analista')" class="text-left font-bold text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/50">
-                                            1 Analista de E-commerce ↗
-                                        </button>
-                                    </div>
-                                    <div class="bg-slate-950/60 border border-white/10 rounded-xl p-3 sm:col-span-2">
-                                        <span class="text-[10px] font-bold uppercase text-sky-300 block">Modelo y Relación Transversal</span>
-                                        <span class="text-slate-200">Dirección comercial, gestión por resultados y coordinación con <strong>MKT Digital, CRM, Comercial, Abasto, Precios, Catálogos, TI, UX/UI, BI y Operaciones</strong>.</span>
-                                    </div>
-                                </div>
-                            </div>
+                    <!-- Encabezado de la Gerencia -->
+                    <div class="ds-card">
+                        <div class="ds-card-b">
+                            <h1 class="ds-t-h1">Gerencia de E-commerce y Canales Digitales</h1>
+                            <p class="ds-lead">Convierte los canales digitales de FESA en un motor sostenible de crecimiento mediante estrategia de venta, conversión, ticket promedio y coordinación transversal.</p>
                         </div>
-
-                        <!-- Nivel 2 del Bento: 2 Tarjetas Interactivas (4 Canales + 3 Objetivos) -->
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                            <!-- Izquierda: Selector Interactivo de los 4 Canales -->
-                            <div class="lg:col-span-6 bg-slate-950/70 border border-white/15 rounded-3xl p-5 flex flex-col justify-between">
-                                <div>
-                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                        <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Alcance sobre los 4 Canales</span>
-                                        <span id="channel-badge-type" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold shrink-0">
-                                            Responsabilidad Directa
-                                        </span>
-                                    </div>
-
-                                    <!-- Botones de Canales -->
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3">
-                                        <button type="button" onclick="selectHeroChannel(0)" id="ch-btn-0" class="ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition text-center">
-                                            🌐 Web
-                                        </button>
-                                        <button type="button" onclick="selectHeroChannel(1)" id="ch-btn-1" class="ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center">
-                                            📱 App
-                                        </button>
-                                        <button type="button" onclick="selectHeroChannel(2)" id="ch-btn-2" class="ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center">
-                                            💬 WhatsApp
-                                        </button>
-                                        <button type="button" onclick="selectHeroChannel(3)" id="ch-btn-3" class="ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center">
-                                            📞 Llamadas
-                                        </button>
-                                    </div>
-
-                                    <!-- Detalle dinámico del canal -->
-                                    <div id="channel-detail-box" class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs">
-                                        <!-- Inyectado por JS -->
-                                    </div>
-                                </div>
-
-                                <p class="text-[11px] text-slate-400 mt-3 pt-2.5 border-t border-white/10 leading-snug">
-                                    <strong class="text-slate-200">Nota:</strong> <em>Directa</em> = gestión funcional y decisión en facultades. <em>Influencia</em> = prioridades, seguimiento y coordinación sin mando jerárquico en WhatsApp/Llamadas.
-                                </p>
-                            </div>
-
-                            <!-- Derecha: Pestañas Rápidas de los 3 Objetivos Fundamentales -->
-                            <div class="lg:col-span-6 bg-slate-950/70 border border-white/15 rounded-3xl p-5 flex flex-col justify-between">
-                                <div>
-                                    <div class="flex items-center justify-between gap-2 mb-3">
-                                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Los 3 Objetivos Fundamentales</span>
-                                        <span class="text-[11px] text-slate-400">Haz clic para explorar</span>
-                                    </div>
-
-                                    <!-- Botones de Objetivos -->
-                                    <div class="grid grid-cols-3 gap-1.5 mb-3">
-                                        <button type="button" onclick="selectHeroGoal(0)" id="hgoal-btn-0" class="hgoal-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition text-center">
-                                            Vender
-                                        </button>
-                                        <button type="button" onclick="selectHeroGoal(1)" id="hgoal-btn-1" class="hgoal-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center">
-                                            Mejorar Venta
-                                        </button>
-                                        <button type="button" onclick="selectHeroGoal(2)" id="hgoal-btn-2" class="hgoal-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center">
-                                            Prevenir Caídas
-                                        </button>
-                                    </div>
-
-                                    <!-- Lista dinámica del objetivo -->
-                                    <div id="hgoal-detail-box" class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs">
-                                        <!-- Inyectado por JS -->
-                                    </div>
-                                </div>
-
-                                <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                    <span class="text-slate-400">Principios rectores:</span>
-                                    <div class="flex flex-wrap gap-1.5 font-semibold text-indigo-200">
-                                        <span class="px-2 py-0.5 rounded bg-white/10">Resultados</span>
-                                        <span class="px-2 py-0.5 rounded bg-white/10">Sin duplicidad</span>
-                                        <span class="px-2 py-0.5 rounded bg-white/10">Basado en datos</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- CONTENIDO MÓDULO G1: LOS 4 PILARES (ACORDEONES) + LO QUE SÍ / NO HACE -->
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-                    
-                    <!-- Cabecera 4 Pilares con Botón Expandir / Contraer Todo -->
-                    <div>
-                        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
-                            <div class="max-w-3xl">
-                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Arquitectura de Responsabilidades</span>
-                                <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Los cuatro pilares estratégicos</h2>
-                                <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                                    La gestión de la Gerencia se articula sobre cuatro pilares complementarios que equilibran la aceleración de ingresos, la continuidad operativa, la evolución tecnológica y el control de resultados, asegurando cobertura integral sobre todo el ciclo comercial digital.
-                                </p>
-                            </div>
-                            <button type="button" onclick="toggleAllPilars()" id="btn-toggle-all-pilars" class="self-start lg:self-auto shrink-0 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-xs transition">
-                                + Expandir todos (17)
-                            </button>
-                        </div>
-
-                        <!-- Grid 2x2 de los 4 Pilares -->
-                        <div id="four-pilars-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <!-- Renderizado dinámico por JS -->
-                        </div>
+                        <dl class="ds-meta">
+                            <div><dt>Reporta a</dt><dd>Gerencia Sr. E-commerce y MKT Digital</dd></div>
+                            <div><dt>Equipo directo</dt><dd>1 Analista de E-commerce<br><button type="button" class="ds-link ds-link-go" onclick="switchRoleView('analista')">Ver su espacio de trabajo</button></dd></div>
+                            <div><dt>Modelo y relación transversal</dt><dd>Dirección comercial, gestión por resultados y coordinación con MKT Digital, CRM, Comercial, Abasto, Precios, Catálogos, TI, UX/UI, BI y Operaciones</dd></div>
+                        </dl>
                     </div>
 
-                    <!-- Bloque Compacto: Propósito, Lo que SÍ hace y Lo que NO hace -->
-                    <div class="space-y-5 pt-2 border-t border-slate-200/80">
-                        <div class="max-w-3xl">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Alcance y Límites Operativos</span>
-                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Propósito del puesto y fronteras de actuación</h2>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                                Define el mandato central de la Gerencia y establece fronteras claras frente a las áreas especialistas para impulsar resultados comerciales sin duplicar funciones técnicas u operativas.
-                            </p>
-                        </div>
+                    <!-- Qué decidir hoy: lee el resumen que guarda cada herramienta -->
+                    <div id="ger-decidir"></div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            <!-- Card 1: Propósito del Puesto -->
-                            <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
-                                <div>
-                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Propósito del Puesto</span>
-                                    <h3 class="text-lg font-bold text-slate-900 mt-1 mb-3">Motor sostenible de crecimiento</h3>
-                                    <p class="text-xs text-slate-600 leading-relaxed mb-3">
-                                        Dirigir el crecimiento comercial de los canales digitales de FESA mediante la definición de estrategias de venta, optimización de conversión, incremento del valor por transacción y desarrollo de capacidades operativas y tecnológicas.
-                                    </p>
-                                    <p class="text-xs text-slate-600 leading-relaxed">
-                                        Su función no consiste únicamente en administrar plataformas, sino en convertir los canales digitales en un <strong class="text-slate-900">motor sostenible de crecimiento</strong> para el negocio.
-                                    </p>
+                    <!-- Alcance sobre los canales y objetivos -->
+                    <div class="ds-grid ds-grid-2">
+                        <section class="ds-card" aria-labelledby="h-canales">
+                            <div class="ds-card-h"><h2 id="h-canales">Alcance sobre los 4 canales</h2><span id="channel-badge-type" class="ds-pill is-ok">Responsabilidad Directa</span></div>
+                            <div class="ds-card-b">
+                                <div class="ds-seg" role="group" aria-label="Canal">
+                                    <button type="button" onclick="selectHeroChannel(0)" id="ch-btn-0" class="ch-btn" aria-pressed="true">Web</button>
+                                    <button type="button" onclick="selectHeroChannel(1)" id="ch-btn-1" class="ch-btn" aria-pressed="false">App</button>
+                                    <button type="button" onclick="selectHeroChannel(2)" id="ch-btn-2" class="ch-btn" aria-pressed="false">WhatsApp</button>
+                                    <button type="button" onclick="selectHeroChannel(3)" id="ch-btn-3" class="ch-btn" aria-pressed="false">Llamadas</button>
                                 </div>
-                                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-                                    <button type="button" onclick="setManagerTab('hub')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800" style="min-height:32px">
-                                        Ver Matriz RACI →
-                                    </button>
-                                    <span class="text-slate-300">•</span>
-                                    <button type="button" onclick="setManagerTab('procesos')" class="text-xs font-bold text-emerald-700 hover:text-emerald-900" style="min-height:32px">
-                                        Procesos y Políticas →
-                                    </button>
-                                </div>
+                                <div id="channel-detail-box" class="ds-prose" style="margin-top:var(--ds-s-3)" aria-live="polite"></div>
                             </div>
-
-                            <!-- Card 2: Lo que SÍ hace -->
-                            <div class="lg:col-span-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6">
-                                <div class="flex items-center gap-2 mb-3">
-                                    <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">✓</span>
-                                    <h3 class="text-base font-bold text-slate-900">Lo que SÍ hace la Gerencia</h3>
+                            <div class="ds-card-f"><b>Nota:</b> <em>Directa</em> = gestión funcional y decisión en facultades. <em>Influencia</em> = prioridades, seguimiento y coordinación sin mando jerárquico en WhatsApp/Llamadas.</div>
+                        </section>
+                        <section class="ds-card" aria-labelledby="h-objetivos">
+                            <div class="ds-card-h"><h2 id="h-objetivos">Los 3 objetivos fundamentales</h2><span class="ds-card-meta">Elige uno para ver su alcance</span></div>
+                            <div class="ds-card-b">
+                                <div class="ds-seg" role="group" aria-label="Objetivo">
+                                    <button type="button" onclick="selectHeroGoal(0)" id="hgoal-btn-0" class="hgoal-btn" aria-pressed="true">Vender</button>
+                                    <button type="button" onclick="selectHeroGoal(1)" id="hgoal-btn-1" class="hgoal-btn" aria-pressed="false">Mejorar venta</button>
+                                    <button type="button" onclick="selectHeroGoal(2)" id="hgoal-btn-2" class="hgoal-btn" aria-pressed="false">Prevenir caídas</button>
                                 </div>
-                                <ul class="space-y-2.5 text-xs text-slate-700">
-                                    <li><strong>• Dirección comercial:</strong> Define objetivos/prioridades por canal, analiza desviaciones, impulsa CR, AOV, cesta y recuperación.</li>
-                                    <li><strong>• Orquestación transversal:</strong> Identifica obstáculos, solicita intervenciones, prioriza por impacto digital, da seguimiento y escala riesgos.</li>
-                                    <li><strong>• Contraparte funcional tech/datos:</strong> Define requerimientos funcionales, prioriza negocio, valida UAT y vigila medición.</li>
-                                    <li><strong>• Gobernanza:</strong> Define procesos, mantiene políticas POL-ECOM, administra RACI y controles.</li>
-                                </ul>
+                                <div id="hgoal-detail-box" class="ds-prose" style="margin-top:var(--ds-s-3)" aria-live="polite"></div>
                             </div>
-
-                            <!-- Card 3: Lo que NO hace -->
-                            <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-                                <div class="flex items-center gap-2 mb-3">
-                                    <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center font-bold text-xs">✕</span>
-                                    <h3 class="text-base font-bold text-slate-900">Lo que NO hace (área dueña)</h3>
-                                </div>
-                                <div class="space-y-1 text-[11px] text-slate-700">
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Campañas y medios pagados</span><strong class="text-slate-900">Marketing Digital</strong></div>
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>CRM y segmentaciones</span><strong class="text-slate-900">CRM</strong></div>
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Código, arquitectura y seguridad</span><strong class="text-slate-900">TI</strong></div>
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Piezas creativas</span><strong class="text-slate-900">Diseño</strong></div>
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Autorización de precios</span><strong class="text-slate-900">Precios</strong></div>
-                                    <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Inventarios y datos maestros</span><strong class="text-slate-900">Abasto / Catálogos</strong></div>
-                                    <div class="flex justify-between gap-2 pt-1"><span>Mando WhatsApp / Llamadas</span><strong class="text-slate-900">Resp. operativo corresp.</strong></div>
-                                </div>
-                            </div>
-                        </div>
+                            <div class="ds-card-f">Principios rectores: <b>Resultados</b> · <b>Sin duplicidad</b> · <b>Basado en datos</b></div>
+                        </section>
                     </div>
+
+                    <!-- Los cuatro pilares -->
+                    <section aria-labelledby="h-pilares">
+                        <div class="ds-row" style="justify-content:space-between;align-items:flex-end;margin-bottom:var(--ds-s-3)">
+                            <div style="min-width:0;max-width:70ch">
+                                <h2 id="h-pilares" class="ds-t-h2">Los cuatro pilares estratégicos</h2>
+                                <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">La gestión de la Gerencia se articula sobre cuatro pilares complementarios que equilibran la aceleración de ingresos, la continuidad operativa, la evolución tecnológica y el control de resultados, asegurando cobertura integral sobre todo el ciclo comercial digital.</p>
+                            </div>
+                            <button type="button" onclick="toggleAllPilars()" id="btn-toggle-all-pilars" class="ds-btn ds-btn-sm">+ Expandir todos (17)</button>
+                        </div>
+                        <div id="four-pilars-grid" class="ds-grid ds-grid-2"></div>
+                    </section>
+
+                    <!-- Propósito y límites -->
+                    <section aria-labelledby="h-limites">
+                        <h2 id="h-limites" class="ds-t-h2" style="margin-bottom:var(--ds-s-1)">Propósito del puesto y fronteras de actuación</h2>
+                        <p class="ds-mut" style="margin:0 0 var(--ds-s-3);max-width:70ch">Define el mandato central de la Gerencia y establece fronteras claras frente a las áreas especialistas para impulsar resultados comerciales sin duplicar funciones técnicas u operativas.</p>
+                        <div class="ds-card" style="margin-bottom:var(--ds-s-4)">
+                            <div class="ds-card-h"><h3>Propósito del puesto: motor sostenible de crecimiento</h3></div>
+                            <div class="ds-card-b ds-prose">
+                                <p style="margin:0 0 var(--ds-s-2)">Dirigir el crecimiento comercial de los canales digitales de FESA mediante la definición de estrategias de venta, optimización de conversión, incremento del valor por transacción y desarrollo de capacidades operativas y tecnológicas.</p>
+                                <p style="margin:0">Su función no consiste únicamente en administrar plataformas, sino en convertir los canales digitales en un <b>motor sostenible de crecimiento</b> para el negocio.</p>
+                            </div>
+                            <div class="ds-card-f"><button type="button" class="ds-link ds-link-go" onclick="setManagerTab('hub')">Ver Matriz RACI</button> &nbsp; <button type="button" class="ds-link ds-link-go" onclick="setManagerTab('procesos')">Procesos y Políticas</button></div>
+                        </div>
+                        <div class="ds-grid ds-grid-2">
+                            <section class="ds-card" aria-labelledby="h-si">
+                                <div class="ds-card-h"><h3 id="h-si">Lo que sí hace la Gerencia</h3></div>
+                                <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Frente</th><th>Qué hace</th></tr></thead><tbody>
+                                    <tr><td data-label="Frente" class="ds-t-strong">Dirección comercial</td><td data-label="Qué hace">Define objetivos y prioridades por canal, analiza desviaciones, impulsa CR, AOV, cesta y recuperación.</td></tr>
+                                    <tr><td data-label="Frente" class="ds-t-strong">Orquestación transversal</td><td data-label="Qué hace">Identifica obstáculos, solicita intervenciones, prioriza por impacto digital, da seguimiento y escala riesgos.</td></tr>
+                                    <tr><td data-label="Frente" class="ds-t-strong">Contraparte funcional tech y datos</td><td data-label="Qué hace">Define requerimientos funcionales, prioriza negocio, valida UAT y vigila medición.</td></tr>
+                                    <tr><td data-label="Frente" class="ds-t-strong">Gobernanza</td><td data-label="Qué hace">Define procesos, mantiene políticas POL-ECOM, administra RACI y controles.</td></tr>
+                                </tbody></table></div>
+                            </section>
+                            <section class="ds-card" aria-labelledby="h-no">
+                                <div class="ds-card-h"><h3 id="h-no">Lo que no hace (área dueña)</h3></div>
+                                <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Frente</th><th>Área dueña</th></tr></thead><tbody>
+                                    <tr><td data-label="Frente">Campañas y medios pagados</td><td data-label="Área dueña" class="ds-t-strong">Marketing Digital</td></tr>
+                                    <tr><td data-label="Frente">CRM y segmentaciones</td><td data-label="Área dueña" class="ds-t-strong">CRM</td></tr>
+                                    <tr><td data-label="Frente">Código, arquitectura y seguridad</td><td data-label="Área dueña" class="ds-t-strong">TI</td></tr>
+                                    <tr><td data-label="Frente">Piezas creativas</td><td data-label="Área dueña" class="ds-t-strong">Diseño</td></tr>
+                                    <tr><td data-label="Frente">Autorización de precios</td><td data-label="Área dueña" class="ds-t-strong">Precios</td></tr>
+                                    <tr><td data-label="Frente">Inventarios y datos maestros</td><td data-label="Área dueña" class="ds-t-strong">Abasto / Catálogos</td></tr>
+                                    <tr><td data-label="Frente">Mando WhatsApp / Llamadas</td><td data-label="Área dueña" class="ds-t-strong">Responsable operativo correspondiente</td></tr>
+                                </tbody></table></div>
+                            </section>
+                        </div>
+                    </section>
 
                 </div>
             </section>
 
             <!-- ==================== MÓDULO G2: HUB DIGITAL, GOBERNANZA Y EQUIPO ==================== -->
             <section id="mgr-panel-hub" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-                    
-                    <!-- Hub Digital: 3 Clústeres de Coordinación -->
-                    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-md">
-                        <div class="max-w-3xl mb-6">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Ecosistema Transversal</span>
-                            <h2 class="text-2xl font-bold mt-0.5">El Hub Digital: 3 clústeres de coordinación</h2>
-                            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                                El ecosistema digital opera mediante tres clústeres funcionales que conectan la generación de demanda, el suministro operativo y la evolución tecnológica, permitiendo articular esfuerzos entre áreas bajo objetivos comerciales compartidos.
-                            </p>
-                        </div>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            <div class="lg:col-span-5 space-y-2.5">
-                                <button type="button" onclick="selectCluster(0)" id="cluster-btn-0" class="cluster-btn w-full text-left p-4 rounded-2xl border-2 border-indigo-400 bg-indigo-950/80 transition">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Clúster Comercial</span>
-                                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">Activo</span>
-                                    </div>
-                                    <h3 class="text-base font-bold text-white mt-1">Generación de demanda y clientes</h3>
-                                    <p class="text-xs text-slate-300 mt-0.5">Comercial • MKT Digital/Tradicional • CRM • Lealtad</p>
-                                </button>
-
-                                <button type="button" onclick="selectCluster(1)" id="cluster-btn-1" class="cluster-btn w-full text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-emerald-400/60 transition">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Clúster Operativo</span>
-                                        <span class="text-[11px] font-medium text-slate-400">Ver detalle →</span>
-                                    </div>
-                                    <h3 class="text-base font-bold text-white mt-1">Suministro y continuidad</h3>
-                                    <p class="text-xs text-slate-300 mt-0.5">Planeación • Abasto • Precios • Catálogos</p>
-                                </button>
-
-                                <button type="button" onclick="selectCluster(2)" id="cluster-btn-2" class="cluster-btn w-full text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-violet-400/60 transition">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-violet-300">Clúster Producto &amp; Tech</span>
-                                        <span class="text-[11px] font-medium text-slate-400">Ver detalle →</span>
-                                    </div>
-                                    <h3 class="text-base font-bold text-white mt-1">Ejecución y evolución digital</h3>
-                                    <p class="text-xs text-slate-300 mt-0.5">Diseño • UX/UI • TI • Arquitectura • BI • Resp. WhatsApp/Llamadas</p>
-                                </button>
+                    <!-- Hub Digital: 3 clústeres de coordinación -->
+                    <section aria-labelledby="h-hub">
+                        <h2 id="h-hub" class="ds-t-h2">El Hub Digital: 3 clústeres de coordinación</h2>
+                        <p class="ds-mut" style="margin:var(--ds-s-1) 0 var(--ds-s-3);max-width:72ch">El ecosistema digital opera mediante tres clústeres funcionales que conectan la generación de demanda, el suministro operativo y la evolución tecnológica, permitiendo articular esfuerzos entre áreas bajo objetivos comerciales compartidos.</p>
+                        <div class="ds-grid ds-grid-5-7">
+                            <div class="ds-stack" role="group" aria-label="Clúster">
+                                <button type="button" onclick="selectCluster(0)" id="cluster-btn-0" class="cluster-btn ds-option" aria-pressed="true"><span class="ds-t-label">Clúster Comercial</span><span class="ds-t-strong">Generación de demanda y clientes</span><span class="ds-mut ds-s">Comercial • MKT Digital/Tradicional • CRM • Lealtad</span></button>
+                                <button type="button" onclick="selectCluster(1)" id="cluster-btn-1" class="cluster-btn ds-option" aria-pressed="false"><span class="ds-t-label">Clúster Operativo</span><span class="ds-t-strong">Suministro y continuidad</span><span class="ds-mut ds-s">Planeación • Abasto • Precios • Catálogos</span></button>
+                                <button type="button" onclick="selectCluster(2)" id="cluster-btn-2" class="cluster-btn ds-option" aria-pressed="false"><span class="ds-t-label">Clúster Producto &amp; Tech</span><span class="ds-t-strong">Ejecución y evolución digital</span><span class="ds-mut ds-s">Diseño • UX/UI • TI • Arquitectura • BI • Resp. WhatsApp/Llamadas</span></button>
                             </div>
+                            <div class="ds-card" id="cluster-detail-card" aria-live="polite"></div>
+                        </div>
+                    </section>
 
-                            <div class="lg:col-span-7 bg-white text-slate-900 rounded-2xl p-6 shadow-lg" id="cluster-detail-card">
-                                <!-- Inyectado por JS -->
+                    <!-- Matrices de responsabilidades, autoridad y gobernanza de datos -->
+                    <section class="ds-card" aria-labelledby="h-matrices">
+                        <div class="ds-card-h">
+                            <div style="min-width:0"><h2 id="h-matrices">Matrices de responsabilidades, autoridad y datos</h2><div class="ds-card-meta" style="max-width:62ch;margin-top:2px">Establece el rol de E-commerce en cada frente, los límites de aprobación frente a otras gerencias y las fuentes oficiales de información para asegurar decisiones trazables.</div></div>
+                            <div class="ds-seg" role="group" aria-label="Matriz">
+                                <button type="button" onclick="selectGovTab('raci')" id="gov-tab-raci" class="gov-tab-btn" aria-pressed="true">Responsabilidades (<span data-n="raci"></span>)</button>
+                                <button type="button" onclick="selectGovTab('autoridad')" id="gov-tab-autoridad" class="gov-tab-btn" aria-pressed="false">Autoridad y regla (<span data-n="autoridad"></span>)</button>
+                                <button type="button" onclick="selectGovTab('datos')" id="gov-tab-datos" class="gov-tab-btn" aria-pressed="false">Gobernanza de datos (<span data-n="datos"></span>)</button>
                             </div>
                         </div>
-                    </div>
+                        <div id="gov-tab-content"></div>
+                    </section>
 
-                    <!-- Matrices de Responsabilidades, Autoridad y Gobernanza de Datos -->
-                    <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-                        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-6">
-                            <div class="max-w-2xl">
-                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Gobernanza Transversal y Datos</span>
-                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Matrices de responsabilidades, autoridad y datos</h2>
-                                <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                                    Establece con precisión el rol de E-commerce en cada frente, los límites de aprobación frente a otras gerencias y las fuentes oficiales de información para asegurar decisiones trazables.
-                                </p>
+                    <!-- Equipo y simulador de escalamiento -->
+                    <div class="ds-grid ds-grid-2" style="align-items:start">
+                        <section class="ds-card" aria-labelledby="h-equipo">
+                            <div class="ds-card-h"><h2 id="h-equipo">Gerente y primer nivel de control</h2><span class="ds-card-meta">Estructura del equipo</span></div>
+                            <div class="ds-card-b ds-prose">
+                                <p style="margin:0 0 var(--ds-s-3)">El <b>Gerente</b> dirige estrategia comercial, ventas, canales, priorización, coordinación transversal, incidencias críticas y roadmap. El <b>Analista</b> opera como primer nivel de control:</p>
+                                <dl class="ds-kv" style="grid-template-columns:120px minmax(0,1fr)">
+                                    <dt>Control diario</dt><dd>Ventas y pedidos, revisión visual, banners, precios, catálogo, salud operativa y alertas tracking.</dd>
+                                    <dt>Gestión</dt><dd>Tickets Nivel 1, solicitudes de corrección, seguimiento incidencias, documentación y control compromisos.</dd>
+                                    <dt>Análisis</dt><dd>Reportes, desempeño comercial, categorías/productos, embudos y oportunidades.</dd>
+                                </dl>
                             </div>
-
-                            <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1 shrink-0">
-                                <button type="button" onclick="selectGovTab('raci')" id="gov-tab-raci" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
-                                    Responsabilidades (<span data-n="raci"></span>)
-                                </button>
-                                <button type="button" onclick="selectGovTab('autoridad')" id="gov-tab-autoridad" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Autoridad y Regla (<span data-n="autoridad"></span>)
-                                </button>
-                                <button type="button" onclick="selectGovTab('datos')" id="gov-tab-datos" class="gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                    Gobernanza de Datos (<span data-n="datos"></span>)
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="gov-tab-content">
-                            <!-- Renderizado dinámico por JS -->
-                        </div>
-                    </div>
-
-                    <!-- Estructura del Equipo y Simulador Escalamiento -->
-                    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-md">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                            <div class="lg:col-span-5">
-                                <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
-                                    Estructura del Equipo
-                                </span>
-                                <h3 class="text-2xl font-bold mb-2">Gerente y primer nivel de control</h3>
-                                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
-                                    El <strong class="text-white">Gerente</strong> dirige estrategia comercial, ventas, canales, priorización, coordinación transversal, incidencias críticas y roadmap. El <strong class="text-white">Analista</strong> opera como primer nivel de control:
-                                </p>
-
-                                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 mb-5 space-y-2 text-xs">
-                                    <div><strong class="text-teal-300">Control diario:</strong> <span class="text-slate-200">Ventas y pedidos, revisión visual, banners, precios, catálogo, salud operativa y alertas tracking.</span></div>
-                                    <div><strong class="text-sky-300">Gestión:</strong> <span class="text-slate-200">Tickets Nivel 1, solicitudes de corrección, seguimiento incidencias, documentación y control compromisos.</span></div>
-                                    <div><strong class="text-indigo-300">Análisis:</strong> <span class="text-slate-200">Reportes, desempeño comercial, categorías/productos, embudos y oportunidades.</span></div>
+                            <div class="ds-card-f"><button type="button" class="ds-link ds-link-go" onclick="switchRoleView('analista')">Abrir el espacio de trabajo completo del Analista</button></div>
+                        </section>
+                        <section class="ds-card" aria-labelledby="h-sim">
+                            <div class="ds-card-h"><h2 id="h-sim">Simulador de escalamiento</h2><span class="ds-card-meta">Elige una incidencia</span></div>
+                            <div class="ds-card-b">
+                                <div class="ds-chipset" role="group" aria-label="Incidencia">
+                                    <button type="button" onclick="simulateEscalation(0)" class="ds-chip-btn sim-btn" aria-pressed="false">Banner incorrecto</button>
+                                    <button type="button" onclick="simulateEscalation(1)" class="ds-chip-btn sim-btn" aria-pressed="false">Error de catálogo</button>
+                                    <button type="button" onclick="simulateEscalation(2)" class="ds-chip-btn sim-btn" aria-pressed="false">Diferencia de precio</button>
+                                    <button type="button" onclick="simulateEscalation(3)" class="ds-chip-btn sim-btn" aria-pressed="false">Problema tracking</button>
+                                    <button type="button" onclick="simulateEscalation(4)" class="ds-chip-btn sim-btn" aria-pressed="false">Caída de checkout</button>
+                                    <button type="button" onclick="simulateEscalation(5)" class="ds-chip-btn sim-btn" aria-pressed="false">Error pago masivo</button>
+                                    <button type="button" onclick="simulateEscalation(6)" class="ds-chip-btn sim-btn" aria-pressed="false">Inventario incorrecto</button>
+                                    <button type="button" onclick="simulateEscalation(7)" class="ds-chip-btn sim-btn" aria-pressed="false">Caída general sitio</button>
+                                    <button type="button" onclick="simulateEscalation(8)" class="ds-chip-btn sim-btn" aria-pressed="false">Decisión roadmap</button>
                                 </div>
-
-                                <button type="button" onclick="switchRoleView('analista')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition shadow-md">
-                                    <span>📊 Abrir Workspace Completo del Analista →</span>
-                                </button>
+                                <div id="sim-result" class="ds-notice is-info" style="margin-top:var(--ds-s-3);min-height:88px" aria-live="polite"><span><b>Selecciona un tipo de incidencia arriba.</b><br><span class="ds-mut">Visualiza el responsable inicial, la ruta exacta de escalamiento y el criterio de intervención.</span></span></div>
                             </div>
-
-                            <div class="lg:col-span-7 bg-slate-950/70 border border-white/10 rounded-2xl p-5">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-3">Simulador de Escalamiento (Haz clic en una incidencia):</h4>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
-                                    <button type="button" onclick="simulateEscalation(0)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">🖼️ Banner incorrecto</button>
-                                    <button type="button" onclick="simulateEscalation(1)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">🏷️ Error de catálogo</button>
-                                    <button type="button" onclick="simulateEscalation(2)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">💰 Diferencia de precio</button>
-                                    <button type="button" onclick="simulateEscalation(3)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">📊 Problema tracking</button>
-                                    <button type="button" onclick="simulateEscalation(4)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">🚨 Caída de checkout</button>
-                                    <button type="button" onclick="simulateEscalation(5)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">💳 Error pago masivo</button>
-                                    <button type="button" onclick="simulateEscalation(6)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">📦 Inventario incorrecto</button>
-                                    <button type="button" onclick="simulateEscalation(7)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">🌐 Caída general sitio</button>
-                                    <button type="button" onclick="simulateEscalation(8)" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-indigo-600/40 border border-white/10 text-xs font-medium transition">🧭 Decisión roadmap</button>
-                                </div>
-                                <div id="sim-result" class="p-4 rounded-xl bg-indigo-950/80 border border-indigo-400/30 text-xs sm:text-sm text-slate-200 min-h-[88px] flex flex-col justify-center">
-                                    <span class="text-indigo-300 font-semibold block mb-1">Selecciona un tipo de incidencia arriba ↑</span>
-                                    <p class="text-slate-400">Visualiza el responsable inicial, la ruta exacta de escalamiento y el criterio de intervención.</p>
-                                </div>
-                            </div>
-                        </div>
+                        </section>
                     </div>
 
                 </div>
@@ -621,144 +455,99 @@
 
             <!-- ==================== MÓDULO G3: OPERACIÓN, CADENCIA Y CRISIS ==================== -->
             <section id="mgr-panel-operacion" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-                    
-                    <!-- Selector Interno del Módulo de Operación -->
-                    <div class="flex flex-col gap-4 pb-5 border-b border-slate-200">
-                        <div class="max-w-4xl">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Ejecución Táctica y Control Operativo</span>
-                            <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Sistema Comercial, Cadencia y Playbook de Crisis</h2>
-                            <p class="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed">
-                                Traduce la estrategia en disciplina operativa con una cadencia de decisión diaria, semanal, quincenal, mensual y trimestral alineada con la agenda híbrida del Analista (el Gerente decide con sus entregables, sin reelaborarlos), un protocolo de diagnóstico comercial en 8 pasos y reglas claras de respuesta ante incidencias críticas.
-                            </p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
+
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-end">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Sistema comercial, cadencia y playbook de crisis</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Traduce la estrategia en disciplina operativa con una cadencia de decisión diaria, semanal, quincenal, mensual y trimestral alineada con la agenda híbrida del Analista (el Gerente decide con sus entregables, sin reelaborarlos), un protocolo de diagnóstico comercial en 8 pasos y reglas claras de respuesta ante incidencias críticas.</p>
                         </div>
-                        <div class="inline-flex flex-wrap self-start p-1 rounded-xl bg-slate-200/80 gap-1">
-                            <button type="button" onclick="setOpSubTab('cadencia')" id="op-sub-cadencia" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition">
-                                Cadencia &amp; Roadmap
-                            </button>
-                            <button type="button" onclick="setOpSubTab('diagnostico')" id="op-sub-diagnostico" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                Ecuaciones &amp; Diagnóstico
-                            </button>
-                            <button type="button" onclick="setOpSubTab('crisis')" id="op-sub-crisis" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                Playbook Crisis (P0–P3)
-                            </button>
-                            <button type="button" onclick="setOpSubTab('capacidad')" id="op-sub-capacidad" class="op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                                Capacidad del Analista
-                            </button>
+                        <div class="ds-seg" role="group" aria-label="Sección de Operación">
+                            <button type="button" onclick="setOpSubTab('cadencia')" id="op-sub-cadencia" class="op-sub-btn" aria-pressed="true">Cadencia &amp; roadmap</button>
+                            <button type="button" onclick="setOpSubTab('diagnostico')" id="op-sub-diagnostico" class="op-sub-btn" aria-pressed="false">Ecuaciones &amp; diagnóstico</button>
+                            <button type="button" onclick="setOpSubTab('crisis')" id="op-sub-crisis" class="op-sub-btn" aria-pressed="false">Playbook crisis (P0–P3)</button>
+                            <button type="button" onclick="setOpSubTab('capacidad')" id="op-sub-capacidad" class="op-sub-btn" aria-pressed="false">Capacidad del Analista</button>
                         </div>
                     </div>
 
                     <!-- SUB-VISTA A: CADENCIA OPERATIVA Y ROADMAP -->
-                    <div id="op-view-cadencia" class="fade-in space-y-6">
-                        <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
-                            <p class="text-sm font-extrabold text-slate-900">Cómo leer esta sección</p>
-                            <ol class="mt-2 grid gap-x-8 gap-y-2 text-sm text-slate-700 leading-relaxed md:grid-cols-2 xl:grid-cols-4">
-                                <li><strong class="text-slate-900">1. Elige una cadencia.</strong> De la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes.</li>
-                                <li><strong class="text-teal-800">2. A la izquierda, el Analista.</strong> Lo que hace en ese momento y lo que deja listo.</li>
-                                <li><strong class="text-indigo-800">3. A la derecha, el Gerente.</strong> Quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. Decide con lo que recibe; no repite el análisis.</li>
-                                <li><strong class="text-slate-900">4. Antes de empezar.</strong> Cada fila trae las preguntas que se hacen antes del ritual: objetivo, canal, pilar, fuente y qué se hace con la respuesta.</li>
-                            </ol>
-                        </div>
+                    <div id="op-view-cadencia" class="fade-in ds-stack">
+                        <details class="ds-disclosure" open>
+                            <summary>Cómo leer esta sección</summary>
+                            <div class="ds-disclosure-b"><ol class="ds-list" style="list-style:none;max-width:80ch">
+                                <li><b>1. Elige una cadencia.</b> De la más frecuente a la más amplia. Cada fila es un momento, un día, una quincena o un mes.</li><li><b>2. A la izquierda, el Analista.</b> Lo que hace en ese momento y lo que deja listo.</li><li><b>3. A la derecha, el Gerente.</b> Quién y qué recibe, qué se hace, qué decide, cómo sabes que salió bien y qué responsabilidades cubre. Decide con lo que recibe; no repite el análisis.</li><li><b>4. Antes de empezar.</b> Cada fila trae las preguntas que se hacen antes del ritual: objetivo, canal, pilar, fuente y qué se hace con la respuesta.</li>
+                            </ol></div>
+                        </details>
                         <div id="cadencia-unica" aria-live="polite"></div>
                     </div>
 
+                    <!-- SUB-VISTA B: ECUACIONES Y DIAGNÓSTICO -->
                     <div id="op-view-diagnostico" class="hidden fade-in">
-                        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-                                <div>
-                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Sistema de Gestión Comercial</span>
-                                    <h3 class="text-xl font-bold text-slate-900 mt-0.5">Ecuaciones comerciales y protocolo de diagnóstico</h3>
+                        <section class="ds-card" aria-labelledby="h-ecuaciones">
+                            <div class="ds-card-h"><div style="min-width:0"><h3 id="h-ecuaciones" class="ds-t-h3">Ecuaciones comerciales y protocolo de diagnóstico</h3><div class="ds-card-meta" style="margin-top:2px">Sistema de gestión comercial</div></div>
+                                <div class="ds-row"><span class="ds-pill is-plain is-info" style="font-size:var(--ds-t-sm)">VENTAS = TRÁFICO × CR × AOV</span><span class="ds-pill is-plain" style="font-size:var(--ds-t-sm)">AOV = UPT × AUR</span></div></div>
+                            <div class="ds-card-b ds-stack">
+                                <div class="ds-grid ds-grid-2">
+                                    <div class="ds-notice is-info"><span><b>Canales asistidos:</b> Para WhatsApp y Llamadas, la medición se adaptará a contactos, oportunidades atendidas, conversión a pedido y valor de transacción.</span></div>
+                                    <div class="ds-notice is-ok"><span><b>Ticket promedio:</b> La ecuación <b>AOV = UPT × AUR</b> aplica siempre que los indicadores compartan la misma base transaccional y monetaria.</span></div>
                                 </div>
-                                <div class="flex flex-col sm:flex-row gap-2 text-xs font-display font-bold">
-                                    <div class="px-3.5 py-2 rounded-xl bg-slate-900 text-indigo-200">
-                                        VENTAS = <span class="text-white">TRÁFICO × CR × AOV</span>
-                                    </div>
-                                    <div class="px-3.5 py-2 rounded-xl bg-emerald-950 text-emerald-200">
-                                        AOV = <span class="text-white">UPT × AUR</span>
-                                    </div>
-                                </div>
+                                <p style="margin:0;font-weight:var(--ds-w-semibold)">Protocolo de diagnóstico en 8 pasos <span class="ds-mut" style="font-weight:400">(cada acción tendrá responsable ejecutor, fecha compromiso e impacto esperado)</span></p>
                             </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6 text-xs text-slate-600">
-                                <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
-                                    <strong class="text-indigo-950">Canales asistidos:</strong> Para WhatsApp y Llamadas, la medición se adaptará a contactos, oportunidades atendidas, conversión a pedido y valor de transacción.
-                                </div>
-                                <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
-                                    <strong class="text-emerald-950">Ticket promedio:</strong> La ecuación <code class="font-bold">AOV = UPT × AUR</code> aplica siempre que los indicadores compartan la misma base transaccional y monetaria.
-                                </div>
-                            </div>
-
-                            <p class="text-xs sm:text-sm text-slate-700 font-semibold mb-4">
-                                Protocolo de diagnóstico en 8 pasos (cada acción tendrá responsable ejecutor, fecha compromiso e impacto esperado):
-                            </p>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-indigo-700 block mb-1">Confirmar desviación</span><p class="text-slate-600">Confirmar desviación contra presupuesto.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-indigo-700 block mb-1">Analizar demanda</span><p class="text-slate-600">Evaluar tráfico, sesiones y demanda por canal/categoría.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-indigo-700 block mb-1">Analizar conversión</span><p class="text-slate-600">Evaluar tasa de conversión (CR) y pasos del embudo.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-indigo-700 block mb-1">Ticket y cesta</span><p class="text-slate-600">Descomponer ticket promedio (AOV) y cesta (UPT/AUR).</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-amber-700 block mb-1">Continuidad operativa</span><p class="text-slate-600">Analizar inventario, precios, pagos y entrega.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-amber-700 block mb-1">Causas e hipótesis</span><p class="text-slate-600">Identificar causas confirmadas e hipótesis.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-emerald-700 block mb-1">Plan recuperación</span><p class="text-slate-600">Activar plan con responsables y fecha compromiso.</p></div>
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><span class="font-bold text-emerald-700 block mb-1">Medir recuperación</span><p class="text-slate-600">Cuantificar impacto obtenido tras la intervención.</p></div>
-                            </div>
-                        </div>
+                            <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:56px">Paso</th><th>Qué se revisa</th><th>Cómo</th></tr></thead><tbody>
+                                <tr><td data-label="Paso" class="ds-num ds-t-strong">1</td><td data-label="Qué se revisa" class="ds-t-strong">Confirmar desviación</td><td data-label="Cómo">Confirmar desviación contra presupuesto.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">2</td><td data-label="Qué se revisa" class="ds-t-strong">Analizar demanda</td><td data-label="Cómo">Evaluar tráfico, sesiones y demanda por canal/categoría.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">3</td><td data-label="Qué se revisa" class="ds-t-strong">Analizar conversión</td><td data-label="Cómo">Evaluar tasa de conversión (CR) y pasos del embudo.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">4</td><td data-label="Qué se revisa" class="ds-t-strong">Ticket y cesta</td><td data-label="Cómo">Descomponer ticket promedio (AOV) y cesta (UPT/AUR).</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">5</td><td data-label="Qué se revisa" class="ds-t-strong">Continuidad operativa</td><td data-label="Cómo">Analizar inventario, precios, pagos y entrega.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">6</td><td data-label="Qué se revisa" class="ds-t-strong">Causas e hipótesis</td><td data-label="Cómo">Identificar causas confirmadas e hipótesis.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">7</td><td data-label="Qué se revisa" class="ds-t-strong">Plan recuperación</td><td data-label="Cómo">Activar plan con responsables y fecha compromiso.</td></tr><tr><td data-label="Paso" class="ds-num ds-t-strong">8</td><td data-label="Qué se revisa" class="ds-t-strong">Medir recuperación</td><td data-label="Cómo">Cuantificar impacto obtenido tras la intervención.</td></tr>
+                            </tbody></table></div>
+                        </section>
                     </div>
 
-                    <!-- SUB-VISTA C: PLAYBOOK DE CRISIS E INCIDENCIAS (P0–P3 + DENSITY SWITCHER + TOOLTIPS) -->
-                    <div id="op-view-capacidad" class="hidden fade-in space-y-5">
-                        <div class="max-w-3xl">
-                            <h3 class="text-xl font-bold text-slate-900">Capacidad del Analista</h3>
-                            <p class="text-sm text-slate-700 mt-1 leading-relaxed">Para decidir: cuánta capacidad hay, dónde hay sobrecarga, qué riesgos existen y qué decisiones corresponden al Gerente. Los tiempos son estimaciones iniciales hasta que se mida; no se evalúa el desempeño de ninguna persona.</p>
+                    <!-- SUB-VISTA C: CAPACIDAD DEL ANALISTA -->
+                    <div id="op-view-capacidad" class="hidden fade-in ds-stack">
+                        <div style="max-width:78ch">
+                            <h3 class="ds-t-h3">Capacidad del Analista</h3>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Para decidir: cuánta capacidad hay, dónde hay sobrecarga, qué riesgos existen y qué decisiones corresponden al Gerente. Los tiempos son estimaciones iniciales hasta que se mida; no se evalúa el desempeño de ninguna persona.</p>
                         </div>
                         <div id="p12-gerente" data-rol="gerente" aria-live="polite"></div>
                     </div>
 
-                    <div id="op-view-crisis" class="hidden fade-in space-y-5">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                            <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><strong class="text-rose-900 block">P0 • Crítica</strong><span class="text-rose-800 text-[11px]">Bloqueo ventas / riesgo financiero.</span></div>
-                                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-900 block">P1 • Alta</strong><span class="text-amber-800 text-[11px]">Afectación importante.</span></div>
-                                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><strong class="text-sky-900 block">P2 • Media</strong><span class="text-sky-800 text-[11px]">Afectación operativa limitada.</span></div>
-                                <div class="p-3 rounded-xl bg-slate-100 border border-slate-200"><strong class="text-slate-900 block">P3 • Baja</strong><span class="text-slate-700 text-[11px]">Mejora o incidencia menor.</span></div>
-                            </div>
-
-                            <!-- Barra Compacta de 7 Campos Obligatorios con Tooltips Interactivos -->
-                            <div class="lg:col-span-6 bg-slate-900 text-white rounded-xl p-3.5 text-xs">
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Registro Obligatorio (7 Campos • Clic para ver detalle)</span>
-                                    <span class="text-[10px] text-slate-400">SLAs a acordar con áreas</span>
+                    <!-- SUB-VISTA D: PLAYBOOK DE CRISIS E INCIDENCIAS -->
+                    <div id="op-view-crisis" class="hidden fade-in ds-stack">
+                        <div class="ds-grid ds-grid-2" style="align-items:start">
+                            <section class="ds-card" aria-labelledby="h-sev">
+                                <div class="ds-card-h"><h3 id="h-sev">Severidad</h3><span class="ds-card-meta">Qué significa cada nivel</span></div>
+                                <dl class="ds-kv" style="padding:var(--ds-s-4);grid-template-columns:130px minmax(0,1fr)">
+                                    <dt><span class="ds-pill is-bad">P0 · Crítica</span></dt><dd>Bloqueo de ventas o riesgo financiero.</dd>
+                                    <dt><span class="ds-pill is-warn">P1 · Alta</span></dt><dd>Afectación importante.</dd>
+                                    <dt><span class="ds-pill is-info">P2 · Media</span></dt><dd>Afectación operativa limitada.</dd>
+                                    <dt><span class="ds-pill is-plain">P3 · Baja</span></dt><dd>Mejora o incidencia menor.</dd>
+                                </dl>
+                            </section>
+                            <section class="ds-card" aria-labelledby="h-reg">
+                                <div class="ds-card-h"><h3 id="h-reg">Registro obligatorio (7 campos)</h3><span class="ds-card-meta">SLAs a acordar con áreas</span></div>
+                                <div class="ds-card-b">
+                                    <div class="ds-chipset" id="registry-fields-pills" role="group" aria-label="Campos del registro"></div>
+                                    <p id="registry-field-tooltip" class="ds-mut" style="margin:var(--ds-s-3) 0 0;min-height:24px" aria-live="polite">Selecciona cualquier campo arriba para consultar su estándar de registro.</p>
                                 </div>
-                                <div class="flex flex-wrap gap-1.5" id="registry-fields-pills">
-                                    <!-- Inyectado por JS -->
-                                </div>
-                                <p id="registry-field-tooltip" class="text-[11px] text-indigo-200 mt-2 pt-1.5 border-t border-white/10 min-h-[24px]">
-                                    Selecciona cualquier campo arriba para consultar su estándar de registro.
-                                </p>
-                            </div>
+                            </section>
                         </div>
-
-                        <!-- Filtros, Buscador y Switcher Tarjetas / Tabla -->
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                            <div class="flex flex-wrap gap-1.5">
-                                <button type="button" onclick="setPlaybookCat('all')" id="pb-cat-all" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">Todos (12)</button>
-                                <button type="button" onclick="setPlaybookCat('ti')" id="pb-cat-ti" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Plataforma/Tracking (4)</button>
-                                <button type="button" onclick="setPlaybookCat('precios')" id="pb-cat-precios" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Precios/Catálogo (2)</button>
-                                <button type="button" onclick="setPlaybookCat('abasto')" id="pb-cat-abasto" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Abasto (2)</button>
-                                <button type="button" onclick="setPlaybookCat('pagos')" id="pb-cat-pagos" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Pagos (2)</button>
-                                <button type="button" onclick="setPlaybookCat('especiales')" id="pb-cat-especiales" class="pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">WhatsApp/Llamadas (2)</button>
-                            </div>
-
-                            <div class="flex items-center gap-2">
-                                <input type="text" id="playbook-search" oninput="renderPlaybook()" placeholder="Buscar incidencia..." class="w-full sm:w-56 px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <div class="inline-flex p-0.5 rounded-xl bg-slate-200/80 shrink-0">
-                                    <button type="button" onclick="setPlaybookViewMode('cards')" id="pb-view-cards" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition" title="Vista Tarjetas">⊞</button>
-                                    <button type="button" onclick="setPlaybookViewMode('table')" id="pb-view-table" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition" title="Vista Tabla Compacta">☰</button>
+                        <section class="ds-card" aria-labelledby="h-play">
+                            <div class="ds-card-h"><h3 id="h-play">Incidencias y protocolo de respuesta</h3></div>
+                            <div class="ds-card-b ds-row" style="justify-content:space-between;border-bottom:1px solid var(--ds-line)">
+                                <div class="ds-seg" role="group" aria-label="Frente">
+                                    <button type="button" onclick="setPlaybookCat('all')" id="pb-cat-all" class="pb-cat-btn" aria-pressed="true">Todos (12)</button>
+                                    <button type="button" onclick="setPlaybookCat(&#39;ti&#39;)" id="pb-cat-ti" class="pb-cat-btn" aria-pressed="false">Plataforma/Tracking (4)</button><button type="button" onclick="setPlaybookCat(&#39;precios&#39;)" id="pb-cat-precios" class="pb-cat-btn" aria-pressed="false">Precios/Catálogo (2)</button><button type="button" onclick="setPlaybookCat(&#39;abasto&#39;)" id="pb-cat-abasto" class="pb-cat-btn" aria-pressed="false">Abasto (2)</button><button type="button" onclick="setPlaybookCat(&#39;pagos&#39;)" id="pb-cat-pagos" class="pb-cat-btn" aria-pressed="false">Pagos (2)</button><button type="button" onclick="setPlaybookCat(&#39;especiales&#39;)" id="pb-cat-especiales" class="pb-cat-btn" aria-pressed="false">WhatsApp/Llamadas (2)</button>
+                                </div>
+                                <div class="ds-row" style="flex-wrap:nowrap">
+                                    <label class="ds-search" style="width:min(240px,100%)"><span class="ds-sr">Buscar incidencia</span>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                        <input type="search" id="playbook-search" oninput="renderPlaybook()" placeholder="Buscar incidencia…" class="ds-input" autocomplete="off">
+                                    </label>
+                                    <div class="ds-viewtoggle" role="group" aria-label="Vista">
+                                        <button type="button" onclick="setPlaybookViewMode('cards')" id="pb-view-cards" aria-pressed="true" aria-label="Vista tarjetas" title="Vista tarjetas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                                        <button type="button" onclick="setPlaybookViewMode('table')" id="pb-view-table" aria-pressed="false" aria-label="Vista tabla compacta" title="Vista tabla compacta"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div id="playbook-container"></div>
+                            <div id="playbook-container"></div>
+                        </section>
                     </div>
 
                 </div>
@@ -766,143 +555,96 @@
 
             <!-- ==================== MÓDULO G4: PROCESOS Y POLÍTICAS (9 DOCUMENTOS + PREVIEW / DESCARGA) ==================== -->
             <section id="mgr-panel-procesos" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-                    <!-- Cabecera y Buscador -->
-                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-                        <div class="max-w-3xl">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Repositorio Normativo y Gobernanza Documental</span>
-                            <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Procesos, políticas y formatos del área (9 documentos)</h2>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                                Centraliza las políticas institucionales, procesos operativos y formatos de escalamiento de E-commerce y Canales Digitales. Haz clic en <strong>Previsualizar</strong> para consultar el documento completo en pantalla o en <strong>Descargar</strong> para obtener una copia local.
-                            </p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
+                    <section class="ds-card" aria-labelledby="h-procesos">
+                        <div class="ds-card-h">
+                            <div style="min-width:0"><h2 id="h-procesos">Procesos, políticas y formatos del área (9 documentos)</h2><div class="ds-card-meta" style="max-width:70ch;margin-top:2px">Centraliza las políticas institucionales, procesos operativos y formatos de escalamiento de E-commerce y Canales Digitales. Haz clic en <b>Previsualizar</b> para consultar el documento completo en pantalla o en <b>Descargar</b> para obtener una copia local.</div></div>
                         </div>
-
-                        <div class="flex items-center gap-2 shrink-0">
-                            <input type="text" id="docs-search" oninput="renderDocs()" placeholder="Buscar código o nombre (ej. Ready to Sell, PRO-ECOM)..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="ds-card-b ds-row" style="justify-content:space-between;border-bottom:1px solid var(--ds-line)">
+                            <div class="ds-seg" role="group" aria-label="Tipo de documento">
+                                <button type="button" onclick="setDocsFilter('all')" id="doc-filter-all" class="doc-filter-btn" aria-pressed="true">Todos (9)</button>
+                                <button type="button" onclick="setDocsFilter('proceso')" id="doc-filter-proceso" class="doc-filter-btn" aria-pressed="false">Procesos PRO-ECOM (3)</button>
+                                <button type="button" onclick="setDocsFilter('politica')" id="doc-filter-politica" class="doc-filter-btn" aria-pressed="false">Políticas POL-ECOM (3)</button>
+                                <button type="button" onclick="setDocsFilter('formato')" id="doc-filter-formato" class="doc-filter-btn" aria-pressed="false">Formatos y checklists (3)</button>
+                            </div>
+                            <label class="ds-search" style="width:min(360px,100%)"><span class="ds-sr">Buscar código o nombre</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                <input type="search" id="docs-search" oninput="renderDocs()" placeholder="Buscar código o nombre (ej. Ready to Sell, PRO-ECOM)…" class="ds-input" autocomplete="off">
+                            </label>
                         </div>
-                    </div>
-
-                    <!-- Filtros por Tipo de Documento -->
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="setDocsFilter('all')" id="doc-filter-all" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">Todos (9)</button>
-                            <button type="button" onclick="setDocsFilter('proceso')" id="doc-filter-proceso" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 transition">Procesos PRO-ECOM (3)</button>
-                            <button type="button" onclick="setDocsFilter('politica')" id="doc-filter-politica" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition">Políticas POL-ECOM (3)</button>
-                            <button type="button" onclick="setDocsFilter('formato')" id="doc-filter-formato" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 transition">Formatos y Checklists (3)</button>
-                        </div>
-
-                        <span class="text-xs text-slate-500 font-medium">
-                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>
-                            <strong>PRO-ECOM-001</strong> disponible con texto íntegro
-                        </span>
-                    </div>
-
-                    <!-- Grid de Documentos -->
-                    <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        <!-- Renderizado dinámico por JS -->
-                    </div>
+                        <div id="docs-grid"></div>
+                        <div class="ds-card-f"><b>PRO-ECOM-001</b> está disponible con texto íntegro; los demás documentos aparecen como «Pendiente carga» hasta que se cargue su texto.</div>
+                    </section>
                 </div>
             </section>
 
             <!-- ==================== MÓDULO G5: MATRIZ DE KPIs (5 NIVELES), ÉXITO Y GLOSARIO ==================== -->
             <section id="mgr-panel-kpis" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-                    
-                    <!-- Banner Compacto Ecuación de Control -->
-                    <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <div>
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Estándar de Medición Ejecutiva</span>
-                            <p class="text-xs sm:text-sm text-slate-200 mt-0.5">Toda revisión contrasta el dato real contra presupuesto, proyección e histórico interanual.</p>
-                        </div>
-                        <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 font-display text-xs sm:text-sm font-bold text-indigo-100 shrink-0">
-                            Estatus = <span class="text-emerald-300">Dato Real</span> vs. <span class="text-amber-300">Presupuesto / Histórico (YoY)</span>
-                        </div>
-                    </div>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
-                    <!-- Cabecera KPIs + Filtro Inteligente + Buscador + Switcher Tarjetas / Tabla -->
-                    <div>
-                        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
-                            <div class="max-w-2xl">
-                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Matriz Integral de KPIs</span>
-                                <h2 class="text-2xl font-bold text-slate-900 mt-0.5">36 indicadores en 5 niveles de gestión</h2>
-                                <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                                    Sistema escalonado de medición que vincula los resultados financieros del negocio con la productividad de los canales, la demanda capturada, la continuidad operativa y los habilitadores técnicos.
-                                </p>
+                    <div class="ds-notice is-info"><span><b>Estándar de medición ejecutiva.</b> Toda revisión contrasta el dato real contra presupuesto, proyección e histórico interanual. <b>Estatus = Dato real vs. Presupuesto / Histórico (YoY).</b></span></div>
+
+                    <!-- Matriz de KPIs -->
+                    <section class="ds-card" aria-labelledby="h-kpis">
+                        <div class="ds-card-h"><div style="min-width:0"><h2 id="h-kpis">36 indicadores en 5 niveles de gestión</h2><div class="ds-card-meta" style="max-width:70ch;margin-top:2px">Sistema escalonado de medición que vincula los resultados financieros del negocio con la productividad de los canales, la demanda capturada, la continuidad operativa y los habilitadores técnicos.</div></div></div>
+                        <div class="ds-card-b ds-row" style="justify-content:space-between;border-bottom:1px solid var(--ds-line)">
+                            <div class="ds-seg" role="group" aria-label="Nivel">
+                                <button type="button" onclick="filterKPIs('nivel-1')" id="kpi-filter-nivel-1" class="kpi-filter-btn" aria-pressed="true">Negocio (5)</button>
+                                <button type="button" onclick="filterKPIs('nivel-2')" id="kpi-filter-nivel-2" class="kpi-filter-btn" aria-pressed="false">Productividad (9)</button>
+                                <button type="button" onclick="filterKPIs('nivel-3')" id="kpi-filter-nivel-3" class="kpi-filter-btn" aria-pressed="false">Demanda (6)</button>
+                                <button type="button" onclick="filterKPIs('nivel-4')" id="kpi-filter-nivel-4" class="kpi-filter-btn" aria-pressed="false">Continuidad (7)</button>
+                                <button type="button" onclick="filterKPIs('nivel-5')" id="kpi-filter-nivel-5" class="kpi-filter-btn" aria-pressed="false">Habilitadores (9)</button>
+                                <button type="button" onclick="filterKPIs('all')" id="kpi-filter-all" class="kpi-filter-btn" aria-pressed="false">Todos (36)</button>
                             </div>
-
-                            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                <input type="text" id="kpi-search" oninput="renderKPIs()" placeholder="Buscar KPI (ej. AOV, GA4)..." class="w-full sm:w-52 px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <div class="inline-flex p-0.5 rounded-xl bg-slate-200/80 shrink-0">
-                                    <button type="button" onclick="setKPIViewMode('cards')" id="kpi-view-cards" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition" title="Vista Tarjetas">⊞</button>
-                                    <button type="button" onclick="setKPIViewMode('table')" id="kpi-view-table" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition" title="Vista Tabla Compacta">☰</button>
+                            <div class="ds-row" style="flex-wrap:nowrap">
+                                <label class="ds-search" style="width:min(260px,100%)"><span class="ds-sr">Buscar KPI</span>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                    <input type="search" id="kpi-search" oninput="renderKPIs()" placeholder="Buscar KPI (ej. AOV, GA4)…" class="ds-input" autocomplete="off">
+                                </label>
+                                <div class="ds-viewtoggle" role="group" aria-label="Vista">
+                                    <button type="button" onclick="setKPIViewMode('cards')" id="kpi-view-cards" aria-pressed="true" aria-label="Vista tarjetas" title="Vista tarjetas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                                    <button type="button" onclick="setKPIViewMode('table')" id="kpi-view-table" aria-pressed="false" aria-label="Vista tabla comparativa" title="Vista tabla comparativa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Filtros por Nivel (Por defecto Nivel 1: Negocio para vista limpia) -->
-                        <div class="flex flex-wrap gap-1.5 mb-5">
-                            <button type="button" onclick="filterKPIs('nivel-1')" id="kpi-filter-nivel-1" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">Negocio (5)</button>
-                            <button type="button" onclick="filterKPIs('nivel-2')" id="kpi-filter-nivel-2" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 transition">Productividad (9)</button>
-                            <button type="button" onclick="filterKPIs('nivel-3')" id="kpi-filter-nivel-3" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 transition">Demanda (6)</button>
-                            <button type="button" onclick="filterKPIs('nivel-4')" id="kpi-filter-nivel-4" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 transition">Continuidad (7)</button>
-                            <button type="button" onclick="filterKPIs('nivel-5')" id="kpi-filter-nivel-5" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 transition">Habilitadores (9)</button>
-                            <button type="button" onclick="filterKPIs('all')" id="kpi-filter-all" class="kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 transition">Todos (36)</button>
-                        </div>
-
-                        <div id="kpi-cobertura" class="flex flex-wrap items-center gap-2 mb-4"></div>
-
+                        <div id="kpi-cobertura" class="ds-card-b ds-row" style="padding-bottom:var(--ds-s-2)"></div>
                         <div id="kpi-container"></div>
-                    </div>
+                    </section>
 
-                    <!-- Indicadores de Éxito de la Gerencia -->
-                    <div class="bg-indigo-50/70 rounded-3xl border border-indigo-200/80 p-6">
-                        <div class="mb-4">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Indicadores de Éxito de la Gerencia</span>
-                            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Cinco dimensiones de evaluación del rol</h3>
-                            <p class="text-xs text-slate-600 mt-1">
-                                La evaluación distinguirá entre: <strong>Resultados directamente controlables</strong>, <strong>Resultados compartidos</strong> y <strong>Resultados dependientes de otras áreas</strong>. No se asignará responsabilidad exclusiva sobre resultados cuya aprobación o ejecución corresponda a terceros.
-                            </p>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-indigo-900 block mb-1">Crecimiento comercial</strong><p class="text-slate-600">Cumplimiento y crecimiento sostenido de ventas digitales.</p></div>
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-emerald-900 block mb-1">Productividad canales</strong><p class="text-slate-600">Mejora de conversión (CR), ticket promedio y profundidad de cesta.</p></div>
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-amber-900 block mb-1">Continuidad y prevención</strong><p class="text-slate-600">Prevención de pérdidas por fallas, inventario y pagos.</p></div>
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-sky-900 block mb-1">Coordinación transversal</strong><p class="text-slate-600">Efectividad en resolución de dependencias y seguimiento entre áreas.</p></div>
-                            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200/70"><strong class="text-violet-900 block mb-1">Evolución y medición</strong><p class="text-slate-600">Evolución tecnológica y calidad confiable de medición.</p></div>
-                        </div>
-                    </div>
+                    <!-- Indicadores de éxito de la Gerencia -->
+                    <section class="ds-card" aria-labelledby="h-exito">
+                        <div class="ds-card-h"><div style="min-width:0"><h2 id="h-exito">Cinco dimensiones de evaluación del rol</h2><div class="ds-card-meta" style="max-width:72ch;margin-top:2px">La evaluación distinguirá entre: <b>resultados directamente controlables</b>, <b>resultados compartidos</b> y <b>resultados dependientes de otras áreas</b>. No se asignará responsabilidad exclusiva sobre resultados cuya aprobación o ejecución corresponda a terceros.</div></div><span class="ds-card-meta">Indicadores de éxito de la Gerencia</span></div>
+                        <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Dimensión</th><th>Qué evalúa</th></tr></thead><tbody>
+                            <tr><td data-label="Dimensión" class="ds-t-strong">Crecimiento comercial</td><td data-label="Qué evalúa">Cumplimiento y crecimiento sostenido de ventas digitales.</td></tr>
+                            <tr><td data-label="Dimensión" class="ds-t-strong">Productividad canales</td><td data-label="Qué evalúa">Mejora de conversión (CR), ticket promedio y profundidad de cesta.</td></tr>
+                            <tr><td data-label="Dimensión" class="ds-t-strong">Continuidad y prevención</td><td data-label="Qué evalúa">Prevención de pérdidas por fallas, inventario y pagos.</td></tr>
+                            <tr><td data-label="Dimensión" class="ds-t-strong">Coordinación transversal</td><td data-label="Qué evalúa">Efectividad en resolución de dependencias y seguimiento entre áreas.</td></tr>
+                            <tr><td data-label="Dimensión" class="ds-t-strong">Evolución y medición</td><td data-label="Qué evalúa">Evolución tecnológica y calidad confiable de medición.</td></tr>
+                        </tbody></table></div>
+                    </section>
 
-                    <!-- Glosario Oficial + Declaración Final -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-xs">
-                            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
-                                <div>
-                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Lenguaje Común FESA</span>
-                                    <h3 class="text-lg font-bold text-slate-900">Glosario oficial (18 términos)</h3>
-                                    <p class="text-xs text-slate-600 mt-0.5">Estandariza los conceptos clave de negocio, analítica y operación para alinear la comunicación entre áreas.</p>
-                                </div>
-                                <input type="text" id="glossary-search" oninput="renderGlossary()" placeholder="Filtrar término..." class="w-full sm:w-48 shrink-0 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <!-- Glosario y declaración final -->
+                    <div class="ds-grid ds-grid-7-5">
+                        <section class="ds-card" aria-labelledby="h-glosario">
+                            <div class="ds-card-h"><div style="min-width:0"><h2 id="h-glosario">Glosario oficial (18 términos)</h2><div class="ds-card-meta" style="margin-top:2px">Lenguaje común FESA: estandariza los conceptos clave de negocio, analítica y operación para alinear la comunicación entre áreas.</div></div>
+                                <label class="ds-search" style="width:min(220px,100%)"><span class="ds-sr">Filtrar término</span>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                    <input type="search" id="glossary-search" oninput="renderGlossary()" placeholder="Filtrar término…" class="ds-input" autocomplete="off">
+                                </label></div>
+                            <div id="glossary-grid" style="max-height:420px;overflow-y:auto"></div>
+                        </section>
+                        <section class="ds-card" aria-labelledby="h-decl">
+                            <div class="ds-card-h"><h2 id="h-decl">Centro de dirección comercial y coordinación</h2><span class="ds-card-meta">Declaración final del modelo</span></div>
+                            <div class="ds-card-b ds-prose">
+                                <p style="margin:0 0 var(--ds-s-3)">La Gerencia de E-commerce y Canales Digitales constituye el centro de dirección comercial y coordinación transversal del ecosistema digital de FESA (<b>E-commerce, App, WhatsApp y Llamadas</b>).</p>
+                                <dl class="ds-kv" style="grid-template-columns:120px minmax(0,1fr)">
+                                    <dt>Responsabilidad por resultados</dt><dd>Dirigir desempeño de canales directos y crecimiento del ecosistema.</dd>
+                                    <dt>Gestión transversal sin duplicidad</dt><dd>Coordinar, priorizar y escalar respetando facultades de cada área.</dd>
+                                    <dt>Decisiones basadas en datos</dt><dd>Convertir información comercial en acciones medibles.</dd>
+                                </dl>
                             </div>
-                            <div id="glossary-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
-                        </div>
-
-                        <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-md flex flex-col justify-between">
-                            <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-300 block mb-1.5">Declaración Final del Modelo</span>
-                                <h3 class="text-xl font-bold mb-3">Centro de Dirección Comercial y Coordinación</h3>
-                                <p class="text-xs text-slate-300 leading-relaxed mb-4">
-                                    La Gerencia de E-commerce y Canales Digitales constituye el centro de dirección comercial y coordinación transversal del ecosistema digital de FESA (<strong class="text-white">E-commerce, App, WhatsApp y Llamadas</strong>).
-                                </p>
-                                <div class="space-y-2 text-xs mb-4">
-                                    <div class="p-3 rounded-xl bg-white/10 border border-white/10"><strong class="text-indigo-300">Responsabilidad por resultados:</strong> Dirigir desempeño de canales directos y crecimiento del ecosistema.</div>
-                                    <div class="p-3 rounded-xl bg-white/10 border border-white/10"><strong class="text-emerald-300">Gestión transversal sin duplicidad:</strong> Coordinar, priorizar y escalar respetando facultades de cada área.</div>
-                                    <div class="p-3 rounded-xl bg-white/10 border border-white/10"><strong class="text-sky-300">Decisiones basadas en datos:</strong> Convertir información comercial en acciones medibles.</div>
-                                </div>
-                            </div>
-                            <p class="text-[11px] text-indigo-200 font-medium border-t border-white/15 pt-3">
-                                El éxito se mide por su capacidad para convertir los canales digitales en motores de crecimiento, productividad comercial y continuidad del negocio.
-                            </p>
-                        </div>
+                            <div class="ds-card-f">El éxito se mide por su capacidad para convertir los canales digitales en motores de crecimiento, productividad comercial y continuidad del negocio.</div>
+                        </section>
                     </div>
 
                 </div>
@@ -2015,10 +1757,10 @@
         function setOpSubTab(subId) {
             ['cadencia', 'diagnostico', 'crisis', 'capacidad'].forEach(id => {
                 document.getElementById(`op-view-${id}`).classList.add('hidden');
-                document.getElementById(`op-sub-${id}`).className = 'op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                document.getElementById(`op-sub-${id}`).setAttribute('aria-pressed', 'false');
             });
             document.getElementById(`op-view-${subId}`).classList.remove('hidden');
-            document.getElementById(`op-sub-${subId}`).className = 'op-sub-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition';
+            document.getElementById(`op-sub-${subId}`).setAttribute('aria-pressed', 'true');
         }
 
         // ==================== HERO BENTO INTERACTIVO (4 CANALES & 3 OBJETIVOS) ====================
@@ -2030,21 +1772,12 @@
         ];
 
         function selectHeroChannel(idx) {
-            document.querySelectorAll('.ch-btn').forEach((btn, i) => {
-                btn.className = i === idx
-                    ? 'ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition text-center'
-                    : 'ch-btn py-2 px-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center';
-            });
+            document.querySelectorAll('.ch-btn').forEach((btn, i) => btn.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
             const ch = heroChannels[idx];
             const badge = document.getElementById('channel-badge-type');
             badge.textContent = ch.type;
-            badge.className = `px-2.5 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${ch.badgeClass}`;
-            document.getElementById('channel-detail-box').innerHTML = `
-                <div class="fade-in">
-                    <strong class="text-white block mb-1">${ch.name}</strong>
-                    <p class="text-slate-300 leading-relaxed">${ch.desc}</p>
-                </div>
-            `;
+            badge.className = 'ds-pill ' + (/Directa/.test(ch.type) ? 'is-ok' : '');
+            document.getElementById('channel-detail-box').innerHTML = `<b>${ch.name}</b><p style="margin:var(--ds-s-1) 0 0">${ch.desc}</p>`;
         }
 
         const heroGoals = [
@@ -2075,17 +1808,9 @@
         ];
 
         function selectHeroGoal(idx) {
-            document.querySelectorAll('.hgoal-btn').forEach((btn, i) => {
-                btn.className = i === idx
-                    ? 'hgoal-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition text-center'
-                    : 'hgoal-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition text-center';
-            });
+            document.querySelectorAll('.hgoal-btn').forEach((btn, i) => btn.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
             const g = heroGoals[idx];
-            document.getElementById('hgoal-detail-box').innerHTML = `
-                <ul class="fade-in space-y-1 text-slate-200 leading-snug">
-                    ${g.bullets.map(b => `<li>• ${b}</li>`).join('')}
-                </ul>
-            `;
+            document.getElementById('hgoal-detail-box').innerHTML = `<ul style="margin:0;padding-left:var(--ds-s-4)">${g.bullets.map(b => `<li style="margin-bottom:var(--ds-s-1)">${b}</li>`).join('')}</ul>`;
         }
 
         // ==================== LOS 4 PILARES CON ACORDEONES EXCLUSIVOS ====================
@@ -2156,30 +1881,21 @@
         function renderFourPilars() {
             const grid = document.getElementById('four-pilars-grid');
             grid.innerHTML = fourPilarsData.map((p, pIdx) => `
-                <article id="${p.id}" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-col">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="px-2.5 py-1 rounded-lg ${p.badgeClass} text-[11px] font-bold tracking-wide">${p.code}</span>
-                        <span class="text-xs font-semibold ${p.tagClass}">${p.tag}</span>
-                    </div>
-                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-1">${p.title}</h3>
-                    <p class="text-xs text-slate-500 mb-4"><strong>Objetivo:</strong> ${p.objective}</p>
-
-                    <div class="space-y-2 flex-1">
-                        ${p.items.map((it, iIdx) => {
-                            const isOpen = allPilarsExpanded || (pIdx === 0 && iIdx === 0);
-                            const accId = `acc-${pIdx}-${iIdx}`;
-                            return `
-                                <div class="rounded-xl border border-slate-200/90 bg-slate-50/70 overflow-hidden">
-                                    <button type="button" onclick="toggleAccordion('${accId}')" class="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-slate-100/80 transition">
-                                        <span class="text-xs sm:text-sm font-bold text-slate-900">${it.title}</span>
-                                        <span id="${accId}-icon" class="text-slate-500 font-bold text-xs shrink-0">${isOpen ? '−' : '+'}</span>
-                                    </button>
-                                    <div id="${accId}" class="accordion-body px-3.5 pb-3 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-200/60 bg-white ${isOpen ? '' : 'hidden'}">
-                                        ${it.text}
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
+                <article id="${p.id}" class="ds-card">
+                    <div class="ds-card-h"><span class="ds-tag" style="margin:0;font-weight:var(--ds-w-bold)">${p.code}</span><span class="ds-card-meta">${p.tag}</span></div>
+                    <div class="ds-card-b">
+                        <h3 class="ds-t-h3">${p.title}</h3>
+                        <p class="ds-mut" style="margin:var(--ds-s-1) 0 var(--ds-s-3)"><b>Objetivo:</b> ${p.objective}</p>
+                        <div class="ds-accordion">
+                            ${p.items.map((it, iIdx) => {
+                                const isOpen = allPilarsExpanded || (pIdx === 0 && iIdx === 0);
+                                const accId = `acc-${pIdx}-${iIdx}`;
+                                return `<div class="ds-disclosure">
+                                    <button type="button" onclick="toggleAccordion('${accId}')" class="ds-disclosure-btn" aria-expanded="${isOpen}" aria-controls="${accId}"><span>${it.title}</span><span id="${accId}-icon" class="ds-disclosure-icon" aria-hidden="true">${isOpen ? '−' : '+'}</span></button>
+                                    <div id="${accId}" class="accordion-body ds-disclosure-b" ${isOpen ? '' : 'hidden'}>${it.text}</div>
+                                </div>`;
+                            }).join('')}
+                        </div>
                     </div>
                 </article>
             `).join('');
@@ -2188,11 +1904,12 @@
         function toggleAccordion(accId) {
             const body = document.getElementById(accId);
             const icon = document.getElementById(`${accId}-icon`);
-            const wasHidden = body.classList.contains('hidden');
+            const wasHidden = body.hidden;
             const wasAllExpanded = allPilarsExpanded;
 
-            document.querySelectorAll('#four-pilars-grid .accordion-body').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('#four-pilars-grid .accordion-body').forEach(el => { el.hidden = true; });
             document.querySelectorAll('#four-pilars-grid [id$="-icon"]').forEach(ic => ic.textContent = '+');
+            document.querySelectorAll('#four-pilars-grid .ds-disclosure-btn').forEach(bt => bt.setAttribute('aria-expanded', 'false'));
 
             if (allPilarsExpanded) {
                 allPilarsExpanded = false;
@@ -2201,8 +1918,9 @@
             }
 
             if (wasHidden || wasAllExpanded) {
-                body.classList.remove('hidden');
+                body.hidden = false;
                 icon.textContent = '−';
+                const bt = document.querySelector(`[aria-controls="${accId}"]`); if (bt) bt.setAttribute('aria-expanded', 'true');
             }
         }
 
@@ -2210,6 +1928,19 @@
             allPilarsExpanded = !allPilarsExpanded;
             document.getElementById('btn-toggle-all-pilars').textContent = allPilarsExpanded ? '− Contraer frentes' : '+ Expandir todos (17)';
             renderFourPilars();
+        }
+
+        // «Qué decidir hoy» en la vista del Gerente: lee el mismo resumen que guarda cada herramienta (sin tocarlas)
+        function renderGerenteDecidir() {
+            const el = document.getElementById('ger-decidir'); if (!el) return;
+            const h = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const cab = (meta) => `<div class="ds-card-h"><h2>Qué decidir hoy</h2><span class="ds-card-meta">${meta}</span></div>`;
+            if (hoyAcc.estado !== 'ok') { el.innerHTML = `<section class="ds-card">${cab('Resumen de las herramientas')}<div class="ds-card-b ds-row"><span>${hoyAcc.estado === 'cargando' ? 'Cargando el resumen…' : hoyAcc.estado === 'clave' ? 'Falta la clave de acceso: ábrela en Hoy.' : hoyAcc.estado === 'error' ? hoyE(hoyAcc.error) : 'Aún no se ha cargado el resumen de las herramientas.'}</span>${hoyAcc.estado === 'sin-cargar' || hoyAcc.estado === 'error' ? '<button type="button" class="ds-btn ds-btn-sm" onclick="hoyAccionesCargar()">Cargar resumen</button>' : ''}<button type="button" class="ds-link ds-link-go" onclick="switchRoleView(\'hoy\')">Abrir Hoy</button></div></section>`; return; }
+            const L = Object.entries(hoyAcc.res || {}).flatMap(([o, r]) => (r.items || []).filter(it => (it.rol || ['g', 'a']).includes('g') && (it.tipo === 'decidir' || it.tipo === 'semana')).map(it => ({ nombre: HOY_ORIGENES[o][0], it })));
+            const PRI = { alta: '<span class="ds-pill is-bad">Alta</span>', media: '<span class="ds-pill is-warn">Media</span>', impulsar: '<span class="ds-pill is-ok">Impulsar</span>' };
+            const orden = { alta: 0, media: 1, impulsar: 2 }; L.sort((a, b) => (a.it.tipo === 'decidir' ? 0 : 1) - (b.it.tipo === 'decidir' ? 0 : 1) || (orden[a.it.pri] ?? 3) - (orden[b.it.pri] ?? 3));
+            const filas = L.slice(0, 5).map(x => `<tr><td data-label="Qué decidir"><div class="ds-t-strong">${h(x.it.t)}</div><div class="ds-why">${h(x.nombre)}${x.it.causa ? ' · ' + h(x.it.causa) : ''}</div></td><td data-label="Prioridad">${PRI[x.it.pri] || ''}</td><td><a class="ds-link ds-link-go" href="${h(hoyHrefOk(x.it.href) ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" aria-label="Abrir ${h(x.it.t)}">Abrir</a></td></tr>`).join('');
+            el.innerHTML = `<section class="ds-card">${cab(L.length ? L.length + ' pendiente' + (L.length === 1 ? '' : 's') : 'Sin pendientes')}${L.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Qué decidir</th><th>Prioridad</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="ds-empty"><strong>Nada urgente para el Gerente en los resúmenes guardados</strong></div>'}<div class="ds-card-f"><button type="button" class="ds-link ds-link-go" onclick="switchRoleView(\'hoy\')">Ver todo en Hoy</button></div></section>`;
         }
 
         // ==================== HUB DIGITAL & MATRICES (MÓDULO G2) ====================
@@ -2247,40 +1978,18 @@
         ];
 
         function selectCluster(index) {
-            document.querySelectorAll('.cluster-btn').forEach((btn, idx) => {
-                if (idx === index) {
-                    btn.className = 'cluster-btn w-full text-left p-4 rounded-2xl border-2 border-indigo-400 bg-indigo-950/80 transition';
-                    btn.querySelector('span:last-child').textContent = 'Activo';
-                    btn.querySelector('span:last-child').className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white';
-                } else {
-                    btn.className = 'cluster-btn w-full text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-indigo-400/50 transition';
-                    btn.querySelector('span:last-child').textContent = 'Ver detalle →';
-                    btn.querySelector('span:last-child').className = 'text-[11px] font-medium text-slate-400';
-                }
-            });
-
+            document.querySelectorAll('.cluster-btn').forEach((btn, idx) => btn.setAttribute('aria-pressed', idx === index ? 'true' : 'false'));
             const data = clustersData[index];
             document.getElementById('cluster-detail-card').innerHTML = `
-                <div class="fade-in">
-                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${data.badgeColor} mb-2.5">${data.badge}</span>
-                    <h3 class="text-xl font-bold text-slate-900">${data.title}</h3>
-                    <div class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Papel de E-commerce</span>
-                        <p class="text-sm font-bold text-indigo-700 mt-0.5">${data.roleTitle}</p>
-                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">${data.roleDesc}</p>
-                    </div>
-                    <div class="mt-4">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">Áreas Involucradas</span>
-                        <div class="flex flex-wrap gap-1.5">
-                            ${data.areas.map(a => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800">${a}</span>`).join('')}
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100 text-xs">
-                        <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-0.5">Inputs</span><p class="text-slate-700">${data.inputs}</p></div>
-                        <div><span class="text-[11px] font-bold text-emerald-600 uppercase block mb-0.5">Resultado</span><p class="text-slate-700">${data.outputs}</p></div>
-                    </div>
-                </div>
-            `;
+                <div class="ds-card-h"><h3>${data.title}</h3><span class="ds-card-meta">${data.badge}</span></div>
+                <div class="ds-card-b">
+                    <div class="ds-t-label">Papel de E-commerce</div>
+                    <p class="ds-t-strong" style="margin:2px 0 var(--ds-s-1)">${data.roleTitle}</p>
+                    <p class="ds-mut" style="margin:0 0 var(--ds-s-4)">${data.roleDesc}</p>
+                    <div class="ds-t-label" style="margin-bottom:var(--ds-s-1)">Áreas involucradas</div>
+                    <div>${data.areas.map(a => `<span class="ds-tag">${a}</span>`).join('')}</div>
+                    <dl class="ds-kv" style="margin-top:var(--ds-s-4);padding-top:var(--ds-s-4);border-top:1px solid var(--ds-line);grid-template-columns:100px minmax(0,1fr)"><dt>Inputs</dt><dd>${data.inputs}</dd><dt>Resultado</dt><dd>${data.outputs}</dd></dl>
+                </div>`;
         }
 
         const raciRows = [
@@ -2353,100 +2062,43 @@
         }
         document.addEventListener('DOMContentLoaded', contarGobernanza);
         function selectGovTab(tab) {
-            document.querySelectorAll('.gov-tab-btn').forEach(btn => {
-                btn.className = 'gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            });
-            document.getElementById(`gov-tab-${tab}`).className = 'gov-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+            document.querySelectorAll('.gov-tab-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`gov-tab-${tab}`).setAttribute('aria-pressed', 'true');
 
             const container = document.getElementById('gov-tab-content');
             if (tab === 'raci') {
                 container.innerHTML = `
-                    <div class="fade-in overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                    <th class="py-2.5 px-3 font-bold">Proceso / Frente</th>
-                                    <th class="py-2.5 px-3 font-bold">Papel de E-commerce</th>
-                                    <th class="py-2.5 px-3 font-bold">Área Ejecutora / Autoridad</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${raciRows.map(r => `
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-2.5 px-3 font-bold text-slate-900">${r.proc}</td>
-                                        <td class="py-2.5 px-3 text-indigo-700 font-medium">${r.ecom}</td>
-                                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">${r.area}</span></td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
+                    <div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                        <thead><tr><th>Proceso / frente</th><th>Papel de E-commerce</th><th>Área ejecutora / autoridad</th></tr></thead>
+                        <tbody>${raciRows.map(r => `<tr><td data-label="Proceso / frente" class="ds-t-strong">${r.proc}</td><td data-label="Papel de E-commerce">${r.ecom}</td><td data-label="Área ejecutora / autoridad">${r.area}</td></tr>`).join('')}</tbody>
+                    </table></div>`;
             } else if (tab === 'autoridad') {
                 container.innerHTML = `
-                    <div class="fade-in space-y-5">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                        <th class="py-2.5 px-3 font-bold">Tipo de Decisión</th>
-                                        <th class="py-2.5 px-3 font-bold">Nivel de Autoridad y Área que Aprueba / Ejecuta</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    ${authorityRows.map(a => `
-                                        <tr class="hover:bg-slate-50">
-                                            <td class="py-2.5 px-3 font-bold text-slate-900">${a.dec}</td>
-                                            <td class="py-2.5 px-3 text-sky-800 font-medium">${a.auth}</td>
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
+                    <div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                        <thead><tr><th>Tipo de decisión</th><th>Nivel de autoridad y área que aprueba / ejecuta</th></tr></thead>
+                        <tbody>${authorityRows.map(a => `<tr><td data-label="Tipo de decisión" class="ds-t-strong">${a.dec}</td><td data-label="Nivel de autoridad">${a.auth}</td></tr>`).join('')}</tbody>
+                    </table></div>
+                    <div class="ds-card-b" style="border-top:1px solid var(--ds-line)">
+                        <div class="ds-notice is-warn" style="display:block">
+                            <b>Regla fundamental de autoridad transversal</b>
+                            <p style="margin:var(--ds-s-2) 0">La Gerencia podrá establecer prioridades comerciales, solicitar intervenciones y escalar situaciones que afecten los canales digitales. <b>Sin embargo:</b></p>
+                            <ul class="ds-list" style="margin:0 0 var(--ds-s-2)">${govRules.map(rule => `<li>✕ ${rule}</li>`).join('')}</ul>
+                            <p style="margin:0;padding-top:var(--ds-s-2);border-top:1px solid var(--ds-line)">La Gerencia identifica, prioriza desde el impacto comercial, solicita, coordina, da seguimiento y escala. La aprobación y ejecución corresponden al área facultada. La Gerencia no adquiere facultades de aprobación por el hecho de coordinar transversalmente.</p>
                         </div>
-                        <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2.5 text-xs">
-                            <span class="font-bold uppercase tracking-wider text-amber-900 block">Regla Fundamental de Autoridad Transversal</span>
-                            <p class="text-slate-700">La Gerencia podrá establecer prioridades comerciales, solicitar intervenciones y escalar situaciones que afecten los canales digitales. <strong>Sin embargo:</strong></p>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-slate-800">
-                                ${govRules.map(rule => `<div class="flex items-start gap-1.5"><span class="text-rose-600 font-bold">✕</span><span>${rule}</span></div>`).join('')}
-                            </div>
-                            <p class="text-slate-800 font-medium pt-2 border-t border-amber-200/80">
-                                La Gerencia identifica, prioriza desde el impacto comercial, solicita, coordina, da seguimiento y escala. La aprobación y ejecución corresponden al área facultada. La Gerencia no adquiere facultades de aprobación por el hecho de coordinar transversalmente.
-                            </p>
-                        </div>
-                    </div>
-                `;
+                    </div>`;
             } else {
                 container.innerHTML = `
-                    <div class="fade-in grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-                        <div class="lg:col-span-7">
-                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 block mb-2">Fuentes Prioritarias de Información</span>
-                            <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                                ${sourceOfTruthRows.map(s => `
-                                    <div class="p-2.5 px-3.5 bg-white flex items-center justify-between gap-2">
-                                        <span class="text-slate-800 font-semibold">${s.q}</span>
-                                        <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">${s.src}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col justify-between">
-                            <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-sky-700 block mb-2.5">Principios de Gobernanza de Datos</span>
-                                <ul class="space-y-2 text-slate-700">
-                                    ${dataQualityPrinciples.map(p => `<li class="flex items-start gap-2"><span class="text-sky-600 font-bold">•</span><span>${p}</span></li>`).join('')}
-                                </ul>
-                            </div>
-                            <div class="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-600">
-                                <strong class="text-slate-900 block mb-0.5">Gobierno Funcional:</strong>
-                                La Gerencia es responsable de los criterios funcionales comerciales, TI de la implementación técnica, BI de sus soluciones analíticas y Finanzas de las definiciones oficiales correspondientes.
-                            </div>
-                        </div>
-                    </div>
-                `;
+                    <div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                        <thead><tr><th>Fuentes prioritarias de información</th><th>Fuente oficial</th></tr></thead>
+                        <tbody>${sourceOfTruthRows.map(s => `<tr><td data-label="Pregunta" class="ds-t-strong">${s.q}</td><td data-label="Fuente oficial">${s.src}</td></tr>`).join('')}</tbody>
+                    </table></div>
+                    <div class="ds-card-b" style="border-top:1px solid var(--ds-line)">
+                        <div class="ds-t-label" style="margin-bottom:var(--ds-s-2)">Principios de gobernanza de datos</div>
+                        <ul class="ds-list" style="margin:0 0 var(--ds-s-3);padding-left:var(--ds-s-4);list-style:disc">${dataQualityPrinciples.map(p => `<li>${p}</li>`).join('')}</ul>
+                        <div class="ds-notice is-info"><span><b>Gobierno funcional:</b> la Gerencia es responsable de los criterios funcionales comerciales, TI de la implementación técnica, BI de sus soluciones analíticas y Finanzas de las definiciones oficiales correspondientes.</span></div>
+                    </div>`;
             }
         }
-
-        // Simulador de Escalamiento
         const scenarios = [
             { owner: 'Responsable Inicial: Analista • Escalamiento: Gerente si afecta campaña crítica', color: 'text-emerald-300', detail: 'El Analista detecta el banner incorrecto en la auditoría visual diaria y gestiona corrección. Solo escala al Gerente si compromete una campaña crítica activa.' },
             { owner: 'Responsable Inicial: Analista • Escalamiento: Catálogos', color: 'text-emerald-300', detail: 'El Analista documenta el error de ficha, foto o atributo y canaliza la solicitud de corrección directamente al equipo de Catálogos / Datos Maestros.' },
@@ -2461,12 +2113,8 @@
 
         function simulateEscalation(idx) {
             const s = scenarios[idx];
-            document.getElementById('sim-result').innerHTML = `
-                <div class="fade-in">
-                    <span class="${s.color} font-bold text-xs uppercase tracking-wider block mb-1">${s.owner}</span>
-                    <p class="text-slate-200 text-xs sm:text-sm leading-relaxed">${s.detail}</p>
-                </div>
-            `;
+            document.querySelectorAll('.sim-btn').forEach((b, i) => b.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
+            document.getElementById('sim-result').innerHTML = `<span><b>${s.owner}</b><br>${s.detail}</span>`;
         }
 
         // ==================== CADENCIA OPERATIVA & ROADMAP (MÓDULO G3) ====================
@@ -2959,7 +2607,8 @@
             const idx = routineData[freq].tasks.indexOf(t);
             const decide = `<div class="rounded-xl bg-violet-50 border border-violet-100 px-3 py-2 min-w-0"><p class="text-xs font-extrabold uppercase text-violet-800">Decide</p><p class="text-sm text-slate-900 leading-snug">${t.decide}</p></div>`;
             return `<div id="${prefijo || 'routine-card'}-${freq}-${idx}" class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 sm:p-5 min-w-0 flex flex-col gap-3 flex-1">
-                <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${t.title}</h4>
+                <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700" style="margin:0">Gerente${t.propuesta ? '' : ''}</p>
+                <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug" style="margin-top:-8px">${t.title}</h4>
                 <div class="flex flex-wrap items-center gap-2">${freq === 'weekly' ? '' : `<span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.timing}</span>`}${t.goals.map(g => `<span class="px-2 py-0.5 rounded text-xs font-bold ${CAD_META_CLS[g]}">${g}</span>`).join('')}${t.propuesta ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Propuesta por validar</span>' : ''}</div>
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2"><div class="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2 min-w-0"><p class="text-xs font-extrabold uppercase text-indigo-800">Recibe</p><p class="text-sm text-slate-900 leading-snug">${t.owner}</p>${extra ? `<div class="mt-1 text-sm text-slate-700">${extra}</div>` : ''}</div>
                 ${cadDetalle ? decide : ''}</div>${cadMide(freq, idx)}
@@ -3070,14 +2719,14 @@
             ['Datos de canales asistidos', 'Origen del cliente: en proceso. Atención de WhatsApp: no se registra. Falla de canalización: no hay quién la reporte, por lo que se quitó la pregunta diaria; sigue en el playbook de crisis. Contactos, pedidos y venta por canal ya se cargan en el reporte diario.']
         ];
         function cadPendientes() {
-            const th = 'border border-slate-200 px-2 py-1 text-left bg-slate-50';
+            const th = '';
             const rec = id => { for (const f of ['weekly', 'biweekly', 'monthly']) { const k = routineData[f].tasks.findIndex(t => (t.desc + t.owner).includes(id)); if (k >= 0) return nombresFreq[f] + ' · ' + routineData[f].tasks[k].title; } return 'Ritual del día'; };
-            const filas = analystBlocks.map(b => `<tr><td class="border border-slate-200 px-2 py-1 font-bold"><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="font-extrabold text-teal-800 underline decoration-dotted min-h-[1.5rem]">${b.id}</button></td><td class="border border-slate-200 px-2 py-1">${b.title}</td><td class="border border-slate-200 px-2 py-1">${b.freq} · ${b.commitment}</td><td class="border border-slate-200 px-2 py-1">${rec(b.id)}</td></tr>`).join('');
-            const resp = fourPilarsData.flatMap(p => p.items.map(it => { const n = ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].reduce((s, f) => s + routineData[f].tasks.filter(t => (t.cubre || []).includes(it.title)).length, 0); return `<tr><td class="border border-slate-200 px-2 py-1">${p.code}</td><td class="border border-slate-200 px-2 py-1">${it.title}</td><td class="border border-slate-200 px-2 py-1">${n} ritual(es)</td></tr>`; })).join('');
-            return `<details class="rounded-2xl border border-amber-300 bg-amber-50/60 px-4 py-2"><summary class="cursor-pointer select-none font-bold text-slate-900 text-sm min-h-[2.25rem] flex items-center">Pendientes del propietario (${CAD_PENDIENTES.length}) y cobertura</summary>
-                <ul class="mt-2 grid gap-2 lg:grid-cols-2">${CAD_PENDIENTES.map(([t, d]) => `<li class="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm text-slate-900"><strong>${t}.</strong> ${d}</li>`).join('')}</ul>
-                <h4 class="text-sm font-extrabold text-slate-900 mt-4">Bloques del Analista: cuándo y dónde los recibe el Gerente</h4><div class="overflow-x-auto"><table class="w-full text-sm text-slate-800 mt-1"><thead><tr><th class="${th}">Bloque</th><th class="${th}">Qué es</th><th class="${th}">Cuándo</th><th class="${th}">Dónde lo recibe el Gerente</th></tr></thead><tbody>${filas}</tbody></table></div>
-                <h4 class="text-sm font-extrabold text-slate-900 mt-4">Responsabilidades de los 4 pilares</h4><div class="overflow-x-auto"><table class="w-full text-sm text-slate-800 mt-1"><thead><tr><th class="${th}">Pilar</th><th class="${th}">Responsabilidad</th><th class="${th}">Cubierta por</th></tr></thead><tbody>${resp}</tbody></table></div></details>`;
+            const filas = analystBlocks.map(b => `<tr><td data-label="Bloque"><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${b.id}')">${b.id}</button></td><td>${b.title}</td><td>${b.freq} · ${b.commitment}</td><td>${rec(b.id)}</td></tr>`).join('');
+            const resp = fourPilarsData.flatMap(p => p.items.map(it => { const n = ['daily', 'weekly', 'biweekly', 'monthly', 'roadmap'].reduce((s, f) => s + routineData[f].tasks.filter(t => (t.cubre || []).includes(it.title)).length, 0); return `<tr><td>${p.code}</td><td>${it.title}</td><td>${n} ritual(es)</td></tr>`; })).join('');
+            return `<details class="ds-disclosure"><summary>Pendientes del propietario (${CAD_PENDIENTES.length}) y cobertura</summary>
+                <div class="ds-disclosure-b"><ul class="ds-grid ds-grid-2 ds-list">${CAD_PENDIENTES.map(([t, d]) => `<li class="ds-notice is-warn"><span><b>${t}.</b> ${d}</span></li>`).join('')}</ul>
+                <h4 class="ds-t-h3" style="font-size:var(--ds-t-base);margin:var(--ds-s-4) 0 var(--ds-s-2)">Bloques del Analista: cuándo y dónde los recibe el Gerente</h4><div class="ds-table-wrap"><table class="ds-table ds-table-stack ds-table-compact"><thead><tr><th>Bloque</th><th>Qué es</th><th>Cuándo</th><th>Dónde lo recibe el Gerente</th></tr></thead><tbody>${filas}</tbody></table></div>
+                <h4 class="ds-t-h3" style="font-size:var(--ds-t-base);margin:var(--ds-s-4) 0 var(--ds-s-2)">Responsabilidades de los 4 pilares</h4><div class="ds-table-wrap"><table class="ds-table ds-table-stack ds-table-compact"><thead><tr><th>Pilar</th><th>Responsabilidad</th><th>Cubierta por</th></tr></thead><tbody>${resp}</tbody></table></div></div></details>`;
         }
 
         // ==================== ANTES DE EMPEZAR (PROPUESTA POR VALIDAR) ====================
@@ -3191,7 +2840,7 @@
         }
 
         function cadSeg(items, fn, val, extraCls) {
-            return `<div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">${items.map(([k, t, sub]) => `<button type="button" onclick="${fn}('${k}','${cadHost}')" data-mk="${fn}:${k}" aria-pressed="${val === k}" class="px-3 py-1.5 rounded-lg text-sm font-bold ${val === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}${sub ? ` <span class="font-medium ${val === k ? 'text-indigo-700' : 'text-slate-600'}">${sub}</span>` : ''}</button>`).join('')}</div>`;
+            return `<div class="ds-seg" role="group">${items.map(([k, t, sub]) => `<button type="button" onclick="${fn}('${k}','${cadHost}')" data-mk="${fn}:${k}" aria-pressed="${val === k}">${t}${sub ? ` <span style="font-weight:400;color:inherit;opacity:.8">${sub}</span>` : ''}</button>`).join('')}</div>`;
         }
         function renderRoutine(host) {
             host = host || CAD_PRINCIPAL;
@@ -3209,13 +2858,13 @@
             const group = routineData[currentFreq], cob = coberturaGerente();
             const showA = cadRol !== 'gerente', showG = cadRol !== 'analista', ambos = cadRol === 'ambos';
             const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.mk || '') : '';
-            const barra = `<div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
-                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Ver</span>${cadSeg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'setCadRol', cadRol)}</div>
-                <div class="flex items-center gap-2"><span class="text-xs font-bold uppercase text-slate-500">Detalle</span>${cadSeg([['1', 'Completo'], ['0', 'Resumido']], 'setCadDetalle', cadDetalle ? '1' : '0')}</div></div></div>`;
-            const banner = `<div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h3 class="text-base sm:text-lg font-bold text-indigo-950">${group.bannerTitle}</h3><p class="text-sm text-indigo-900/80 mt-0.5">${group.bannerDesc}</p></div><div class="flex flex-wrap gap-1.5 shrink-0"><span class="text-xs font-bold px-3 py-1 rounded-xl bg-white text-indigo-700 border border-indigo-200">${group.tasks.length} bloques</span><span class="text-xs font-bold px-3 py-1 rounded-xl ${cob.faltan.length ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}" title="${cob.faltan.length ? 'Sin ritual: ' + cob.faltan.join(', ') : 'Todas las responsabilidades de los 4 pilares tienen ritual'}">Cobertura ${cob.cubiertas}/${cob.total} responsabilidades</span></div></div>`;
+            const barra = `<div class="ds-card"><div class="ds-card-b ds-stack"><div>${cadSeg(CAD_LISTA, 'setRoutineFreq', currentFreq)}</div>
+                <div class="ds-row" style="gap:var(--ds-s-6)">
+                <div class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-t-label">Ver</span>${cadSeg([['analista', 'Analista'], ['gerente', 'Gerente'], ['ambos', 'Ambos']], 'setCadRol', cadRol)}</div>
+                <div class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-t-label">Detalle</span>${cadSeg([['1', 'Completo'], ['0', 'Resumido']], 'setCadDetalle', cadDetalle ? '1' : '0')}</div></div></div></div>`;
+            const banner = `<div class="ds-card"><div class="ds-card-b ds-row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;max-width:80ch"><h3 class="ds-t-h3">${group.bannerTitle}</h3><p class="ds-mut" style="margin:var(--ds-s-1) 0 0">${group.bannerDesc}</p></div><div class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-pill is-plain">${group.tasks.length} bloques</span><span class="ds-pill ${cob.faltan.length ? 'is-bad' : 'is-ok'}" title="${cob.faltan.length ? 'Sin ritual: ' + cob.faltan.join(', ') : 'Todas las responsabilidades de los 4 pilares tienen ritual'}">Cobertura ${cob.cubiertas}/${cob.total} responsabilidades</span></div></div></div>`;
             let filas = cadFilas(currentFreq);
-            const vacio = t => `<div class="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 flex items-center flex-1">${t}</div>`;
+            const vacio = t => `<div class="cad-vacio">${t}</div>`;
             const html = filas.map((r, fi) => {
                 if (!ambos && !((showA && (r.an.length || (r.pares || []).some(q => q.an.length))) || (showG && (r.ge.length || (r.pares || []).some(q => q.ge.length))))) return '';
                 const RS = { 1: 'md:row-start-1', 2: 'md:row-start-2' }, CS = { 1: 'md:col-start-1', 2: 'md:col-start-2' };
@@ -3232,12 +2881,12 @@
                     ${ambos ? celda(colA, 1, 1) + celda(extraA, 2, 1) + celda(colG, 1, 2) + celda(extraG, 2, 2) : (showA ? celda(colA, 1, 1) + celda(extraA, 2, 1) : celda(colG, 1, 1) + celda(extraG, 2, 1))}</div>`;
                 };
                 const tit = cadTitular(currentFreq, r, fi);
-                const insignias = `${r.hoy ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Hoy</span>' : ''}${r.aqui ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Estás aquí</span>' : ''}`;
-                const titular = `<div class="rounded-xl bg-white border border-slate-200 px-4 py-2.5 mb-3"><div class="flex flex-wrap items-center gap-2"><h3 class="text-lg font-extrabold text-slate-900 leading-snug">${tit.t}</h3>${insignias}</div>${tit.d ? `<p class="text-sm text-slate-800 mt-0.5">${tit.d}</p>` : ''}${tit.x ? `<p class="text-sm text-slate-700 mt-0.5">${tit.x}</p>` : ''}${r.sub ? `<p class="text-xs font-semibold text-teal-800 mt-1">${r.sub}</p>` : ''}</div>`;
-                return `<section class="rounded-2xl border ${r.hoy || r.aqui ? 'ring-2 ring-amber-200 border-amber-300' : 'border-slate-200'} bg-white/60 p-3 sm:p-4">${titular}<div class="flex flex-col gap-3">${(r.pares || [r]).map(par).join('')}</div>${ambos && r.pase ? `<p class="text-xs text-slate-500 mt-2">↳ ${r.pase}</p>` : ''}</section>`;
+                const insignias = `${r.hoy ? '<span class="ds-pill is-info">Hoy</span>' : ''}${r.aqui ? '<span class="ds-pill is-info">Estás aquí</span>' : ''}`;
+                const titular = `<div class="cad-titular"><div class="ds-row" style="gap:var(--ds-s-2)"><h3 class="ds-t-h3">${tit.t}</h3>${insignias}</div>${tit.d ? `<p style="margin:var(--ds-s-1) 0 0">${tit.d}</p>` : ''}${tit.x ? `<p class="ds-mut" style="margin:var(--ds-s-1) 0 0">${tit.x}</p>` : ''}${r.sub ? `<p class="ds-s ds-mut" style="margin:var(--ds-s-1) 0 0;font-weight:var(--ds-w-semibold)">${r.sub}</p>` : ''}</div>`;
+                return `<section class="ds-card cad-fila ${r.hoy || r.aqui ? 'is-ahora' : ''}"><div class="ds-card-b">${titular}<div class="cad-pares">${(r.pares || [r]).map(par).join('')}</div>${ambos && r.pase ? `<p class="ds-s ds-mut" style="margin:var(--ds-s-2) 0 0">↳ ${r.pase}</p>` : ''}</div></section>`;
             }).join('');
-            const pie = `<p class="text-xs text-slate-500">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» y las preguntas de «Antes de empezar» son sugerencias que el propietario debe confirmar.</p>`;
-            el.innerHTML = `<div class="space-y-4">${barra}${banner}<div class="space-y-3">${html || vacio('No hay filas para esta combinación.')}</div>${pie}${host === CAD_PRINCIPAL ? cadPendientes() : ''}</div>`;
+            const pie = `<p class="ds-card-meta">Solo se muestra una hora donde ya está documentada (control diario 9:30 y decisión del Gerente antes de las 10:00). Las tarjetas «Propuesta por validar» y las preguntas de «Antes de empezar» son sugerencias que el propietario debe confirmar.</p>`;
+            el.innerHTML = `<div class="ds-stack">${barra}${banner}<div class="ds-stack">${html || vacio('No hay filas para esta combinación.')}</div>${pie}${host === CAD_PRINCIPAL ? cadPendientes() : ''}</div>`;
             if (foco) { const b = el.querySelector(`[data-mk="${foco}"]`); if (b) b.focus(); }
         }
 
@@ -3257,22 +2906,12 @@
         function initRegistryPills() {
             const container = document.getElementById('registry-fields-pills');
             if (!container) return;
-            container.innerHTML = registryFieldsData.map((f, idx) => `
-                <button type="button" onclick="showRegistryTooltip(${idx})" class="reg-pill px-2.5 py-1 rounded-lg bg-white/10 hover:bg-indigo-600 text-slate-100 text-[11px] font-semibold transition">
-                    ${f.label}
-                </button>
-            `).join('');
+            container.innerHTML = registryFieldsData.map((f, idx) => `<button type="button" onclick="showRegistryTooltip(${idx})" class="reg-pill ds-chip-btn" aria-pressed="false">${f.label}</button>`).join('');
         }
 
         function showRegistryTooltip(idx) {
-            document.querySelectorAll('.reg-pill').forEach((p, i) => {
-                p.className = i === idx
-                    ? 'reg-pill px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold transition'
-                    : 'reg-pill px-2.5 py-1 rounded-lg bg-white/10 hover:bg-indigo-600 text-slate-100 text-[11px] font-semibold transition';
-            });
-            document.getElementById('registry-field-tooltip').innerHTML = `
-                <strong class="text-white">${registryFieldsData[idx].label}:</strong> ${registryFieldsData[idx].desc}
-            `;
+            document.querySelectorAll('.reg-pill').forEach((p, i) => p.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
+            document.getElementById('registry-field-tooltip').innerHTML = `<b style="color:var(--ds-ink)">${registryFieldsData[idx].label}:</b> ${registryFieldsData[idx].desc}`;
         }
 
         const playbookData = [
@@ -3296,17 +2935,15 @@
 
         function setPlaybookCat(cat) {
             currentPlaybookCat = cat;
-            document.querySelectorAll('.pb-cat-btn').forEach(btn => {
-                btn.className = 'pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition';
-            });
-            document.getElementById(`pb-cat-${cat}`).className = 'pb-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+            document.querySelectorAll('.pb-cat-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`pb-cat-${cat}`).setAttribute('aria-pressed', 'true');
             renderPlaybook();
         }
 
         function setPlaybookViewMode(mode) {
             playbookViewMode = mode;
-            document.getElementById('pb-view-cards').className = mode === 'cards' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            document.getElementById('pb-view-table').className = mode === 'table' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            document.getElementById('pb-view-cards').setAttribute('aria-pressed', mode === 'cards' ? 'true' : 'false');
+            document.getElementById('pb-view-table').setAttribute('aria-pressed', mode === 'table' ? 'true' : 'false');
             renderPlaybook();
         }
 
@@ -3324,56 +2961,29 @@
 
             const container = document.getElementById('playbook-container');
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron incidencias con ese criterio.</div>`;
+                container.innerHTML = `<div class="ds-empty"><strong>No se encontraron incidencias con ese criterio</strong>Prueba con otro nombre o cambia el frente.</div>`;
                 return;
             }
+            const sev = it => `<span class="ds-pill ${/^P0/.test(it.severity) ? 'is-bad' : /^P1/.test(it.severity) ? 'is-warn' : /^P2/.test(it.severity) ? 'is-info' : ''}">${it.severity}</span>`;
 
             if (playbookViewMode === 'table') {
-                container.innerHTML = `
-                    <div class="fade-in bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                    <th class="py-2.5 px-3 font-bold">Frente</th>
-                                    <th class="py-2.5 px-3 font-bold">Severidad</th>
-                                    <th class="py-2.5 px-3 font-bold">Incidencia</th>
-                                    <th class="py-2.5 px-3 font-bold">Acción / Protocolo</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${filtered.map(item => `
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-2.5 px-3 font-bold text-slate-700">${item.catLabel}</td>
-                                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${item.sevColor} whitespace-nowrap">${item.severity}</span></td>
-                                        <td class="py-2.5 px-3 font-bold text-slate-900">${item.title}</td>
-                                        <td class="py-2.5 px-3 text-slate-600">${item.action}</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                    <thead><tr><th>Frente</th><th>Severidad</th><th>Incidencia</th><th>Acción / protocolo</th></tr></thead>
+                    <tbody>${filtered.map(item => `<tr>
+                        <td data-label="Frente" class="ds-t-strong">${item.catLabel}</td>
+                        <td data-label="Severidad">${sev(item)}</td>
+                        <td data-label="Incidencia" class="ds-t-strong">${item.title}</td>
+                        <td data-label="Acción / protocolo">${item.action}</td>
+                    </tr>`).join('')}</tbody></table></div>`;
             } else {
-                container.innerHTML = `
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        ${filtered.map(item => `
-                            <div class="fade-in bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between hover:border-indigo-300 transition shadow-xs">
-                                <div>
-                                    <div class="flex items-center justify-between gap-2 mb-2">
-                                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${item.catLabel}</span>
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${item.sevColor}">${item.severity}</span>
-                                    </div>
-                                    <h3 class="text-sm font-bold text-slate-900 mb-1.5">${item.title}</h3>
-                                    <p class="text-xs text-slate-600 mb-3"><strong class="text-slate-800">Impacto:</strong> ${item.impact}</p>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
-                                    <span class="font-bold text-indigo-700 block mb-0.5">Acción:</span>
-                                    ${item.action}
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-card-b ds-grid ds-grid-3">
+                    ${filtered.map(item => `<div class="ds-card" style="display:flex;flex-direction:column;justify-content:space-between">
+                        <div class="ds-card-b"><div class="ds-row" style="justify-content:space-between;margin-bottom:var(--ds-s-2)"><span class="ds-t-label">${item.catLabel}</span>${sev(item)}</div>
+                            <h4 class="ds-t-strong" style="margin:0 0 var(--ds-s-1);font-size:var(--ds-t-md)">${item.title}</h4>
+                            <p class="ds-mut" style="margin:0"><b style="color:var(--ds-ink)">Impacto:</b> ${item.impact}</p></div>
+                        <div class="ds-card-f"><b style="color:var(--ds-ink)">Acción:</b> ${item.action}</div>
+                    </div>`).join('')}
+                </div>`;
             }
         }
 
@@ -3561,10 +3171,8 @@
 
         function setDocsFilter(filter) {
             currentDocsFilter = filter;
-            document.querySelectorAll('.doc-filter-btn').forEach(btn => {
-                btn.className = 'doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
-            });
-            document.getElementById(`doc-filter-${filter}`).className = 'doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+            document.querySelectorAll('.doc-filter-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`doc-filter-${filter}`).setAttribute('aria-pressed', 'true');
             renderDocs();
         }
 
@@ -3584,39 +3192,19 @@
             if (!grid) return;
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron documentos con ese criterio.</div>`;
+                grid.innerHTML = `<div class="ds-empty"><strong>No se encontraron documentos con ese criterio</strong>Prueba con otro código o nombre.</div>`;
                 return;
             }
-
-            grid.innerHTML = filtered.map(d => `
-                <article class="fade-in bg-white rounded-2xl border ${d.fullContent ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'} p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
-                    <div>
-                        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
-                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold border ${d.badgeClass}">${d.code}</span>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${d.statusClass}">${d.status}</span>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">${d.typeLabel}</span>
-                        <h3 class="text-base font-bold text-slate-900 leading-snug mb-2">${d.title}</h3>
-                        <p class="text-xs text-slate-600 leading-relaxed mb-4">${d.summary}</p>
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100 space-y-3">
-                        <div class="text-[11px] text-slate-500">
-                            Responsable: <strong class="text-slate-800">${d.owner}</strong>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="openDocPreviewDrawer('${d.id}')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
-                                <span>👁️</span>
-                                <span>Previsualizar</span>
-                            </button>
-                            <button type="button" onclick="downloadDocFile('${d.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
-                                <span>⬇️</span>
-                                <span>Descargar</span>
-                            </button>
-                        </div>
-                    </div>
-                </article>
-            `).join('');
+            const est = d => { const [a, b] = String(d.status).split('•').map(x => x.trim()); return `<span class="ds-pill ${/^Vigente/.test(a) ? 'is-ok' : /Integraci/.test(a) ? 'is-warn' : 'is-plain'}">${a}</span>${b ? `<div class="ds-why">${b}</div>` : ''}`; };
+            grid.innerHTML = `<div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                <thead><tr><th>Código</th><th>Documento</th><th>Responsable</th><th>Estado</th><th></th></tr></thead>
+                <tbody>${filtered.map(d => `<tr>
+                    <td data-label="Código" class="ds-t-strong" style="white-space:nowrap">${d.code}<div class="ds-why" style="font-weight:400">${d.typeLabel}</div></td>
+                    <td data-label="Documento"><div class="ds-t-strong">${d.title}</div><div class="ds-why">${d.summary}</div></td>
+                    <td data-label="Responsable" class="ds-s">${d.owner}</td>
+                    <td data-label="Estado">${est(d)}</td>
+                    <td data-label="Acciones"><div class="ds-row" style="gap:var(--ds-s-2);flex-wrap:nowrap"><button type="button" class="ds-btn ds-btn-sm ds-btn-primary" onclick="openDocPreviewDrawer('${d.id}')">Previsualizar</button><button type="button" class="ds-btn ds-btn-sm" onclick="downloadDocFile('${d.id}')">Descargar</button></div></td>
+                </tr>`).join('')}</tbody></table></div>`;
         }
 
         function openDocPreviewDrawer(docId) {
@@ -3825,19 +3413,15 @@
 
         function filterKPIs(filter) {
             currentKPIFilter = filter;
-            document.querySelectorAll('.kpi-filter-btn').forEach(btn => {
-                btn.className = btn.id === 'kpi-filter-all'
-                    ? 'kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 transition'
-                    : 'kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 transition';
-            });
-            document.getElementById(`kpi-filter-${filter}`).className = 'kpi-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+            document.querySelectorAll('.kpi-filter-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`kpi-filter-${filter}`).setAttribute('aria-pressed', 'true');
             renderKPIs();
         }
 
         function setKPIViewMode(mode) {
             kpiViewMode = mode;
-            document.getElementById('kpi-view-cards').className = mode === 'cards' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            document.getElementById('kpi-view-table').className = mode === 'table' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            document.getElementById('kpi-view-cards').setAttribute('aria-pressed', mode === 'cards' ? 'true' : 'false');
+            document.getElementById('kpi-view-table').setAttribute('aria-pressed', mode === 'table' ? 'true' : 'false');
             renderKPIs();
         }
 
@@ -3856,7 +3440,7 @@
         }
         function chipRitual(k) {
             const r = ritualDeKPI(k);
-            return r ? `<button type="button" onclick="irARitual('${r.freq}', ${r.idx})" title="${r.tarea}" class="text-left px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-bold break-words transition">Se revisa en: ${r.texto} ↗</button>` : '<span class="text-[10px] font-bold text-rose-700">Sin ritual</span>';
+            return r ? `<button type="button" onclick="irARitual('${r.freq}', ${r.idx})" title="${r.tarea}" class="ds-link ds-link-go">Se revisa en: ${r.texto}</button>` : '<span class="ds-pill is-bad is-plain">Sin ritual</span>';
         }
         function irARitual(freq, idx) {
             switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setRoutineFreq(freq);
@@ -3870,7 +3454,7 @@
 
         function renderKPIs() {
             const cob = coberturaKPIs();
-            const chipCob = (ok, txt, falta) => `<span class="text-xs font-bold px-3 py-1 rounded-xl border ${ok ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-rose-100 text-rose-800 border-rose-200'}" ${falta.length ? `title="Sin cobertura: ${falta.join(', ')}"` : ''}>${txt}</span>`;
+            const chipCob = (ok, txt, falta) => `<span class="ds-pill ${ok ? 'is-ok' : 'is-bad'}" ${falta.length ? `title="Sin cobertura: ${falta.join(', ')}"` : ''}>${txt}</span>`;
             const cobEl = document.getElementById('kpi-cobertura');
             if (cobEl) cobEl.innerHTML = chipCob(!cob.sinResp.length, `${cob.resp}/${cob.totalResp} responsabilidades de los 4 pilares con KPI`, cob.sinResp) + chipCob(!cob.sinRitual.length, `${cob.ritual}/${cob.totalKPI} KPIs con ritual de revisión`, cob.sinRitual);
             const q = (document.getElementById('kpi-search')?.value || '').toLowerCase().trim();
@@ -3880,65 +3464,32 @@
                 return matchLevel && matchQuery;
             });
 
-            const badgeColors = {
-                indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                sky: 'bg-sky-50 text-sky-700 border-sky-200',
-                amber: 'bg-amber-50 text-amber-700 border-amber-200',
-                violet: 'bg-violet-50 text-violet-700 border-violet-200'
-            };
-
             const container = document.getElementById('kpi-container');
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron indicadores con ese criterio.</div>`;
+                container.innerHTML = `<div class="ds-empty"><strong>No se encontraron indicadores con ese criterio</strong>Prueba con otro nombre o cambia el nivel.</div>`;
                 return;
             }
+            const abre = k => `<button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(k)}].title)" class="ds-link" style="font-weight:var(--ds-w-bold)" aria-label="Ver detalle del indicador ${k.title.replace(/"/g, '&quot;')}">${k.title}</button>`;
 
             if (kpiViewMode === 'table') {
-                container.innerHTML = `
-                    <div class="fade-in bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                    <th class="py-2.5 px-3 font-bold">Nivel</th>
-                                    <th class="py-2.5 px-3 font-bold">KPI</th>
-                                    <th class="py-2.5 px-3 font-bold">Definición / Alcance</th>
-                                    <th class="py-2.5 px-3 font-bold">Frecuencia / Meta</th>
-                                    <th class="py-2.5 px-3 font-bold">Se revisa en</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${filtered.map(k => `
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColors[k.color]}">${k.label}</span></td>
-                                        <td class="py-2.5 px-3 font-bold text-slate-900"><button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(k)}].title)" class="text-left font-bold text-slate-900 underline decoration-dotted decoration-slate-400 hover:text-indigo-700 min-h-[1.5rem]">${k.title}</button></td>
-                                        <td class="py-2.5 px-3 text-slate-600">${k.desc}</td>
-                                        <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-900 text-emerald-300 text-[10px] font-bold">${k.target}</span></td>
-                                        <td class="py-2.5 px-3">${chipRitual(k)}</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                    <thead><tr><th>Nivel</th><th>KPI</th><th>Definición / alcance</th><th>Frecuencia / meta</th><th>Se revisa en</th></tr></thead>
+                    <tbody>${filtered.map(k => `<tr>
+                        <td data-label="Nivel" class="ds-s" style="white-space:nowrap">${k.label}</td>
+                        <td data-label="KPI">${abre(k)}</td>
+                        <td data-label="Definición">${k.desc}</td>
+                        <td data-label="Frecuencia / meta"><span class="ds-pill is-plain">${k.target}</span></td>
+                        <td data-label="Se revisa en">${chipRitual(k)}</td>
+                    </tr>`).join('')}</tbody></table></div>`;
             } else {
-                container.innerHTML = `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        ${filtered.map(k => `
-                            <div class="fade-in bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeColors[k.color]} mb-2">${k.label}</span>
-                                    <h4 class="text-sm font-bold leading-snug mb-1.5"><button type="button" onclick="openKpiDrawer(kpisData[${kpisData.indexOf(k)}].title)" class="text-left text-slate-900 hover:text-indigo-700 underline decoration-dotted decoration-slate-300 min-h-[1.5rem]" aria-label="Ver detalle del indicador ${k.title}">${k.title}</button></h4>
-                                    <p class="text-xs text-slate-600 leading-relaxed mb-3">${k.desc}</p>
-                                </div>
-                                <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-lg bg-slate-900 text-emerald-300 text-[10px] font-bold">${k.target}</span>
-                                    <div>${chipRitual(k)}</div>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-card-b ds-grid ds-grid-4" style="padding-top:var(--ds-s-2)">
+                    ${filtered.map(k => `<div class="ds-card" style="display:flex;flex-direction:column;justify-content:space-between">
+                        <div class="ds-card-b"><div class="ds-t-label" style="margin-bottom:var(--ds-s-1)">${k.label}</div>
+                            <div style="margin-bottom:var(--ds-s-2)">${abre(k)}</div>
+                            <p class="ds-mut" style="margin:0">${k.desc}</p></div>
+                        <div class="ds-card-f"><div style="margin-bottom:var(--ds-s-1)"><span class="ds-pill is-plain">${k.target}</span></div>${chipRitual(k)}</div>
+                    </div>`).join('')}
+                </div>`;
             }
         }
 
@@ -3994,12 +3545,8 @@
             const q = document.getElementById('glossary-search').value.toLowerCase().trim();
             const filtered = glossaryTerms.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
             const op = glossaryOperacion.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
-            document.getElementById('glossary-grid').innerHTML = filtered.map(g => `
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <h4 class="text-xs font-bold text-indigo-900 mb-0.5">${g.term}</h4>
-                    <p class="text-xs text-slate-600 leading-relaxed">${g.def}</p>
-                </div>
-            `).join('') + (op.length ? `<p class="sm:col-span-2 text-xs font-bold uppercase tracking-wider text-amber-800 pt-2">Términos de la operación diaria · definiciones por validar</p>` + op.map(glosarioTarjetaOp).join('') : '');
+            const fila = (g, pv) => `<tr><td data-label="Término" class="ds-t-strong" style="width:34%">${g.term}${pv ? ' <span class="ds-pill is-warn is-plain">Por validar</span>' : ''}</td><td data-label="Definición">${g.def}</td></tr>`;
+            document.getElementById('glossary-grid').innerHTML = (filtered.length || op.length) ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack ds-table-compact"><tbody>${filtered.map(g => fila(g, false)).join('')}${op.length ? `<tr class="ds-row-group"><td colspan="2">Términos de la operación diaria · definiciones por validar</td></tr>` + op.map(g => fila(g, true)).join('') : ''}</tbody></table></div>` : `<div class="ds-empty"><strong>Sin resultados</strong>Prueba con otro término.</div>`;
         }
 
         // ==================== ANALISTA DE E-COMMERCE (MODELO HÍBRIDO P1.1: 36 ACTIVIDADES + 34 BLOQUES DE AGENDA) ====================
@@ -6990,6 +6537,8 @@
             el.innerHTML = `<div class="ds-stack">${cab}${kpis}${hoyPanelResumen()}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="ds-card-meta">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
         }
 
+        (function () { const o = renderHoy; renderHoy = function () { const r = o.apply(this, arguments); try { renderGerenteDecidir(); } catch (e) { console.error(e); } return r; }; })();
+
         // ==================== INICIALIZACIÓN ====================
         document.addEventListener('DOMContentLoaded', () => {
             selectHeroChannel(0);
@@ -7007,6 +6556,7 @@
             renderAnalystTasks();
             selectEcosystemTool(0);
             renderHoy();
+            renderGerenteDecidir();
             if (new Date().getDay() >= 1 && new Date().getDay() <= 5) switchRoleView('hoy');
         });
     </script>
