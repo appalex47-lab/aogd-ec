@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 92 de 92 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 94 de 94 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -98,6 +98,8 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C90 | Gerente con el sistema de diseño conserva todas sus funciones (canales, objetivos, pilares, Qué decidir hoy, clústeres, matrices, simulador, sub-pestañas, diagnóstico, registro, playbook, cadencias, documentos, KPIs, cobertura, glosario) | ✅ Aprobada | 24 comprobaciones |
 | C91 | Analista con el sistema de diseño conserva todas sus funciones (áreas, frecuencia, categoría, vistas, búsqueda, fichas, perfil, ecosistema, agenda y Carga) | ✅ Aprobada | 13 comprobaciones |
 | C92 | Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces, marcos con carga, fallo y reintento, guía de uso) y el portal respeta el modo oscuro | ✅ Aprobada | 10 comprobaciones de escritorio y 6 de modo oscuro |
+| C93 | Estrategia muestra el pacing de cada canal que publica la Revisión Diaria (en pacing, fuera de pacing con lo que lo afecta, sin datos, canal ausente, sin publicar y sin nube) | ✅ Aprobada | 6 estados del recuadro y publicación del pacing por la Revisión Diaria |
+| C94 | Cadencia, Carga y cajón lateral usan solo componentes del sistema de diseño: sin clases de color, borde, radio ni relleno de Tailwind | ✅ Aprobada | 5 cadencias, la vista de capacidad y 4 cajones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

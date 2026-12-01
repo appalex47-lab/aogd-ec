@@ -222,7 +222,7 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
     const igual = await gv.evaluate(() => {
       switchRoleView('gerente'); setManagerTab('operacion'); setOpSubTab('cadencia'); setCadRol('ambos'); setCadDetalle('1');
       const res = { pares: 0, distintos: [] };
-      Object.keys(routineData).forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll('.cad-pares > div.grid').forEach((g, k) => { const a = g.querySelector('div.rounded-2xl.border-t-teal-600'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) { res.pares++; if (Math.abs(a.getBoundingClientRect().height - c.getBoundingClientRect().height) > 1) res.distintos.push(f + ':' + i + '.' + k); } })); });
+      Object.keys(routineData).forEach(f => { setRoutineFreq(f); document.querySelectorAll('#cadencia-unica section').forEach((s, i) => s.querySelectorAll('.cad-pares > div.grid').forEach((g, k) => { const a = g.querySelector('div.ds-box.is-card[style*="border-top"]'), c = g.querySelector('[id^="routine-card-"]'); if (a && c) { res.pares++; if (Math.abs(a.getBoundingClientRect().height - c.getBoundingClientRect().height) > 1) res.distintos.push(f + ':' + i + '.' + k); } })); });
       return res;
     });
     T('P23', 'Diseño visual de la cadencia', 'En las 5 cadencias, a 1280 px, la tarjeta del Analista y la del Gerente de cada pareja miden lo mismo', 'Sin parejas desiguales', JSON.stringify(igual), igual.pares >= 14 && igual.distintos.length === 0);
