@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" class="scroll-smooth" data-theme="light">
+<html lang="es" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,6 +22,12 @@
 #drawer-body{font-size:14px}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="border-emerald-"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-teal-"],[class*="border-sky-"]){border-color:var(--ds-line)!important}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer) :is([class*="bg-rose-100"],[class*="bg-teal-100"],[class*="bg-violet-100"],[class*="bg-sky-100"],[class*="bg-slate-100"],[class*="bg-emerald-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="bg-white"],[class*="bg-slate-50"]){background-color:var(--ds-surface-2)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="border-slate-"],[class*="divide-slate-"]){border-color:var(--ds-line)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-slate-9"],[class*="text-slate-8"],[class*="text-black"]){color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-slate-7"],[class*="text-slate-6"]){color:var(--ds-ink-2)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-slate-5"],[class*="text-slate-4"]){color:var(--ds-mut)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is(thead,[class*="bg-slate-100"]){background-color:var(--ds-chip)!important}
 /* Cadencia (Gerente y Agenda del Analista): estructura con el sistema de diseño; las tarjetas internas se adaptan aquí y se rehacen en la etapa del Analista */
 .cad-titular{padding:0 0 var(--ds-s-3);margin-bottom:var(--ds-s-3);border-bottom:1px solid var(--ds-line)}
 .cad-fila.is-ahora{border-left:3px solid var(--ds-acc)}
@@ -29,7 +35,7 @@
 .cad-vacio{border:1px dashed var(--ds-line-strong);border-radius:8px;padding:var(--ds-s-4);color:var(--ds-mut);font-size:14px;display:flex;align-items:center;flex:1}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) [class*="rounded-2xl"][class*="border-t-4"]{border-top-width:1px!important;border-top-color:var(--ds-line)!important;border-radius:8px!important;background:var(--ds-surface)!important;box-shadow:none!important}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="bg-indigo-50"],[class*="bg-violet-50"],[class*="bg-slate-50"],[class*="bg-amber-50"],[class*="bg-sky-50"],[class*="bg-emerald-50"]){background:var(--ds-surface-2)!important;border-color:var(--ds-line)!important;border-radius:8px!important}
-:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-indigo-"],[class*="text-violet-"],[class*="text-teal-"],[class*="text-amber-"]):not(button){color:var(--ds-ink-2)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-indigo-"],[class*="text-violet-"],[class*="text-teal-"],[class*="text-amber-"]):not(button):not([class*="rounded-full"]){color:var(--ds-ink-2)!important}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) button:is([class*="text-indigo-8"],[class*="text-teal-8"],[class*="text-teal-7"],[class*="text-indigo-7"]){color:var(--ds-acc)!important}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) [class*="bg-slate-900"][class*="text-white"]{background:var(--ds-chip)!important;color:var(--ds-ink)!important}
 :is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="bg-indigo-100"],[class*="bg-emerald-100"],[class*="bg-amber-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
@@ -110,22 +116,9 @@
 #view-gerente .bg-sky-600{background-color:#0369a1!important}
 #view-gerente .bg-indigo-600:hover{background-color:#4338ca}
 #kpi-container button,#view-gerente .underline{min-height:28px;display:inline-flex;align-items:center}
-/* ===== Marco de Herramientas: mismo diseño que Analista y Gerente, con acento pizarra; solo presentación ===== */
-#view-herramientas{background:#f4f6f9}
-#view-herramientas .tool-panel h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important}
-#view-herramientas .tool-panel h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
-#view-herramientas .tool-panel a[href^="herramientas/"]{background:#fff!important;color:#1e293b!important;border:1px solid #cbd5e1;box-shadow:none!important;font-size:13px!important;min-height:40px}
-#view-herramientas .tool-panel a[href^="herramientas/"]:hover{background:#f1f5f9!important}
-#view-herramientas .tool-panel .rounded-2xl.border{border-radius:22px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -20px rgba(15,23,42,.3)!important;position:relative}
-#view-herramientas .text-slate-400{color:#5b6779}
-#view-herramientas .text-slate-500{color:#475569}
-#view-herramientas :focus-visible{outline:3px solid #1e293b!important;outline-offset:2px}
-.marco-ov{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(248,250,252,.96);text-align:center;padding:24px}
-.marco-ov.on{display:flex}
-.marco-ov p{margin:0}
-.marco-spin{width:34px;height:34px;border-radius:50%;border:4px solid #cbd5e1;border-top-color:#1e293b;animation:marcospin 1s linear infinite}
-@keyframes marcospin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.marco-spin{animation:none}}
+#view-herramientas{background:var(--ds-bg)}
+.marco-ov:not(.on){display:none}
+.marco-ov{z-index:5}
 /* Ecosistema: acciones de cada herramienta */
     </style>
 </head>
@@ -705,133 +698,107 @@
 
         <main id="view-herramientas" class="hidden">
             <section id="tool-panel-tablero" class="tool-panel fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Salud del negocio • Revisión Diaria</h2>
-                            <p class="text-sm text-slate-600 mt-1">Ritmo de venta vs. meta por canal, pacing, pronóstico de cierre y registro de acciones. Uso diario.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Salud del negocio • Revisión Diaria</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Ritmo de venta vs. meta por canal, pacing, pronóstico de cierre y registro de acciones. Uso diario.</p>
                         </div>
-                        <a href="herramientas/Tablero_de_Control_-_Revision_Diaria.html" target="_blank" rel="noopener"
-                           class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                            <span>Abrir en otra pestaña</span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <a href="herramientas/Tablero_de_Control_-_Revision_Diaria.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
                     </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="ds-frame" style="min-height:0">
                         <iframe id="tablero-frame" title="Salud del Negocio - Revisión Diaria" data-src="herramientas/Tablero_de_Control_-_Revision_Diaria.html"
                                 class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
             <section id="tool-panel-trafico" class="tool-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Tráfico y Conversión</h2>
-                            <p class="text-sm text-slate-600 mt-1">Calidad de fuentes de tráfico, funnel PDP → Carrito → Checkout → Pedido y dispositivo, contra benchmark propio. Uso recurrente.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Tráfico y Conversión</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Calidad de fuentes de tráfico, funnel PDP → Carrito → Checkout → Pedido y dispositivo, contra benchmark propio. Uso recurrente.</p>
                         </div>
-                        <a href="herramientas/Trafico_y_Conversion.html" target="_blank" rel="noopener"
-                           class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                            <span>Abrir en otra pestaña</span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <a href="herramientas/Trafico_y_Conversion.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
                     </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="ds-frame" style="min-height:0">
                         <iframe id="trafico-frame" title="Tráfico y Conversión" data-src="herramientas/Trafico_y_Conversion.html"
                                 class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
             <section id="tool-panel-comercial" class="tool-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Comercial</h2>
-                            <p class="text-sm text-slate-600 mt-1">Venta por categoría con meta, productos estrella y ancla, ticket (AOV, UPT, AUR), cross-selling y productos sin movimiento, contra benchmark propio. Uso semanal y mensual.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Comercial</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Venta por categoría con meta, productos estrella y ancla, ticket (AOV, UPT, AUR), cross-selling y productos sin movimiento, contra benchmark propio. Uso semanal y mensual.</p>
                         </div>
-                        <a href="herramientas/Comercial.html" target="_blank" rel="noopener"
-                           class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                            <span>Abrir en otra pestaña</span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <a href="herramientas/Comercial.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
                     </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="ds-frame" style="min-height:0">
                         <iframe id="comercial-frame" title="Comercial" data-src="herramientas/Comercial.html"
                                 class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
             <section id="tool-panel-demanda" class="tool-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Demanda</h2>
-                            <p class="text-sm text-slate-600 mt-1">Cuánta gente llega a los cuatro canales propios (Web, App, WhatsApp y Llamadas), si es normal contra su patrón y contra el plan, y cuánto vale la desviación. Alertas tempranas, productos en alza, búsquedas y negados. Uso semanal (lunes).</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Demanda</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Cuánta gente llega a los cuatro canales propios (Web, App, WhatsApp y Llamadas), si es normal contra su patrón y contra el plan, y cuánto vale la desviación. Alertas tempranas, productos en alza, búsquedas y negados. Uso semanal (lunes).</p>
                         </div>
-                        <a href="herramientas/Demanda.html" target="_blank" rel="noopener"
-                           class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                            <span>Abrir en otra pestaña</span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <a href="herramientas/Demanda.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
                     </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="ds-frame" style="min-height:0">
                         <iframe id="demanda-frame" title="Demanda" data-src="herramientas/Demanda.html"
                                 class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
             <section id="tool-panel-acciones" class="tool-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Acciones y rendición de cuentas</h2>
-                            <p class="text-sm text-slate-600 mt-1">Las acciones de Revisión Diaria, Tráfico y Conversión, Comercial y Demanda en un solo lugar: propuestas contra implementadas, vencidas, responsables y resultado observado. Apoya el cierre semanal, el checkpoint quincenal y la retro mensual.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Acciones y rendición de cuentas</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Las acciones de Revisión Diaria, Tráfico y Conversión, Comercial y Demanda en un solo lugar: propuestas contra implementadas, vencidas, responsables y resultado observado. Apoya el cierre semanal, el checkpoint quincenal y la retro mensual.</p>
                         </div>
-                        <a href="herramientas/Acciones.html" target="_blank" rel="noopener"
-                           class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                            <span>Abrir en otra pestaña</span>
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                        <a href="herramientas/Acciones.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
                     </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="ds-frame" style="min-height:0">
                         <iframe id="acciones-frame" title="Acciones" data-src="herramientas/Acciones.html"
                                 class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
-                    <section id="tool-panel-guia" class="tool-panel hidden fade-in">
-                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Guía de uso de los tableros</h2>
-                        <p class="text-sm text-slate-600 mt-1">Para qué sirve cada herramienta, qué mirar primero y qué hacer con lo que muestran. Se lee en unos 5 minutos.</p>
+            <section id="tool-panel-guia" class="tool-panel hidden fade-in">
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8);max-width:900px">
+                    <div style="max-width:78ch">
+                        <h2 class="ds-t-h2">Guía de uso de los tableros</h2>
+                        <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Para qué sirve cada herramienta, qué mirar primero y qué hacer con lo que muestran. Se lee en unos 5 minutos.</p>
                     </div>
-                    <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 space-y-2">
-                        <h3 class="text-sm font-extrabold text-indigo-900">Rutina diaria sugerida (10 a 15 minutos)</h3>
-                        <ol class="list-decimal pl-5 text-sm text-indigo-950 space-y-1">
-                            <li><strong>Revisión Diaria:</strong> abre con el corte en ayer. Si hay días o canales sin captura, completa primero la venta (botón naranja). Lee el resumen, el semáforo y el pronóstico de cierre.</li>
-                            <li><strong>Tráfico y Conversión:</strong> mira las alertas. Si la conversión cae, el resumen dice en qué paso del embudo, dispositivo, fuente o campaña.</li>
-                            <li><strong>Comercial:</strong> ¿qué movió la venta (pedidos, unidades por pedido o precio) y qué categorías suben o bajan?</li>
-                            <li><strong>Demanda:</strong> ¿la gente que llega a tus canales es la esperada? Revisa las alertas y los productos que se niegan.</li>
-                            <li><strong>Acciones:</strong> al cierre de la semana, revisa vencidas y registra el resultado de lo que se completó.</li>
-                        </ol>
+                    <div class="ds-card">
+                        <div class="ds-card-h"><h3>Rutina diaria sugerida (10 a 15 minutos)</h3></div>
+                        <div class="ds-card-b"><ol class="ds-list" style="list-style:decimal;padding-left:var(--ds-s-5);gap:var(--ds-s-2)"><li><strong>Revisión Diaria:</strong> abre con el corte en ayer. Si hay días o canales sin captura, completa primero la venta (botón naranja). Lee el resumen, el semáforo y el pronóstico de cierre.</li><li><strong>Tráfico y Conversión:</strong> mira las alertas. Si la conversión cae, el resumen dice en qué paso del embudo, dispositivo, fuente o campaña.</li><li><strong>Comercial:</strong> ¿qué movió la venta (pedidos, unidades por pedido o precio) y qué categorías suben o bajan?</li><li><strong>Demanda:</strong> ¿la gente que llega a tus canales es la esperada? Revisa las alertas y los productos que se niegan.</li><li><strong>Acciones:</strong> al cierre de la semana, revisa vencidas y registra el resultado de lo que se completó.</li></ol></div>
                     </div>
-                    <div class="space-y-3">
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" open><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Cómo leer lo que ves (aplica a todos)<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Corte y día vencido:</strong> la información llega con un día de atraso, así que al abrir cualquier tablero el corte es <em>ayer</em>. Si hoy es 27, ves hasta el 26.</li><li><strong>Semáforo:</strong> verde = 98% o más del plan; ámbar = entre 90% y 98%; rojo = menos de 90%; gris = sin datos. Demanda usa un piso por canal que tú configuras.</li><li><strong>Benchmark:</strong> es tu propio rendimiento de los 28 días anteriores, no un estándar externo. No corrige promociones salvo que registres los <em>eventos</em> (Buen Fin, Hot Sale) en Configuración.</li><li><strong>Plan:</strong> la meta diaria por canal que cargas en la Revisión Diaria. Todos los cumplimientos se calculan contra ese plan.</li><li><strong>Captura parcial:</strong> si faltan canales o días, el real se compara solo contra el plan de lo capturado, así no se castiga lo que aún no llega.</li><li><strong>Botón "?" (esquina inferior derecha):</strong> abre el glosario con todos los términos (CR, UPT, AUR, pacing, ciclo, negados…).</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Revisión Diaria · ritmo de venta contra la meta<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Para qué sirve:</strong> saber si vas a cumplir la meta del mes, canal por canal (Ecommerce, App, Llamadas y WhatsApp), y cuánto hay que vender por día para recuperar.</li><li><strong>Qué mirar primero:</strong> el recuadro de captura (qué canales están al día), el resumen "qué está pasando", las 4 tarjetas y el pacing con el pronóstico de cierre.</li><li><strong>Qué cargar:</strong> el plan del mes (machote CSV) y la venta de WhatsApp y Llamadas (Captura Rápida). La venta de Ecommerce y App y las sesiones se toman de Comercial y Tráfico.</li><li><strong>Qué hacer con una alerta:</strong> abre "Registrar acción" desde el hallazgo, con responsable y fecha. Si dudas de un número, "Ver detalle" muestra el cálculo.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Tráfico y Conversión · cuánta gente llega y cuánta compra<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Para qué sirve:</strong> encontrar dónde se pierden pedidos: fuente, campaña, dispositivo o paso del embudo (PDP → Carrito → Checkout → Pedido).</li><li><strong>Qué mirar primero:</strong> las 3 alertas de mayor impacto (el resto está plegado) y el bloque "Valor del tráfico": ingreso por sesión, ticket y clientes recurrentes.</li><li><strong>Qué cargar:</strong> el export de GA4 (Excel o CSV) con fecha, canal, fuente, campaña, dispositivo y las métricas del embudo. Debe haber datos de ayer.</li><li><strong>Qué hacer con una alerta:</strong> cada una trae "Qué revisar" (pago, ficha de producto, anuncio…). Si una campaña explica casi toda la pérdida de su fuente, sale una sola alerta.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Comercial · qué se vendió y por qué cambió<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Para qué sirve:</strong> entender la venta (pedidos × unidades por pedido × precio por unidad), las categorías y productos que suben o bajan, el cross-selling y el catálogo sin movimiento.</li><li><strong>Qué mirar primero:</strong> el resumen en la parte superior, las metas (ventana y mes) y "¿Qué movió la venta?".</li><li><strong>Mezcla por canal (pestaña Canales):</strong> muestra en qué canal empieza a moverse más cada categoría o producto. "Migración" = la categoría pasa de un canal a otro; "demanda nueva" = crece sin quitarle a otro canal. "Semanas erráticas" avisa que la señal es inestable: confírmala antes de actuar.</li><li><strong>Qué cargar:</strong> el CSV de líneas de pedido (fecha, canal, pedido, cliente, SKU, producto, categoría, unidades, venta). Se recomienda cargar a diario, hasta ayer.</li><li><strong>Privacidad:</strong> el machote completo contiene Cliente_ID. Al descargarlo pide confirmación y queda registrado en Configuración → Descargas.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Demanda · ¿llega la gente esperada?<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Para qué sirve:</strong> comparar las sesiones, mensajes y llamadas contra lo esperado (mismo día de la semana, 4 semanas anteriores) y valorar la desviación en pesos.</li><li><strong>Qué mirar primero:</strong> "Valor en riesgo" (con lo que va a favor aparte), las tarjetas por canal y la gráfica diaria. Toca una tarjeta para ver la gráfica de ese canal.</li><li><strong>Gente de siempre:</strong> clientes que compran de forma recurrente en una categoría. Muestra cuántos siguen al día, en riesgo o perdidos, y cuánta venta mensual implica. La primera carga tarda de 8 a 14 segundos.</li><li><strong>Negados:</strong> productos que se piden y no se tienen. La ficha de Abasto propone piezas por semana y sucursal; marca el pedido como Pendiente, Solicitado o Cubierto, y se puede imprimir o guardar en PDF.</li><li><strong>Eventos:</strong> registra Buen Fin, Hot Sale o campañas en Configuración → Eventos para que no distorsionen el esperado.</li><li><strong>Privacidad:</strong> las listas de "Clientes en riesgo" contienen Cliente_ID; cada descarga se registra con fecha y nombre.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Acciones · rendición de cuentas<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>Para qué sirve:</strong> ver en un solo lugar las acciones de las cuatro herramientas: quién debe hacer qué, qué está vencido y qué resultado dio.</li><li><strong>Cómo se crean:</strong> desde la alerta de cualquier herramienta con "Registrar acción". Pide responsable y fecha compromiso; el impacto estimado ($) y la métrica se prellenan cuando la alerta los conoce.</li><li><strong>Cómo se cierran:</strong> cambia el estatus con un toque. Al completar, captura el resultado observado y, si puedes, el impacto logrado ($): así se mide cuánto se recuperó de lo que estaba en juego.</li><li><strong>Cumplimiento:</strong> completadas ÷ (completadas + vencidas). Las abiertas que aún no vencen no cuentan. Las acciones con fecha de cierre registrada indican cuántas se cerraron a tiempo.</li><li><strong>El enlace ↗</strong> abre la herramienta en la pestaña donde se registró la acción.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Qué datos cargar y cuándo<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 uppercase"><tr><th class="px-3 py-2">Dato</th><th class="px-3 py-2">Dónde se carga</th><th class="px-3 py-2">Frecuencia</th></tr></thead><tbody class="divide-y divide-slate-100">
-                            <tr><td class="px-3 py-2">Plan y venta de WhatsApp y Llamadas</td><td class="px-3 py-2">Revisión Diaria (Datos / CSV o Captura Rápida)</td><td class="px-3 py-2">Plan: cada mes · Venta: diaria</td></tr>
-                            <tr><td class="px-3 py-2">Export de GA4 (tráfico y embudo)</td><td class="px-3 py-2">Tráfico y Conversión (Cargar CSV)</td><td class="px-3 py-2">Diaria, hasta ayer</td></tr>
-                            <tr><td class="px-3 py-2">Líneas de pedido (con cliente)</td><td class="px-3 py-2">Comercial (Cargar CSV)</td><td class="px-3 py-2">Diaria, hasta ayer</td></tr>
-                            <tr><td class="px-3 py-2">Negados por día y sucursal</td><td class="px-3 py-2">Demanda (menú ⋯ → Cargar negados)</td><td class="px-3 py-2">Diaria o semanal</td></tr>
-                            <tr><td class="px-3 py-2">GA4 por producto y búsquedas del sitio</td><td class="px-3 py-2">Demanda (menú ⋯)</td><td class="px-3 py-2">Semanal</td></tr>
-                            <tr><td class="px-3 py-2">Eventos (Buen Fin, Hot Sale)</td><td class="px-3 py-2">Configuración → Eventos</td><td class="px-3 py-2">Cuando se conozcan las fechas</td></tr>
-                        </tbody></table></div><p class="text-xs text-slate-500">Los machotes CSV de cada carga están en el menú de la herramienta. Si falta algún día, la pestaña Configuración → Cobertura marca cuáles.</p></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">En el teléfono<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li>Los filtros (corte, canal, ventana) están en el botón <strong>⚙ Filtros</strong>; tocar una etiqueta bajo el título abre ese filtro. Un punto azul avisa que hay filtros distintos al predeterminado.</li><li>Las tablas anchas se desplazan de lado; la primera columna queda fija y un degradado indica que hay más columnas.</li><li>En las tarjetas con texto recortado, toca la tarjeta para ver el texto completo.</li></ul></div></details>
-                        <details class="rounded-2xl border border-slate-200 bg-white shadow-sm group" ><summary class="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-slate-900 flex items-center justify-between gap-3">Preguntas frecuentes<span class="text-slate-400 text-xs font-semibold group-open:hidden">Ver</span></summary><div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed space-y-2"><ul class="list-disc pl-5 space-y-1"><li><strong>¿Por qué no veo los datos de hoy?</strong> La información llega a día vencido: el corte es ayer. Si aún falta ayer, el aviso amarillo te lo dice y te lleva a cargarlo.</li><li><strong>¿Qué es el "Modo demostración"?</strong> Datos de ejemplo para conocer la herramienta. No se guardan ni se mezclan con los reales.</li><li><strong>¿Una alerta está mal?</strong> Revisa primero Configuración → Cobertura y Verificaciones (faltan días o los datos no cuadran entre herramientas). Si hubo promoción o evento, regístralo en Eventos.</li><li><strong>¿Cómo respaldo los datos?</strong> Configuración → Respaldo descarga un archivo con el estado y los datos agregados. Se recomienda una vez al mes.</li><li><strong>¿Quién puede ver esto?</strong> Solo los dispositivos autorizados con la clave compartida. No compartas fuera del equipo los archivos con Cliente_ID.</li></ul></div></details>
+                    <div class="ds-accordion">
+                        <details class="ds-disclosure" open><summary>Cómo leer lo que ves (aplica a todos)</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Corte y día vencido:</strong> la información llega con un día de atraso, así que al abrir cualquier tablero el corte es <em>ayer</em>. Si hoy es 27, ves hasta el 26.</li><li><strong>Semáforo:</strong> verde = va en su pacing o por encima (100% o más del plan acumulado al corte); rojo = por debajo del pacing; gris = sin datos. Demanda usa un piso por canal que tú configuras.</li><li><strong>Benchmark:</strong> es tu propio rendimiento de los 28 días anteriores, no un estándar externo. No corrige promociones salvo que registres los <em>eventos</em> (Buen Fin, Hot Sale) en Configuración.</li><li><strong>Plan:</strong> la meta diaria por canal que cargas en la Revisión Diaria. Todos los cumplimientos se calculan contra ese plan.</li><li><strong>Captura parcial:</strong> si faltan canales o días, el real se compara solo contra el plan de lo capturado, así no se castiga lo que aún no llega.</li><li><strong>Botón "?" (esquina inferior derecha):</strong> abre el glosario con todos los términos (CR, UPT, AUR, pacing, ciclo, negados…).</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Revisión Diaria · ritmo de venta contra la meta</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Para qué sirve:</strong> saber si vas a cumplir la meta del mes, canal por canal (Ecommerce, App, Llamadas y WhatsApp), y cuánto hay que vender por día para recuperar.</li><li><strong>Qué mirar primero:</strong> el recuadro de captura (qué canales están al día), el resumen "qué está pasando", las 4 tarjetas y el pacing con el pronóstico de cierre.</li><li><strong>Qué cargar:</strong> el plan del mes (machote CSV) y la venta de WhatsApp y Llamadas (Captura Rápida). La venta de Ecommerce y App y las sesiones se toman de Comercial y Tráfico.</li><li><strong>Qué hacer con una alerta:</strong> abre "Registrar acción" desde el hallazgo, con responsable y fecha. Si dudas de un número, "Ver detalle" muestra el cálculo.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Tráfico y Conversión · cuánta gente llega y cuánta compra</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Para qué sirve:</strong> encontrar dónde se pierden pedidos: fuente, campaña, dispositivo o paso del embudo (PDP → Carrito → Checkout → Pedido).</li><li><strong>Qué mirar primero:</strong> las 3 alertas de mayor impacto (el resto está plegado) y el bloque "Valor del tráfico": ingreso por sesión, ticket y clientes recurrentes.</li><li><strong>Qué cargar:</strong> el export de GA4 (Excel o CSV) con fecha, canal, fuente, campaña, dispositivo y las métricas del embudo. Debe haber datos de ayer.</li><li><strong>Qué hacer con una alerta:</strong> cada una trae "Qué revisar" (pago, ficha de producto, anuncio…). Si una campaña explica casi toda la pérdida de su fuente, sale una sola alerta.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Comercial · qué se vendió y por qué cambió</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Para qué sirve:</strong> entender la venta (pedidos × unidades por pedido × precio por unidad), las categorías y productos que suben o bajan, el cross-selling y el catálogo sin movimiento.</li><li><strong>Qué mirar primero:</strong> el resumen en la parte superior, las metas (ventana y mes) y "¿Qué movió la venta?".</li><li><strong>Mezcla por canal (pestaña Canales):</strong> muestra en qué canal empieza a moverse más cada categoría o producto. "Migración" = la categoría pasa de un canal a otro; "demanda nueva" = crece sin quitarle a otro canal. "Semanas erráticas" avisa que la señal es inestable: confírmala antes de actuar.</li><li><strong>Qué cargar:</strong> el CSV de líneas de pedido (fecha, canal, pedido, cliente, SKU, producto, categoría, unidades, venta). Se recomienda cargar a diario, hasta ayer.</li><li><strong>Privacidad:</strong> el machote completo contiene Cliente_ID. Al descargarlo pide confirmación y queda registrado en Configuración → Descargas.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Demanda · ¿llega la gente esperada?</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Para qué sirve:</strong> comparar las sesiones, mensajes y llamadas contra lo esperado (mismo día de la semana, 4 semanas anteriores) y valorar la desviación en pesos.</li><li><strong>Qué mirar primero:</strong> "Valor en riesgo" (con lo que va a favor aparte), las tarjetas por canal y la gráfica diaria. Toca una tarjeta para ver la gráfica de ese canal.</li><li><strong>Gente de siempre:</strong> clientes que compran de forma recurrente en una categoría. Muestra cuántos siguen al día, en riesgo o perdidos, y cuánta venta mensual implica. La primera carga tarda de 8 a 14 segundos.</li><li><strong>Negados:</strong> productos que se piden y no se tienen. La ficha de Abasto propone piezas por semana y sucursal; marca el pedido como Pendiente, Solicitado o Cubierto, y se puede imprimir o guardar en PDF.</li><li><strong>Eventos:</strong> registra Buen Fin, Hot Sale o campañas en Configuración → Eventos para que no distorsionen el esperado.</li><li><strong>Privacidad:</strong> las listas de "Clientes en riesgo" contienen Cliente_ID; cada descarga se registra con fecha y nombre.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Acciones · rendición de cuentas</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>Para qué sirve:</strong> ver en un solo lugar las acciones de las cuatro herramientas: quién debe hacer qué, qué está vencido y qué resultado dio.</li><li><strong>Cómo se crean:</strong> desde la alerta de cualquier herramienta con "Registrar acción". Pide responsable y fecha compromiso; el impacto estimado ($) y la métrica se prellenan cuando la alerta los conoce.</li><li><strong>Cómo se cierran:</strong> cambia el estatus con un toque. Al completar, captura el resultado observado y, si puedes, el impacto logrado ($): así se mide cuánto se recuperó de lo que estaba en juego.</li><li><strong>Cumplimiento:</strong> completadas ÷ (completadas + vencidas). Las abiertas que aún no vencen no cuentan. Las acciones con fecha de cierre registrada indican cuántas se cerraron a tiempo.</li><li><strong>El enlace ↗</strong> abre la herramienta en la pestaña donde se registró la acción.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Qué datos cargar y cuándo</summary><div class="ds-disclosure-b"><div class="ds-table-wrap"><table class="ds-table ds-table-compact"><thead><tr><th>Dato</th><th>Dónde se carga</th><th>Frecuencia</th></tr></thead><tbody>
+                            <tr><td>Plan y venta de WhatsApp y Llamadas</td><td>Revisión Diaria (Datos / CSV o Captura Rápida)</td><td>Plan: cada mes · Venta: diaria</td></tr>
+                            <tr><td>Export de GA4 (tráfico y embudo)</td><td>Tráfico y Conversión (Cargar CSV)</td><td>Diaria, hasta ayer</td></tr>
+                            <tr><td>Líneas de pedido (con cliente)</td><td>Comercial (Cargar CSV)</td><td>Diaria, hasta ayer</td></tr>
+                            <tr><td>Negados por día y sucursal</td><td>Demanda (menú ⋯ → Cargar negados)</td><td>Diaria o semanal</td></tr>
+                            <tr><td>GA4 por producto y búsquedas del sitio</td><td>Demanda (menú ⋯)</td><td>Semanal</td></tr>
+                            <tr><td>Eventos (Buen Fin, Hot Sale)</td><td>Configuración → Eventos</td><td>Cuando se conozcan las fechas</td></tr>
+                        </tbody></table></div><p class="ds-s ds-mut" style="margin:var(--ds-s-2) 0 0">Los machotes CSV de cada carga están en el menú de la herramienta. Si falta algún día, la pestaña Configuración → Cobertura marca cuáles.</p></div></details>
+                        <details class="ds-disclosure"><summary>En el teléfono</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li>Los filtros (corte, canal, ventana) están en el botón <strong>⚙ Filtros</strong>; tocar una etiqueta bajo el título abre ese filtro. Un punto azul avisa que hay filtros distintos al predeterminado.</li><li>Las tablas anchas se desplazan de lado; la primera columna queda fija y un degradado indica que hay más columnas.</li><li>En las tarjetas con texto recortado, toca la tarjeta para ver el texto completo.</li></ul></div></details>
+                        <details class="ds-disclosure"><summary>Preguntas frecuentes</summary><div class="ds-disclosure-b"><ul class="ds-list" style="list-style:disc;padding-left:var(--ds-s-5)"><li><strong>¿Por qué no veo los datos de hoy?</strong> La información llega a día vencido: el corte es ayer. Si aún falta ayer, el aviso amarillo te lo dice y te lleva a cargarlo.</li><li><strong>¿Qué es el "Modo demostración"?</strong> Datos de ejemplo para conocer la herramienta. No se guardan ni se mezclan con los reales.</li><li><strong>¿Una alerta está mal?</strong> Revisa primero Configuración → Cobertura y Verificaciones (faltan días o los datos no cuadran entre herramientas). Si hubo promoción o evento, regístralo en Eventos.</li><li><strong>¿Cómo respaldo los datos?</strong> Configuración → Respaldo descarga un archivo con el estado y los datos agregados. Se recomienda una vez al mes.</li><li><strong>¿Quién puede ver esto?</strong> Solo los dispositivos autorizados con la clave compartida. No compartas fuera del equipo los archivos con Cliente_ID.</li></ul></div></details>
                     </div>
                 </div>
             </section>
@@ -839,14 +806,10 @@
     </div>
 
     <!-- ==================== FOOTER COMPACTO ==================== -->
-    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-            <div>
-                <strong class="text-slate-800">Control Documental • Propuesta integral para revisión y validación organizacional.</strong> Las metas, SLA, facultades y fuentes oficiales deberán formalizarse con las áreas correspondientes antes de convertirse en compromisos institucionales.
-            </div>
-            <button type="button" onclick="window.scrollTo({top:0, behavior:'smooth'})" class="font-bold text-indigo-600 hover:text-indigo-800 shrink-0">
-                Subir ↑
-            </button>
+    <footer class="ds-root no-print" style="margin-top:auto;border-top:1px solid var(--ds-line);padding:var(--ds-s-4) var(--ds-s-8);background:var(--ds-surface)">
+        <div class="ds-row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+            <p class="ds-card-meta" style="margin:0;max-width:110ch"><b style="color:var(--ds-ink)">Control Documental • Propuesta integral para revisión y validación organizacional.</b> Las metas, SLA, facultades y fuentes oficiales deberán formalizarse con las áreas correspondientes antes de convertirse en compromisos institucionales.</p>
+            <button type="button" onclick="window.scrollTo({top:0, behavior:'smooth'})" class="ds-link">Subir ↑</button>
         </div>
     </footer>
     </div>
@@ -935,7 +898,7 @@
         function marcoOverlay(id) { const f = document.getElementById(id + '-frame'); return f ? f.parentElement.querySelector('.marco-ov') : null; }
         function marcoCargando(id) {
             const ov = marcoOverlay(id); if (!ov) return;
-            ov.innerHTML = '<div class="marco-spin"></div><p style="font-weight:700">Cargando el tablero…</p><p style="color:#475569;font-size:14px">Puede tardar unos segundos la primera vez.</p>';
+            ov.innerHTML = '<span class="ds-spinner" aria-hidden="true"></span><p style="margin:0"><b>Cargando el tablero…</b></p><p class="ds-mut" style="margin:0">Puede tardar unos segundos la primera vez.</p>';
             ov.classList.add('on');
             clearTimeout(marcoTemporizadores[id]);
             marcoTemporizadores[id] = setTimeout(() => marcoFallo(id), MARCO_ESPERA_MS);
@@ -943,7 +906,7 @@
         function marcoListo(id) { clearTimeout(marcoTemporizadores[id]); const ov = marcoOverlay(id); if (ov) ov.classList.remove('on'); }
         function marcoFallo(id) {
             const ov = marcoOverlay(id), f = document.getElementById(id + '-frame'); if (!ov || !f) return;
-            ov.innerHTML = `<p style="font-weight:800;font-size:18px">No se pudo cargar el tablero</p><p style="color:#475569;font-size:14px;max-width:420px">Revisa tu conexión e inténtalo de nuevo. También puedes abrirlo en otra pestaña.</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" onclick="marcoReintentar('${id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold min-h-[2.5rem]">Reintentar</button><a href="${f.dataset.src}" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm font-bold min-h-[2.5rem] inline-flex items-center">Abrir en otra pestaña ↗</a></div>`;
+            ov.innerHTML = `<p class="ds-t-h3" style="margin:0">No se pudo cargar el tablero</p><p class="ds-mut" style="margin:0;max-width:420px">Revisa tu conexión e inténtalo de nuevo. También puedes abrirlo en otra pestaña.</p><div class="ds-row" style="justify-content:center"><button type="button" onclick="marcoReintentar('${id}')" class="ds-btn ds-btn-primary">Reintentar</button><a href="${f.dataset.src}" target="_blank" rel="noopener" class="ds-btn ds-link-ext">Abrir en otra pestaña</a></div>`;
             ov.classList.add('on');
         }
         function marcoReintentar(id) { const f = document.getElementById(id + '-frame'); if (!f) return; marcoCargando(id); f.setAttribute('src', f.dataset.src + (f.dataset.src.includes('?') ? '&' : '?') + 'r=' + Date.now()); }
@@ -959,7 +922,7 @@
         function prepararMarcos() {
             document.querySelectorAll('#view-herramientas iframe').forEach(f => {
                 const id = f.id.replace('-frame', '');
-                if (!f.parentElement.querySelector('.marco-ov')) { const ov = document.createElement('div'); ov.className = 'marco-ov'; ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite'); f.parentElement.appendChild(ov); }
+                if (!f.parentElement.querySelector('.marco-ov')) { const ov = document.createElement('div'); ov.className = 'marco-ov ds-frame-overlay'; ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite'); f.parentElement.appendChild(ov); }
                 f.addEventListener('load', () => { if (f.getAttribute('src')) marcoListo(id); });
             });
         }

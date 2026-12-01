@@ -504,3 +504,14 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - Se retiran los estilos antiguos del Analista y gran parte de los del Gerente (encabezados con degradado, bordes de color por categoría, acentos por tipo de documento) y los observadores que los pintaban. Se corrige una llave suelta en el CSS que anulaba reglas de contraste.
 - **Pendiente de la etapa 5:** la vista Herramientas (guías y marcos). El portal sigue fijado en modo claro hasta entonces.
 - Pruebas: 91/91 (P1.1, nueva C91), 54/54 (P1.2) y 22/22 (sistema de diseño).
+
+---
+
+# Etapa 5 del rediseño: la vista Herramientas, el pie de página y el modo oscuro
+
+- **Herramientas:** los cinco paneles (Revisión Diaria, Tráfico y Conversión, Comercial, Demanda y Acciones) con encabezado, botón «Abrir en otra pestaña» y el marco de la herramienta del sistema de diseño. Los estados de carga, fallo y reintento conservan su lógica (12 s de espera) con el aspecto nuevo. Las herramientas en sí no se modificaron.
+- **Guía de uso:** misma información, con la rutina diaria y 9 desplegables en el sistema de diseño. **Corrección de contenido:** el semáforo ya no dice «98 % / ámbar / 90 %»: ahora dice verde = en pacing o por encima, rojo = por debajo del pacing, gris = sin datos.
+- **Pie de página** con el sistema de diseño.
+- **Modo oscuro:** se retira el modo claro fijo. El portal sigue el tema del dispositivo; las tarjetas heredadas (cadencia, cajón y Carga) adaptan sus colores a los tokens.
+- Se retiran los últimos estilos antiguos de la vista Herramientas.
+- Pruebas: 92/92 (P1.1, nueva C92), 54/54 (P1.2) y 22/22 (sistema de diseño).

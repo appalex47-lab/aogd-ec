@@ -24,6 +24,9 @@ Abrir la guía: `guia.html` en cualquier navegador. Probar: `NODE_PATH=/opt/node
 9. **Textos cortos, con verbo, desde quien los usa.**
 10. **No se quita una función para que se vea más limpio.** Se simplifica la forma, no la función (ver `docs/inventario_funcionalidades.md`).
 
+## Estado de la adopción
+El portal completo usa el sistema (marco, Hoy, Gerente, Analista, cajón lateral y Herramientas) y respeta el modo claro y oscuro del dispositivo. Las cinco herramientas dentro de sus marcos conservan su propio estilo y solo se migran con autorización expresa de quien las gestiona.
+
 ## Cómo se adopta
 1. El portal carga `tokens.css` y `componentes.css` y sustituye sus clases de Tailwind por `ds-*`, sección por sección, empezando por el marco (barra lateral y glosario).
 2. Las herramientas cargan los mismos dos archivos y se migran una a una, solo con autorización expresa de quien las gestiona.

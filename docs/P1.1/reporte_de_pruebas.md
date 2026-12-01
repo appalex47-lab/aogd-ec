@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 91 de 91 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 92 de 92 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -97,6 +97,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C89 | Hoy con el sistema de diseño conserva todas sus funciones (fechas y fin de semana, perfil, cifras, casillas «hecho», fichas, desplegables, enlaces, estados de Acciones y tablas apiladas en celular) | ✅ Aprobada | 13 comprobaciones de escritorio y 2 de celular |
 | C90 | Gerente con el sistema de diseño conserva todas sus funciones (canales, objetivos, pilares, Qué decidir hoy, clústeres, matrices, simulador, sub-pestañas, diagnóstico, registro, playbook, cadencias, documentos, KPIs, cobertura, glosario) | ✅ Aprobada | 24 comprobaciones |
 | C91 | Analista con el sistema de diseño conserva todas sus funciones (áreas, frecuencia, categoría, vistas, búsqueda, fichas, perfil, ecosistema, agenda y Carga) | ✅ Aprobada | 13 comprobaciones |
+| C92 | Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces, marcos con carga, fallo y reintento, guía de uso) y el portal respeta el modo oscuro | ✅ Aprobada | 10 comprobaciones de escritorio y 6 de modo oscuro |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
