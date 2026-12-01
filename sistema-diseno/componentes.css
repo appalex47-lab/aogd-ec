@@ -27,7 +27,7 @@
 .ds-brand-mark { width: 26px; height: 26px; border-radius: var(--ds-r-sm); background: var(--ds-ink); color: var(--ds-surface); display: inline-flex; align-items: center; justify-content: center; font-size: var(--ds-t-xs); }
 .ds-navgrp { font-size: var(--ds-t-xs); color: var(--ds-mut); font-weight: var(--ds-w-semibold); letter-spacing: .03em; padding: var(--ds-s-4) var(--ds-s-2) var(--ds-s-2); }
 .ds-nav { display: flex; flex-direction: column; gap: 2px; }
-.ds-nav-item { display: flex; align-items: center; gap: var(--ds-s-2); width: 100%; min-height: var(--ds-control-h); padding: var(--ds-s-2) var(--ds-s-2); border: 0; background: none; border-radius: var(--ds-r-sm); text-align: left; text-decoration: none; color: var(--ds-ink); cursor: pointer; white-space: nowrap; }
+.ds-nav-item { display: flex; align-items: center; gap: var(--ds-s-2); width: 100%; min-height: var(--ds-control-h); padding: var(--ds-s-2) var(--ds-s-2); border: 0; background: none; border-radius: var(--ds-r-sm); text-align: left; text-decoration: none; color: var(--ds-ink); cursor: pointer; white-space: normal; line-height: var(--ds-lh); }
 .ds-nav-item svg { color: var(--ds-mut); flex: none; }
 .ds-nav-item:hover { background: var(--ds-chip); }
 .ds-nav-item.is-on { background: var(--ds-acc-bg); color: var(--ds-acc); font-weight: var(--ds-w-semibold); }
@@ -200,7 +200,7 @@
   .ds-brand, .ds-navgrp, .ds-side-foot { display: none; }
   .ds-nav { flex-direction: row; overflow-x: auto; gap: 0; padding: 0 max(var(--ds-s-2), env(safe-area-inset-right, 0px)) 0 max(var(--ds-s-2), env(safe-area-inset-left, 0px)); scrollbar-width: none; }
   .ds-nav::-webkit-scrollbar { display: none; }
-  .ds-nav-item { width: auto; flex: none; border-radius: 0; border-bottom: 2px solid transparent; }
+  .ds-nav-item { width: auto; flex: none; border-radius: 0; border-bottom: 2px solid transparent; white-space: nowrap; }
   .ds-nav-item svg { display: none; }
   .ds-nav-item.is-on { background: none; border-bottom-color: var(--ds-acc); }
   .ds-top { padding: var(--ds-s-3) max(var(--ds-s-4), env(safe-area-inset-right, 0px)) var(--ds-s-3) max(var(--ds-s-4), env(safe-area-inset-left, 0px)); }

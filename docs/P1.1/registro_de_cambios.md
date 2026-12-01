@@ -451,3 +451,14 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **«Por qué» por drivers:** venta = sesiones × conversión × ticket. Si el canal va por debajo del pacing, se señalan los factores que están por debajo de su plan (uno, dos o los tres) y la brecha en pesos se reparte entre ellos. Ejemplo: «Conversión −3 % (−$293,909) · Ticket −1 % (−$66,965) → afectan: conversión y ticket». Los factores sobre el plan se muestran, pero no se cuentan como causa.
 
 - **Semáforo por pacing (Revisión Diaria):** verde solo si el acumulado va en su plan acumulado al corte o por encima (100 % o más); rojo en cualquier otro caso, sin ámbar. Aplica a las tarjetas por canal, los KPI, la barra de pacing y las tablas. Cada canal muestra «Faltan $X para su pacing» o «+$X sobre su pacing». El glosario se actualizó. Pruebas: 87/87 y 54/54.
+
+---
+
+# Etapa 1 del rediseño: marco del portal con el sistema de diseño
+
+- El portal carga `sistema-diseno/tokens.css` y `componentes.css`. El encabezado superior con emojis y selector en píldora se reemplaza por una **barra lateral** (en celular, pestañas horizontales): roles Gerente, Analista, Herramientas y Hoy; subpestañas del rol activo (5, 4 y 6); y el **Glosario** como acceso global.
+- Se conservan todas las funciones del marco: cambio de rol y de pestaña, carga diferida de herramientas, entrada automática a Hoy entre semana, enlaces entre secciones y el botón de inicio. El estado activo se marca con `is-on` y `aria-current`.
+- **Cajón lateral accesible** (para todas sus fichas): ahora anuncia su estado (`aria-hidden`, `role="dialog"`), mueve el foco al abrir, lo devuelve al cerrar y se cierra con Escape.
+- Sin emojis en la navegación; íconos de línea. Se retiran los estilos antiguos de las pestañas.
+- Los dos enlaces del apartado «Propósito» de Estrategia (Matriz RACI y Procesos y Políticas) pasan a 32 px de alto mínimo.
+- Pruebas: 88/88 (P1.1, nueva C88), 54/54 (P1.2) y 21/21 (sistema de diseño). El contenido de las pestañas no cambia en esta etapa.
