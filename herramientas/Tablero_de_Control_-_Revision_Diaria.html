@@ -243,6 +243,8 @@
         </div>
 
         <!-- Banner de Diagnóstico Ejecutivo MTD (3 Niveles: Señal + Explicación Cuantitativa + Hipótesis Operativa) -->
+        <div id="decidir-hoy" class="space-y-3 hidden"></div>
+
         <div id="mtd-diagnostic-banner" class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-white border-slate-200 shadow-2xs">
         </div>
 
@@ -4950,6 +4952,43 @@
                 ${esCons ? `<div class="mt-3 overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-xs uppercase tracking-wide text-slate-500"><th class="pb-1 pr-3">Canal</th><th class="pb-1 pr-3 text-right">Venta</th><th class="pb-1 pr-3 text-right">Meta</th><th class="pb-1 pr-3 text-right">Cumpl.</th><th class="pb-1 pr-3 text-right">Vs. ventana ant.</th><th class="pb-1 text-right">Días</th></tr></thead><tbody>${filasCanal}</tbody></table></div>` : ''}`;
         }
 
+
+        // ---- «Qué decidir hoy»: las excepciones del corte, agrupadas por prioridad y con su acción (no cambia el control diario) ----
+        const DH_UMBRAL = { alta: 90, media: 95 };   // % de la venta contra su plan; propuesta por validar
+        const DH_GRUPOS = { alta: ['Decidir ahora', 'bg-rose-50 text-rose-800 border-rose-200', 'afecta la venta de hoy'], media: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'por debajo del plan, aún sin desvío grande'], sin: ['Completar captura', 'bg-slate-100 text-slate-700 border-slate-200', 'sin venta capturada en el corte'], ok: ['En plan', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'en o por encima del plan'] };
+        function toggleGrupoDH(g) { estadoApp.dhGrp = estadoApp.dhGrp || {}; estadoApp.dhGrp[g] = !dhAbierto(g); renderizarDecidirHoy(); }
+        const dhAbierto = g => (estadoApp.dhGrp && estadoApp.dhGrp[g] !== undefined) ? estadoApp.dhGrp[g] : g !== 'ok';
+        function clasificarExcepcionesHoy() {
+            const corte = estadoApp.fechaCorte, out = [];
+            Object.keys(CONFIG_CANALES).forEach(c => {
+                const regs = (estadoApp.datos[c] || []).filter(r => r.fecha <= corte).sort((a, b) => a.fecha.localeCompare(b.fecha)), hoy = regs.find(r => r.fecha === corte); if (!hoy) return;
+                const nombre = CONFIG_CANALES[c].nombre; if (!esNumeroValidoNoNegativo(hoy.ventaReal)) { out.push({ c, nombre, g: 'sin', hoy }); return; }
+                if (!hoy.ventaPlan) { out.push({ c, nombre, g: 'sin', hoy, sinPlan: true }); return; }
+                const pct = hoy.ventaReal / hoy.ventaPlan * 100; let n = 0;
+                for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (!esNumeroValidoNoNegativo(r.ventaReal) || !r.ventaPlan) break; if (r.ventaReal / r.ventaPlan * 100 < DH_UMBRAL.media) n++; else break; }
+                const g = (pct < DH_UMBRAL.alta || (pct < DH_UMBRAL.media && n >= 2)) ? 'alta' : pct < DH_UMBRAL.media ? 'media' : 'ok';
+                out.push({ c, nombre, g, hoy, pct, n, diag: diagnosticarDesempeno(hoy, CONFIG_CANALES[c].etiquetaTrafico, false) });
+            });
+            return out;
+        }
+        function renderizarDecidirHoy() {
+            const el = document.getElementById('decidir-hoy'); if (!el) return; if (estadoApp.vista !== 'mtd') { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            const L = clasificarExcepcionesHoy(); if (!L.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
+            const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
+            const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+                ${bloque(`1 · Decidir ahora: ${al.length} excepción${al.length === 1 ? '' : 'es'}`, al.length ? `${nom(al)} vendió${al.length === 1 ? '' : 'eron'} por debajo de su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal está por debajo del umbral de ' + DH_UMBRAL.alta + ' % de su plan.')}
+                ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: por debajo del plan, aún sin desvío grande. ` : ''}${si.length ? `${nom(si)}: sin venta capturada en el corte.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
+                ${bloque(`3 · Seguimiento: ${vencidas} acción${vencidas === 1 ? '' : 'es'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
+            const pri = g => g === 'alta' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : g === 'media' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>' : g === 'sin' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Captura</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">En plan</span>';
+            const fila = x => { let que, hacer, cif = '—', por = '';
+                if (x.g === 'sin') { que = x.sinPlan ? `Hay venta capturada pero <b>no hay plan</b> para el día ${x.hoy.fecha}.` : `<b>No hay venta capturada</b> de ${x.hoy.fecha} para ${x.nombre}.`; hacer = x.sinPlan ? '<b>Cargar el plan</b> del mes (CSV o captura manual) para habilitar la comparación.' : '<b>Capturar la jornada</b> o pedir el dato al responsable del canal.'; por = 'Sin dato'; }
+                else { que = `Vendió <b>${fmtMoneda(x.hoy.ventaReal)}</b> contra <b>${fmtMoneda(x.hoy.ventaPlan)}</b> de plan (${x.pct.toFixed(0)} %)${x.n >= 2 ? `, <b>${x.n} días seguidos por debajo</b>` : ''}. ${x.diag.explicacionCuantitativa}`; hacer = x.g === 'ok' ? '<b>Sin acción.</b> Seguir el ritmo.' : `<b>El Gerente decide</b> si requiere acción hoy. ${x.diag.hipotesisOperativa}`; cif = `${x.pct.toFixed(0)} %<div class="text-xs text-slate-500">${fmtMoneda(x.hoy.ventaReal - x.hoy.ventaPlan)}</div>`; por = x.g === 'ok' ? 'En plan' : x.n >= 2 ? `Desvío · ${x.n} días seguidos` : 'Desvío contra el plan'; }
+                return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[7rem]">${x.nombre}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[16rem] whitespace-normal">${que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${hacer}</td><td class="px-2 py-2 min-w-[7rem] whitespace-normal">${pri(x.g)}<div class="text-xs text-slate-500 mt-1">${por}</div></td><td class="px-2 py-2 whitespace-nowrap">${cif}</td></tr>`; };
+            const grupos = ['alta', 'media', 'sin', 'ok'].map(g => { const its = por(g); if (!its.length) return ''; const ab = dhAbierto(g);
+                return `<tr class="cursor-pointer select-none" onclick="toggleGrupoDH('${g}')" role="button" aria-expanded="${ab}"><td colspan="5" class="px-3 py-2 border-t-2 ${DH_GRUPOS[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${DH_GRUPOS[g][0]} · ${its.length} canal${its.length === 1 ? '' : 'es'} <span class="ml-2 text-xs font-semibold opacity-80">${DH_GRUPOS[g][2]}</span></td></tr>` + (ab ? its.map(fila).join('') : ''); }).join('');
+            el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Ordena las excepciones del control diario de 15–20 minutos; no lo reemplaza. El Analista detecta, valida y documenta; el Gerente decide. Umbrales: Alta por debajo de ${DH_UMBRAL.alta} % del plan, Media por debajo de ${DH_UMBRAL.media} % (propuesta por validar).</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+        }
         function renderizarTodo() {
             setTimeout(resumenFiltros, 0);
             renderizarSelectorMeses();
@@ -4958,6 +4997,7 @@
             renderizarPanelVentana();
             actualizarBadgeAcciones();
             renderizarTarjetasMTD();
+            try { renderizarDecidirHoy(); } catch (e) { console.error(e); }
             if (estadoApp.vista === 'mtd') {
                 actualizarGraficoDiario();
                 renderizarTablaDiaria();
