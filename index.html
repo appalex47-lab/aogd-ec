@@ -14,7 +14,7 @@
     
     <link rel="stylesheet" href="sistema-diseno/tokens.css">
     <link rel="stylesheet" href="sistema-diseno/componentes.css">
-    <style>.ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
+    <style>#view-hoy{background:var(--ds-bg)}.ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
     <script>
         tailwind.config = {
             theme: {
@@ -1193,7 +1193,7 @@
         <!-- VISTA 3: HERRAMIENTAS (enlaza al Tablero de Control sin modificarlo)      -->
         <!-- ========================================================================= -->
         <main id="view-hoy" class="hidden">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"><div id="hoy-board"></div></div>
+            <div class="ds-root ds-body" style="padding-bottom:var(--ds-s-8)"><div id="hoy-board"></div></div>
         </main>
 
         <main id="view-herramientas" class="hidden">
@@ -6793,36 +6793,32 @@
             const r = a.responsable.toLowerCase(), n = hoyNombre.toLowerCase();
             return r.includes(hoyRol) || (!!n && r.includes(n));
         }
+        // ==================== HOY: acciones, resumen y actividades (sistema de diseño) ====================
+        const hoyE = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const hoyHrefOk = h => /^herramientas\/[A-Za-z0-9_.-]+\.html(#vista=[a-z0-9_-]+)?$/.test(h || '');
         function hoyFilaAccion(a, tipo) {
-            const chip = tipo === 'v' ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Vencida</span>' : tipo === 'h' ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Vence hoy</span>' : '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Próxima</span>';
-            return `<li class="flex flex-wrap items-start gap-2 py-2 border-b border-slate-200 last:border-0">${chip}<div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900">${a.titulo}</p><p class="text-xs text-slate-700">${a.origen} · Responsable: ${a.responsable || 'sin responsable'} · ${a.estatus} · Compromiso: ${a.comp}</p></div></li>`;
+            const chip = tipo === 'v' ? '<span class="ds-pill is-bad">Vencida</span>' : tipo === 'h' ? '<span class="ds-pill is-warn">Vence hoy</span>' : '<span class="ds-pill is-info">Próxima</span>';
+            return `<tr><td data-label="Estado">${chip}</td><td data-label="Acción" class="ds-t-strong">${hoyE(a.titulo)}</td><td data-label="Origen">${hoyE(a.origen)}</td><td data-label="Responsable">${hoyE(a.responsable || 'sin responsable')}</td><td data-label="Estatus">${hoyE(a.estatus)}</td><td data-label="Compromiso" class="ds-num">${hoyE(a.comp)}</td></tr>`;
         }
+        function hoyAccionesAbiertas() { return hoyAcc.estado === 'ok' ? hoyAcc.lista.filter(a => a.estatus !== 'Completada' && hoyAccionDelPerfil(a)) : []; }
         function hoyPanelAcciones() {
             const d = hoyISO(hoyFecha), fin = hoyISO(hoySuma(hoyFecha, 7));
-            const cab = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-lg font-extrabold text-amber-900">Acciones para hoy</h3><button type="button" onclick="verEnPortal('acciones')" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-sm font-bold text-amber-900 hover:border-amber-600 min-h-[2rem]">Abrir Acciones →</button></div>`;
+            const cab = `<div class="ds-card-h"><h2>Acciones para hoy</h2><button type="button" class="ds-link ds-link-go" onclick="verEnPortal('acciones')">Abrir Acciones</button></div>`;
             let cuerpo = '';
-            if (hoyAcc.estado === 'sin-cargar') cuerpo = `<p class="text-sm text-slate-800 mt-2">Las acciones se leen del tablero de Acciones (solo lectura).</p><button type="button" onclick="hoyAccionesCargar()" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-700 text-white text-sm font-bold min-h-[2rem]">Cargar acciones</button>`;
-            else if (hoyAcc.estado === 'cargando') cuerpo = '<p class="text-sm text-slate-800 mt-2">Cargando acciones…</p>';
-            else if (hoyAcc.estado === 'clave') cuerpo = `<form onsubmit="hoyActivarClave(event)" class="mt-2 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold text-slate-800">Clave de acceso compartida (la misma del tablero de Revisión Diaria)<input id="hoy-clave" type="password" required autocomplete="current-password" class="mt-1 block w-72 max-w-full px-3 py-2 rounded-lg border border-slate-400 text-sm"></label><button type="submit" class="px-3 py-2 rounded-lg bg-amber-700 text-white text-sm font-bold min-h-[2rem]">Entrar</button></form>${hoyAcc.error ? `<p class="text-sm font-semibold text-rose-700 mt-2">${hoyAcc.error}</p>` : ''}`;
-            else if (hoyAcc.estado === 'error') cuerpo = `<p class="text-sm font-semibold text-rose-700 mt-2">${hoyAcc.error}</p><button type="button" onclick="hoyAccionesCargar()" class="mt-2 px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-sm font-bold text-amber-900 min-h-[2rem]">Reintentar</button>`;
+            if (hoyAcc.estado === 'sin-cargar') cuerpo = `<div class="ds-card-b"><p style="margin:0 0 var(--ds-s-3)">Las acciones se leen del tablero de Acciones (solo lectura).</p><button type="button" class="ds-btn ds-btn-primary" onclick="hoyAccionesCargar()">Cargar acciones</button></div>`;
+            else if (hoyAcc.estado === 'cargando') cuerpo = `<div class="ds-card-b ds-row"><span class="ds-spinner" role="status" aria-label="Cargando"></span><span>Cargando acciones…</span></div>`;
+            else if (hoyAcc.estado === 'clave') cuerpo = `<div class="ds-card-b"><form onsubmit="hoyActivarClave(event)" class="ds-row" style="align-items:flex-end"><div class="ds-field" style="min-width:min(100%,320px)"><label class="ds-label" for="hoy-clave">Clave de acceso compartida (la misma del tablero de Revisión Diaria)</label><input id="hoy-clave" class="ds-input" type="password" required autocomplete="current-password"></div><button type="submit" class="ds-btn ds-btn-primary">Entrar</button></form>${hoyAcc.error ? `<div class="ds-notice is-bad" style="margin-top:var(--ds-s-3)"><span>${hoyE(hoyAcc.error)}</span></div>` : ''}</div>`;
+            else if (hoyAcc.estado === 'error') cuerpo = `<div class="ds-card-b"><div class="ds-notice is-bad"><span>${hoyE(hoyAcc.error)} <button type="button" class="ds-link" onclick="hoyAccionesCargar()">Reintentar</button></span></div></div>`;
             else {
-                const abiertas = hoyAcc.lista.filter(a => a.estatus !== 'Completada' && hoyAccionDelPerfil(a));
+                const abiertas = hoyAccionesAbiertas();
                 const v = abiertas.filter(a => a.comp && a.comp < d), h = abiertas.filter(a => a.comp === d), p = abiertas.filter(a => a.comp > d && a.comp <= fin), sinFecha = abiertas.filter(a => !a.comp).length;
-                const filtro = `<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-800"><span>${hoyRol === 'ambos' ? 'Todas las acciones abiertas.' : 'Acciones de: ' + (hoyRol === 'gerente' ? 'Gerente' : 'Analista')}</span>${hoyRol === 'ambos' ? '' : `<label class="inline-flex items-center gap-1.5"><input type="checkbox" ${hoyTodasAcc ? 'checked' : ''} onchange="hoyVerTodas(this.checked)" class="w-6 h-6">Ver todas</label>`}<label class="inline-flex items-center gap-1.5">Tu nombre en Acciones <input type="text" value="${hoyNombre}" onchange="hoyGuardarNombre(this.value)" placeholder="Opcional" class="px-2 py-1 rounded border border-slate-400 text-sm w-40"></label></div>`;
-                cuerpo = filtro + (v.length ? `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3">Vencidas (${v.length})</h4><ul>${v.map(a => hoyFilaAccion(a, 'v')).join('')}</ul>` : '') + (h.length ? `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3">Vencen hoy (${h.length})</h4><ul>${h.map(a => hoyFilaAccion(a, 'h')).join('')}</ul>` : '') + (p.length ? `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3">Próximos 7 días (${p.length})</h4><ul>${p.map(a => hoyFilaAccion(a, 'p')).join('')}</ul>` : '') + (!v.length && !h.length && !p.length ? '<p class="text-sm text-slate-800 mt-3">No hay acciones abiertas para este día.</p>' : '') + (sinFecha ? `<p class="text-xs text-slate-700 mt-2">${sinFecha} acción(es) abierta(s) sin fecha de compromiso.</p>` : '');
+                const filtro = `<div class="ds-card-b ds-row" style="border-bottom:1px solid var(--ds-line)"><span>${hoyRol === 'ambos' ? 'Todas las acciones abiertas.' : 'Acciones de: ' + (hoyRol === 'gerente' ? 'Gerente' : 'Analista')}</span>${hoyRol === 'ambos' ? '' : `<label class="ds-check"><input type="checkbox" ${hoyTodasAcc ? 'checked' : ''} onchange="hoyVerTodas(this.checked)">Ver todas</label>`}<label class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-label">Tu nombre en Acciones</span><input type="text" class="ds-input" style="width:180px" value="${hoyE(hoyNombre)}" onchange="hoyGuardarNombre(this.value)" placeholder="Opcional"></label></div>`;
+                const grupo = (t, L, tipo) => L.length ? `<tr class="ds-row-group"><td colspan="6">${t} (${L.length})</td></tr>` + L.map(a => hoyFilaAccion(a, tipo)).join('') : '';
+                const tabla = `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Estado</th><th>Acción</th><th>Origen</th><th>Responsable</th><th>Estatus</th><th>Compromiso</th></tr></thead><tbody>${grupo('Vencidas', v, 'v')}${grupo('Vencen hoy', h, 'h')}${grupo('Próximos 7 días', p, 'p')}</tbody></table></div>`;
+                cuerpo = filtro + (v.length || h.length || p.length ? tabla : '') + (!v.length && !h.length && !p.length ? '<div class="ds-empty"><strong>No hay acciones abiertas para este día</strong>Se muestran las del tablero de Acciones.</div>' : '') + (sinFecha ? `<div class="ds-card-f">${sinFecha} acción(es) abierta(s) sin fecha de compromiso.</div>` : '');
             }
-            return `<section id="hoy-acciones" class="rounded-2xl border border-slate-200 border-t-4 border-t-amber-600 bg-white p-4">${cab}${cuerpo}</section>`;
+            return `<section id="hoy-acciones" class="ds-card">${cab}${cuerpo}</section>`;
         }
-        // ---- Pintado ----
-        const HOY_CAD_CLS = { diaria: 'bg-slate-100 text-slate-800', semanal: 'bg-slate-100 text-slate-800', quincenal: 'bg-amber-100 text-amber-900', mensual: 'bg-orange-100 text-orange-900', trimestral: 'bg-rose-100 text-rose-900' };
-        function hoyCajaHecho(xs, hechos) {
-            return `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-2"><span class="text-xs font-bold uppercase text-slate-700">Hecho:</span>${xs.map(x => { const t = x.tipo === 'bloque' ? mapaBloque(x.id).title : x.t.title; return `<label class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 cursor-pointer min-h-[1.5rem]"><input type="checkbox" ${hechos.includes(x.clave) ? 'checked' : ''} onchange="hoyMarcar('${x.clave}', this.checked)" aria-label="Marcar como hecho: ${t.replace(/"/g, '&quot;')}" class="w-6 h-6 shrink-0">${x.tipo === 'bloque' ? x.id : 'Hecho'}</label>`; }).join('')}</div>`;
-        }
-        function hoyCaja(xs, tarjeta, hechos) {
-            const todo = xs.every(x => hechos.includes(x.clave)), cad = xs[0].cad, destacada = cad === 'quincenal' || cad === 'mensual' || cad === 'trimestral';
-            return `<li data-cad="${cad}" class="rounded-2xl border ${destacada ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50'} p-2 ${todo ? 'opacity-60' : ''}"><div class="flex flex-wrap items-start justify-between gap-2">${hoyCajaHecho(xs, hechos)}<span class="px-2 py-0.5 rounded-full text-xs font-bold ${HOY_CAD_CLS[cad]}">${xs.length === 1 ? xs[0].tag : (cad === 'semanal' ? 'Semanal' : 'Diaria')}</span></div>${tarjeta}</li>`;
-        }
-        function hoyItem(x, hechos) { return hoyCaja([x], cadTarjeta(x.f, x.t, '', 'hoy-card'), hechos); }
 
         // Cada tarea del Analista puede abrir la pestaña de la herramienta donde se hace (el enlace aparece solo cuando esa tarea toca hoy).
         const HOY_TAREA_HERR = {
@@ -6844,70 +6840,118 @@
         };
         function hoyEnlacesBloques(ids) {
             const vistos = new Map(); (ids || []).forEach(id => (HOY_TAREA_HERR[id] || []).forEach(([n, h]) => { if (!vistos.has(h)) vistos.set(h, n); })); if (!vistos.size) return '';
-            return `<p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-900"><strong>Abrir en la herramienta:</strong>${[...vistos].map(([h, n]) => `<a href="${h}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg border border-indigo-400 bg-white text-sm font-bold text-indigo-900 min-h-[2rem] inline-flex items-center hover:border-indigo-700">${n} ↗</a>`).join('')}</p>`;
+            return `<div class="ds-why" style="margin:0"><b>Abrir en la herramienta:</b></div><div class="ds-chipset" style="margin-top:var(--ds-s-1)">${[...vistos].map(([h, n]) => `<a href="${h}" target="_blank" rel="noopener" class="ds-btn ds-btn-sm ds-link-ext">${n}</a>`).join('')}</div>`;
         }
-        function hoyTarjetasAnalista(bl, I, hechos) {
-            const inyectar = (h, ids) => h.replace(/<\/div>\s*$/, analistaMide(ids) + '</div>');
-            const bD = bl.filter(x => x.cad === 'diaria'), bS = bl.filter(x => x.cad === 'semanal'), bX = bl.filter(x => x.cad === 'quincenal' || x.cad === 'mensual');
-            let html = '';
-            if (bD.length) html += `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3 mb-1.5">9:30 · Control diario</h4><ul class="space-y-2">${hoyCaja(bD, inyectar(mapaFijos()[0].an[0], bD.map(x => x.id)), hechos)}</ul>${hoyEnlacesBloques(bD.map(x => x.id))}`;
-            if (bS.length) html += `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3 mb-1.5">Bloque protegido de análisis de hoy</h4><ul class="space-y-2">${hoyCaja(bS, inyectar(cadFilas('weekly')[I.dow - 1].an[0], bS.map(x => x.id)), hechos)}</ul>${hoyEnlacesBloques(bS.map(x => x.id))}`;
-            if (bX.length) html += `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3 mb-1.5">Además hoy, según la semana</h4><ul class="space-y-2">${bX.map(x => { const B = mapaBloque(x.id), nq = preguntasDeBloque(x.id).length; const item = `<div class="mb-2"><p class="text-xs font-bold uppercase text-slate-500">${x.tag}</p>${mapaChip(x.id, nq ? nq + ' pregunta' + (nq === 1 ? '' : 's') + ' antes de empezar, en la ficha' : '')}${x.e.para ? `<p class="text-sm text-slate-600 mt-0.5">Para ${x.e.para}.</p>` : ''}</div>`; return hoyCaja([x], inyectar(mapaCard('an', B.title, '', '', item), [x.id]), hechos); }).join('')}</ul>${hoyEnlacesBloques(bX.map(x => x.id))}`;
-            return html + `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3 mb-1.5">Puede ocurrir hoy</h4><p class="rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-800"><strong>C0</strong> prioridades dinámicas (capacidad reservada) · <strong>C1</strong> alertas de competencia, de forma inmediata${I.dow === 1 ? ' · <strong>A3</strong> alerta inmediata si falla un canal asistido' : ''}${I.dow === 4 ? ' · <strong>A4</strong> validación también tras cada despliegue' : ''}</p>`;
-        }
-        function hoyGrupo(titulo, lista, hechos) { return lista.length ? `<h4 class="text-xs font-bold uppercase text-slate-700 mt-3 mb-1.5">${titulo}</h4><ul class="space-y-2">${lista.map(x => hoyItem(x, hechos)).join('')}</ul>` : ''; }
 
-        // ==================== «DÓNDE MIRAR ESTA SEMANA» (camino 1: tarjetas con enlace, sin cifras) ====================
-        // Cada herramienta ya trae su «Qué hacer esta semana», ordenado por prioridad. Aquí solo se orienta: qué abrir según el perfil.
+        // ---- Piezas de las filas de actividades ----
+        const HOY_CUANDO = { diaria: 'is-plain', semanal: 'is-plain', quincenal: 'is-info', mensual: 'is-info', trimestral: 'is-info' };
+        function hoyCasilla(clave, titulo, hechos, texto) {
+            return `<label class="ds-check"><input type="checkbox" ${hechos.includes(clave) ? 'checked' : ''} onchange="hoyMarcar('${clave}', this.checked)" aria-label="Marcar como hecho: ${hoyE(titulo)}">${texto ? `<span>${hoyE(texto)}</span>` : '<span class="ds-sr">Hecho</span>'}</label>`;
+        }
+        function hoyKpis(freq, idx) {
+            const L = kpisDeRitual(freq, idx); if (!L.length) return '';
+            const fila = ({ k }) => { const q = k.title.replace(/'/g, "\\'"); return `<li><button type="button" class="ds-link" onclick="openKpiDrawer('${q}')" title="${hoyE(k.desc)}">${hoyE(k.title)}</button> <span class="ds-mut ds-s">· ${hoyE(k.target)}</span></li>`; };
+            const vis = L.slice(0, 3), resto = L.slice(3);
+            return `<ul class="ds-list">${vis.map(fila).join('')}</ul>${resto.length ? `<details class="ds-disclosure is-flat"><summary>Ver los ${resto.length} indicadores restantes</summary><div class="ds-disclosure-b"><ul class="ds-list">${resto.map(fila).join('')}</ul></div></details>` : ''}`;
+        }
+        function hoyAnMide(ids) {
+            const f = ids.map(id => mapaBloque(id)).filter(b => b.kpi); if (!f.length) return '';
+            return `<ul class="ds-list">${f.map(b => `<li><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${b.id}')">${hoyE(b.id)}</button> <button type="button" class="ds-link ds-link-plain" onclick="openBlockKpiDrawer('${b.id}')" title="Ver el detalle del indicador">${hoyE(b.kpi)}</button></li>`).join('')}</ul>`;
+        }
+        // Lee de las tarjetas que ya define el portal (mapaFijos / cadFilas) el título, las cajas y el desplegable, para no duplicar los textos.
+        function hoyDatosTarjeta(html) {
+            const d = document.createElement('div'); d.innerHTML = html; const raiz = d.firstElementChild; if (!raiz) return { titulo: '', cajas: [], detalle: null, chips: [] };
+            const ps = [...raiz.querySelectorAll(':scope > p')], titulo = (ps.find(p => !/uppercase/.test(p.className)) || {}).textContent || '';
+            const cajas = [...raiz.querySelectorAll('div.rounded-xl')].filter(c => c.querySelector('p')).map(c => { const q = c.querySelectorAll('p'); return [q[0].textContent.trim(), q[1] ? q[1].textContent.trim() : '']; });
+            const det = raiz.querySelector('details'), detalle = det ? { resumen: det.querySelector('summary').textContent.trim(), parrafo: (det.querySelector('p') || {}).textContent || '', items: [...det.querySelectorAll('li')].map(li => [(li.querySelector('span') || {}).textContent || '', li.textContent.replace((li.querySelector('span') || {}).textContent || '', '').trim()]) } : null;
+            const chips = [...raiz.querySelectorAll('button[onclick^="openAnalystTaskDrawer"]')].map(b => { const id = (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1], nota = (b.textContent.match(/\(([^)]*)\)\s*$/) || [])[1] || ''; return { id, nota }; });
+            return { titulo: titulo.trim(), cajas, detalle, chips };
+        }
+        function hoyActividadAn(dt, ids, tag) {
+            const kv = dt.cajas.map(c => `<div class="ds-why"><b>${hoyE(c[0])}:</b> ${hoyE(c[1])}</div>`).join('');
+            const bloques = ids.length ? `<ul class="ds-list" style="margin-top:var(--ds-s-2)">${ids.map(id => { const nq = preguntasDeBloque(id).length, B = mapaBloque(id); return `<li><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${id}')" title="${hoyE(B.title)}"><b>${hoyE(id)}</b> ${hoyE(B.title)}</button>${nq ? ` <span class="ds-mut ds-s">(${nq} pregunta${nq === 1 ? '' : 's'} antes de empezar, en la ficha)</span>` : ''}</li>`; }).join('')}</ul>` : '';
+            const det = dt.detalle ? `<details class="ds-disclosure is-flat"><summary>${hoyE(dt.detalle.resumen)}</summary><div class="ds-disclosure-b"><p style="margin:0 0 var(--ds-s-2)">${hoyE(dt.detalle.parrafo)}</p><ol class="ds-list" style="padding-left:var(--ds-s-4);list-style:none">${dt.detalle.items.map(i => `<li><b>${hoyE(i[0])}</b> ${hoyE(i[1])}</li>`).join('')}</ol></div></details>` : '';
+            return `<div class="ds-t-strong">${hoyE(dt.titulo)}</div>${kv}${bloques}${det}`;
+        }
+        function hoyFilaAnalista(xs, ids, dt, hechos, extraAct, mideIds) {
+            const todo = xs.every(x => hechos.includes(x.clave)), cad = xs[0].cad;
+            const checks = xs.map(x => hoyCasilla(x.clave, x.tipo === 'bloque' ? mapaBloque(x.id).title : x.t.title, hechos, xs.length > 1 || x.tipo === 'bloque' ? x.id : '')).join('');
+            const act = extraAct || hoyActividadAn(dt, ids);
+            const herr = hoyEnlacesBloques(ids);
+            return `<tr data-cad="${cad}" class="${todo ? 'ds-done' : ''}"><td data-label="Hecho">${checks}</td><td data-label="Actividad">${act}</td><td data-label="Cuándo"><span class="ds-pill ${HOY_CUANDO[cad]}">${hoyE(xs.length === 1 ? xs[0].tag : (cad === 'semanal' ? 'Semanal' : 'Diaria'))}</span></td><td data-label="Se mide con">${hoyAnMide(mideIds || ids)}</td><td data-label="Herramienta">${herr}</td></tr>`;
+        }
+        function hoyTablaActividades(titulo, sub, filas, head) {
+            return `<section class="ds-card"><div class="ds-card-h"><h2>${titulo}</h2>${sub ? `<span class="ds-card-meta">${sub}</span>` : ''}</div><div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:84px">Hecho</th><th>Actividad</th><th>Cuándo</th><th>Se mide con</th><th>${head}</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+        }
+        const hoyGrupoFila = t => `<tr class="ds-row-group"><td colspan="5">${t}</td></tr>`;
+        function hoyColumnaAnalista(bl, I, hechos) {
+            const bD = bl.filter(x => x.cad === 'diaria'), bS = bl.filter(x => x.cad === 'semanal'), bX = bl.filter(x => x.cad === 'quincenal' || x.cad === 'mensual');
+            let f = '';
+            if (bD.length) { const dt = hoyDatosTarjeta(mapaFijos()[0].an[0]), ids = bD.map(x => x.id); f += hoyGrupoFila('9:30 · Control diario') + hoyFilaAnalista(bD, ids, dt, hechos, hoyActividadAn(dt, []) + `<div style="margin-top:var(--ds-s-2)"><button type="button" class="ds-link ds-link-ext" onclick="openAnalystTaskDrawer('A1')">Ver ficha A1</button></div>`); }
+            if (bS.length) { const dt = hoyDatosTarjeta(cadFilas('weekly')[I.dow - 1].an[0]), ids = bS.map(x => x.id); f += hoyGrupoFila('Bloque protegido de análisis de hoy') + hoyFilaAnalista(bS, ids, dt, hechos); }
+            if (bX.length) { f += hoyGrupoFila('Además hoy, según la semana') + bX.map(x => { const B = mapaBloque(x.id), nq = preguntasDeBloque(x.id).length; const act = `<div class="ds-t-strong">${hoyE(B.title)}</div><div class="ds-why"><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${x.id}')"><b>${hoyE(x.id)}</b></button> ${nq ? '· ' + nq + ' pregunta' + (nq === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''}</div>${x.e.para ? `<div class="ds-why">Para ${hoyE(x.e.para)}.</div>` : ''}`; return hoyFilaAnalista([x], [x.id], null, hechos, act); }).join(''); }
+            const aviso = `<div class="ds-card-f"><b>Puede ocurrir hoy:</b> C0 prioridades dinámicas (capacidad reservada) · C1 alertas de competencia, de forma inmediata${I.dow === 1 ? ' · A3 alerta inmediata si falla un canal asistido' : ''}${I.dow === 4 ? ' · A4 validación también tras cada despliegue' : ''}</div>`;
+            return `<section class="ds-card" id="hoy-analista"><div class="ds-card-h"><h2>Actividades del Analista</h2></div><div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:84px">Hecho</th><th>Actividad</th><th>Cuándo</th><th>Se mide con</th><th>Herramienta</th></tr></thead><tbody>${f}</tbody></table></div>${aviso}</section>`;
+        }
+        function hoyFilaGerente(x, hechos) {
+            const t = x.t, done = hechos.includes(x.clave);
+            const meta = `${t.goals.map(g => `<span class="ds-tag">${hoyE(g)}</span>`).join('')}${t.propuesta ? '<span class="ds-pill is-warn is-plain">Propuesta por validar</span>' : ''}`;
+            return `<tr data-cad="${x.cad}" class="${done ? 'ds-done' : ''}"><td data-label="Hecho">${hoyCasilla(x.clave, t.title, hechos, '')}</td><td data-label="Actividad"><div class="ds-t-strong">${hoyE(t.title)}</div><div style="margin-top:var(--ds-s-1)">${meta}</div><div class="ds-why"><b>Recibe:</b> ${hoyE(t.owner)}</div>${cadDetalle ? `<div class="ds-why"><b>Decide:</b> ${hoyE(t.decide)}</div>` : ''}</td><td data-label="Cuándo"><span class="ds-pill ${HOY_CUANDO[x.cad] || 'is-plain'}">${hoyE(x.tag)}</span>${x.f === 'weekly' ? '' : `<div class="ds-why">${hoyE(t.timing)}</div>`}</td><td data-label="Se mide con">${hoyKpis(x.f, x.i)}</td><td data-label="Detalle"><button type="button" class="ds-btn ds-btn-sm" onclick="openRitualDrawer('${x.f}', ${x.i})">Ver detalle →</button></td></tr>`;
+        }
+        function hoyColumnaGerente(rt, hechos) {
+            const G = (t, L) => L.length ? hoyGrupoFila(t) + L.map(x => hoyFilaGerente(x, hechos)).join('') : '';
+            const f = G('Antes de las 10:00', rt.filter(x => x.tag === 'Antes de las 10:00')) + G('Durante el día', rt.filter(x => x.tag === 'Todo el día' || x.tag === 'Tras un despliegue')) + G('Ritual del día', rt.filter(x => x.tag === 'Ritual del día')) + G('Además hoy, según la semana', rt.filter(x => !['Antes de las 10:00', 'Todo el día', 'Tras un despliegue', 'Ritual del día'].includes(x.tag)));
+            return `<section class="ds-card" id="hoy-gerente"><div class="ds-card-h"><h2>Actividades del Gerente</h2></div><div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:84px">Hecho</th><th>Actividad</th><th>Cuándo</th><th>Se mide con</th><th>Detalle</th></tr></thead><tbody>${f}</tbody></table></div></section>`;
+        }
+
+        // ==================== «DÓNDE MIRAR ESTA SEMANA» (respaldo cuando el resumen no está disponible) ====================
         const HOY_MIRAR = [
-            { ic: '📅', t: 'Revisión Diaria · Qué decidir hoy', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', g: 'Decide las excepciones del corte, antes de las 10:00.', a: 'Detecta, valida y documenta las excepciones del corte.' },
-            { ic: '📦', t: 'Negados · Qué pedir a Abasto', href: 'herramientas/Demanda.html#vista=negados', g: 'Prioriza qué se pide a Abasto y Planeación y da seguimiento.', a: 'Prepara el texto para Abasto y registra la acción.' },
-            { ic: '🛒', t: 'Comercial · Categorías', href: 'herramientas/Comercial.html#vista=categorias', g: 'Decide el plan de recuperación y qué categorías impulsar.', a: 'Detecta qué categorías se desvían de la meta y cuáles crecen.' },
-            { ic: '🚦', t: 'Tráfico · Campañas y Funnel', href: 'herramientas/Trafico_y_Conversion.html#vista=campanas', g: 'Decide con MKT Digital qué campañas ajustar o escalar y qué pasa a TI.', a: 'Identifica campañas y etapas del funnel con pérdida y arma la evidencia.' },
-            { ic: '🔎', t: 'Demanda · Búsquedas', href: 'herramientas/Demanda.html#vista=busquedas', g: 'Aprueba qué términos promover.', a: 'Pide a Catálogo altas y sinónimos para lo que se busca sin resultado.' },
-            { ic: '👥', t: 'Demanda · Gente de siempre', href: 'herramientas/Demanda.html#vista=gente', g: 'Decide con CRM a quién reactivar o fidelizar.', a: 'Calcula quién está en riesgo y mide si volvió a comprar.' }
+            { t: 'Revisión Diaria · Qué decidir hoy', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', g: 'Decide las excepciones del corte, antes de las 10:00.', a: 'Detecta, valida y documenta las excepciones del corte.' },
+            { t: 'Negados · Qué pedir a Abasto', href: 'herramientas/Demanda.html#vista=negados', g: 'Prioriza qué se pide a Abasto y Planeación y da seguimiento.', a: 'Prepara el texto para Abasto y registra la acción.' },
+            { t: 'Comercial · Categorías', href: 'herramientas/Comercial.html#vista=categorias', g: 'Decide el plan de recuperación y qué categorías impulsar.', a: 'Detecta qué categorías se desvían de la meta y cuáles crecen.' },
+            { t: 'Tráfico · Campañas y Funnel', href: 'herramientas/Trafico_y_Conversion.html#vista=campanas', g: 'Decide con MKT Digital qué campañas ajustar o escalar y qué pasa a TI.', a: 'Identifica campañas y etapas del funnel con pérdida y arma la evidencia.' },
+            { t: 'Demanda · Búsquedas', href: 'herramientas/Demanda.html#vista=busquedas', g: 'Aprueba qué términos promover.', a: 'Pide a Catálogo altas y sinónimos para lo que se busca sin resultado.' },
+            { t: 'Demanda · Gente de siempre', href: 'herramientas/Demanda.html#vista=gente', g: 'Decide con CRM a quién reactivar o fidelizar.', a: 'Calcula quién está en riesgo y mide si volvió a comprar.' }
         ];
 
-        // ==================== «LO MÁS IMPORTANTE ESTA SEMANA» (camino 2: resumen guardado por cada herramienta) ====================
+        // ==================== «LO MÁS IMPORTANTE ESTA SEMANA» (resumen guardado por cada herramienta) ====================
         // Cada herramienta guarda en su configuración hasta 6 renglones (resumenHoy) con su fecha de actualización. Aquí solo se leen.
         const HOY_RES_ROL = { gerente: 'g', analista: 'a' };
         function hoyResumenItems() {
-            const out = [], ahora = Date.now();
+            const out = [];
             Object.entries(hoyAcc.res || {}).forEach(([o, r]) => (r.items || []).forEach(it => out.push({ o, nombre: HOY_ORIGENES[o][0], it, act: r.actualizado, filtro: r.filtro || '' })));
             return out.filter(x => hoyRol === 'ambos' || (x.it.rol || ['g', 'a']).includes(HOY_RES_ROL[hoyRol]));
         }
         function hoyFrescura(act) {
-            if (!act) return '<span class="text-xs font-bold text-amber-800">⚠ sin fecha de actualización</span>';
+            if (!act) return '<span class="ds-pill is-warn">sin fecha de actualización</span>';
             const h = (Date.now() - Date.parse(act)) / 3600e3, d = new Date(act), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-            if (h < 24) return `<span class="text-xs font-semibold text-emerald-800">● actualizado ${hoyMismo(d, new Date()) ? 'hoy ' + hh : 'ayer ' + hh}</span>`;
-            const dias = Math.floor(h / 24); return `<span class="text-xs font-bold ${dias > 2 ? 'text-amber-800' : 'text-slate-700'}">${dias > 2 ? '⚠ ' : ''}actualizado hace ${dias} días</span>`;
+            if (h < 24) return `<span class="ds-pill is-ok">actualizado ${hoyMismo(d, new Date()) ? 'hoy ' + hh : 'ayer ' + hh}</span>`;
+            const dias = Math.floor(h / 24); return `<span class="ds-pill ${dias > 2 ? 'is-warn' : 'is-plain'}">actualizado hace ${dias} días</span>`;
         }
-
         // «Por qué»: causas del renglón (cifra por cifra) que calcula cada herramienta junto con el resumen.
         function hoyPorQue(it) {
-            const e = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            const cls = { mal: 'bg-rose-50 text-rose-900 border-rose-200', bien: 'bg-emerald-50 text-emerald-900 border-emerald-200', neutro: 'bg-slate-50 text-slate-800 border-slate-200' };
+            const cls = { mal: 'is-bad', bien: 'is-ok', neutro: '' };
             const por = Array.isArray(it.por) ? it.por.filter(p => Array.isArray(p) && p.length >= 2).slice(0, 6) : []; if (!por.length && !it.causa) return '';
-            return `<p class="mt-1 flex flex-wrap items-center gap-1.5 text-xs"><span class="font-extrabold text-slate-900">Por qué:</span>${por.map(p => `<span class="px-2 py-0.5 rounded-full border font-semibold ${cls[p[2]] || cls.neutro}">${e(p[0])} ${e(p[1])}</span>`).join('')}${it.causa ? `<span class="font-bold text-slate-900">→ ${e(it.causa)}</span>` : ''}</p>`;
+            return `<div class="ds-why"><b>Por qué:</b> ${por.map(p => `<span class="ds-pill is-plain ${cls[p[2]] || ''}">${hoyE(p[0])} ${hoyE(p[1])}</span>`).join(' ')}${it.causa ? ` <b>→ ${hoyE(it.causa)}</b>` : ''}</div>`;
         }
         function hoyPanelResumen() {
             if (hoyAcc.estado !== 'ok') return '';
             const L = hoyResumenItems(), faltan = Object.keys(HOY_ORIGENES).filter(o => !(hoyAcc.res || {})[o]).map(o => HOY_ORIGENES[o][0]);
-            const GR = { decidir: ['Decidir hoy', 'bg-rose-50 text-rose-900 border-rose-200'], semana: ['Esta semana', 'bg-amber-50 text-amber-950 border-amber-200'], oportunidad: ['Oportunidad', 'bg-emerald-50 text-emerald-900 border-emerald-200'] };
-            const PRI = { alta: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Alta</span>', media: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Media</span>', impulsar: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">Impulsar</span>' };
-            const orden = { alta: 0, media: 1, impulsar: 2 }, esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            const grupos = ['decidir', 'semana', 'oportunidad'].map(g => { const its = L.filter(x => x.it.tipo === g).sort((a, b) => (orden[a.it.pri] ?? 3) - (orden[b.it.pri] ?? 3)); if (!its.length) return '';
-                return `<h4 class="mt-3 px-3 py-1.5 rounded-lg border text-sm font-extrabold ${GR[g][1]}">${GR[g][0]} · ${its.length}</h4><ul>${its.map(x => `<li class="flex flex-wrap items-start gap-2 py-2.5 border-b border-slate-200 last:border-0"><span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-xs font-bold whitespace-nowrap">${esc(x.nombre)}</span><div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900">${esc(x.it.t)}</p><p class="text-sm text-slate-800">${esc(x.it.x)}</p>${hoyPorQue(x.it)}<p class="mt-0.5">${hoyFrescura(x.act)}${x.filtro ? ' <span class="text-xs text-slate-700">· ' + esc(x.filtro) + '</span>' : ''}</p></div><div class="flex items-center gap-2">${PRI[x.it.pri] || ''}<a href="${esc(/^herramientas\/[A-Za-z0-9_.-]+\.html(#vista=[a-z0-9_-]+)?$/.test(x.it.href || '') ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-indigo-400 bg-white text-sm font-bold text-indigo-900 min-h-[2rem] inline-flex items-center hover:border-indigo-700">Abrir ↗</a></div></li>`).join('')}</ul>`; }).join('');
-            const vacio = !L.length ? `<p class="text-sm text-slate-800 mt-2">${Object.keys(hoyAcc.res || {}).length ? 'Nada urgente para este perfil en los resúmenes guardados.' : 'Todavía ninguna herramienta ha guardado su resumen. Se guarda solo la primera vez que alguien abre cada herramienta con la nube conectada.'}</p>` : '';
-            const aviso = faltan.length && Object.keys(hoyAcc.res || {}).length ? `<p class="text-xs text-slate-700 mt-2">Sin resumen aún: ${faltan.join(', ')}. Se guarda al abrir esa herramienta.</p>` : '';
-            return `<section id="hoy-resumen" class="rounded-2xl border border-violet-200 border-t-4 border-t-violet-600 bg-white p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-lg font-extrabold text-indigo-950">Lo más importante esta semana</h3><p class="text-xs text-slate-700">Resumen guardado por cada herramienta, con su fecha de actualización. Los umbrales son una propuesta por validar.</p></div>${grupos}${vacio}${aviso}</section>`;
+            const GR = { decidir: 'Decidir hoy', semana: 'Esta semana', oportunidad: 'Oportunidad' };
+            const PRI = { alta: '<span class="ds-pill is-bad">Alta</span>', media: '<span class="ds-pill is-warn">Media</span>', impulsar: '<span class="ds-pill is-ok">Impulsar</span>' };
+            const orden = { alta: 0, media: 1, impulsar: 2 };
+            const filas = ['decidir', 'semana', 'oportunidad'].map(g => { const its = L.filter(x => x.it.tipo === g).sort((a, b) => (orden[a.it.pri] ?? 3) - (orden[b.it.pri] ?? 3)); if (!its.length) return '';
+                return `<tr class="ds-row-group"><td colspan="5">${GR[g]} · ${its.length}</td></tr>` + its.map(x => `<tr data-item="${g}"><td data-label="Herramienta" class="ds-mut">${hoyE(x.nombre)}</td><td data-label="Qué pasa y por qué"><div class="ds-t-strong">${hoyE(x.it.t)}</div><div>${hoyE(x.it.x)}</div>${hoyPorQue(x.it)}</td><td data-label="Prioridad">${PRI[x.it.pri] || ''}</td><td data-label="Actualizado">${hoyFrescura(x.act)}${x.filtro ? `<div class="ds-why">${hoyE(x.filtro)}</div>` : ''}</td><td><a class="ds-link ds-link-go" href="${hoyE(hoyHrefOk(x.it.href) ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(x.it.t)}">Abrir</a></td></tr>`).join(''); }).join('');
+            const vacio = !L.length ? `<div class="ds-empty"><strong>${Object.keys(hoyAcc.res || {}).length ? 'Nada urgente para este perfil en los resúmenes guardados.' : 'Todavía ninguna herramienta ha guardado su resumen.'}</strong>${Object.keys(hoyAcc.res || {}).length ? '' : 'Se guarda solo la primera vez que alguien abre cada herramienta con la nube conectada.'}</div>` : '';
+            const aviso = faltan.length && Object.keys(hoyAcc.res || {}).length ? `<div class="ds-card-f">Sin resumen aún: ${faltan.join(', ')}. Se guarda al abrir esa herramienta.</div>` : '';
+            return `<section id="hoy-resumen" class="ds-card"><div class="ds-card-h"><h2>Lo más importante esta semana</h2><span class="ds-card-meta">Resumen guardado por cada herramienta, con su fecha de actualización. Los umbrales son una propuesta por validar.</span></div>${L.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:140px">Herramienta</th><th>Qué pasa y por qué</th><th>Prioridad</th><th>Actualizado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : ''}${vacio}${aviso}</section>`;
         }
         function hoyDondeMirar() {
             if (hoyAcc.estado === 'ok') return '';   // con el resumen disponible, sus renglones ya traen su enlace «Abrir»
-            const abierto = hoyLS('aogd_hoy_mirar') === '1', ambos = hoyRol === 'ambos';
-            const txt = x => hoyRol === 'gerente' ? `<span class="block text-sm text-slate-900 mt-1">${x.g}</span>` : hoyRol === 'analista' ? `<span class="block text-sm text-slate-900 mt-1">${x.a}</span>` : `<span class="block text-sm text-slate-900 mt-1"><strong class="text-indigo-800">Gerente:</strong> ${x.g}</span><span class="block text-sm text-slate-900 mt-0.5"><strong class="text-teal-800">Analista:</strong> ${x.a}</span>`;
-            const tarjetas = HOY_MIRAR.map(x => `<a href="${x.href}" target="_blank" rel="noopener" class="rounded-xl border border-slate-300 bg-white p-3 min-w-0 flex flex-col gap-1 hover:border-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700"><span class="text-base font-extrabold text-slate-900 leading-snug"><span aria-hidden="true">${x.ic}</span> ${x.t}</span>${txt(x)}<span class="mt-auto pt-1 text-sm font-bold text-indigo-800 min-h-[1.75rem] inline-flex items-center">Abrir ↗</span></a>`).join('');
-            return `<details id="hoy-mirar" ${abierto ? 'open' : ''} ontoggle="hoyLS('aogd_hoy_mirar', this.open ? '1' : '0')" class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white"><summary class="cursor-pointer select-none px-4 py-3 text-base font-extrabold text-slate-900 min-h-[2.75rem] flex flex-wrap items-center gap-x-2">Dónde mirar esta semana <span class="text-sm font-semibold text-slate-700">· ${HOY_MIRAR.length} herramientas con su «Qué hacer esta semana»</span></summary><div class="px-4 pb-4"><p class="text-sm text-slate-800 max-w-3xl">Aquí se mostrará el resumen con lo más importante cuando las acciones estén cargadas. Mientras tanto, cada herramienta ya ordena lo suyo por prioridad (alta, media y baja). Los umbrales de cada una son una propuesta por validar.</p><div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">${tarjetas}</div></div></details>`;
+            const abierto = hoyLS('aogd_hoy_mirar') === '1';
+            const txt = x => hoyRol === 'gerente' ? hoyE(x.g) : hoyRol === 'analista' ? hoyE(x.a) : `<b>Gerente:</b> ${hoyE(x.g)}<br><b>Analista:</b> ${hoyE(x.a)}`;
+            const filas = HOY_MIRAR.map(x => `<tr><td data-label="Herramienta" class="ds-t-strong">${hoyE(x.t)}</td><td data-label="Qué hacer">${txt(x)}</td><td><a class="ds-link ds-link-ext" href="${x.href}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(x.t)}">Abrir</a></td></tr>`).join('');
+            return `<details id="hoy-mirar" ${abierto ? 'open' : ''} ontoggle="hoyLS('aogd_hoy_mirar', this.open ? '1' : '0')" class="ds-disclosure"><summary>Dónde mirar esta semana <span class="ds-mut" style="font-weight:400">· ${HOY_MIRAR.length} herramientas con su «Qué hacer esta semana»</span></summary><div class="ds-disclosure-b"><p style="margin:0 0 var(--ds-s-3)">Aquí se mostrará el resumen con lo más importante cuando las acciones estén cargadas. Mientras tanto, cada herramienta ya ordena lo suyo por prioridad (alta, media y baja). Los umbrales de cada una son una propuesta por validar.</p><div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Herramienta</th><th>Qué hacer</th><th></th></tr></thead><tbody>${filas}</tbody></table></div></div></details>`;
         }
         function renderHoy() {
             const el = document.getElementById('hoy-board'); if (!el) return;
@@ -6919,26 +6963,31 @@
             const vis = bl.filter(() => showA).concat(rt.filter(() => showG));
             const nHechos = vis.filter(x => hechos.includes(x.clave)).length;
             const extras = { quincenal: 0, mensual: 0, trimestral: 0 }; vis.forEach(x => { if (extras[x.cad] !== undefined) extras[x.cad]++; });
-            const marcas = [`<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Semana ${I.sem} del mes</span>`, `<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Quincena: semanas ${I.grupo === 'a' ? '1 y 3' : '2 y 4'}</span>`];
-            if (esHoy) marcas.unshift('<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">Hoy</span>');
-            if (I.hab && (I.dom === 3 || I.dom === 4)) marcas.push(`<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Día ${I.dom}: insumos del cierre</span>`);
-            if (I.hab && I.ultimo) marcas.push(`<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Último ${HOY_DIAS[I.dow]} del mes</span>`);
-            if (extras.quincenal) marcas.push(`<span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-xs font-bold">Hoy toca además: ${extras.quincenal} quincenal(es)</span>`);
-            if (extras.mensual) marcas.push(`<span class="px-2.5 py-0.5 rounded-full bg-orange-200 text-orange-950 text-xs font-bold">Hoy toca además: ${extras.mensual} mensual(es)</span>`);
-            if (extras.trimestral) marcas.push(`<span class="px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-950 text-xs font-bold">Hoy toca además: revisión trimestral</span>`);
-            const btn = (txt, js, pri) => `<button type="button" onclick="${js}" class="px-3 py-1.5 rounded-lg border text-sm font-bold min-h-[2.25rem] ${pri ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-900 border-slate-300 hover:border-indigo-500'}">${txt}</button>`;
-            const seg = (r, t) => `<button type="button" aria-pressed="${hoyRol === r}" onclick="hoyElegirRol('${r}')" class="px-3 py-1.5 rounded-lg text-sm font-bold min-h-[2.25rem] ${hoyRol === r ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-700 hover:text-slate-900'}">${t}</button>`;
-            const cab = `<div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wider text-indigo-700">Actividades de hoy</p><h2 class="text-2xl font-extrabold text-slate-900">${HOY_DIAS[I.dow].charAt(0).toUpperCase() + HOY_DIAS[I.dow].slice(1)} ${I.dom} de ${HOY_MESES[I.mes]} de ${d.getFullYear()}</h2><div class="mt-2 flex flex-wrap gap-1.5">${marcas.join('')}</div></div><div class="flex flex-col gap-2 items-start sm:items-end"><div class="flex flex-wrap gap-2 items-center">${btn('◀ Anterior', "hoyIr('ant')")}${btn('Hoy', "hoyIr('hoy')", true)}${btn('Siguiente ▶', "hoyIr('sig')")}<input type="date" value="${hoyISO(d)}" onchange="hoyIr('fecha', this.value)" aria-label="Elegir fecha" class="px-2 py-1.5 rounded-lg border border-slate-300 text-sm min-h-[2.25rem]"></div><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold text-slate-800">¿Quién eres?</span><div class="inline-flex p-1 rounded-xl bg-slate-200/80 gap-1" role="group" aria-label="Perfil">${seg('gerente', 'Gerente')}${seg('analista', 'Analista')}${seg('ambos', 'Ambos')}</div></div></div></div>`;
+            const pl = (c, t) => `<span class="ds-pill ${c}">${t}</span>`;
+            const marcas = [pl('is-plain', `Semana ${I.sem} del mes`), pl('is-plain', `Quincena: semanas ${I.grupo === 'a' ? '1 y 3' : '2 y 4'}`)];
+            if (esHoy) marcas.unshift(pl('is-ok', 'Hoy'));
+            if (I.hab && (I.dom === 3 || I.dom === 4)) marcas.push(pl('is-warn', `Día ${I.dom}: insumos del cierre`));
+            if (I.hab && I.ultimo) marcas.push(pl('is-warn', `Último ${HOY_DIAS[I.dow]} del mes`));
+            if (extras.quincenal) marcas.push(pl('is-info', `Hoy toca además: ${extras.quincenal} quincenal(es)`));
+            if (extras.mensual) marcas.push(pl('is-info', `Hoy toca además: ${extras.mensual} mensual(es)`));
+            if (extras.trimestral) marcas.push(pl('is-info', 'Hoy toca además: revisión trimestral'));
+            const btn = (txt, js, pri) => `<button type="button" onclick="${js}" class="ds-btn ${pri ? 'ds-btn-primary' : ''}">${txt}</button>`;
+            const seg = (r, t) => `<button type="button" aria-pressed="${hoyRol === r}" onclick="hoyElegirRol('${r}')">${t}</button>`;
+            const cab = `<div class="ds-card"><div class="ds-card-b ds-row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><div class="ds-t-label">Actividades de hoy</div><h2 class="ds-t-h1" style="margin-top:2px">${HOY_DIAS[I.dow].charAt(0).toUpperCase() + HOY_DIAS[I.dow].slice(1)} ${I.dom} de ${HOY_MESES[I.mes]} de ${d.getFullYear()}</h2><div class="ds-chipset" style="margin-top:var(--ds-s-2)">${marcas.join('')}</div></div><div class="ds-actions"><div class="ds-row">${btn('◀ Anterior', "hoyIr('ant')")}${btn('Hoy', "hoyIr('hoy')", true)}${btn('Siguiente ▶', "hoyIr('sig')")}<input type="date" class="ds-input" style="width:auto" value="${hoyISO(d)}" onchange="hoyIr('fecha', this.value)" aria-label="Elegir fecha"></div><div class="ds-row"><span class="ds-label">¿Quién eres?</span><div class="ds-seg" role="group" aria-label="Perfil">${seg('gerente', 'Gerente')}${seg('analista', 'Analista')}${seg('ambos', 'Ambos')}</div></div></div></div></div>`;
+            // Cifras del día
+            const res = hoyAcc.estado === 'ok' ? hoyResumenItems() : null, ab = hoyAccionesAbiertas(), dIso = hoyISO(d);
+            const nDec = res ? res.filter(x => x.it.tipo === 'decidir').length : null, nSem = res ? res.filter(x => x.it.tipo === 'semana').length : null, nVen = ab.filter(a => a.comp && a.comp <= dIso).length;
+            const kpi = (l, v, s, extra) => `<div class="ds-card ds-kpi"><div class="ds-kpi-l">${l}</div><div class="ds-kpi-v">${v}</div><div class="ds-kpi-d">${s}</div>${extra || ''}</div>`;
+            const pct = Math.round(100 * nHechos / Math.max(1, vis.length));
+            const kpis = `<div class="ds-grid ds-grid-4">${kpi('Decidir hoy', nDec === null ? '—' : nDec, nDec === null ? 'Aún sin resumen cargado' : 'según el resumen de las herramientas')}${kpi('Atender esta semana', nSem === null ? '—' : nSem, nSem === null ? 'Aún sin resumen cargado' : 'renglones en «Esta semana»')}${kpi('Actividades del día', I.hab ? `${nHechos} de ${vis.length}` : '—', I.hab ? 'hechas' : 'día sin actividades', I.hab ? `<div class="ds-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Avance de actividades"><i style="width:${pct}%"></i></div>` : '')}${kpi('Acciones abiertas', hoyAcc.estado === 'ok' ? ab.length : '—', hoyAcc.estado === 'ok' ? (nVen ? `${nVen} vencen o ya vencieron` : 'ninguna vence hoy') : 'Aún sin cargar')}</div>`;
             let cuerpo = '';
-            if (!I.hab) cuerpo = `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-5"><h3 class="text-lg font-extrabold text-slate-900">Fin de semana: no hay actividades programadas</h3><p class="text-sm text-slate-800 mt-1">Las actividades del Analista y del Gerente son de lunes a viernes. El próximo día hábil es <strong>${HOY_DIAS[hoyProxHabil(d).getDay()]} ${hoyProxHabil(d).getDate()} de ${HOY_MESES[hoyProxHabil(d).getMonth()]}</strong>.</p><button type="button" onclick="hoyIr('prox')" class="mt-3 px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-sm font-bold min-h-[2.25rem]">Ir al próximo día hábil</button></div>`;
+            if (!I.hab) cuerpo = `<div class="ds-card"><div class="ds-empty"><strong>Fin de semana: no hay actividades programadas</strong>Las actividades del Analista y del Gerente son de lunes a viernes. El próximo día hábil es <b>${HOY_DIAS[hoyProxHabil(d).getDay()]} ${hoyProxHabil(d).getDate()} de ${HOY_MESES[hoyProxHabil(d).getMonth()]}</b>.<div style="margin-top:var(--ds-s-3)"><button type="button" class="ds-btn ds-btn-primary" onclick="hoyIr('prox')">Ir al próximo día hábil</button></div></div></div>`;
             else {
                 const dia = agendaPlan.dias.find(x => x.dow === I.dow);
-                const banner = `<div class="rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3"><h3 class="text-lg font-extrabold text-indigo-950">${dia.n}: ${dia.tema}</h3><p class="text-sm text-slate-800">${dia.pregunta}</p><p class="text-sm text-slate-800"><strong>Entregable del día:</strong> ${dia.entregable}</p><div class="mt-2 h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-600" style="width:${Math.round(100 * nHechos / Math.max(1, vis.length))}%"></div></div><p class="text-xs text-slate-700 mt-1">Hecho: ${nHechos} de ${vis.length} actividades programadas</p></div>`;
-                const colA = `<section class="rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 bg-white p-4 min-w-0"><h3 class="text-lg font-extrabold text-teal-800">Analista</h3>${hoyTarjetasAnalista(bl, I, hechos)}</section>`;
-                const colG = `<section class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 min-w-0"><h3 class="text-lg font-extrabold text-indigo-800">Gerente</h3>${hoyGrupo('Antes de las 10:00', rt.filter(x => x.tag === 'Antes de las 10:00'), hechos)}${hoyGrupo('Durante el día', rt.filter(x => x.tag === 'Todo el día' || x.tag === 'Tras un despliegue'), hechos)}${hoyGrupo('Ritual del día', rt.filter(x => x.tag === 'Ritual del día'), hechos)}${hoyGrupo('Además hoy, según la semana', rt.filter(x => !['Antes de las 10:00', 'Todo el día', 'Tras un despliegue', 'Ritual del día'].includes(x.tag)), hechos)}</section>`;
-                cuerpo = banner + `<div class="grid gap-4 ${showA && showG ? 'lg:grid-cols-2' : 'grid-cols-1'}">${showA ? colA : ''}${showG ? colG : ''}</div>`;
+                const banner = `<div class="ds-card"><div class="ds-card-h"><h2>${hoyE(dia.n)}: ${hoyE(dia.tema)}</h2><span class="ds-card-meta">Hecho: ${nHechos} de ${vis.length} actividades programadas</span></div><dl class="ds-meta" style="grid-template-columns:repeat(2,minmax(0,1fr));border-top:0"><div><dt>Pregunta del día</dt><dd>${hoyE(dia.pregunta)}</dd></div><div><dt>Entregable del día</dt><dd>${hoyE(dia.entregable)}</dd></div></dl></div>`;
+                cuerpo = banner + (showA ? hoyColumnaAnalista(bl, I, hechos) : '') + (showG ? hoyColumnaGerente(rt, hechos) : '');
             }
-            el.innerHTML = `<div class="space-y-4">${cab}${hoyPanelResumen()}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="text-xs text-slate-700">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
+            el.innerHTML = `<div class="ds-stack">${cab}${kpis}${hoyPanelResumen()}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="ds-card-meta">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
         }
 
         // ==================== INICIALIZACIÓN ====================

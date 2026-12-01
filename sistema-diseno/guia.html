@@ -43,11 +43,13 @@
     <nav class="ds-nav" aria-label="Componentes">
       <a class="ds-nav-item" href="#marco">Marco y navegación</a>
       <a class="ds-nav-item" href="#tarjetas">Tarjetas y KPI</a>
+      <a class="ds-nav-item" href="#encabezado">Encabezado de página</a>
       <a class="ds-nav-item" href="#botones">Botones y enlaces</a>
       <a class="ds-nav-item" href="#filtros">Filtros y vistas</a>
       <a class="ds-nav-item" href="#campos">Campos</a>
       <a class="ds-nav-item" href="#estados">Estados y avisos</a>
       <a class="ds-nav-item" href="#tablas">Tablas</a>
+      <a class="ds-nav-item" href="#tablas-apiladas">Tabla apilada</a>
       <a class="ds-nav-item" href="#desplegables">Desplegables</a>
       <a class="ds-nav-item" href="#cajon">Cajón de detalle</a>
       <a class="ds-nav-item" href="#marcos-h">Marco de herramienta</a>
@@ -149,6 +151,14 @@
         </div>
       </section>
 
+      <section class="g-sec" id="encabezado">
+        <h2 class="ds-t-h2">Encabezado de página con acciones</h2>
+        <p><code class="g">ds-actions</code> agrupa los controles de fecha y perfil a la derecha del título; en celular pasan debajo, alineados a la izquierda.</p>
+        <div class="ds-card"><div class="ds-card-b ds-row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><div class="ds-t-label">Actividades de hoy</div><h3 class="ds-t-h1" style="margin-top:2px">Martes 1 de diciembre de 2026</h3></div>
+          <div class="ds-actions"><div class="ds-row"><button type="button" class="ds-btn">◀ Anterior</button><button type="button" class="ds-btn ds-btn-primary">Hoy</button><button type="button" class="ds-btn">Siguiente ▶</button></div>
+          <div class="ds-row"><span class="ds-label">¿Quién eres?</span><div class="ds-seg" role="group" aria-label="Perfil" data-grupo="perfil"><button type="button" aria-pressed="false">Gerente</button><button type="button" aria-pressed="false">Analista</button><button type="button" aria-pressed="true">Ambos</button></div></div></div></div></div>
+      </section>
+
       <section class="g-sec" id="botones">
         <h2 class="ds-t-h2">Botones y enlaces</h2>
         <p>Un botón principal por pantalla. El resto, secundarios. Los enlaces llevan flecha: → dentro del portal, ↗ fuera.</p>
@@ -225,6 +235,17 @@
               <tr class="ds-row-group"><td colspan="6">En pacing · 1</td></tr>
               <tr class="ds-row-click"><td class="ds-t-strong">Llamadas</td><td class="is-num">$11.19 M</td><td class="is-num">159.3 %</td><td class="is-num ds-pos">+$4.16 M</td><td><span class="ds-pill is-ok">En pacing</span></td><td><span class="ds-link ds-link-go">Abrir</span></td></tr>
             </tbody></table></div></div>
+      </section>
+
+      <section class="g-sec" id="tablas-apiladas">
+        <h2 class="ds-t-h2">Tabla apilada y listas</h2>
+        <p><code class="g">ds-table-stack</code> convierte cada fila en una ficha por debajo de 720 px (cada celda lleva <code class="g">data-label</code>). <code class="g">ds-list</code> para listas de enlaces; <code class="g">ds-disclosure is-flat</code> para desplegables dentro de una celda.</p>
+        <div class="ds-card"><div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+          <thead><tr><th>Hecho</th><th>Actividad</th><th>Se mide con</th><th>Detalle</th></tr></thead>
+          <tbody><tr><td data-label="Hecho"><label class="ds-check"><input type="checkbox" aria-label="Marcar como hecho: Control diario"><span class="ds-sr">Hecho</span></label></td>
+            <td data-label="Actividad"><div class="ds-t-strong">Control diario: recorre los 8 puntos</div><div class="ds-why"><b>Recibe:</b> Gerente</div></td>
+            <td data-label="Se mide con"><ul class="ds-list"><li><button type="button" class="ds-link">Ventas digitales</button> <span class="ds-mut ds-s">· Diario / mensual</span></li><li><button type="button" class="ds-link">Pedidos</button> <span class="ds-mut ds-s">· Diario</span></li></ul><details class="ds-disclosure is-flat"><summary>Ver los 2 indicadores restantes</summary><div class="ds-disclosure-b">Cumplimiento de presupuesto · Crecimiento YoY</div></details></td>
+            <td data-label="Detalle"><button type="button" class="ds-btn ds-btn-sm">Ver detalle →</button></td></tr></tbody></table></div></div>
       </section>
 
       <section class="g-sec" id="desplegables">
