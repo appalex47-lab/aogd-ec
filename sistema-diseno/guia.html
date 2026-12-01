@@ -50,6 +50,7 @@
       <a class="ds-nav-item" href="#estados">Estados y avisos</a>
       <a class="ds-nav-item" href="#tablas">Tablas</a>
       <a class="ds-nav-item" href="#tablas-apiladas">Tabla apilada</a>
+      <a class="ds-nav-item" href="#opciones">Opción seleccionable</a>
       <a class="ds-nav-item" href="#desplegables">Desplegables</a>
       <a class="ds-nav-item" href="#cajon">Cajón de detalle</a>
       <a class="ds-nav-item" href="#marcos-h">Marco de herramienta</a>
@@ -248,6 +249,15 @@
             <td data-label="Detalle"><button type="button" class="ds-btn ds-btn-sm">Ver detalle →</button></td></tr></tbody></table></div></div>
       </section>
 
+      <section class="g-sec" id="opciones">
+        <h2 class="ds-t-h2">Opción seleccionable</h2>
+        <p><code class="g">ds-option</code> para elegir una entre pocas tarjetas con detalle a un lado (clústeres, por ejemplo). Se anuncia con <code class="g">aria-pressed</code>.</p>
+        <div class="ds-grid ds-grid-5-7"><div class="ds-stack" role="group" aria-label="Clúster de ejemplo">
+          <button type="button" class="ds-option" aria-pressed="true" data-op="1"><span class="ds-t-label">Clúster Comercial</span><span class="ds-t-strong">Generación de demanda y clientes</span><span class="ds-mut ds-s">Comercial • MKT Digital • CRM</span></button>
+          <button type="button" class="ds-option" aria-pressed="false" data-op="1"><span class="ds-t-label">Clúster Operativo</span><span class="ds-t-strong">Suministro y continuidad</span><span class="ds-mut ds-s">Planeación • Abasto • Precios</span></button></div>
+          <div class="ds-card"><div class="ds-card-h"><h3>Generación de demanda y relación con clientes</h3></div><div class="ds-card-b">Detalle del elemento elegido.</div></div></div>
+      </section>
+
       <section class="g-sec" id="desplegables">
         <h2 class="ds-t-h2">Desplegables</h2>
         <p><code class="g">ds-disclosure</code> sobre <code class="g">details/summary</code>: funciona con teclado y sin JavaScript. Se usa para «Ver los N indicadores restantes», «Ajustar supuestos», los frentes de cada pilar y las guías de lectura.</p>
@@ -257,6 +267,9 @@
           <details class="ds-disclosure"><summary>También puede tocar este lunes (6)</summary><div class="ds-disclosure-b">Actividades eventuales que dependen de la semana del mes.</div></details>
         </div>
         <div class="ds-row" style="margin-top:var(--ds-s-3)"><button type="button" class="ds-btn ds-btn-sm" id="todos">Expandir todos (3)</button></div>
+        <p class="ds-mut" style="margin:var(--ds-s-4) 0 var(--ds-s-2)">Variante con botón (<code class="g">ds-disclosure-btn</code>) para acordeones exclusivos que se controlan por código:</p>
+        <div class="ds-accordion" id="acc-demo"><div class="ds-disclosure"><button type="button" class="ds-disclosure-btn" aria-expanded="true" aria-controls="ad1"><span>Estrategia comercial por canal</span><span class="ds-disclosure-icon" aria-hidden="true">−</span></button><div id="ad1" class="ds-disclosure-b">Definir objetivos comerciales y planes de recuperación.</div></div>
+        <div class="ds-disclosure"><button type="button" class="ds-disclosure-btn" aria-expanded="false" aria-controls="ad2"><span>Optimización de conversión</span><span class="ds-disclosure-icon" aria-hidden="true">+</span></button><div id="ad2" class="ds-disclosure-b" hidden>Priorizar fricciones del funnel.</div></div></div>
       </section>
 
       <section class="g-sec" id="cajon">
@@ -318,6 +331,8 @@
   $$('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var d = document.getElementById(b.dataset.x), a = d.hidden; d.hidden = !a; b.setAttribute('aria-expanded', a ? 'true' : 'false'); b.textContent = a ? 'Ocultar ▴' : 'Ver detalle ▾'; }); });
   /* Expandir todos */
   $('#todos').addEventListener('click', function () { var ds = $$('#desplegables details'), abrir = ds.some(function (d) { return !d.open; }); ds.forEach(function (d) { d.open = abrir; }); this.textContent = abrir ? 'Contraer todos' : 'Expandir todos (' + ds.length + ')'; });
+  $$('[data-op]').forEach(function (b) { b.addEventListener('click', function () { $$('[data-op]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); });
+  $$('#acc-demo .ds-disclosure-btn').forEach(function (b) { b.addEventListener('click', function () { $$('#acc-demo .ds-disclosure-btn').forEach(function (x) { var d = document.getElementById(x.getAttribute('aria-controls')), ab = x === b && d.hidden; d.hidden = !ab; x.setAttribute('aria-expanded', ab ? 'true' : 'false'); x.querySelector('.ds-disclosure-icon').textContent = ab ? '−' : '+'; }); }); });
   /* Cajón */
   var prev = null; function abrir(t, e, cuerpo) { prev = document.activeElement; $('#dt').textContent = t; $('#de').textContent = e; if (cuerpo) $('#db').innerHTML = cuerpo; $('#drawer').classList.add('is-open'); $('#scrim').classList.add('is-open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#cierra').focus(); }
   function cerrar() { $('#drawer').classList.remove('is-open'); $('#scrim').classList.remove('is-open'); $('#drawer').setAttribute('aria-hidden', 'true'); if (prev && prev.focus) prev.focus(); }

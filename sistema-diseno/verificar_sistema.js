@@ -30,11 +30,13 @@ const check = (id, desc, ok, ev) => { res.push({ id, desc, ok: !!ok, ev: ev === 
       check('T3', 'Ningún texto visible baja de 12 px', fs_.length === 0, fs_.slice(0, 5).join(','));
       const emo = await p.evaluate(() => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(document.body.innerText.replace(/[✓✕✗◐✅]/g, '')));
       check('T4', 'La guía no usa emojis', !emo);
+      const bp = await p.evaluate(() => { const b = document.querySelector('.ds-btn-primary'), cs = getComputedStyle(b); const rgb = c => c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number), lum = a => { const r = a.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]; }; const x = lum(rgb(cs.color)), y = lum(rgb(cs.backgroundColor)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); });
+      check('T6', 'El texto del botón principal cumple contraste 4.5:1 sobre su fondo', bp >= 4.5, bp);
       // Foco visible
       await p.focus('.ds-btn'); await p.keyboard.press('Tab'); const f1 = await p.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
       check('T5', 'El foco por teclado es visible (anillo)', f1 && f1 !== 'none', f1);
       // Componentes presentes (cada patrón del inventario tiene su ejemplo)
-      const cls = ['ds-app', 'ds-side', 'ds-nav-item', 'ds-top', 'ds-card', 'ds-kpi', 'ds-btn', 'ds-icon-btn', 'ds-link-go', 'ds-link-ext', 'ds-seg', 'ds-chip-btn', 'ds-viewtoggle', 'ds-search', 'ds-tabs', 'ds-input', 'ds-select', 'ds-check', 'ds-pill', 'ds-tag', 'ds-notice', 'ds-empty', 'ds-table', 'ds-row-group', 'ds-row-detail', 'ds-row-click', 'ds-disclosure', 'ds-drawer', 'ds-scrim', 'ds-kv', 'ds-tip', 'ds-frame', 'ds-frame-overlay', 'ds-spinner', 'ds-progress', 'ds-meta', 'ds-table-stack', 'ds-list', 'ds-actions'];
+      const cls = ['ds-app', 'ds-side', 'ds-nav-item', 'ds-top', 'ds-card', 'ds-kpi', 'ds-btn', 'ds-icon-btn', 'ds-link-go', 'ds-link-ext', 'ds-seg', 'ds-chip-btn', 'ds-viewtoggle', 'ds-search', 'ds-tabs', 'ds-input', 'ds-select', 'ds-check', 'ds-pill', 'ds-tag', 'ds-notice', 'ds-empty', 'ds-table', 'ds-row-group', 'ds-row-detail', 'ds-row-click', 'ds-disclosure', 'ds-drawer', 'ds-scrim', 'ds-kv', 'ds-tip', 'ds-frame', 'ds-frame-overlay', 'ds-spinner', 'ds-progress', 'ds-meta', 'ds-table-stack', 'ds-list', 'ds-actions', 'ds-option', 'ds-disclosure-btn', 'ds-grid-5-7'];
       const falta = await p.evaluate(cls => cls.filter(c => !document.querySelector('.' + c)), cls);
       check('C1', 'La guía muestra un ejemplo vivo de cada componente', falta.length === 0, falta.join(','));
       // Fila desplegable y desplegables

@@ -476,3 +476,18 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **En celular** las tablas se apilan: cada fila se convierte en una ficha con sus etiquetas.
 - **Sistema de diseño:** se añaden `ds-table-stack`, `ds-list`, `ds-actions`, desplegable plano y la casilla de 24 px; los enlaces miden al menos 24 px de alto.
 - Pruebas: 89/89 (P1.1, nueva C89), 54/54 (P1.2) y 21/21 (sistema de diseño).
+
+---
+
+# Etapa 3 del rediseño: las cinco pestañas del Gerente con el sistema de diseño
+
+- **Estrategia y pilares:** encabezado sobrio (sin degradado ni tarjetas brillantes), «Qué decidir hoy» (lee el mismo resumen que Hoy), selectores de canal y de objetivo, los cuatro pilares con sus 17 frentes (acordeón exclusivo y «Expandir todos»), propósito y tablas de lo que sí y no hace.
+- **Hub, gobernanza y equipo:** los tres clústeres como opciones seleccionables con su detalle, las tres matrices (responsabilidades, autoridad y datos) en tablas, equipo y simulador de escalamiento (9 incidencias) sin emojis.
+- **Operación, cadencia y crisis:** sub-pestañas, «Cómo leer esta sección» desplegable, cadencias (frecuencia, perfil y detalle) con filas neutras, diagnóstico en 8 pasos en tabla, severidades y registro de 7 campos, playbook con filtros, búsqueda y vistas.
+- **Procesos y políticas:** tabla de 9 documentos con filtro, búsqueda, Previsualizar y Descargar.
+- **KPIs, éxito y glosario:** 36 indicadores con filtro por nivel, búsqueda y vista tarjetas o tabla, cobertura, cinco dimensiones, glosario con filtro y declaración final.
+- Sin emojis; el color solo indica estado. En celular las tablas se apilan.
+- **Transitorio:** las tarjetas interiores de la cadencia se adaptan con reglas acotadas y el módulo de Capacidad conserva su estilo hasta rehacerse con el Analista (etapa 4). El portal se fija en modo claro mientras se migran las vistas que faltan.
+- **Corrección del sistema de diseño:** los reinicios de `.ds-root` usan `:where()`; antes anulaban el color de texto de los botones principales. Nueva prueba T6 (contraste del botón principal).
+- Pruebas: 90/90 (P1.1, nueva C90), 54/54 (P1.2) y 22/22 (sistema de diseño).
+- Las tarjetas del Gerente en la cadencia llevan la etiqueta «Gerente», igual que las del Analista.

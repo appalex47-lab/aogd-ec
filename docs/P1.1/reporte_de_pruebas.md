@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 89 de 89 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 90 de 90 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -95,6 +95,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C87 | Semáforo de la Revisión Diaria por pacing: verde desde 100 %, rojo por debajo, sin ámbar | ✅ Aprobada | 5 comprobaciones |
 | C88 | Marco del portal con el sistema de diseño: barra lateral, 4 roles + glosario global, subpestañas 5/4/6, aria-current, sin emojis, cajón del glosario con Escape y retorno de foco | ✅ Aprobada | 8 comprobaciones de escritorio y 3 de celular |
 | C89 | Hoy con el sistema de diseño conserva todas sus funciones (fechas y fin de semana, perfil, cifras, casillas «hecho», fichas, desplegables, enlaces, estados de Acciones y tablas apiladas en celular) | ✅ Aprobada | 13 comprobaciones de escritorio y 2 de celular |
+| C90 | Gerente con el sistema de diseño conserva todas sus funciones (canales, objetivos, pilares, Qué decidir hoy, clústeres, matrices, simulador, sub-pestañas, diagnóstico, registro, playbook, cadencias, documentos, KPIs, cobertura, glosario) | ✅ Aprobada | 24 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
