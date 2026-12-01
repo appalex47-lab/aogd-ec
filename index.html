@@ -12,6 +12,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     
+    <link rel="stylesheet" href="sistema-diseno/tokens.css">
+    <link rel="stylesheet" href="sistema-diseno/componentes.css">
+    <style>.ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
     <script>
         tailwind.config = {
             theme: {
@@ -66,12 +69,7 @@
 #view-analista h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
 #view-analista .max-w-3xl>p,#view-analista .max-w-2xl>p,#view-analista h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
 #view-analista [class*="text-[10px]"],#view-analista [class*="text-[11px]"]{font-size:12px!important}
-#view-analista :focus-visible,#subnav-analista :focus-visible{outline:3px solid #0d9488!important;outline-offset:2px}
-/* Pestañas del Analista: subrayado en lugar de píldora rellena */
-#subnav-analista{gap:4px}
-#subnav-analista .an-tab-btn{background:transparent!important;color:#475569!important;box-shadow:none!important;border-radius:0!important;border-bottom:3px solid transparent;padding:12px 14px 9px!important;font-size:13px!important}
-#subnav-analista .an-tab-btn:hover{color:#0f172a!important;background:rgba(15,118,110,.06)!important}
-#subnav-analista .an-tab-btn.bg-teal-600{color:#0f766e!important;border-bottom-color:#0d9488;font-weight:800}
+#view-analista :focus-visible{outline:3px solid #0d9488!important;outline-offset:2px}
 /* Encabezado de Pilares */
 #an-panel-pilares>div:first-child{padding-block:30px!important;background:linear-gradient(120deg,#0a3433 0%,#0f172a 70%)!important}
 #an-panel-pilares>div:first-child .rounded-3xl{border-radius:24px!important;padding:28px!important}
@@ -168,14 +166,9 @@
 #view-gerente h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
 #view-gerente .max-w-3xl>p,#view-gerente .max-w-2xl>p,#view-gerente h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
 #view-gerente [class*="text-[9px]"],#view-gerente [class*="text-[10px]"],#view-gerente [class*="text-[11px]"],#subnav-gerente [class*="text-[9px]"],#subnav-gerente [class*="text-[10px]"],#subnav-gerente [class*="text-[11px]"]{font-size:12px!important}
-#view-gerente :focus-visible,#subnav-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
+#view-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
 #view-gerente [class*="bg-slate-900"] h2,#view-gerente [class*="from-slate-900"] h2{color:#fff!important}
 #view-gerente [class*="bg-slate-900"] .max-w-3xl>p,#view-gerente [class*="from-slate-900"] .max-w-3xl>p,#view-gerente [class*="bg-slate-900"] h2+p{color:#cbd5e1!important}
-/* Pestañas del Gerente: subrayado en lugar de píldora rellena */
-#subnav-gerente{gap:4px}
-#subnav-gerente .mgr-tab-btn{background:transparent!important;color:#475569!important;box-shadow:none!important;border-radius:0!important;border-bottom:3px solid transparent;padding:12px 14px 9px!important;font-size:13px!important}
-#subnav-gerente .mgr-tab-btn:hover{color:#0f172a!important;background:rgba(79,70,229,.06)!important}
-#subnav-gerente .mgr-tab-btn.bg-indigo-600{color:#4338ca!important;border-bottom-color:#4f46e5;font-weight:800}
 /* Encabezado de Estrategia y Pilares */
 #mgr-panel-estrategia>div:first-child{padding-block:30px!important;background:linear-gradient(120deg,#1e1b4b 0%,#0f172a 72%)!important}
 #mgr-panel-estrategia>div:first-child .rounded-3xl{border-radius:24px!important;padding:28px!important}
@@ -220,10 +213,6 @@
     
 /* ===== Marco de Herramientas: mismo diseño que Analista y Gerente, con acento pizarra; solo presentación ===== */
 #view-herramientas{background:#f4f6f9}
-#subnav-herramientas{gap:4px}
-#subnav-herramientas .tool-tab-btn{background:transparent!important;color:#475569!important;box-shadow:none!important;border-radius:0!important;border-bottom:3px solid transparent;padding:12px 14px 9px!important;font-size:13px!important}
-#subnav-herramientas .tool-tab-btn:hover{color:#0f172a!important;background:rgba(15,23,42,.05)!important}
-#subnav-herramientas .tool-tab-btn.bg-slate-800{color:#0f172a!important;border-bottom-color:#1e293b;font-weight:800}
 #view-herramientas .tool-panel h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important}
 #view-herramientas .tool-panel h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
 #view-herramientas .tool-panel a[href^="herramientas/"]{background:#fff!important;color:#1e293b!important;border:1px solid #cbd5e1;box-shadow:none!important;font-size:13px!important;min-height:40px}
@@ -231,7 +220,7 @@
 #view-herramientas .tool-panel .rounded-2xl.border{border-radius:22px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -20px rgba(15,23,42,.3)!important;position:relative}
 #view-herramientas .text-slate-400{color:#5b6779}
 #view-herramientas .text-slate-500{color:#475569}
-#view-herramientas :focus-visible,#subnav-herramientas :focus-visible{outline:3px solid #1e293b!important;outline-offset:2px}
+#view-herramientas :focus-visible{outline:3px solid #1e293b!important;outline-offset:2px}
 .marco-ov{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(248,250,252,.96);text-align:center;padding:24px}
 .marco-ov.on{display:flex}
 .marco-ov p{margin:0}
@@ -247,136 +236,43 @@
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden flex flex-col min-h-screen">
 
-    <!-- ==================== HEADER GLOBAL & SUB-NAVEGACIÓN MODULAR ==================== -->
-    <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/90 no-print">
-        <!-- Fila 1: Identidad, Switcher de Rol y Acciones Rápidas -->
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-14 sm:h-16 gap-2 sm:gap-4">
-                <!-- Identificador Compacto -->
-                <button type="button" onclick="switchRoleView('gerente'); setManagerTab('estrategia');" aria-label="Inicio FESA E-commerce" class="flex items-center gap-2.5 text-left group shrink-0">
-                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-700 transition shrink-0">
-                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                        </svg>
-                    </div>
-                </button>
-
-                <!-- Switcher Principal de Rol (Desktop / Tablet) -->
-                <div class="hidden sm:inline-flex p-1 rounded-xl bg-slate-200/80 border border-slate-300/60 shrink-0" role="tablist" aria-label="Seleccionar vista de rol">
-                    <button type="button" onclick="switchRoleView('gerente')" id="role-tab-gerente" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5">
-                        <span>👔</span>
-                        <span>Gerente</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('analista')" id="role-tab-analista" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-                        <span>📊</span>
-                        <span>Analista</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-                        <span>🛠️</span>
-                        <span>Herramientas</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-                        <span>📅</span>
-                        <span>Hoy</span>
-                    </button>
-                </div>
-
-                <!-- Herramientas Globales: Glosario Drawer -->
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition">
-                        <span>📖</span>
-                        <span>Glosario</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Fila Exclusiva Móvil (< 640px): Switcher Principal de Rol a Ancho Completo -->
-            <div class="sm:hidden pb-2.5">
-                <div class="grid grid-cols-4 p-1 rounded-xl bg-slate-200/80 border border-slate-300/60" role="tablist" aria-label="Seleccionar vista de rol móvil">
-                    <button type="button" onclick="switchRoleView('gerente')" id="mobile-role-tab-gerente" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center justify-center gap-1.5">
-                        <span>👔</span>
-                        <span>Gerente</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('analista')" id="mobile-role-tab-analista" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                        <span>📊</span>
-                        <span>Analista</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('herramientas')" id="mobile-role-tab-herramientas" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                        <span>🛠️</span>
-                        <span>Herramientas</span>
-                    </button>
-                    <button type="button" onclick="switchRoleView('hoy')" id="mobile-role-tab-hoy" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                        <span>📅</span>
-                        <span>Hoy</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Fila 2: Pestañas de Espacio de Trabajo (Vistas Modulares) -->
-        <div class="bg-slate-50/90 border-t border-slate-200/70">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <!-- Sub-tabs: Vista Gerente (5 Módulos) -->
-                <nav id="subnav-gerente" class="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Módulos del Gerente">
-                    <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5">
-                        <span>Estrategia y Pilares</span>
-                    </button>
-                    <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Hub, Gobernanza y Equipo</span>
-                    </button>
-                    <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Operación, Cadencia y Crisis</span>
-                    </button>
-                    <button type="button" onclick="setManagerTab('procesos')" id="mgr-tab-procesos" class="mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Procesos y Políticas</span>
-                        <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">9</span>
-                    </button>
-                    <button type="button" onclick="setManagerTab('kpis')" id="mgr-tab-kpis" class="mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>KPIs, Éxito y Glosario</span>
-                    </button>
-                </nav>
-
-                <!-- Sub-tabs: Vista Analista (3 Módulos) -->
-                <nav id="subnav-analista" class="hidden items-center gap-1.5 py-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Módulos del Analista">
-                    <button type="button" onclick="setAnalystTab('pilares')" id="an-tab-pilares" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-xs transition flex items-center gap-1.5">
-                        <span>Enfoque y áreas de acción</span>
-                    </button>
-                    <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Ecosistema de Herramientas Vivas</span>
-                    </button>
-                    <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Agenda Híbrida y Cadencias</span>
-                    </button>
-                    <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Carga y Capacidad</span>
-                    </button>
-                </nav>
-
-                <!-- Sub-tabs: Vista Herramientas -->
-                <nav id="subnav-herramientas" class="hidden items-center gap-1.5 py-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Herramientas">
-                    <button type="button" onclick="setHerramienta('tablero')" id="tool-tab-tablero" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white shadow-xs transition flex items-center gap-1.5">
-                        <span>Salud del negocio • Revisión Diaria</span>
-                    </button>
-                    <button type="button" onclick="setHerramienta('trafico')" id="tool-tab-trafico" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Tráfico y Conversión</span>
-                    </button>
-                    <button type="button" onclick="setHerramienta('comercial')" id="tool-tab-comercial" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Comercial</span>
-                    </button>
-                    <button type="button" onclick="setHerramienta('demanda')" id="tool-tab-demanda" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Demanda</span>
-                    </button>
-                    <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>Acciones</span>
-                    </button>
-                    <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5">
-                        <span>📖 Guía de uso</span>
-                    </button>
-                </nav>
-            </div>
-        </div>
+    <!-- ==================== MARCO DEL PORTAL: BARRA LATERAL (sistema de diseño) ==================== -->
+    <div class="ds-app flex-1">
+    <header id="app-nav" class="ds-side ds-root no-print">
+        <button type="button" onclick="switchRoleView('gerente'); setManagerTab('estrategia');" aria-label="Inicio FESA E-commerce" class="ds-brand"><span class="ds-brand-mark">AO</span><span>FESA · E-commerce</span></button>
+        <div class="ds-navgrp">ROL</div>
+        <nav class="ds-nav" id="role-nav" aria-label="Seleccionar vista de rol">
+            <button type="button" onclick="switchRoleView('gerente')" id="role-tab-gerente" class="ds-nav-item is-on" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Gerente</span></button>
+            <button type="button" onclick="switchRoleView('analista')" id="role-tab-analista" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg><span>Analista</span></button>
+            <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
+            <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
+            <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
+        </nav>
+        <div class="ds-navgrp" id="nav-grp">GERENTE</div>
+        <nav id="subnav-gerente" class="ds-nav" aria-label="Módulos del Gerente">
+            <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="mgr-tab-btn ds-nav-item is-on" aria-current="page"><span>Estrategia y pilares</span></button>
+            <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="mgr-tab-btn ds-nav-item"><span>Hub, gobernanza y equipo</span></button>
+            <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="mgr-tab-btn ds-nav-item"><span>Operación, cadencia y crisis</span></button>
+            <button type="button" onclick="setManagerTab('procesos')" id="mgr-tab-procesos" class="mgr-tab-btn ds-nav-item"><span>Procesos y políticas</span><span class="ds-nav-count">9</span></button>
+            <button type="button" onclick="setManagerTab('kpis')" id="mgr-tab-kpis" class="mgr-tab-btn ds-nav-item"><span>KPIs, éxito y glosario</span></button>
+        </nav>
+        <nav id="subnav-analista" class="ds-nav hidden" aria-label="Módulos del Analista">
+            <button type="button" onclick="setAnalystTab('pilares')" id="an-tab-pilares" class="an-tab-btn ds-nav-item is-on" aria-current="page"><span>Enfoque y áreas de acción</span></button>
+            <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="an-tab-btn ds-nav-item"><span>Ecosistema de herramientas</span></button>
+            <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="an-tab-btn ds-nav-item"><span>Agenda y cadencias</span></button>
+            <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="an-tab-btn ds-nav-item"><span>Carga y capacidad</span></button>
+        </nav>
+        <nav id="subnav-herramientas" class="ds-nav hidden" aria-label="Herramientas">
+            <button type="button" onclick="setHerramienta('tablero')" id="tool-tab-tablero" class="tool-tab-btn ds-nav-item is-on" aria-current="page"><span>Salud del negocio · Revisión Diaria</span></button>
+            <button type="button" onclick="setHerramienta('trafico')" id="tool-tab-trafico" class="tool-tab-btn ds-nav-item"><span>Tráfico y Conversión</span></button>
+            <button type="button" onclick="setHerramienta('comercial')" id="tool-tab-comercial" class="tool-tab-btn ds-nav-item"><span>Comercial</span></button>
+            <button type="button" onclick="setHerramienta('demanda')" id="tool-tab-demanda" class="tool-tab-btn ds-nav-item"><span>Demanda</span></button>
+            <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn ds-nav-item"><span>Acciones</span></button>
+            <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn ds-nav-item"><span>Guía de uso</span></button>
+        </nav>
     </header>
 
+    <div class="min-w-0 flex flex-col">
     <!-- ==================== CONTENEDOR PRINCIPAL ==================== -->
     <div class="flex-1">
 
@@ -551,11 +447,11 @@
                                     </p>
                                 </div>
                                 <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-                                    <button type="button" onclick="setManagerTab('hub')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                                    <button type="button" onclick="setManagerTab('hub')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800" style="min-height:32px">
                                         Ver Matriz RACI →
                                     </button>
                                     <span class="text-slate-300">•</span>
-                                    <button type="button" onclick="setManagerTab('procesos')" class="text-xs font-bold text-emerald-700 hover:text-emerald-900">
+                                    <button type="button" onclick="setManagerTab('procesos')" class="text-xs font-bold text-emerald-700 hover:text-emerald-900" style="min-height:32px">
                                         Procesos y Políticas →
                                     </button>
                                 </div>
@@ -1435,6 +1331,20 @@
         </main>
     </div>
 
+    <!-- ==================== FOOTER COMPACTO ==================== -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <div>
+                <strong class="text-slate-800">Control Documental • Propuesta integral para revisión y validación organizacional.</strong> Las metas, SLA, facultades y fuentes oficiales deberán formalizarse con las áreas correspondientes antes de convertirse en compromisos institucionales.
+            </div>
+            <button type="button" onclick="window.scrollTo({top:0, behavior:'smooth'})" class="font-bold text-indigo-600 hover:text-indigo-800 shrink-0">
+                Subir ↑
+            </button>
+        </div>
+    </footer>
+    </div>
+    </div>
+
     <!-- ==================== PANEL LATERAL DESLIZANTE (SLIDE-OVER DRAWER) ==================== -->
     <div id="context-drawer-backdrop" onclick="closeContextDrawer()" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden transition-opacity no-print"></div>
     <aside id="context-drawer" aria-hidden="true" class="fixed top-0 right-0 z-50 h-full w-full max-w-2xl bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 ease-out flex flex-col no-print">
@@ -1460,17 +1370,6 @@
         </div>
     </aside>
 
-    <!-- ==================== FOOTER COMPACTO ==================== -->
-    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-            <div>
-                <strong class="text-slate-800">Control Documental • Propuesta integral para revisión y validación organizacional.</strong> Las metas, SLA, facultades y fuentes oficiales deberán formalizarse con las áreas correspondientes antes de convertirse en compromisos institucionales.
-            </div>
-            <button type="button" onclick="window.scrollTo({top:0, behavior:'smooth'})" class="font-bold text-indigo-600 hover:text-indigo-800 shrink-0">
-                Subir ↑
-            </button>
-        </div>
-    </footer>
 
     <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
     <script>
@@ -1489,35 +1388,31 @@
         // ==================== NAVEGACIÓN PRINCIPAL POR ROLES Y PESTAÑAS ====================
         function switchRoleView(role) {
             activeRole = role;
-            const cfg = {
-                gerente:      { on: 'bg-white text-indigo-700', mob: 'bg-white text-indigo-700', subnav: 'subnav-gerente' },
-                analista:     { on: 'bg-teal-600 text-white',   mob: 'bg-teal-600 text-white',   subnav: 'subnav-analista' },
-                herramientas: { on: 'bg-slate-800 text-white',  mob: 'bg-slate-800 text-white',  subnav: 'subnav-herramientas' },
-                hoy:          { on: 'bg-indigo-700 text-white', mob: 'bg-indigo-700 text-white', subnav: null }
-            };
-            Object.keys(cfg).forEach(r => {
+            const subnav = { gerente: 'subnav-gerente', analista: 'subnav-analista', herramientas: 'subnav-herramientas', hoy: null };
+            const grupos = { gerente: 'GERENTE', analista: 'ANALISTA', herramientas: 'HERRAMIENTAS', hoy: '' };
+            Object.keys(subnav).forEach(r => {
                 const active = r === role;
                 document.getElementById('view-' + r).classList.toggle('hidden', !active);
-                const sub = cfg[r].subnav ? document.getElementById(cfg[r].subnav) : null;
-                if (sub) { sub.classList.toggle('hidden', !active); sub.classList.toggle('flex', active); }
+                const sub = subnav[r] ? document.getElementById(subnav[r]) : null;
+                if (sub) sub.classList.toggle('hidden', !active);
                 const d = document.getElementById('role-tab-' + r);
-                const m = document.getElementById('mobile-role-tab-' + r);
-                if (d) d.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ' + (active ? cfg[r].on + ' shadow-sm' : 'text-slate-600 hover:text-slate-900');
-                if (m) m.className = 'py-1.5 px-0.5 rounded-lg text-xs font-bold tracking-tight transition flex flex-col items-center justify-center gap-0 ' + (active ? cfg[r].mob + ' shadow-sm' : 'text-slate-600 hover:text-slate-900');
+                if (d) { d.classList.toggle('is-on', active); if (active) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current'); }
             });
+            const g = document.getElementById('nav-grp'); if (g) { g.textContent = grupos[role] || ''; g.style.display = grupos[role] ? '' : 'none'; }
             // Carga diferida de la herramienta activa (solo la primera vez que se abre)
             if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);
             if (role === 'hoy') { renderHoy(); if (hoyAcc.estado === 'sin-cargar') hoyAccionesCargar(); }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        // Elemento activo de una barra de pestañas: clase de selección + aria-current
+        function marcarPestana(clase, activoId) {
+            document.querySelectorAll('.' + clase).forEach(btn => { const on = btn.id === activoId; btn.classList.toggle('is-on', on); if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current'); });
+        }
 
         function setHerramienta(id, sinScroll) {
             window.herramientaActiva = id;
-            ['tablero', 'trafico', 'comercial', 'demanda', 'acciones', 'guia'].forEach(t => {
-                document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id);
-                document.getElementById('tool-tab-' + t).className = 'tool-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ' +
-                    (t === id ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white');
-            });
+            ['tablero', 'trafico', 'comercial', 'demanda', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
+            marcarPestana('tool-tab-btn', 'tool-tab-' + id);
             const fr = document.getElementById(id + '-frame');
             if (fr && !fr.getAttribute('src')) { marcoCargando(id); fr.setAttribute('src', fr.dataset.src); }
             if (!sinScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1570,13 +1465,7 @@
             const panel = document.getElementById(`mgr-panel-${tabId}`);
             if (panel) panel.classList.remove('hidden');
 
-            document.querySelectorAll('.mgr-tab-btn').forEach(btn => {
-                btn.className = 'mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5';
-            });
-            const activeBtn = document.getElementById(`mgr-tab-${tabId}`);
-            if (activeBtn) {
-                activeBtn.className = 'mgr-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5';
-            }
+            marcarPestana('mgr-tab-btn', `mgr-tab-${tabId}`);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -2119,13 +2008,7 @@
             const panel = document.getElementById(`an-panel-${tabId}`);
             if (panel) panel.classList.remove('hidden');
 
-            document.querySelectorAll('.an-tab-btn').forEach(btn => {
-                btn.className = 'an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-1.5';
-            });
-            const activeBtn = document.getElementById(`an-tab-${tabId}`);
-            if (activeBtn) {
-                activeBtn.className = 'an-tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-xs transition flex items-center gap-1.5';
-            }
+            marcarPestana('an-tab-btn', `an-tab-${tabId}`);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -6471,15 +6354,25 @@
         }
 
         // ==================== SLIDE-OVER DRAWER CONTEXTUAL & GLOSARIO ====================
+        // Cajón lateral accesible: anuncia su estado, mueve el foco al abrir, lo devuelve al cerrar y se cierra con Escape.
+        let cajonPrevio = null;
         function showDrawer() {
+            const d = document.getElementById('context-drawer');
+            if (d.getAttribute('aria-hidden') !== 'false') cajonPrevio = document.activeElement;
             document.getElementById('context-drawer-backdrop').classList.remove('hidden');
-            document.getElementById('context-drawer').classList.remove('translate-x-full');
+            d.classList.remove('translate-x-full'); d.setAttribute('aria-hidden', 'false'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'drawer-title');
+            const cierra = d.querySelector('button[aria-label="Cerrar panel"]'); if (cierra) setTimeout(() => cierra.focus({ preventScroll: true }), 0);
         }
 
         function closeContextDrawer() {
-            document.getElementById('context-drawer').classList.add('translate-x-full');
+            const d = document.getElementById('context-drawer');
+            const estabaAbierto = d.getAttribute('aria-hidden') === 'false';
+            d.classList.add('translate-x-full'); d.setAttribute('aria-hidden', 'true');
             document.getElementById('context-drawer-backdrop').classList.add('hidden');
+            if (estabaAbierto && cajonPrevio && cajonPrevio.focus && document.contains(cajonPrevio)) cajonPrevio.focus({ preventScroll: true });
+            cajonPrevio = null;
         }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('context-drawer').getAttribute('aria-hidden') === 'false') closeContextDrawer(); });
 
         function openGlossaryDrawer() {
             const subtitle = document.getElementById('drawer-subtitle');

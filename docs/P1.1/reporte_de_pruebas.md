@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 87 de 87 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 88 de 88 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -93,6 +93,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C85 | Hoy → «Lo más importante esta semana»: resumen guardado por cada herramienta, leído con fecha, aviso de viejo, filtro por perfil, texto escapado y enlaces seguros | ✅ Aprobada | 4 herramientas; 1 sola escritura si no cambia |
 | C86 | Mejoras de Hoy: enlaces dentro de las tareas del día, «Dónde mirar» como respaldo, «Por qué» en cada renglón, captura incompleta y texto de campañas | ✅ Aprobada | 3 comprobaciones de portal; Tráfico y Revisión Diaria |
 | C87 | Semáforo de la Revisión Diaria por pacing: verde desde 100 %, rojo por debajo, sin ámbar | ✅ Aprobada | 5 comprobaciones |
+| C88 | Marco del portal con el sistema de diseño: barra lateral, 4 roles + glosario global, subpestañas 5/4/6, aria-current, sin emojis, cajón del glosario con Escape y retorno de foco | ✅ Aprobada | 8 comprobaciones de escritorio y 3 de celular |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

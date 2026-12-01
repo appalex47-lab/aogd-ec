@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Sistema de diseño AOGD · TOKENS
+   Fuente única de color, tipografía, espacio, radios y movimiento.
+   Todo componente (componentes.css) usa SOLO estas variables.
+   Modo claro por defecto; modo oscuro por preferencia del sistema o
+   forzado con data-theme="dark" / data-theme="light" en <html>.
+   ========================================================================== */
+:root {
+  /* Superficies */
+  --ds-bg: #f4f5f7;          /* fondo de página */
+  --ds-surface: #ffffff;     /* tarjetas, tablas, barra lateral */
+  --ds-surface-2: #fafbfc;   /* encabezados de tabla, filas de grupo, detalle */
+  --ds-chip: #eef0f4;        /* etiquetas neutras, hover */
+  --ds-line: #e1e4ea;        /* bordes */
+  --ds-line-strong: #c3c9d4; /* bordes de controles */
+
+  /* Texto */
+  --ds-ink: #14181f;         /* texto principal */
+  --ds-ink-2: #3a4250;       /* texto secundario fuerte */
+  --ds-mut: #5d6573;         /* texto de apoyo (≥ 4.5:1 sobre las superficies) */
+
+  /* Acento único (acciones, selección, enlaces) */
+  --ds-acc: #2540d9;
+  --ds-acc-bg: #eaeefc;
+  --ds-on-acc: #ffffff;      /* texto sobre un botón con fondo de acento */
+
+  /* Color solo para ESTADO (nunca decorativo) */
+  --ds-ok: #0f6b43;   --ds-ok-bg: #e3f4ec;
+  --ds-bad: #a82020;  --ds-bad-bg: #fbe9e9;
+  --ds-warn: #7a4f00; --ds-warn-bg: #fdf1d8;
+
+  /* Tipografía: una sola familia */
+  --ds-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ds-t-xs: 12px;   /* etiquetas, notas al pie (mínimo permitido) */
+  --ds-t-sm: 13px;   /* tablas densas, enlaces, botones pequeños */
+  --ds-t-base: 14px; /* texto de interfaz */
+  --ds-t-md: 15px;   /* texto de lectura */
+  --ds-t-lg: 16px;
+  --ds-t-h3: 18px;
+  --ds-t-h2: 20px;
+  --ds-t-h1: 24px;
+  --ds-t-display: 30px;
+  --ds-w-regular: 400; --ds-w-medium: 500; --ds-w-semibold: 600; --ds-w-bold: 700;
+  --ds-lh-tight: 1.2; --ds-lh: 1.45; --ds-lh-read: 1.6;
+
+  /* Espacio (escala de 4) */
+  --ds-s-1: 4px;  --ds-s-2: 8px;  --ds-s-3: 12px; --ds-s-4: 16px;
+  --ds-s-5: 20px; --ds-s-6: 24px; --ds-s-8: 32px; --ds-s-10: 40px; --ds-s-12: 48px;
+
+  /* Forma: dos radios y la píldora */
+  --ds-r: 8px;          /* tarjetas, tablas, cajones */
+  --ds-r-sm: 6px;       /* botones, campos, filas de navegación */
+  --ds-r-pill: 999px;   /* estados y chips */
+
+  /* Elevación: solo para capas flotantes */
+  --ds-shadow-pop: 0 12px 32px rgba(15, 20, 30, .16);
+  --ds-scrim: rgba(15, 20, 30, .45);
+
+  /* Controles */
+  --ds-control-h: 36px;       /* altura mínima de botones y campos */
+  --ds-control-h-touch: 44px; /* en pantallas táctiles */
+  --ds-focus: 0 0 0 2px var(--ds-surface), 0 0 0 4px var(--ds-acc);
+
+  /* Layout */
+  --ds-side-w: 244px;
+  --ds-drawer-w: 640px;
+  --ds-content-max: 1280px;
+
+  /* Capas */
+  --ds-z-nav: 20; --ds-z-drawer: 50; --ds-z-tip: 60;
+
+  /* Movimiento */
+  --ds-dur: 160ms; --ds-ease: cubic-bezier(.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ds-bg: #0f1218; --ds-surface: #171b23; --ds-surface-2: #1b2029; --ds-chip: #232936;
+    --ds-line: #2a303b; --ds-line-strong: #434b5a;
+    --ds-ink: #e8ebf0; --ds-ink-2: #c3c9d4; --ds-mut: #98a1b0;
+    --ds-acc: #8ea2ff; --ds-acc-bg: #1f2a55; --ds-on-acc: #0f1218;
+    --ds-ok: #5ad39a; --ds-ok-bg: #12301f;
+    --ds-bad: #ff9a9a; --ds-bad-bg: #3a1818;
+    --ds-warn: #f2c35c; --ds-warn-bg: #3a2e10;
+    --ds-shadow-pop: 0 12px 32px rgba(0, 0, 0, .5); --ds-scrim: rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ds-bg: #0f1218; --ds-surface: #171b23; --ds-surface-2: #1b2029; --ds-chip: #232936;
+  --ds-line: #2a303b; --ds-line-strong: #434b5a;
+  --ds-ink: #e8ebf0; --ds-ink-2: #c3c9d4; --ds-mut: #98a1b0;
+  --ds-acc: #8ea2ff; --ds-acc-bg: #1f2a55; --ds-on-acc: #0f1218;
+  --ds-ok: #5ad39a; --ds-ok-bg: #12301f;
+  --ds-bad: #ff9a9a; --ds-bad-bg: #3a1818;
+  --ds-warn: #f2c35c; --ds-warn-bg: #3a2e10;
+  --ds-shadow-pop: 0 12px 32px rgba(0, 0, 0, .5); --ds-scrim: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
