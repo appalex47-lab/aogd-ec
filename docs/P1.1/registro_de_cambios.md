@@ -346,3 +346,15 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Texto para Abasto** en cuatro renglones: Situación, Impacto, Pedimos y Para cuándo (lo define Abasto). El resumen corrido se conserva para «Registrar acción» y para imprimir.
 - Se mantiene el aviso de que el tablero no incluye existencias: «falta producto» se infiere de los negados.
 - Archivos: `herramientas/Demanda.html` y `herramientas/tailwind.css` (autorizado por el propietario). C30 y P18 admiten estos archivos. Pruebas: 78/78 y 54/54.
+
+---
+
+# Demanda → Negados: lista por prioridad, fechas y meses, rachas y lectura de demanda
+
+- **Lista por prioridad:** los productos se agrupan en «Prioridad alta · N productos», «media» y «baja» (esta última plegada). Cada encabezado resume piezas a cubrir, monto en riesgo y pedidos pendientes. Los grupos coinciden con «Qué hacer esta semana» (antes podían contar distinto). Dentro de cada grupo, de mayor a menor monto negado por semana; se pliegan con un clic.
+- **Piezas negadas con fecha y mes:** cada barra lleva la fecha de inicio de su semana y la cifra; una franja arriba marca el mes. El detalle (semana, piezas, monto) sale al pasar el cursor. Un selector **Semanas / Meses** suma las barras por mes (* = mes con menos de 4 semanas).
+- **Vistas de producto (GA4):** línea semanal (o barras por mes) con cifras y las mismas franjas de mes; la escala va del mínimo al máximo para que se vea la tendencia. GA4 por producto trae vistas y carritos; las sesiones son del sitio y por canal (Tráfico y Conversión).
+- **Rachas:** «Negado N semanas seguidas», «Sube/Baja N semanas seguidas», «N meses seguidos con negados», y en GA4 «Al alza N semanas seguidas», «N meses seguidos al alza» y el cambio desde la primera semana.
+- **Lectura de demanda:** combina negados y visitas en una acción adicional: demanda creciente no atendida (asegurar abasto y no frenar campañas), estable no atendida (subir el pedido base), interés en caída (reponer y recuperar visibilidad sin sobrepedir), posible pico nuevo (confirmar campaña o temporada) o quiebre reciente. Sin GA4 con historial suficiente, lo dice.
+- **Más historial:** la ficha mira hasta 26 semanas si hay datos (negados: se cargan 26 semanas de la nube; GA4: se pide la serie larga). La prioridad sigue calculándose con las últimas 12. Con los datos de demostración solo hay 12 semanas.
+- Archivos: `herramientas/Demanda.html` y `tailwind.css` (autorizado). Pruebas: 79/79 y 54/54.
