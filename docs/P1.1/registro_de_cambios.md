@@ -525,3 +525,11 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Cadencia, carga de trabajo (Carga) y cajón lateral rehechos** con los componentes del sistema de diseño: paneles `ds-box`, etiquetas `ds-tag` y `ds-tag-btn`, medidores `ds-progress`, botones, campos y tablas. Se retiran los ~24 reglas de adaptación de colores antiguos. El color queda solo para estado: las categorías y objetivos ya no llevan colores propios.
 - Sistema de diseño: nuevos `ds-box`, `ds-tag` (variantes), `ds-tag-btn`, `ds-progress.is-lg` y utilidades de texto; documentados en la guía.
 - Pruebas: 94/94 (P1.1, nuevas C93 y C94), 54/54 (P1.2) y 22/22 (sistema de diseño).
+
+---
+
+# Demanda → Negados: sustancia activa
+
+- **Carga:** el archivo de negados acepta la columna opcional «Sustancia activa» (el machote ya la trae). Si un archivo posterior no la trae, se conserva la sustancia que ya tenía cada SKU. Base de datos: columna `sustancia` (texto, opcional) en `demanda_negados`.
+- **Vista nueva «Ver negados por: Producto | Sustancia activa»:** agrupa lo negado por sustancia (todas las marcas y presentaciones): productos, sucursales, semanas con negados, veces, piezas, monto y productos de prioridad alta; despliega los productos de cada sustancia, agrupa lo que no trae sustancia como «Sin sustancia», muestra qué parte del monto tiene sustancia identificada y se descarga en CSV. La vista por producto no cambia.
+- Autorizado por el propietario. Pruebas: 95/95 (nueva C95).
