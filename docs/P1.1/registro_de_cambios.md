@@ -462,3 +462,17 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - Sin emojis en la navegación; íconos de línea. Se retiran los estilos antiguos de las pestañas.
 - Los dos enlaces del apartado «Propósito» de Estrategia (Matriz RACI y Procesos y Políticas) pasan a 32 px de alto mínimo.
 - Pruebas: 88/88 (P1.1, nueva C88), 54/54 (P1.2) y 21/21 (sistema de diseño). El contenido de las pestañas no cambia en esta etapa.
+
+---
+
+# Etapa 2 del rediseño: Hoy con el sistema de diseño
+
+- **Hoy pasa de tarjetas altas a tablas**, con la misma información y las mismas funciones. La vista pasó de unos 3,400 px a unos 3,600 px con más contenido visible por pantalla y sin cajas dentro de cajas.
+- **Encabezado:** fecha, marcas de la semana y la quincena, Anterior / Hoy / Siguiente, selector de fecha y perfil (Gerente, Analista, Ambos).
+- **Cifras del día (nuevas):** Decidir hoy, Atender esta semana, Actividades del día con avance, y Acciones abiertas con las que vencen.
+- **«Lo más importante esta semana»:** tabla por prioridad con «Por qué», fecha de actualización y enlace «Abrir». Sin emojis ni símbolos de aviso: el estado va en etiquetas con texto.
+- **Actividades del Analista y del Gerente:** una tabla por perfil, agrupada por momento del día. Cada fila conserva la casilla «hecho», «Recibe», «Decide» (según Completo/Resumido), los indicadores («Se mide con», con «Ver los N indicadores restantes»), las fichas de actividad, de bloque y de ritual, «Ver los 8 puntos», «Ver ficha A1», las preguntas antes de empezar y «Abrir en la herramienta».
+- **Acciones para hoy:** una sola tabla agrupada (vencidas, vencen hoy, próximos 7 días) y todos sus estados: cargar, cargando, clave, error con reintentar, lista, «Ver todas» y nombre.
+- **En celular** las tablas se apilan: cada fila se convierte en una ficha con sus etiquetas.
+- **Sistema de diseño:** se añaden `ds-table-stack`, `ds-list`, `ds-actions`, desplegable plano y la casilla de 24 px; los enlaces miden al menos 24 px de alto.
+- Pruebas: 89/89 (P1.1, nueva C89), 54/54 (P1.2) y 21/21 (sistema de diseño).

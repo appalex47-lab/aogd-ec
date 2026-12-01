@@ -34,7 +34,7 @@ const check = (id, desc, ok, ev) => { res.push({ id, desc, ok: !!ok, ev: ev === 
       await p.focus('.ds-btn'); await p.keyboard.press('Tab'); const f1 = await p.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
       check('T5', 'El foco por teclado es visible (anillo)', f1 && f1 !== 'none', f1);
       // Componentes presentes (cada patrón del inventario tiene su ejemplo)
-      const cls = ['ds-app', 'ds-side', 'ds-nav-item', 'ds-top', 'ds-card', 'ds-kpi', 'ds-btn', 'ds-icon-btn', 'ds-link-go', 'ds-link-ext', 'ds-seg', 'ds-chip-btn', 'ds-viewtoggle', 'ds-search', 'ds-tabs', 'ds-input', 'ds-select', 'ds-check', 'ds-pill', 'ds-tag', 'ds-notice', 'ds-empty', 'ds-table', 'ds-row-group', 'ds-row-detail', 'ds-row-click', 'ds-disclosure', 'ds-drawer', 'ds-scrim', 'ds-kv', 'ds-tip', 'ds-frame', 'ds-frame-overlay', 'ds-spinner', 'ds-progress', 'ds-meta'];
+      const cls = ['ds-app', 'ds-side', 'ds-nav-item', 'ds-top', 'ds-card', 'ds-kpi', 'ds-btn', 'ds-icon-btn', 'ds-link-go', 'ds-link-ext', 'ds-seg', 'ds-chip-btn', 'ds-viewtoggle', 'ds-search', 'ds-tabs', 'ds-input', 'ds-select', 'ds-check', 'ds-pill', 'ds-tag', 'ds-notice', 'ds-empty', 'ds-table', 'ds-row-group', 'ds-row-detail', 'ds-row-click', 'ds-disclosure', 'ds-drawer', 'ds-scrim', 'ds-kv', 'ds-tip', 'ds-frame', 'ds-frame-overlay', 'ds-spinner', 'ds-progress', 'ds-meta', 'ds-table-stack', 'ds-list', 'ds-actions'];
       const falta = await p.evaluate(cls => cls.filter(c => !document.querySelector('.' + c)), cls);
       check('C1', 'La guía muestra un ejemplo vivo de cada componente', falta.length === 0, falta.join(','));
       // Fila desplegable y desplegables
