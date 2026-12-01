@@ -151,6 +151,7 @@
                         <tbody id="imp-tbody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
+                <div id="imp-plan" class="space-y-2"></div>
                 <p class="text-xs text-slate-500">Si una fecha, canal, fuente y dispositivo ya existe, sus valores se reemplazan (el valor anterior se conserva 60 días en el historial).</p>
             </div>
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
@@ -1095,7 +1096,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         }
         renderTabsYFiltros(); avisoCorte();
         document.querySelectorAll('.panel-vista').forEach(p => p.classList.add('hidden'));
-        if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); }
+        if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); pintarPanelDatosT(); }
         if (!hayDatos) { if (S.vista === 'config') return; if (S.vista === 'acciones') { document.getElementById('panel-acciones').classList.remove('hidden'); renderAcciones({ alertas: [] }); } return; }
         const A = analisis();
         renderResumen(A); renderFuentes(A); renderCampanas(A); renderFunnel(A); renderDispositivo(A); renderAcciones(A);
@@ -1288,11 +1289,120 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         w.innerHTML = p.advertencias.slice(0, 40).map(a => `<div>• ${esc(a)}</div>`).join('') + (p.advertencias.length > 40 ? `<div class="font-bold">… y ${p.advertencias.length - 40} más.</div>` : '');
         document.getElementById('imp-tbody').innerHTML = p.registros.slice(0, 8).map(r => `<tr><td class="px-3 py-1.5">${r.f}</td><td class="px-3 py-1.5">${r.c}</td><td class="px-3 py-1.5">${esc(r.s)}</td><td class="px-3 py-1.5">${esc(r.k || '—')}</td><td class="px-3 py-1.5">${r.d}</td><td class="px-3 py-1.5 text-right">${fmtN(r.ses)}</td><td class="px-3 py-1.5 text-right">${fmtN(r.ped)}</td></tr>`).join('');
         const m = document.getElementById('modal-import'); m.classList.remove('hidden'); m.classList.add('flex');
+        pintarPlanImport();
     }
     function cerrarImport() { const m = document.getElementById('modal-import'); m.classList.add('hidden'); m.classList.remove('flex'); window._pendiente = null; }
 
+
+    // =====================================================================
+    // DATOS CARGADOS: cobertura por mes, «qué va a pasar» al cargar y borrado con control
+    // =====================================================================
+    const MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const nubeOkT = () => NUBE.activo && !S.demo;
+    let COBT = null;
+    const mesesDeT = (desde, hasta) => { const out = []; let [y, m] = desde.slice(0, 7).split('-').map(Number); const fin = hasta.slice(0, 7); for (;;) { const k = `${y}-${String(m).padStart(2, '0')}`; out.push(k); if (k >= fin) break; m++; if (m > 12) { m = 1; y++; } } return out; };
+    function coberturaLocalT() {
+        const dias = new Map(); S.registros.forEach(r => dias.set(r.f, (dias.get(r.f) || 0) + 1)); if (!dias.size) return { estado: 'ok', filas: 0, meses: {} };
+        const fs = [...dias.keys()].sort(), meses = {}; fs.forEach(f => { const k = f.slice(0, 7), o = meses[k] = meses[k] || { n: 0, ini: f, fin: f }; o.n += dias.get(f); if (f < o.ini) o.ini = f; if (f > o.fin) o.fin = f; });
+        return { estado: 'ok', desde: fs[0], hasta: fs[fs.length - 1], filas: S.registros.length, meses };
+    }
+    async function coberturaNubeT() {
+        const cli = NUBE.client, T = 'trafico_registros', un = async asc => { const r = await cli.from(T).select('fecha').order('fecha', { ascending: asc }).limit(1); if (r.error) throw r.error; return r.data && r.data[0] ? r.data[0].fecha : null; };
+        const [a, z] = await Promise.all([un(true), un(false)]); if (!a) return { estado: 'ok', filas: 0, meses: {} }; const meses = {};
+        await Promise.all(mesesDeT(a, z).map(async k => { const ini = `${k}-01`, fin = finMes(k), c = await cli.from(T).select('fecha', { count: 'exact', head: true }).gte('fecha', ini).lte('fecha', fin); if (c.error) throw c.error; if (!c.count) return;
+            const f1 = await cli.from(T).select('fecha').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: true }).limit(1), f2 = await cli.from(T).select('fecha').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).limit(1);
+            meses[k] = { n: c.count, ini: f1.data[0].fecha, fin: f2.data[0].fecha }; }));
+        return { estado: 'ok', desde: a, hasta: z, filas: Object.values(meses).reduce((x, m) => x + m.n, 0), meses };
+    }
+    function pedirCoberturaT(forzar) {
+        if (!nubeOkT()) { COBT = coberturaLocalT(); return COBT; } if (forzar) COBT = null;
+        if (!COBT) { COBT = { estado: 'cargando', meses: {} }; coberturaNubeT().then(c => { COBT = c; pintarPanelDatosT(); }).catch(e => { console.error(e); COBT = { estado: 'error', meses: {} }; pintarPanelDatosT(); }); }
+        return COBT;
+    }
+    function estadoMesT(k, m) {
+        const nombre = MES_C[Number(k.slice(5)) - 1]; if (!m) return ['no', nombre, 'Sin datos de este mes'];
+        const hoy = hoyISO(), ayer = addDias(hoy, -1), esp = k === ayer.slice(0, 7) ? ayer : k > ayer.slice(0, 7) ? m.fin : finMes(k), d = f => Number(f.slice(8)), tol = 3, dd = n => String(n).padStart(2, '0');
+        const fi = d(m.ini) > 1 + tol ? `del 01 al ${dd(d(m.ini) - 1)}` : null, ff = d(m.fin) < d(esp) - tol ? `del ${dd(d(m.fin) + 1)} al ${dd(d(esp))}` : null;
+        if (!fi && !ff) return ['ok', nombre + ' ✓', 'Completo'];
+        return ['par', `${nombre} ⚠ ${dd(d(m.ini))}–${dd(d(m.fin))}`, 'Faltan ' + [fi, ff].filter(Boolean).join(' y ') + ' de ' + MESES[Number(k.slice(5)) - 1].toLowerCase()];
+    }
+    function pintarPanelDatosT() {
+        if (S.vista !== 'config') return; const host = document.getElementById('panel-config'); if (!host) return; let d = host.querySelector(':scope > #datos-cargados'); if (!d) { d = document.createElement('div'); d.id = 'datos-cargados'; host.prepend(d); }
+        const c = pedirCoberturaT(), cls = { ok: 'bg-emerald-50 text-emerald-800 border-emerald-200', par: 'bg-amber-50 text-amber-900 border-amber-200', no: 'bg-slate-100 text-slate-500 border-slate-200 border-dashed' };
+        const fin = addDias(hoyISO(), -1), ult = mesesDeT(addDias(`${fin.slice(0, 7)}-01`, -150), fin), ks = [...new Set([...ult, ...Object.keys(c.meses || {})])].sort().slice(-8);
+        const abrir = "document.getElementById('file-upload').click()", chips = ks.map(k => { const [cl, et, ay] = estadoMesT(k, (c.meses || {})[k]); return `<button type="button" onclick="${abrir}" title="${esc(ay)}. Clic para cargar un archivo" class="px-2 py-0.5 rounded-lg border text-xs font-extrabold ${cls[cl]}">${et}</button>`; }).join(' ');
+        const faltan = ks.map(k => estadoMesT(k, (c.meses || {})[k])).filter(e => e[0] === 'par').map(e => e[2]);
+        const cuerpo = c.estado === 'cargando' ? '<p class="mt-2 text-xs text-slate-500">Consultando lo que hay cargado…</p>' : c.estado === 'error' ? '<p class="mt-2 text-xs text-rose-700">No se pudo consultar lo cargado. Intenta de nuevo.</p>' : !c.desde ? '<p class="mt-2 text-xs text-slate-600">Sin datos todavía. Carga un archivo para empezar.</p>'
+            : `<p class="mt-1 text-sm font-extrabold text-slate-900">${fechaCorta(c.desde)}/${c.desde.slice(0, 4)} → ${fechaCorta(c.hasta)}/${c.hasta.slice(0, 4)}</p><p class="text-xs text-slate-500">${fmtN(c.filas)} filas</p><div class="mt-2 flex flex-wrap gap-1">${chips}</div>${faltan.length ? `<p class="mt-1 text-xs text-amber-800">${faltan.slice(0, 2).map(esc).join(' · ')}</p>` : ''}`;
+        d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas que trae.</p></div>
+            <div class="mt-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm max-w-xl"><h4 class="text-sm font-extrabold text-slate-900">🚦 Tráfico y conversión</h4>${cuerpo}<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="${abrir}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar ${c.desde ? 'más ' : ''}datos</button>${c.desde ? '<button type="button" onclick="abrirBorrar()" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">🗑 Borrar…</button>' : ''}</div></div></div>`;
+    }
+    // Qué va a pasar al cargar un archivo
+    async function diasExistentesT(dias) {
+        const out = new Set(); if (!nubeOkT()) { const ds = new Set(dias); S.registros.forEach(r => { if (ds.has(r.f)) out.add(r.f); }); return out; }
+        for (let i = 0; i < dias.length; i += 12) await Promise.all(dias.slice(i, i + 12).map(async d => { const r = await NUBE.client.from('trafico_registros').select('fecha', { count: 'exact', head: true }).eq('fecha', d); if (r.error) throw r.error; if (r.count) out.add(d); }));
+        return out;
+    }
+    async function pintarPlanImport() {
+        const p = window._pendiente, host = document.getElementById('imp-plan'); if (!host || !p) return; p.dias = [...new Set(p.registros.map(r => r.f))].sort(); p.existentes = null; p.solo = false; host.innerHTML = '<p class="text-xs text-slate-500">Calculando qué se va a agregar…</p>';
+        try { const ex = await diasExistentesT(p.dias); if (window._pendiente !== p) return; p.existentes = ex; } catch (e) { console.error(e); if (window._pendiente === p) host.innerHTML = '<p class="text-xs text-amber-800">No se pudo consultar lo que ya hay cargado. Si confirmas, se reemplazan las fechas del archivo (comportamiento de siempre).</p>'; return; }
+        renderPlanImport();
+    }
+    function renderPlanImport() {
+        const p = window._pendiente, host = document.getElementById('imp-plan'); if (!p || !p.existentes) return; const c = pedirCoberturaT(), ex = p.existentes, nuevos = p.dias.filter(d => !ex.has(d)).length, repl = p.dias.filter(d => ex.has(d)).length;
+        const mesesArch = new Set(p.dias.map(d => d.slice(0, 7))), quedan = Object.keys(c.meses || {}).filter(k => !mesesArch.has(k)), desde = c.desde && c.desde < p.dias[0] ? c.desde : p.dias[0], hasta = c.hasta && c.hasta > p.dias[p.dias.length - 1] ? c.hasta : p.dias[p.dias.length - 1];
+        const caja = (n, t, cl) => `<div class="rounded-xl border p-2 text-center ${cl}"><div class="text-xl font-extrabold">${n}</div><div class="text-xs font-bold">${t}</div></div>`;
+        host.innerHTML = `<div class="grid grid-cols-3 gap-2">${caja(nuevos, 'días nuevos que se agregan', 'border-emerald-200 bg-emerald-50 text-emerald-800')}${caja(p.solo ? 0 : repl, 'días que se reemplazan', 'border-amber-200 bg-amber-50 text-amber-900')}${caja(quedan.length, quedan.length === 1 ? 'mes ya cargado que no se toca' : 'meses ya cargados que no se tocan', 'border-slate-200 bg-slate-50 text-slate-700')}</div>
+            <p class="text-xs text-slate-700">Resultado: Tráfico quedará de <b>${fechaCorta(desde)}/${desde.slice(0, 4)} a ${fechaCorta(hasta)}/${hasta.slice(0, 4)}</b>. No se toca nada fuera de las fechas del archivo${quedan.length ? ` (se conserva ${quedan.map(k => MES_C[Number(k.slice(5)) - 1]).join(', ')})` : ''}.${repl && !p.solo ? ` Se reemplazan ${repl} día${repl === 1 ? '' : 's'} que ya estaban cargados.` : ''}</p>
+            ${repl ? `<label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer"><input type="checkbox" ${p.solo ? 'checked' : ''} onchange="window._pendiente.solo=this.checked;renderPlanImport()" class="mt-0.5"><span><b>Solo agregar días nuevos</b> (no reemplazar los ${repl} día${repl === 1 ? '' : 's'} que ya están cargados).</span></label>` : ''}`;
+    }
+    // Borrar con control
+    function rangoBorrar() { const B = S.bor; return B.modo === 'mes' ? (B.mes ? [`${B.mes}-01`, finMes(B.mes)] : null) : B.modo === 'todo' ? ['1900-01-01', '2999-12-31'] : (B.desde && B.hasta && B.desde <= B.hasta ? [B.desde, B.hasta] : null); }
+    function abrirBorrar() {
+        const c = pedirCoberturaT(), ks = Object.keys(c.meses || {}).sort(); S.bor = { modo: 'mes', mes: ks[ks.length - 1] || null, desde: c.desde || '', hasta: c.hasta || '', n: null, resp: true, texto: '', ks }; renderBorrar();
+        const m = document.getElementById('modal-borrar'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function cerrarBorrar() { const m = document.getElementById('modal-borrar'); m.classList.add('hidden'); m.classList.remove('flex'); S.bor = null; }
+    function renderBorrar() {
+        const B = S.bor; if (!B) return; const modo = (k, t) => `<button type="button" onclick="S.bor.modo='${k}';renderBorrar()" aria-pressed="${B.modo === k}" class="px-3 py-1.5 rounded-lg border text-xs font-bold ${B.modo === k ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-300 bg-white text-slate-700'}">${t}</button>`;
+        document.getElementById('bor-cuerpo').innerHTML = `<div class="font-bold">¿Qué quieres borrar?</div><div class="flex flex-wrap gap-1.5">${modo('mes', 'Un mes')}${modo('rango', 'Un rango de fechas')}${modo('todo', 'Todo')}</div>
+            ${B.modo === 'mes' ? `<select onchange="S.bor.mes=this.value;calcularBorrado()" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">${B.ks.map(k => `<option value="${k}" ${k === B.mes ? 'selected' : ''}>${MESES[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</option>`).join('') || '<option value="">Sin meses cargados</option>'}</select>` : ''}
+            ${B.modo === 'rango' ? `<div class="flex flex-wrap items-center gap-2"><input type="date" value="${B.desde}" onchange="S.bor.desde=this.value;calcularBorrado()" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"> a <input type="date" value="${B.hasta}" onchange="S.bor.hasta=this.value;calcularBorrado()" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>` : ''}
+            <div id="bor-resumen" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"></div>
+            <label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" ${B.resp ? 'checked' : ''} onchange="S.bor.resp=this.checked" class="mt-1"><span>Descargar un respaldo (.csv) antes de borrar</span></label>
+            <div class="text-sm">${nubeOkT() ? 'Se borra también de la nube. ' : ''}Escribe <b>BORRAR</b> para confirmar: <input id="bor-texto" type="text" value="${esc(B.texto)}" oninput="S.bor.texto=this.value;validarBorrar()" autocomplete="off" class="ml-1 w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm"></div>`;
+        calcularBorrado();
+    }
+    async function calcularBorrado() {
+        const B = S.bor; if (!B) return; const r = rangoBorrar(), el = document.getElementById('bor-resumen'); B.n = null; validarBorrar();
+        if (!r) { el.textContent = 'Elige un mes o un rango de fechas válido.'; return; } el.textContent = 'Contando lo que se borraría…';
+        try { let n; if (nubeOkT()) { const q = await NUBE.client.from('trafico_registros').select('fecha', { count: 'exact', head: true }).gte('fecha', r[0]).lte('fecha', r[1]); if (q.error) throw q.error; n = q.count || 0; } else n = S.registros.filter(x => x.f >= r[0] && x.f <= r[1]).length;
+            if (S.bor !== B) return; B.n = n; B.rango = r; el.innerHTML = n ? `Se borrarán <b>${fmtN(n)} filas</b> de <b>Tráfico y Conversión</b>${B.modo === 'todo' ? ' (todo lo cargado)' : ` (${fechaCorta(r[0])}/${r[0].slice(0, 4)} a ${fechaCorta(r[1])}/${r[1].slice(0, 4)})`}. No se borra Comercial, Demanda ni la Revisión Diaria.` : 'No hay datos cargados en ese periodo: no hay nada que borrar.'; } catch (e) { console.error(e); if (S.bor === B) el.textContent = 'No se pudo contar lo que se borraría.'; }
+        validarBorrar();
+    }
+    function validarBorrar() { const B = S.bor, b = document.getElementById('bor-confirmar'); if (!B || !b) return; b.disabled = !(B.n > 0 && B.texto.trim().toUpperCase() === 'BORRAR'); b.textContent = B.n > 0 ? `Borrar ${fmtN(B.n)} filas` : 'Borrar'; }
+    async function respaldoDatosT(a, z) {
+        const cab = ['fecha', 'canal', 'fuente', 'campana', 'dispositivo', 'sesiones', 'usuarios', 'vistas_pdp', 'carritos', 'checkouts', 'pedidos']; let filas = [];
+        if (nubeOkT()) { for (let p = 0; ; p++) { const r = await NUBE.client.from('trafico_registros').select('*').gte('fecha', a).lte('fecha', z).order('fecha').order('canal').order('fuente').order('dispositivo').range(p * 1000, p * 1000 + 999); if (r.error) throw r.error; filas.push(...r.data.map(x => cab.map(k => x[k] ?? ''))); if (r.data.length < 1000) break; } }
+        else filas = S.registros.filter(x => x.f >= a && x.f <= z).map(x => { const f = filaABD(x); return cab.map(k => f[k] ?? ''); });
+        if (!filas.length) return; bajarArchivo(`Respaldo_Trafico_${a === '1900-01-01' ? 'todo' : a + '_a_' + z}.csv`, new Blob([csvDe([cab, ...filas])], { type: 'text/csv;charset=utf-8' }));
+    }
+    async function confirmarBorrar() {
+        const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'); btn.disabled = true; btn.textContent = 'Borrando…';
+        try {
+            if (B.resp) await respaldoDatosT(a, z);
+            if (nubeOkT()) { const d = await NUBE.client.from('trafico_registros').delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; }
+            S.registros = S.registros.filter(r => !(r.f >= a && r.f <= z)); const n = B.n; COBT = null; S.mes = null; S.corte = null; cerrarBorrar();
+            if (nubeOkT()) await cargarRegistrosNube(); else { const fs = S.registros.map(r => r.f).sort(); S.rangoMin = fs[0] || null; S.rangoMax = fs[fs.length - 1] || null; guardarCacheLocal(); }
+            IG.raw = null; renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
+        } catch (e) { console.error(e); toast('❌ No se pudo borrar. No se aplicó ningún cambio.'); btn.disabled = false; validarBorrar(); }
+    }
+
     async function confirmarImport() {
-        const p = window._pendiente; if (!p) return;
+        const p0 = window._pendiente; if (!p0) return;
+        const regs = p0.solo && p0.existentes ? p0.registros.filter(r => !p0.existentes.has(r.f)) : p0.registros;
+        if (!regs.length) { toast('Todos los días del archivo ya estaban cargados: no hay nada nuevo que agregar.'); return; }
+        const p = Object.assign({}, p0, { registros: regs });
         const btn = document.getElementById('imp-confirmar'); btn.disabled = true; btn.textContent = 'Importando…';
         try {
             if (S.demo) salirDemo(true);
@@ -1304,8 +1414,8 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             S.mes = fechas[fechas.length - 1].slice(0, 7); S.corte = fechas[fechas.length - 1];
             if (!S.rangoMin || fechas[0] < S.rangoMin) S.rangoMin = fechas[0];
             if (!S.rangoMax || fechas[fechas.length - 1] > S.rangoMax) S.rangoMax = fechas[fechas.length - 1];
-            IG.raw = null; guardarCacheLocal(); cerrarImport(); renderTodo();
-            toast(ok ? `✅ ${fmtN(p.registros.length)} registros importados y guardados en la nube.` : `✅ ${fmtN(p.registros.length)} registros importados (solo en este equipo).`);
+            IG.raw = null; COBT = null; guardarCacheLocal(); cerrarImport(); renderTodo();
+            toast(ok ? `✅ ${fmtN(p.registros.length)} registros importados${p0.solo ? ' (solo días nuevos)' : ''} y guardados en la nube.` : `✅ ${fmtN(p.registros.length)} registros importados${p0.solo ? ' (solo días nuevos)' : ''} (solo en este equipo).`);
         } catch (e) { console.error(e); toast('❌ No se pudo guardar la importación en la nube. No se aplicó ningún cambio.'); }
         finally { btn.disabled = false; btn.textContent = 'Confirmar e importar'; }
     }
@@ -1406,6 +1516,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (!IG.modelo) { el.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-sm text-slate-500">Revisando los datos…</div>'; return; }
         IG.modelo.extras = [{ titulo: 'Eventos', html: () => Seguimiento.htmlEventos() }];
         Integridad.montar(el, IG.modelo, IG_HOOKS);
+        pintarPanelDatosT();
     }
     async function refrescarIntegridad(manual) {
         if (IG.cargando) return; IG.cargando = true;
@@ -1740,5 +1851,17 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && !S.demo && !NUBE.timer) { await cargarRegistrosNube(); renderTodo(); refrescarChipAcciones(); } });
     });
     </script>
+
+    <!-- MODAL: BORRAR DATOS CARGADOS -->
+    <div id="modal-borrar" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
+        <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6">
+            <div class="bg-slate-900 text-white px-6 py-4"><h3 class="text-base font-extrabold">Borrar datos de Tráfico y Conversión</h3><p class="text-xs text-slate-400 mt-1">Esta acción no se puede deshacer.</p></div>
+            <div id="bor-cuerpo" class="p-6 space-y-3 text-sm text-slate-800"></div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+                <button type="button" onclick="cerrarBorrar()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">Cancelar</button>
+                <button type="button" id="bor-confirmar" onclick="confirmarBorrar()" disabled class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold disabled:opacity-40">Borrar</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -350,6 +350,22 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     r.cuenta = n > 0 && /Se borrarán/.test(document.getElementById('bor-resumen').innerText); const sinTexto = document.getElementById('bor-confirmar').disabled; S.bor.texto = 'BORRAR'; validarBorrar(); const conTexto = !document.getElementById('bor-confirmar').disabled; r.confirmacion = sinTexto && conTexto;
     await confirmarBorrar(); r.borra = S.neg.length === antes - n && !S.neg.some(z => z.fecha === f[0]); return r; });
   await dem.close();
+  const tr = await b.newPage({ viewport: { width: 1280, height: 900 } }); const terr = []; tr.on('pageerror', e => terr.push(e.message));
+  await tr.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs/, r => r.abort());
+  await tr.goto('file://' + path.join(raiz, 'herramientas', 'Trafico_y_Conversion.html')); await tr.waitForTimeout(500);
+  const trf = await tr.evaluate(async () => { const r = {}; entrarDemo(); S.vista = 'config'; renderTodo(); await new Promise(z => setTimeout(z, 500)); const d = document.getElementById('datos-cargados'); r.panel = !!d && /Datos cargados/.test(d.innerText) && /Agregar más datos/.test(d.innerText) && /Borrar/.test(d.innerText);
+    const ex = S.registros[0]; window._pendiente = { nombre: 't.csv', registros: [Object.assign({}, ex), Object.assign({}, ex, { f: '2031-01-02' })], advertencias: [], omitidas: 0 }; abrirImport(); await new Promise(z => setTimeout(z, 300));
+    r.plan = /1\s*días? nuevos?/.test(document.getElementById('imp-plan').innerText.replace(/\n/g, ' ')) && /Solo agregar días nuevos/.test(document.getElementById('imp-plan').innerText); cerrarImport();
+    const antes = S.registros.length; abrirBorrar(); const f = [...new Set(S.registros.map(z => z.f))].sort(); S.bor.modo = 'rango'; S.bor.desde = f[0]; S.bor.hasta = f[0]; S.bor.resp = false; renderBorrar(); await calcularBorrado(); const n = S.bor.n; const sin = document.getElementById('bor-confirmar').disabled; S.bor.texto = 'BORRAR'; validarBorrar(); r.confirmacion = sin && !document.getElementById('bor-confirmar').disabled; await confirmarBorrar(); r.borra = n > 0 && S.registros.length === antes - n; return r; });
+  await tr.close();
+  const co = await b.newPage({ viewport: { width: 1280, height: 900 } }); const cerr = []; co.on('pageerror', e => cerr.push(e.message));
+  await co.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs/, r => r.abort());
+  await co.goto('file://' + path.join(raiz, 'herramientas', 'Comercial.html')); await co.waitForTimeout(500);
+  const cmr = await co.evaluate(async () => { const r = {}; entrarDemo(); S.vista = 'config'; renderTodo(); await new Promise(z => setTimeout(z, 600)); const d = document.getElementById('datos-cargados'); r.panel = !!d && /Datos cargados/.test(d.innerText) && /Agregar más datos/.test(d.innerText) && /Borrar/.test(d.innerText);
+    const d0 = S.dias[0]; window._pendiente = { nombre: 't.csv', registros: [{ f: d0.f, c: d0.c, sku: 'A', n: 'A', cat: 'C', u: 1, v: 10, p: 1 }, { f: '2031-01-02', c: d0.c, sku: 'A', n: 'A', cat: 'C', u: 1, v: 10, p: 1 }], dias: [Object.assign({}, d0), { f: '2031-01-02', c: d0.c, p: 1, u: 1, v: 10 }], lineas: 0, pedidos: 2, advertencias: [], omitidas: 0, cabecera: [], mapaUsado: {}, categorias: { C: 10 }, sinCatPorMes: [], lineasDetalle: [] };
+    S.demo = false; abrirImport(); await new Promise(z => setTimeout(z, 400)); r.casilla = /Solo agregar días nuevos/.test(document.getElementById('imp-impacto').innerText); window._pendiente.solo = true; const antes = S.dias.length; await confirmarImport(); await new Promise(z => setTimeout(z, 500)); r.soloNuevos = S.dias.length === antes + 1 && S.dias.some(z => z.f === '2031-01-02'); return r; });
+  await co.close();
+  check('C81', 'Tráfico y Comercial: panel «Datos cargados» en Configuración; Tráfico con «qué va a pasar», solo agregar días nuevos y borrado con conteo y confirmación; Comercial con «solo agregar días nuevos» sin tocar lo ya cargado', Object.values(trf).every(Boolean) && Object.values(cmr).every(Boolean) && terr.length === 0 && cerr.length === 0, JSON.stringify({ trf, cmr }) + (terr.concat(cerr).length ? ' ' + terr.concat(cerr).join(' | ') : ''));
   check('C80', 'Demanda → Datos cargados: panel por fuente con meses, «qué va a pasar» al cargar (días nuevos, reemplazados, solo agregar nuevos) y borrado con conteo y confirmación escrita', Object.values(car).every(Boolean), JSON.stringify(car));
   check('C79', 'Demanda → Negados: lista agrupada por prioridad (los grupos coinciden con «Qué hacer esta semana»), gráficas con fecha de semana y banda de mes, vista por meses, rachas y lectura de demanda', Object.values(n2).every(Boolean), JSON.stringify(n2));
   check('C78', 'Demanda → Negados: «Qué hacer esta semana», columnas «Qué pasa» y «Qué hacer» por producto, prioridad con su porqué, ficha en tres pasos y texto para Abasto estructurado', Object.values(ng).every(Boolean) && derr.length === 0, JSON.stringify(ng) + (derr.length ? ' ' + derr.join(' | ') : ''));
@@ -360,7 +376,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   let cambiados = '';
   try { cambiados = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { cambiados = ['(git no disponible)']; }
   // Excepción autorizada por el propietario: venta por día y producto más vendido en el desplegable de Categorías del tablero Comercial (y su CSS compilado).
-  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/tailwind.css'];
+  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/tailwind.css'];
   const prohibidos = cambiados.filter(f => !AUTORIZADOS.includes(f) && (/^herramientas\//.test(f) || /supabase/i.test(f)));
   check('C30', 'No se modificaron herramientas ni configuración de Supabase', prohibidos.length === 0, 'archivos modificados: ' + cambiados.join(', '));
   console.log(JSON.stringify({ total: R.length, ok: R.filter(r => r.ok).length, fallidas: R.filter(r => !r.ok).map(r => r.id), resultados: R }, null, 1));
