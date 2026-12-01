@@ -491,3 +491,16 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Corrección del sistema de diseño:** los reinicios de `.ds-root` usan `:where()`; antes anulaban el color de texto de los botones principales. Nueva prueba T6 (contraste del botón principal).
 - Pruebas: 90/90 (P1.1, nueva C90), 54/54 (P1.2) y 22/22 (sistema de diseño).
 - Las tarjetas del Gerente en la cadencia llevan la etiqueta «Gerente», igual que las del Analista.
+
+---
+
+# Etapa 4 del rediseño: el rol Analista y el cajón lateral con el sistema de diseño
+
+- **Enfoque y áreas de acción:** encabezado sobrio, propósito y fronteras, modelo híbrido con categorías y capacidad objetivo (con barras), y la matriz de las 36 actividades con filtros por área, frecuencia y categoría, búsqueda y tres vistas (tarjetas, tabla y trazabilidad).
+- **Ecosistema de herramientas:** selección de la herramienta y tabla de piezas con «Ver en el portal» y «Abrir en otra pestaña».
+- **Agenda y cadencias:** guía, cadencias (la misma estructura que la del Gerente), reglas para no pedir lo mismo dos veces y enlaces a Carga, Gerente y Perfil.
+- **Carga y capacidad:** conserva sus seis vistas dentro del marco nuevo.
+- **Cajón lateral (todas las fichas):** estructura del sistema de diseño (cabecera, cuerpo y pie), apertura y cierre con `is-open`, foco y Escape. Las tarjetas interiores se adaptan con reglas acotadas.
+- Se retiran los estilos antiguos del Analista y gran parte de los del Gerente (encabezados con degradado, bordes de color por categoría, acentos por tipo de documento) y los observadores que los pintaban. Se corrige una llave suelta en el CSS que anulaba reglas de contraste.
+- **Pendiente de la etapa 5:** la vista Herramientas (guías y marcos). El portal sigue fijado en modo claro hasta entonces.
+- Pruebas: 91/91 (P1.1, nueva C91), 54/54 (P1.2) y 22/22 (sistema de diseño).

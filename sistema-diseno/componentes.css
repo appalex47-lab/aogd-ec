@@ -135,6 +135,7 @@
 .ds-pill.is-warn { background: var(--ds-warn-bg); color: var(--ds-warn); }
 .ds-pill.is-info { background: var(--ds-acc-bg); color: var(--ds-acc); }
 .ds-pill.is-plain::before { display: none; }
+.ds-pill.is-wrap { white-space: normal; text-align: left; border-radius: var(--ds-r); }
 .ds-tag { display: inline-block; font-size: var(--ds-t-xs); padding: 1px var(--ds-s-2); border-radius: 4px; background: var(--ds-chip); color: var(--ds-ink); margin: 0 var(--ds-s-1) var(--ds-s-1) 0; }
 .ds-notice { display: flex; gap: var(--ds-s-3); padding: var(--ds-s-3) var(--ds-s-4); border: 1px solid var(--ds-line); border-left-width: 3px; border-radius: var(--ds-r-sm); background: var(--ds-surface-2); font-size: var(--ds-t-sm); }
 .ds-notice.is-info { border-left-color: var(--ds-acc); } .ds-notice.is-ok { border-left-color: var(--ds-ok); }

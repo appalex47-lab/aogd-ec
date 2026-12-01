@@ -15,22 +15,29 @@
     <link rel="stylesheet" href="sistema-diseno/tokens.css">
     <link rel="stylesheet" href="sistema-diseno/componentes.css">
     <style>#view-hoy{background:var(--ds-bg)}
+:is(#drawer-footer) button{min-height:36px;padding:0 16px!important;border:1px solid var(--ds-line-strong)!important;border-radius:6px!important;background:var(--ds-surface)!important;color:var(--ds-ink)!important;font-size:13px!important;font-weight:600!important}
+:is(#drawer-footer) button:hover{background:var(--ds-chip)!important}
+:is(#drawer-footer) button:is([class*="bg-indigo-6"],[class*="bg-teal-6"],[class*="bg-slate-9"]){background:var(--ds-acc)!important;border-color:var(--ds-acc)!important;color:var(--ds-on-acc)!important}
+#drawer-body input[type="text"],#drawer-body input:not([type]){min-height:36px;border:1px solid var(--ds-line-strong)!important;border-radius:6px!important;background:var(--ds-surface)!important}
+#drawer-body{font-size:14px}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="border-emerald-"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-teal-"],[class*="border-sky-"]){border-color:var(--ds-line)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer) :is([class*="bg-rose-100"],[class*="bg-teal-100"],[class*="bg-violet-100"],[class*="bg-sky-100"],[class*="bg-slate-100"],[class*="bg-emerald-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
 /* Cadencia (Gerente y Agenda del Analista): estructura con el sistema de diseño; las tarjetas internas se adaptan aquí y se rehacen en la etapa del Analista */
 .cad-titular{padding:0 0 var(--ds-s-3);margin-bottom:var(--ds-s-3);border-bottom:1px solid var(--ds-line)}
 .cad-fila.is-ahora{border-left:3px solid var(--ds-acc)}
 .cad-pares{display:grid;gap:var(--ds-s-3)}
 .cad-vacio{border:1px dashed var(--ds-line-strong);border-radius:8px;padding:var(--ds-s-4);color:var(--ds-mut);font-size:14px;display:flex;align-items:center;flex:1}
-:is(#cadencia-unica,#cadencia-analista) [class*="rounded-2xl"][class*="border-t-4"]{border-top-width:1px!important;border-top-color:var(--ds-line)!important;border-radius:8px!important;background:var(--ds-surface)!important;box-shadow:none!important}
-:is(#cadencia-unica,#cadencia-analista) :is([class*="bg-indigo-50"],[class*="bg-violet-50"],[class*="bg-slate-50"],[class*="bg-amber-50"],[class*="bg-sky-50"],[class*="bg-emerald-50"]){background:var(--ds-surface-2)!important;border-color:var(--ds-line)!important;border-radius:8px!important}
-:is(#cadencia-unica,#cadencia-analista) :is([class*="text-indigo-"],[class*="text-violet-"],[class*="text-teal-"],[class*="text-amber-"]):not(button){color:var(--ds-ink-2)!important}
-:is(#cadencia-unica,#cadencia-analista) button:is([class*="text-indigo-8"],[class*="text-teal-8"],[class*="text-teal-7"],[class*="text-indigo-7"]){color:var(--ds-acc)!important}
-:is(#cadencia-unica,#cadencia-analista) [class*="bg-slate-900"][class*="text-white"]{background:var(--ds-chip)!important;color:var(--ds-ink)!important}
-:is(#cadencia-unica,#cadencia-analista) :is([class*="bg-indigo-100"],[class*="bg-emerald-100"],[class*="bg-amber-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
-:is(#cadencia-unica,#cadencia-analista) [class*="bg-amber-100"][class*="rounded-full"]{background:var(--ds-warn-bg)!important;color:var(--ds-warn)!important}
-:is(#cadencia-unica,#cadencia-analista) :is(details[class*="rounded"],div[class*="rounded-xl"][class*="bg-white"]){border-color:var(--ds-line)!important;border-radius:8px!important}
-:is(#cadencia-unica,#cadencia-analista) button[onclick^="openRitualDrawer"]{min-height:30px;padding:0 12px!important;border:1px solid var(--ds-line-strong)!important;border-radius:6px!important;background:var(--ds-surface)!important;color:var(--ds-ink)!important;font-size:13px!important;font-weight:600!important}
-:is(#cadencia-unica,#cadencia-analista) button[onclick^="openRitualDrawer"]:hover{background:var(--ds-chip)!important}
-:is(#cadencia-unica,#cadencia-analista) h3,:is(#cadencia-unica,#cadencia-analista) h4{font-family:inherit}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) [class*="rounded-2xl"][class*="border-t-4"]{border-top-width:1px!important;border-top-color:var(--ds-line)!important;border-radius:8px!important;background:var(--ds-surface)!important;box-shadow:none!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="bg-indigo-50"],[class*="bg-violet-50"],[class*="bg-slate-50"],[class*="bg-amber-50"],[class*="bg-sky-50"],[class*="bg-emerald-50"]){background:var(--ds-surface-2)!important;border-color:var(--ds-line)!important;border-radius:8px!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="text-indigo-"],[class*="text-violet-"],[class*="text-teal-"],[class*="text-amber-"]):not(button){color:var(--ds-ink-2)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) button:is([class*="text-indigo-8"],[class*="text-teal-8"],[class*="text-teal-7"],[class*="text-indigo-7"]){color:var(--ds-acc)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) [class*="bg-slate-900"][class*="text-white"]{background:var(--ds-chip)!important;color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is([class*="bg-indigo-100"],[class*="bg-emerald-100"],[class*="bg-amber-100"]):not([class*="rounded-full"]){background:var(--ds-chip)!important;color:var(--ds-ink)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) [class*="bg-amber-100"][class*="rounded-full"]{background:var(--ds-warn-bg)!important;color:var(--ds-warn)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) :is(details[class*="rounded"],div[class*="rounded-xl"][class*="bg-white"]){border-color:var(--ds-line)!important;border-radius:8px!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) button[onclick^="openRitualDrawer"]{min-height:30px;padding:0 12px!important;border:1px solid var(--ds-line-strong)!important;border-radius:6px!important;background:var(--ds-surface)!important;color:var(--ds-ink)!important;font-size:13px!important;font-weight:600!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) button[onclick^="openRitualDrawer"]:hover{background:var(--ds-chip)!important}
+:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) h3,:is(#cadencia-unica,#cadencia-analista,#drawer-body,#drawer-footer,#p12-analista,#p12-gerente) h4{font-family:inherit}
 .ds-nav.hidden{display:none}#app-nav .ds-brand{border:0;background:none;text-align:left;cursor:pointer;color:inherit;width:100%}</style>
     <script>
         tailwind.config = {
@@ -80,123 +87,17 @@
             .accordion-body { display: block !important; }
             #view-gerente, #view-analista { display: block !important; }
         }
-    
-/* ===== Diseño visual del Analista: solo presentación; no cambia texto, orden ni secciones ===== */
-#view-analista{background:#f4f7f7}
-#view-analista h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
-#view-analista .max-w-3xl>p,#view-analista .max-w-2xl>p,#view-analista h2+p{font-size:15.5px!important;line-height:1.65!important;color:#475569}
-#view-analista [class*="text-[10px]"],#view-analista [class*="text-[11px]"]{font-size:12px!important}
-#view-analista :focus-visible{outline:3px solid #0d9488!important;outline-offset:2px}
-/* Encabezado de Pilares */
-#an-panel-pilares>div:first-child{padding-block:30px!important;background:linear-gradient(120deg,#0a3433 0%,#0f172a 70%)!important}
-#an-panel-pilares>div:first-child .rounded-3xl{border-radius:24px!important;padding:28px!important}
-#an-panel-pilares>div:first-child h1{font-size:clamp(30px,3.4vw,42px)!important;letter-spacing:-.025em}
-#an-panel-pilares>div:first-child p{font-size:15.5px!important;line-height:1.65!important}
-#an-panel-pilares>div:first-child .grid>div{padding:16px!important;border-radius:16px!important;border-width:1px!important;border-top-width:3px!important}
-#an-panel-pilares>div:first-child .grid>div span:first-child{font-size:12px!important;letter-spacing:.08em;margin-bottom:6px}
-#an-panel-pilares>div:first-child .grid>div span:last-child{font-size:13.5px!important;line-height:1.5;display:block}
-#an-panel-pilares>div:first-child .rounded-2xl{padding:14px 18px!important;font-size:13.5px!important}
-#an-panel-pilares>div:first-child .rounded-2xl *{font-size:inherit}
-/* Ritmo entre bloques */
-#an-panel-pilares>div+div{padding-top:56px!important}
-/* Propósito, lo que sí y lo que no */
-#an-panel-pilares .lg\:grid-cols-12{gap:20px!important;align-items:start}
-#an-panel-pilares .lg\:grid-cols-12>div{padding:28px!important;border-radius:22px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px -16px rgba(15,23,42,.18)!important}
-#an-panel-pilares .lg\:grid-cols-12 p,#an-panel-pilares .lg\:grid-cols-12 li,#an-panel-pilares .lg\:grid-cols-12 .space-y-1>div{font-size:14.5px!important;line-height:1.6!important}
-#an-panel-pilares .lg\:grid-cols-12 .text-xs{font-size:14.5px!important}
-#an-panel-pilares .lg\:grid-cols-12>div:first-child{justify-content:flex-start!important;gap:14px}
-#an-panel-pilares .lg\:grid-cols-12>div:first-child>.mt-4{margin-top:6px!important;border:0!important;padding-top:0!important}
-#an-panel-pilares .lg\:grid-cols-12>div:last-child .space-y-1>div{padding-block:9px;border-bottom:1px solid #eef2f6}
-#an-panel-pilares .lg\:grid-cols-12>div:last-child .space-y-1>div:last-child{border-bottom:0}
-/* Modelo híbrido */
-#an-panel-pilares .rounded-3xl.border-teal-200{background:#fff!important;border-color:#cfe5e2!important;padding:32px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 14px 36px -20px rgba(15,118,110,.28)!important}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div{border-radius:16px!important;border-top-width:4px;padding:16px!important}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(1){border-top-color:#e11d48}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(2){border-top-color:#0d9488}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(3){border-top-color:#7c3aed}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(4){border-top-color:#0284c7}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5>div:nth-child(5){border-top-color:#d97706}
-#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5 p,#an-panel-pilares .rounded-3xl.border-teal-200 .lg\:grid-cols-5 span{font-size:13.5px!important}
-#an-panel-pilares .rounded-3xl.border-teal-200 table{font-size:14px!important}
-#an-panel-pilares .rounded-3xl.border-teal-200 td,#an-panel-pilares .rounded-3xl.border-teal-200 th{padding:12px 16px!important}
-#an-panel-pilares td.dp-bar{position:relative;min-width:150px;padding-bottom:20px!important}
-#an-panel-pilares td.dp-bar::after{content:"";position:absolute;left:16px;right:16px;bottom:9px;height:5px;border-radius:3px;background:linear-gradient(90deg,#0d9488 calc(var(--p)*2.4%),#e2e8f0 calc(var(--p)*2.4%))}
-#an-panel-pilares .rounded-3xl.border-teal-200>p:last-child{font-size:13.5px!important;line-height:1.6!important}
-/* Matriz de actividades: filtros y tarjetas */
-#an-panel-pilares .an-pil-btn,#an-panel-pilares .an-freq-btn,#an-panel-pilares [class*="an-cat-btn"]{border-radius:999px!important;padding:7px 14px!important;font-size:13px!important}
-#an-panel-pilares .space-y-2\.5 .uppercase{min-width:92px;font-size:12px!important;letter-spacing:.06em}
-#an-panel-pilares [data-cat]{border-radius:20px!important;border-top:4px solid var(--c,#cbd5e1)!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -16px rgba(15,23,42,.25)!important;transition:transform .15s,box-shadow .15s}
-#an-panel-pilares [data-cat]:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(15,23,42,.35)!important}
-#an-panel-pilares [data-cat="A"]{--c:#e11d48}#an-panel-pilares [data-cat="B"]{--c:#0d9488}#an-panel-pilares [data-cat="C"]{--c:#7c3aed}#an-panel-pilares [data-cat="D"]{--c:#0284c7}#an-panel-pilares [data-cat="E"]{--c:#d97706}
-#an-panel-pilares [data-cat] h4{font-size:16.5px!important;line-height:1.35!important}
-#an-panel-pilares [data-cat] p{font-size:14px!important;line-height:1.6!important}
-/* Ecosistema */
-#an-panel-ecosistema>div>div.bg-slate-900{background:linear-gradient(160deg,#0f172a 0%,#0b2f2e 100%)!important;border-radius:28px!important;padding:40px!important}
-#an-panel-ecosistema .eco-btn{border-radius:18px!important;padding:20px!important;transition:transform .15s,border-color .15s,background .15s}
-#an-panel-ecosistema .eco-btn:hover{transform:translateY(-2px)}
-#an-panel-ecosistema .eco-btn[class*="border-teal-400"],#an-panel-ecosistema .eco-btn[class*="border-2"]{box-shadow:0 0 0 4px rgba(45,212,191,.15)}
-#an-panel-ecosistema .eco-btn h3{font-size:18px!important}
-#an-panel-ecosistema p{font-size:14.5px!important;line-height:1.65!important}
-#ecosystem-detail-panel{border-radius:22px!important;padding:36px!important}
-#ecosystem-detail-panel h3{font-size:22px!important}
-#ecosystem-detail-panel .grid{gap:16px!important}
-#ecosystem-detail-panel .grid>div{display:flex;flex-direction:column;border-radius:18px!important;padding:22px!important;background:#fff!important;border:1px solid #d3e6e3!important;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-#ecosystem-detail-panel .grid>div h4,#ecosystem-detail-panel .grid>div h3{font-size:17px!important;margin-bottom:8px}
-#ecosystem-detail-panel .grid>div p{font-size:14px!important;line-height:1.65!important;color:#475569;margin-bottom:16px}
-#ecosystem-detail-panel .grid>div a{margin-top:auto;align-self:flex-start;padding:10px 16px!important;font-size:13px!important}
-#ecosystem-detail-panel .grid>div:not(:has(a)){border-style:dashed!important;background:#f8fafc!important}
-/* Agenda y Carga: encabezado con regla de acento y superficies coherentes */
-#an-panel-agenda>div>.max-w-3xl,#an-panel-carga>div>.max-w-3xl{border-left:4px solid #0d9488;padding-left:18px}
-#an-panel-agenda .rounded-2xl,#an-panel-carga .rounded-2xl{box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -18px rgba(15,23,42,.25)}
-@media(max-width:640px){
- #an-panel-pilares>div+div{padding-top:36px!important}
- #an-panel-pilares .lg\:grid-cols-12>div{padding:20px!important}
- #an-panel-pilares .rounded-3xl.border-teal-200{padding:20px!important}
- #an-panel-pilares .space-y-2\.5>.flex{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
- #an-panel-pilares .space-y-2\.5>.flex::-webkit-scrollbar{display:none}
- #an-panel-pilares .space-y-2\.5>.flex>*{flex-shrink:0}
- #an-panel-ecosistema>div>div.bg-slate-900{padding:22px!important}
- #ecosystem-detail-panel{padding:20px!important}
-}
 
 /* Contraste AA en textos secundarios y botones de acento */
 #view-analista .text-slate-500{color:#475569}
 #view-analista .text-slate-400{color:#64748b}
 #view-analista .bg-teal-600{background-color:#0f766e!important}
 #view-analista .bg-teal-600:hover{background-color:#115e59!important}
-/* Etiquetas de filtro legibles y enlaces de las tarjetas con objetivo táctil suficiente */
-#an-panel-pilares .space-y-2\.5 .uppercase{color:#475569!important}
-#an-panel-pilares [data-cat] button,#an-panel-pilares table button,#an-panel-pilares .underline{min-height:28px;display:inline-flex;align-items:center}
-/* Corrige contraste sobre fondos oscuros y la etiqueta de las tarjetas del ecosistema */
-#an-panel-pilares>div:first-child p,#an-panel-pilares>div:first-child span{color:inherit}
-#an-panel-pilares>div:first-child .rounded-3xl>div p{color:#cbd5e1!important}
-#an-panel-pilares>div:first-child .rounded-3xl>div p strong{color:#fff}
-#an-panel-pilares>div:first-child .grid>div span:last-child{color:#e2e8f0}
-#an-panel-ecosistema .bg-slate-900 h2{color:#fff!important}
-#an-panel-ecosistema .bg-slate-900 .max-w-3xl>p{color:#cbd5e1!important}
-#an-panel-ecosistema .bg-slate-900 .max-w-3xl>p strong{color:#fff!important}
-#an-panel-ecosistema .eco-btn p{color:#cbd5e1!important}
-#ecosystem-detail-panel .grid>div>span:first-child{align-self:flex-start;display:inline-block}
     
 /* ===== Diseño visual del Gerente: mismo diseño que el Analista, con acento índigo; solo presentación ===== */
-#view-gerente{background:#f5f6fb}
-#view-gerente h2:not(.ds-root h2){font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important;color:#0f172a}
-#view-gerente .max-w-3xl>p,#view-gerente .max-w-2xl>p,#view-gerente h2+p:not(.ds-root *){font-size:15.5px!important;line-height:1.65!important;color:#475569}
+#view-gerente,#view-analista{background:var(--ds-bg)}
 #view-gerente [class*="text-[9px]"],#view-gerente [class*="text-[10px]"],#view-gerente [class*="text-[11px]"],#subnav-gerente [class*="text-[9px]"],#subnav-gerente [class*="text-[10px]"],#subnav-gerente [class*="text-[11px]"]{font-size:12px!important}
 #view-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
-#view-gerente [class*="bg-slate-900"] h2,#view-gerente [class*="from-slate-900"] h2{color:#fff!important}
-#view-gerente [class*="bg-slate-900"] .max-w-3xl>p,#view-gerente [class*="from-slate-900"] .max-w-3xl>p,#view-gerente [class*="bg-slate-900"] h2+p{color:#cbd5e1!important}
-/* Ritmo entre bloques y superficies */
-#view-gerente section:not(.ds-root section)>div+div{padding-top:48px}
-#view-gerente .rounded-3xl.bg-white,#view-gerente .rounded-3xl.border{box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -20px rgba(15,23,42,.25)}
-#view-gerente table:not(.ds-root table) td,#view-gerente table:not(.ds-root table) th{padding:12px 16px!important}
-#view-gerente table:not(.ds-root table){font-size:14px!important}
-#view-gerente .rounded-2xl.bg-white,#view-gerente article.rounded-2xl{box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -18px rgba(15,23,42,.25)}
-/* Documentos: acento por tipo */
-#docs-grid article{border-radius:20px!important;padding:22px!important;border-top:4px solid var(--c,#cbd5e1)!important;transition:transform .15s,box-shadow .15s}
-#docs-grid article:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(15,23,42,.35)}
-#docs-grid article[data-tipo="PRO"]{--c:#4f46e5}#docs-grid article[data-tipo="POL"]{--c:#7c3aed}#docs-grid article[data-tipo="CHECK"]{--c:#059669}#docs-grid article[data-tipo="FOR"]{--c:#d97706}
-#docs-grid article p{font-size:14px!important;line-height:1.6!important}
 /* Contraste AA, objetivos táctiles y texto secundario */
 #view-gerente .text-slate-500{color:#475569}
 #view-gerente .text-slate-400{color:#5b6779}
@@ -209,12 +110,6 @@
 #view-gerente .bg-sky-600{background-color:#0369a1!important}
 #view-gerente .bg-indigo-600:hover{background-color:#4338ca}
 #kpi-container button,#view-gerente .underline{min-height:28px;display:inline-flex;align-items:center}
-@media(max-width:640px){
- #view-gerente section:not(.ds-root section)>div+div{padding-top:32px}
- #mgr-panel-procesos .flex.flex-wrap.gap-1\.5,#mgr-panel-kpis .flex.flex-wrap.gap-1\.5.mb-5{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
- #mgr-panel-procesos .flex.flex-wrap.gap-1\.5>*,#mgr-panel-kpis .flex.flex-wrap.gap-1\.5.mb-5>*{flex-shrink:0}
-}
-    
 /* ===== Marco de Herramientas: mismo diseño que Analista y Gerente, con acento pizarra; solo presentación ===== */
 #view-herramientas{background:#f4f6f9}
 #view-herramientas .tool-panel h2{font-size:clamp(24px,2.6vw,32px)!important;letter-spacing:-.02em;line-height:1.15!important}
@@ -232,10 +127,6 @@
 @keyframes marcospin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.marco-spin{animation:none}}
 /* Ecosistema: acciones de cada herramienta */
-#ecosystem-detail-panel .eco-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
-#ecosystem-detail-panel .eco-acciones a,#ecosystem-detail-panel .eco-acciones button{margin-top:0!important;align-self:auto!important;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
-#ecosystem-detail-panel .eco-acciones a{background:#fff!important;color:#1e293b!important;border:1px solid #cbd5e1}
-#ecosystem-detail-panel .eco-acciones a:hover{background:#f1f5f9!important}
     </style>
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden flex flex-col min-h-screen">
@@ -658,273 +549,147 @@
 
             <!-- ==================== MÓDULO A1: ENFOQUE Y 5 PILARES (MODELO HÍBRIDO P1.1: 36 ACTIVIDADES ORIGINALES → 34) ==================== -->
             <section id="an-panel-pilares" class="workspace-panel fade-in">
-                <!-- Hero Compacto Analista -->
-                <div class="bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white py-7 sm:py-9 border-b border-slate-800">
-                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-                        <div class="bg-white/5 border border-white/15 rounded-3xl p-5 sm:p-6 backdrop-blur-sm">
-                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                                <div class="max-w-2xl">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-[11px] font-bold uppercase tracking-wider mb-2">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
-                                        Primer Nivel de Control y Diagnóstico
-                                    </span>
-                                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                                        Analista de <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-emerald-300 to-sky-300">E-commerce</span>
-                                    </h1>
-                                    <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                                        Opera bajo el principio <strong class="text-white">«Reporting Automatizado, Análisis Humano»</strong> con un modelo híbrido: un control diario fijo centrado en excepciones, análisis recurrentes por día de la semana y capacidad reservada para prioridades dinámicas. Asegura la salud comercial y operativa de los canales digitales, resuelve incidencias de primer nivel y transforma datos en diagnósticos de causa raíz que impulsen la conversión y el crecimiento.
-                                    </p>
-                                </div>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
-                                <!-- 3 Frentes Operativos Compactos -->
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-[500px] shrink-0 text-xs">
-                                    <div class="bg-slate-950/60 border border-teal-400/30 rounded-xl p-3">
-                                        <span class="text-[10px] font-bold uppercase text-teal-300 block">Control Diario</span>
-                                        <span class="text-slate-200 text-[11px]">Un solo bloque diario de 15–20 min: ventas, visual, precios, promociones, incidencias y alertas.</span>
+                    <!-- Encabezado del Analista -->
+                    <div class="ds-card">
+                        <div class="ds-card-b">
+                            <div class="ds-t-label">Primer nivel de control y diagnóstico</div>
+                            <h1 class="ds-t-h1" style="margin-top:2px">Analista de E-commerce</h1>
+                            <p class="ds-lead">Opera bajo el principio <strong>«Reporting Automatizado, Análisis Humano»</strong> con un modelo híbrido: un control diario fijo centrado en excepciones, análisis recurrentes por día de la semana y capacidad reservada para prioridades dinámicas. Asegura la salud comercial y operativa de los canales digitales, resuelve incidencias de primer nivel y transforma datos en diagnósticos de causa raíz que impulsen la conversión y el crecimiento.</p>
+                        </div>
+                        <dl class="ds-meta"><div><dt>Control Diario</dt><dd style="font-weight:400">Un solo bloque diario de 15–20 min: ventas, visual, precios, promociones, incidencias y alertas.</dd></div><div><dt>Gestión</dt><dd style="font-weight:400">Tickets Nivel 1, solicitudes de corrección y compromisos.</dd></div><div><dt>Análisis</dt><dd style="font-weight:400">Reportes BI, categorías, embudos y oportunidades.</dd></div></dl>
+                        <div class="ds-card-f ds-row" style="justify-content:space-between"><span><b>Analista (diagnóstico):</b> identifica y recomienda vía 3 herramientas vivas &nbsp;↔&nbsp; <b>Gerente (decisión):</b> prioriza qué se implementa y orquesta con TI, UX, Comercial y Abasto.</span><button type="button" class="ds-btn ds-btn-sm" onclick="openContextDrawer('pilares-gerente')">Ver Pilares del Gerente</button></div>
+                    </div>
+
+                    <!-- Propósito y límites -->
+                    <section aria-labelledby="h-an-limites">
+                        <h2 id="h-an-limites" class="ds-t-h2" style="margin-bottom:var(--ds-s-1)">Propósito del puesto y fronteras de actuación</h2>
+                        <p class="ds-mut" style="margin:0 0 var(--ds-s-3);max-width:70ch">Define el rol del Analista como escudo operativo y motor de diagnóstico del ecosistema digital, delimitando con claridad sus responsabilidades frente a la Gerencia y las áreas ejecutoras.</p>
+                        <div class="ds-card" style="margin-bottom:var(--ds-s-4)">
+                            <div class="ds-card-h"><h3>Propósito del puesto</h3><span class="ds-card-meta">Escudo operativo · Continuidad operativa · Causa raíz</span></div>
+                            <div class="ds-card-b ds-prose"><p style="margin:0 0 var(--ds-s-2)">Ser el <strong>primer nivel de control operativo, vigilancia comercial e inteligencia analítica</strong> de los canales digitales de FESA (<em>Web, App, WhatsApp y Llamadas</em>).</p><p style="margin:0">Garantiza la exactitud diaria de la tienda en línea, filtra y gestiona incidencias de Nivel 1 y transforma datos automatizados en diagnósticos de causa raíz para respaldar las decisiones de la Gerencia.</p></div>
+                        </div>
+                        <div class="ds-grid ds-grid-2">
+                            <section class="ds-card" aria-labelledby="h-an-si">
+                                <div class="ds-card-h"><h3 id="h-an-si">Lo que sí hace el Analista</h3></div>
+                                <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Frente</th><th>Qué hace</th></tr></thead><tbody><tr><td data-label="Frente" class="ds-t-strong">Control diario obligatorio (15–20 min, centrado en excepciones)</td><td data-label="Qué hace">Revisa la venta de ayer contra el plan, las desviaciones y las alertas de tráfico y conversión; valida la salud de Web, App, checkout y pagos, y los precios y promociones publicados; registra o actualiza acciones y escala lo crítico. El etiquetado (GTM/GA4) se valida cada semana y tras cada despliegue.</td></tr><tr><td data-label="Frente" class="ds-t-strong">Gestión y saneamiento Nivel 1</td><td data-label="Qué hace">Levanta y da seguimiento a tickets operativos, detecta errores de catálogo y solicita su corrección a las áreas dueñas (validando después lo publicado), identifica búsquedas sin resultado y prueba los canales asistidos (llamadas y WhatsApp).</td></tr><tr><td data-label="Frente" class="ds-t-strong">Análisis y diagnóstico comercial</td><td data-label="Qué hace">Opera las 3 herramientas vivas (Master Dashboard, Excel A–G y Deck de Insights) en una agenda semanal por tema (lunes a viernes) y con capacidad reservada para prioridades dinámicas.</td></tr><tr><td data-label="Frente" class="ds-t-strong">Escalamiento oportuno</td><td data-label="Qué hace">Filtra incidencias menores y escala de inmediato al Gerente bloqueos críticos (P0/P1), rupturas de medición o riesgos comerciales.</td></tr></tbody></table></div>
+                            </section>
+                            <section class="ds-card" aria-labelledby="h-an-no">
+                                <div class="ds-card-h"><h3 id="h-an-no">Lo que no hace (área dueña)</h3></div>
+                                <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Frente</th><th>Área dueña</th></tr></thead><tbody><tr><td data-label="Frente">Definir estrategia o prioridades comerciales</td><td data-label="Área dueña" class="ds-t-strong">Gerente E-commerce</td></tr><tr><td data-label="Frente">Aprobar cambios de precios o promos</td><td data-label="Área dueña" class="ds-t-strong">Precios / Área facultada</td></tr><tr><td data-label="Frente">Autorizar inventario o resurtido</td><td data-label="Área dueña" class="ds-t-strong">Planeación y Abasto</td></tr><tr><td data-label="Frente">Ejecutar pauta o segmentos CRM</td><td data-label="Área dueña" class="ds-t-strong">MKT Digital / CRM</td></tr><tr><td data-label="Frente">Programar código, GTM o diseño</td><td data-label="Área dueña" class="ds-t-strong">TI / Diseño y UX</td></tr><tr><td data-label="Frente">Negociar SLAs o aprobar UAT</td><td data-label="Área dueña" class="ds-t-strong">Gerente E-commerce</td></tr></tbody></table></div>
+                            </section>
+                        </div>
+                    </section>
+
+                    <!-- Modelo operativo híbrido -->
+                    <section class="ds-card" aria-labelledby="h-hibrido">
+                        <div class="ds-card-h"><div style="min-width:0"><h2 id="h-hibrido">Control fijo + prioridades dinámicas</h2><div class="ds-card-meta" style="max-width:76ch;margin-top:2px">La agenda del Analista no compromete el 100% de su capacidad en tareas recurrentes. Las 36 actividades se clasifican en cinco categorías; su ejecución se organiza en 34 bloques de agenda (las equivalentes comparten bloque), con un único control diario de excepciones y capacidad reservada para prioridades dinámicas. El Analista analiza y el Gerente decide: la cadencia de Gerencia usa los entregables del Analista y no los reelabora.</div></div><span class="ds-card-meta">Modelo operativo híbrido</span></div>
+                        <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Cat.</th><th>Categoría de trabajo</th><th>Qué es</th></tr></thead><tbody><tr><td data-label="Cat." class="ds-t-strong" style="width:48px">A</td><td data-label="Categoría" class="ds-t-strong">Control fijo</td><td data-label="Qué es">Indispensables para proteger ventas y continuidad comercial.</td></tr><tr><td data-label="Cat." class="ds-t-strong" style="width:48px">B</td><td data-label="Categoría" class="ds-t-strong">Análisis recurrente</td><td data-label="Qué es">Actividades comerciales con frecuencia definida.</td></tr><tr><td data-label="Cat." class="ds-t-strong" style="width:48px">C</td><td data-label="Categoría" class="ds-t-strong">Prioridades dinámicas</td><td data-label="Qué es">Investigaciones, oportunidades y mejoras priorizadas por impacto comercial.</td></tr><tr><td data-label="Cat." class="ds-t-strong" style="width:48px">D</td><td data-label="Categoría" class="ds-t-strong">Automatizable</td><td data-label="Qué es">Pueden reducirse o eliminarse mediante automatización.</td></tr><tr><td data-label="Cat." class="ds-t-strong" style="width:48px">E</td><td data-label="Categoría" class="ds-t-strong">Dependencia externa</td><td data-label="Qué es">Requieren información, autorización o ejecución de otras áreas. Su acuerdo de servicio (SLA) está por acordar.</td></tr></tbody></table></div>
+                        <div class="ds-card-b" style="border-top:1px solid var(--ds-line)"><div class="ds-t-label" style="margin-bottom:var(--ds-s-2)">Capacidad objetivo por tipo de trabajo</div></div>
+                        <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Tipo de trabajo</th><th>Capacidad objetivo</th><th>Qué incluye</th></tr></thead><tbody id="perfil-capacidad"></tbody></table></div>
+                        <div class="ds-card-f"><div class="ds-notice is-warn" style="border-left-width:3px"><span><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. La pestaña Carga y Capacidad compara esta distribución con la carga estimada; para ajustarla falta medir la carga real. Las duraciones documentadas son 15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal; el resto son estimaciones iniciales por tamaño, sin medición.</span></div></div>
+                    </section>
+
+                    <!-- Matriz de actividades -->
+                    <section aria-labelledby="h-matriz-an">
+                        <h2 id="h-matriz-an" class="ds-t-h2">Las 5 áreas de acción del Analista (36 actividades · 5 categorías de trabajo)</h2>
+                        <p class="ds-mut" style="margin:var(--ds-s-1) 0 var(--ds-s-3);max-width:76ch">Cada una de las 36 actividades tiene un área funcional y una categoría por naturaleza del trabajo (control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas). Alimentan a la Gerencia con entregables ya preparados, sin doble elaboración.</p>
+                        <div class="ds-card" style="overflow:visible">
+                            <div class="ds-card-b ds-stack" style="border-bottom:1px solid var(--ds-line)">
+                                <div class="ds-row" style="justify-content:space-between">
+                                    <div class="ds-seg" role="group" aria-label="Área de acción">
+                                        <button type="button" onclick="setAnalystPillar('all')" id="an-pil-all" class="an-pil-btn" aria-pressed="true">Todos</button>
+                                        <button type="button" onclick="setAnalystPillar('datos')" id="an-pil-datos" class="an-pil-btn" aria-pressed="false">Datos</button>
+                                        <button type="button" onclick="setAnalystPillar('catalogo')" id="an-pil-catalogo" class="an-pil-btn" aria-pressed="false">Catálogo</button>
+                                        <button type="button" onclick="setAnalystPillar('ux')" id="an-pil-ux" class="an-pil-btn" aria-pressed="false">UX</button>
+                                        <button type="button" onclick="setAnalystPillar('comercial')" id="an-pil-comercial" class="an-pil-btn" aria-pressed="false">Comercial</button>
+                                        <button type="button" onclick="setAnalystPillar('mercado')" id="an-pil-mercado" class="an-pil-btn" aria-pressed="false">Mercado</button>
                                     </div>
-                                    <div class="bg-slate-950/60 border border-sky-400/30 rounded-xl p-3">
-                                        <span class="text-[10px] font-bold uppercase text-sky-300 block">Gestión</span>
-                                        <span class="text-slate-200 text-[11px]">Tickets Nivel 1, solicitudes de corrección y compromisos.</span>
+                                    <div class="ds-row" style="flex-wrap:nowrap">
+                                        <label class="ds-search" style="width:min(280px,100%)"><span class="ds-sr">Buscar tarea, día o KPI</span>
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                            <input type="search" id="analyst-search" oninput="renderAnalystTasks()" placeholder="Buscar tarea, día o KPI…" class="ds-input" autocomplete="off">
+                                            <button type="button" id="analyst-search-clear" onclick="clearAnalystSearch()" class="ds-icon-btn" aria-label="Limpiar búsqueda" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                                        </label>
+                                        <div class="ds-viewtoggle" role="group" aria-label="Vista">
+                                            <button type="button" onclick="setAnalystViewMode('cards')" id="an-view-cards" aria-pressed="true" aria-label="Vista tarjetas" title="Vista tarjetas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                                            <button type="button" onclick="setAnalystViewMode('table')" id="an-view-table" aria-pressed="false" aria-label="Vista tabla" title="Vista tabla"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                                            <button type="button" onclick="setAnalystViewMode('matriz')" id="an-view-matriz" aria-pressed="false" aria-label="Trazabilidad de las 36" title="Trazabilidad de las 36" style="width:auto;padding:0 var(--ds-s-3);font-size:var(--ds-t-sm);font-weight:600">Trazabilidad</button>
+                                        </div>
                                     </div>
-                                    <div class="bg-slate-950/60 border border-indigo-400/30 rounded-xl p-3">
-                                        <span class="text-[10px] font-bold uppercase text-indigo-300 block">Análisis</span>
-                                        <span class="text-slate-200 text-[11px]">Reportes BI, categorías, embudos y oportunidades.</span>
+                                </div>
+                                <div class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-t-label">Frecuencia</span>
+                                    <div class="ds-seg" role="group" aria-label="Frecuencia">
+                                        <button type="button" onclick="setAnalystFreq('all')" id="an-freq-all" class="an-freq-btn" aria-pressed="true">Todas</button>
+                                        <button type="button" onclick="setAnalystFreq('Diaria')" id="an-freq-Diaria" class="an-freq-btn" aria-pressed="false">Diaria</button>
+                                        <button type="button" onclick="setAnalystFreq('Semanal')" id="an-freq-Semanal" class="an-freq-btn" aria-pressed="false">Semanal</button>
+                                        <button type="button" onclick="setAnalystFreq('Quincenal')" id="an-freq-Quincenal" class="an-freq-btn" aria-pressed="false">Quincenal</button>
+                                        <button type="button" onclick="setAnalystFreq('Mensual')" id="an-freq-Mensual" class="an-freq-btn" aria-pressed="false">Mensual</button>
+                                        <button type="button" onclick="setAnalystFreq('Inmediata')" id="an-freq-Inmediata" class="an-freq-btn" aria-pressed="false">Inmediata</button>
+                                    </div>
+                                </div>
+                                <div class="ds-row" style="gap:var(--ds-s-2)"><span class="ds-t-label">Categoría</span>
+                                    <div class="ds-seg" role="group" aria-label="Categoría de trabajo">
+                                        <button type="button" onclick="setAnalystCat('all')" id="an-cat-all" class="an-cat-btn" aria-pressed="true">Todas</button>
+                                        <button type="button" onclick="setAnalystCat('A')" id="an-cat-A" class="an-cat-btn" aria-pressed="false">A</button>
+                                        <button type="button" onclick="setAnalystCat('B')" id="an-cat-B" class="an-cat-btn" aria-pressed="false">B</button>
+                                        <button type="button" onclick="setAnalystCat('C')" id="an-cat-C" class="an-cat-btn" aria-pressed="false">C</button>
+                                        <button type="button" onclick="setAnalystCat('D')" id="an-cat-D" class="an-cat-btn" aria-pressed="false">D</button>
+                                        <button type="button" onclick="setAnalystCat('E')" id="an-cat-E" class="an-cat-btn" aria-pressed="false">E</button>
                                     </div>
                                 </div>
                             </div>
+                            <div id="analyst-pillar-banner" class="ds-card-b" style="border-bottom:1px solid var(--ds-line)"></div>
+                            <div id="analyst-tasks-container"></div>
                         </div>
+                    </section>
 
-                        <!-- Puente Compacto Diagnóstico (Analista) ↔ Decisión (Gerente) -->
-                        <div class="bg-slate-950/70 border border-white/10 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                            <div class="text-slate-200">
-                                <strong class="text-teal-300">Analista (Diagnóstico):</strong> Identifica y recomienda vía 3 herramientas vivas <span class="text-amber-300 font-bold mx-1.5">↔</span> <strong class="text-indigo-300">Gerente (Decisión):</strong> Prioriza qué se implementa y orquesta con TI, UX, Comercial y Abasto.
-                            </div>
-                            <button type="button" onclick="openContextDrawer('pilares-gerente')" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] transition">
-                                Ver Pilares del Gerente
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bloque: Propósito del Puesto, Lo que SÍ hace y Lo que NO hace (Analista) -->
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 space-y-5">
-                    <div class="max-w-3xl">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Enfoque y Límites Operativos del Rol</span>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Propósito del puesto y fronteras de actuación</h2>
-                        <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                            Define el rol del Analista como escudo operativo y motor de diagnóstico del ecosistema digital, delimitando con claridad sus responsabilidades frente a la Gerencia y las áreas ejecutoras.
-                        </p>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <!-- Card 1: Propósito del Puesto -->
-                        <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
-                            <div>
-                                <div class="flex items-center gap-2 mb-3">
-                                    <span class="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-xs">🎯</span>
-                                    <h3 class="text-base font-bold text-slate-900">Propósito del Puesto</h3>
-                                </div>
-                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
-                                    Ser el <strong class="text-slate-900">primer nivel de control operativo, vigilancia comercial e inteligencia analítica</strong> de los canales digitales de FESA (<em>Web, App, WhatsApp y Llamadas</em>).
-                                </p>
-                                <p class="text-xs text-slate-600 leading-relaxed">
-                                    Garantiza la exactitud diaria de la tienda en línea, filtra y gestiona incidencias de Nivel 1 y transforma datos automatizados en diagnósticos de causa raíz para respaldar las decisiones de la Gerencia.
-                                </p>
-                            </div>
-                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px] font-semibold text-teal-800">
-                                <span class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200/70">Escudo Operativo</span>
-                                <span class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200/70">Continuidad Operativa</span>
-                                <span class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200/70">Causa Raíz</span>
-                            </div>
-                        </div>
-
-                        <!-- Card 2: Lo que SÍ hace el Analista -->
-                        <div class="lg:col-span-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6">
-                            <div class="flex items-center gap-2 mb-3">
-                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">✓</span>
-                                <h3 class="text-base font-bold text-slate-900">Lo que SÍ hace el Analista</h3>
-                            </div>
-                            <ul class="space-y-2.5 text-xs text-slate-700">
-                                <li><strong>• Control diario obligatorio (15–20 min, centrado en excepciones):</strong> Revisa la venta de ayer contra el plan, las desviaciones y las alertas de tráfico y conversión; valida la salud de Web, App, checkout y pagos, y los precios y promociones publicados; registra o actualiza acciones y escala lo crítico. El etiquetado (GTM/GA4) se valida cada semana y tras cada despliegue.</li>
-                                <li><strong>• Gestión y saneamiento Nivel 1:</strong> Levanta y da seguimiento a tickets operativos, detecta errores de catálogo y solicita su corrección a las áreas dueñas (validando después lo publicado), identifica búsquedas sin resultado y prueba los canales asistidos (llamadas y WhatsApp).</li>
-                                <li><strong>• Análisis y diagnóstico comercial:</strong> Opera las 3 herramientas vivas (Master Dashboard, Excel A–G y Deck de Insights) en una agenda semanal por tema (lunes a viernes) y con capacidad reservada para prioridades dinámicas.</li>
-                                <li><strong>• Escalamiento oportuno:</strong> Filtra incidencias menores y escala de inmediato al Gerente bloqueos críticos (P0/P1), rupturas de medición o riesgos comerciales.</li>
-                            </ul>
-                        </div>
-
-                        <!-- Card 3: Lo que NO hace el Analista -->
-                        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-                            <div class="flex items-center gap-2 mb-3">
-                                <span class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center font-bold text-xs">✕</span>
-                                <h3 class="text-base font-bold text-slate-900">Lo que NO hace (área dueña)</h3>
-                            </div>
-                            <div class="space-y-1 text-[11px] text-slate-700">
-                                <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Definir estrategia o prioridades comerciales</span><strong class="text-slate-900">Gerente E-commerce</strong></div>
-                                <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Aprobar cambios de precios o promos</span><strong class="text-slate-900">Precios / Área facultada</strong></div>
-                                <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Autorizar inventario o resurtido</span><strong class="text-slate-900">Planeación y Abasto</strong></div>
-                                <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Ejecutar pauta o segmentos CRM</span><strong class="text-slate-900">MKT Digital / CRM</strong></div>
-                                <div class="flex justify-between gap-2 py-1 border-b border-slate-100"><span>Programar código, GTM o diseño</span><strong class="text-slate-900">TI / Diseño y UX</strong></div>
-                                <div class="flex justify-between gap-2 pt-1"><span>Negociar SLAs o aprobar UAT</span><strong class="text-slate-900">Gerente E-commerce</strong></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-
-                <!-- Modelo híbrido P1.1 -->
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
-                    <div class="rounded-3xl border border-teal-200 bg-teal-50/60 p-5 sm:p-6 space-y-4">
-                        <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Modelo operativo híbrido</span>
-                            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Control fijo + prioridades dinámicas</h3>
-                            <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">La agenda del Analista no compromete el 100% de su capacidad en tareas recurrentes. Las 36 actividades se clasifican en cinco categorías; su ejecución se organiza en 34 bloques de agenda (las equivalentes comparten bloque), con un único control diario de excepciones y capacidad reservada para prioridades dinámicas. El Analista analiza y el Gerente decide: la cadencia de Gerencia usa los entregables del Analista y no los reelabora.</p>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-800">A</span> <strong class="text-xs text-slate-900">Control fijo</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Indispensables para proteger ventas y continuidad comercial.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-teal-100 text-teal-800">B</span> <strong class="text-xs text-slate-900">Análisis recurrente</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Actividades comerciales con frecuencia definida.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800">C</span> <strong class="text-xs text-slate-900">Prioridades dinámicas</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Investigaciones, oportunidades y mejoras priorizadas por impacto comercial.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-sky-100 text-sky-800">D</span> <strong class="text-xs text-slate-900">Automatizable</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Pueden reducirse o eliminarse mediante automatización.</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800">E</span> <strong class="text-xs text-slate-900">Dependencia externa</strong><p class="text-[11px] text-slate-600 mt-1 leading-snug">Requieren información, autorización o ejecución de otras áreas. Su acuerdo de servicio (SLA) está por acordar.</p></div></div>
-                        <div class="rounded-2xl bg-white border border-slate-200 overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]"><tr><th class="px-3 py-2">Tipo de trabajo</th><th class="px-3 py-2 text-center">Capacidad objetivo</th><th class="px-3 py-2">Qué incluye</th></tr></thead>
-                                <tbody id="perfil-capacidad"></tbody>
-                            </table>
-                        </div>
-                        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed"><strong>Distribución inicial propuesta — hipótesis de planeación.</strong> No son tiempos observados ni una capacidad laboral validada. La pestaña Carga y Capacidad compara esta distribución con la carga estimada; para ajustarla falta medir la carga real. Las duraciones documentadas son 15–20 min del control diario, 10 min de ronda visual y 30 min del seguimiento semanal; el resto son estimaciones iniciales por tamaño, sin medición.</p>
-                    </div>
-                </div>
-
-                <!-- Matriz de actividades en 5 Pilares -->
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                        <div class="max-w-2xl">
-                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Matriz Integral de Responsabilidades</span>
-                            <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Las 5 áreas de acción del Analista (36 actividades · 5 categorías de trabajo)</h2>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                                Cada una de las 36 actividades tiene un área funcional y una categoría por naturaleza del trabajo (control fijo, análisis recurrente, prioridades dinámicas, automatizables y dependencias externas). Alimentan a la Gerencia con entregables ya preparados, sin doble elaboración.
-                            </p>
-                        </div>
-
-                        <div class="flex items-center gap-2 shrink-0">
-                            <div class="relative w-full sm:w-64">
-                                <input type="text" id="analyst-search" oninput="renderAnalystTasks()" placeholder="Buscar tarea, día o KPI..." class="w-full pl-9 pr-14 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-teal-600">
-                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <button type="button" id="analyst-search-clear" onclick="clearAnalystSearch()" class="hidden absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">✕</button>
-                            </div>
-                            <div class="inline-flex p-0.5 rounded-xl bg-slate-200/80 shrink-0">
-                                <button type="button" onclick="setAnalystViewMode('cards')" id="an-view-cards" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition" title="Vista Tarjetas">⊞</button>
-                                <button type="button" onclick="setAnalystViewMode('table')" id="an-view-table" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition" title="Vista Tabla Compacta">☰</button>
-                                <button type="button" onclick="setAnalystViewMode('matriz')" id="an-view-matriz" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition" title="Trazabilidad: en qué bloque de agenda se ejecuta cada una de las 36 actividades">Trazabilidad</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Filtros Pilar y Frecuencia -->
-                    <div class="space-y-2.5">
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="setAnalystPillar('all')" id="an-pil-all" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">Todos (36)</button>
-                            <button type="button" onclick="setAnalystPillar('datos')" id="an-pil-datos" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Datos (11)</button>
-                            <button type="button" onclick="setAnalystPillar('catalogo')" id="an-pil-catalogo" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Catálogo (5)</button>
-                            <button type="button" onclick="setAnalystPillar('ux')" id="an-pil-ux" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">UX (7)</button>
-                            <button type="button" onclick="setAnalystPillar('comercial')" id="an-pil-comercial" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Comercial (7)</button>
-                            <button type="button" onclick="setAnalystPillar('mercado')" id="an-pil-mercado" class="an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Mercado (6)</button>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-[11px] font-bold uppercase text-slate-400 mr-1">Frecuencia:</span>
-                            <button type="button" onclick="setAnalystFreq('all')" id="an-freq-all" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-700 text-white transition">Todas</button>
-                            <button type="button" onclick="setAnalystFreq('Diaria')" id="an-freq-Diaria" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Diaria</button>
-                            <button type="button" onclick="setAnalystFreq('Semanal')" id="an-freq-Semanal" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Semanal</button>
-                            <button type="button" onclick="setAnalystFreq('Quincenal')" id="an-freq-Quincenal" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Quincenal</button>
-                            <button type="button" onclick="setAnalystFreq('Mensual')" id="an-freq-Mensual" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition">Mensual</button>
-                            <button type="button" onclick="setAnalystFreq('Inmediata')" id="an-freq-Inmediata" class="an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-rose-200 text-rose-700 transition">Inmediata</button>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-[11px] font-bold uppercase text-slate-400 mr-1">Categoría:</span>
-                            <button type="button" onclick="setAnalystCat('all')" id="an-cat-all" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition">Todas</button>
-                            <button type="button" onclick="setAnalystCat('A')" id="an-cat-A" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition" title="Indispensables para proteger ventas y continuidad comercial.">A · Control fijo</button>
-                            <button type="button" onclick="setAnalystCat('B')" id="an-cat-B" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition" title="Actividades comerciales con frecuencia definida.">B · Análisis recurrente</button>
-                            <button type="button" onclick="setAnalystCat('C')" id="an-cat-C" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition" title="Investigaciones, oportunidades y mejoras priorizadas por impacto comercial.">C · Prioridades dinámicas</button>
-                            <button type="button" onclick="setAnalystCat('D')" id="an-cat-D" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition" title="Pueden reducirse o eliminarse mediante automatización.">D · Automatizable</button>
-                            <button type="button" onclick="setAnalystCat('E')" id="an-cat-E" class="an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition" title="Requieren información, autorización o ejecución de otras áreas.">E · Dependencia externa</button>
-                        </div>
-                    </div>
-
-                    <div id="analyst-pillar-banner"></div>
-                    <div id="analyst-tasks-container"></div>
                 </div>
             </section>
 
             <!-- ==================== MÓDULO A2: ECOSISTEMA DE 3 HERRAMIENTAS VIVAS ==================== -->
             <section id="an-panel-ecosistema" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-                    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-md">
-                        <div class="max-w-3xl mb-8">
-                            <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Consolidación y Automatización</span>
-                            <h2 class="text-2xl sm:text-3xl font-bold mt-1">Ecosistema de 3 herramientas vivas (cero duplicidad)</h2>
-                            <p class="text-slate-300 mt-2 text-xs sm:text-sm">
-                                En lugar de crear archivos sueltos por cada tarea, toda la operación vive conectada en <strong class="text-white">3 herramientas centrales</strong> más un protocolo de alertas inmediatas fuera de ciclo.
-                            </p>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                            <button type="button" onclick="selectEcosystemTool(0)" id="eco-btn-0" class="eco-btn text-left p-4 rounded-2xl border-2 border-teal-400 bg-teal-950/70 transition">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300 block">Herramienta BI</span>
-                                <h3 class="text-base font-bold text-white mt-0.5">Master Dashboard</h3>
-                                <p class="text-xs text-slate-300 mt-1">Looker / Power BI (5 pestañas)</p>
-                            </button>
-                            <button type="button" onclick="selectEcosystemTool(1)" id="eco-btn-1" class="eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-emerald-400/60 transition">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 block">Herramienta Cloud</span>
-                                <h3 class="text-base font-bold text-white mt-0.5">Excel Operativo de Control</h3>
-                                <p class="text-xs text-slate-300 mt-1">Archivo único (Pestañas A–G)</p>
-                            </button>
-                            <button type="button" onclick="selectEcosystemTool(2)" id="eco-btn-2" class="eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-indigo-400/60 transition">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300 block">Herramienta Ejecutiva</span>
-                                <h3 class="text-base font-bold text-white mt-0.5">Deck de Insights</h3>
-                                <p class="text-xs text-slate-300 mt-1">Cualquier insight (4 base)</p>
-                            </button>
-                            <button type="button" onclick="selectEcosystemTool(3)" id="eco-btn-3" class="eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-rose-400/60 transition">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-300 block">Fuera de Ciclo</span>
-                                <h3 class="text-base font-bold text-white mt-0.5">Excepciones inmediatas</h3>
-                                <p class="text-xs text-slate-300 mt-1">Alertas críticas Slack / Correo</p>
-                            </button>
-                        </div>
-
-                        <div id="ecosystem-detail-panel" class="bg-white text-slate-900 rounded-2xl p-6 sm:p-8 shadow-xl"></div>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
+                    <div style="max-width:78ch">
+                        <div class="ds-t-label">Consolidación y automatización</div>
+                        <h2 class="ds-t-h2" style="margin-top:2px">Ecosistema de 3 herramientas vivas (cero duplicidad)</h2>
+                        <p class="ds-mut" style="margin:var(--ds-s-2) 0 0">En lugar de crear archivos sueltos por cada tarea, toda la operación vive conectada en <b>3 herramientas centrales</b> más un protocolo de alertas inmediatas fuera de ciclo.</p>
                     </div>
+                    <div class="ds-grid ds-grid-4" role="group" aria-label="Herramienta"><button type="button" onclick="selectEcosystemTool(0)" id="eco-btn-0" class="eco-btn ds-option" aria-pressed="true"><span class="ds-t-label">Herramienta BI</span><span class="ds-t-strong">Master Dashboard</span><span class="ds-mut ds-s">Looker / Power BI (5 pestañas)</span></button><button type="button" onclick="selectEcosystemTool(1)" id="eco-btn-1" class="eco-btn ds-option" aria-pressed="false"><span class="ds-t-label">Herramienta Cloud</span><span class="ds-t-strong">Excel Operativo de Control</span><span class="ds-mut ds-s">Archivo único (Pestañas A–G)</span></button><button type="button" onclick="selectEcosystemTool(2)" id="eco-btn-2" class="eco-btn ds-option" aria-pressed="false"><span class="ds-t-label">Herramienta Ejecutiva</span><span class="ds-t-strong">Deck de Insights</span><span class="ds-mut ds-s">Cualquier insight (4 base)</span></button><button type="button" onclick="selectEcosystemTool(3)" id="eco-btn-3" class="eco-btn ds-option" aria-pressed="false"><span class="ds-t-label">Fuera de Ciclo</span><span class="ds-t-strong">Excepciones inmediatas</span><span class="ds-mut ds-s">Alertas críticas Slack / Correo</span></button></div>
+                    <div id="ecosystem-detail-panel" class="ds-card" aria-live="polite"></div>
                 </div>
             </section>
 
             <!-- ==================== MÓDULO A3: AGENDA HÍBRIDA (P1.1) ==================== -->
             <section id="an-panel-agenda" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-                    <div class="max-w-3xl">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Guía de ritmo del Analista</span>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Cómo se vive el trabajo: día, semana, quincena, mes y trimestre</h2>
-                        <p class="text-slate-700 mt-2 text-base leading-relaxed">Empieza cada día con el control diario de 15–20 minutos y sigue el tema del día. Es una guía de organización, no una lista rígida: las prioridades dinámicas pueden desplazar actividades de análisis recurrente cuando aparece una oportunidad o incidencia comercial relevante.</p>
-                        <p class="text-slate-500 mt-1 text-sm">Elige la frecuencia (diaria, semanal, quincenal, mensual o trimestral) y si quieres ver al Analista, al Gerente o a los dos. Toca cualquier tarjeta para ver su ficha.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
+                    <div style="max-width:78ch">
+                        <div class="ds-t-label">Guía de ritmo del Analista</div>
+                        <h2 class="ds-t-h2" style="margin-top:2px">Cómo se vive el trabajo: día, semana, quincena, mes y trimestre</h2>
+                        <p style="margin:var(--ds-s-2) 0 0">Empieza cada día con el control diario de 15–20 minutos y sigue el tema del día. Es una guía de organización, no una lista rígida: las prioridades dinámicas pueden desplazar actividades de análisis recurrente cuando aparece una oportunidad o incidencia comercial relevante.</p>
+                        <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Elige la frecuencia (diaria, semanal, quincenal, mensual o trimestral) y si quieres ver al Analista, al Gerente o a los dos. Toca cualquier tarjeta para ver su ficha.</p>
                     </div>
 
                     <div id="mapa-analista" data-rol="analista" aria-live="polite"></div>
 
-                    <!-- Capacidad -->
-                    <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-slate-700 max-w-3xl"><strong>Distribución <span id="ag-distrib"></span> (hipótesis de planeación).</strong> Se explica en el Perfil y se compara con la carga estimada en «Carga y Capacidad».</p><button type="button" onclick="setAnalystTab('carga')" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold min-h-[2.25rem]">Ver en Carga y Capacidad →</button></div>
+                    <div class="ds-notice is-info ds-row" style="justify-content:space-between"><span><b>Distribución <span id="ag-distrib"></span> (hipótesis de planeación).</b> Se explica en el Perfil y se compara con la carga estimada en «Carga y Capacidad».</span><button type="button" class="ds-btn ds-btn-sm" onclick="setAnalystTab('carga')">Ver en Carga y Capacidad →</button></div>
 
-                    <!-- Reglas de cadencia -->
-                    <details class="rounded-2xl border border-slate-200 bg-white"><summary class="cursor-pointer text-sm font-bold text-slate-900 px-4 py-3 min-h-[2.75rem] flex flex-wrap items-center gap-x-2">Reglas para no pedir lo mismo dos veces <span class="font-normal text-slate-500">· cada tema tiene un propósito distinto en cada frecuencia (se despliega)</span></summary><div id="reglas-cadencia" class="px-4 pb-4"></div></details>
+                    <details class="ds-disclosure"><summary>Reglas para no pedir lo mismo dos veces <span class="ds-mut" style="font-weight:400">· cada tema tiene un propósito distinto en cada frecuencia</span></summary><div id="reglas-cadencia" class="ds-disclosure-b"></div></details>
 
-                    <!-- Gerente alineado -->
-                    <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-slate-700 max-w-3xl"><strong>Qué recibe el Gerente y qué decide en cada cadencia</strong> está en su propia vista, con las tarjetas completas.</p><button type="button" onclick="switchRoleView('gerente'); setManagerTab('operacion');" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold min-h-[2.25rem]">Ver cadencia completa del Gerente →</button></div>
+                    <div class="ds-notice ds-row" style="justify-content:space-between"><span><b>Qué recibe el Gerente y qué decide en cada cadencia</b> está en su propia vista, con las tarjetas completas.</span><button type="button" class="ds-btn ds-btn-sm" onclick="switchRoleView('gerente'); setManagerTab('operacion');">Ver cadencia completa del Gerente →</button></div>
 
-                    <!-- Fronteras -->
-                    <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-slate-700 flex flex-wrap items-center justify-between gap-3"><p class="max-w-3xl"><strong>Qué no hace el Analista y quién es dueño de cada cosa</strong> está en «Lo que NO hace» del Perfil. Las actividades de categoría E dependen de esas áreas.</p><button type="button" onclick="setAnalystTab('pilares')" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-sm font-bold min-h-[2.25rem]">Ver Perfil →</button></div>
+                    <div class="ds-notice is-warn ds-row" style="justify-content:space-between"><span><b>Qué no hace el Analista y quién es dueño de cada cosa</b> está en «Lo que no hace» del Perfil. Las actividades de categoría E dependen de esas áreas.</span><button type="button" class="ds-btn ds-btn-sm" onclick="setAnalystTab('pilares')">Ver Perfil →</button></div>
                 </div>
             </section>
 
             <!-- ==================== MÓDULO A4: CARGA Y CAPACIDAD (P1.2) ==================== -->
             <section id="an-panel-carga" class="workspace-panel hidden fade-in">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-                    <div class="max-w-3xl">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Dimensionamiento de la carga operativa</span>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Carga y capacidad del Analista</h2>
-                        <p class="text-slate-700 mt-2 text-base leading-relaxed">Muestra cuánto tiempo requiere cada actividad, cuánta capacidad hay y dónde conviene optimizar. Los tiempos son <strong>estimaciones iniciales</strong>, no mediciones, salvo A1 y B11. Con el registro de tiempo real de la pestaña Medición el modelo se recalcula con datos observados.</p>
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
+                    <div style="max-width:78ch">
+                        <div class="ds-t-label">Dimensionamiento de la carga operativa</div>
+                        <h2 class="ds-t-h2" style="margin-top:2px">Carga y capacidad del Analista</h2>
+                        <p style="margin:var(--ds-s-2) 0 0">Muestra cuánto tiempo requiere cada actividad, cuánta capacidad hay y dónde conviene optimizar. Los tiempos son <b>estimaciones iniciales</b>, no mediciones, salvo A1 y B11. Con el registro de tiempo real de la pestaña Medición el modelo se recalcula con datos observados.</p>
                     </div>
                     <div id="p12-analista" data-rol="analista" aria-live="polite"></div>
                 </div>
@@ -1088,26 +853,26 @@
     </div>
 
     <!-- ==================== PANEL LATERAL DESLIZANTE (SLIDE-OVER DRAWER) ==================== -->
-    <div id="context-drawer-backdrop" onclick="closeContextDrawer()" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden transition-opacity no-print"></div>
-    <aside id="context-drawer" aria-hidden="true" class="fixed top-0 right-0 z-50 h-full w-full max-w-2xl bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 ease-out flex flex-col no-print">
-        <!-- Cabecera Drawer -->
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 gap-3">
-            <div>
-                <span id="drawer-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block">Contexto Enlazado</span>
-                <h3 id="drawer-title" class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Detalle de Consulta</h3>
+    <div id="context-drawer-backdrop" onclick="closeContextDrawer()" class="ds-scrim no-print"></div>
+    <aside id="context-drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="ds-drawer ds-root no-print">
+        <!-- Cabecera -->
+        <div class="ds-drawer-h">
+            <div style="min-width:0">
+                <div id="drawer-subtitle" class="ds-drawer-eyebrow">Contexto enlazado</div>
+                <h3 id="drawer-title" class="ds-drawer-title">Detalle de consulta</h3>
             </div>
-            <button type="button" onclick="closeContextDrawer()" aria-label="Cerrar panel" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" onclick="closeContextDrawer()" aria-label="Cerrar panel" class="ds-icon-btn">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <!-- Cuerpo Scrollable del Drawer -->
-        <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-4 text-xs sm:text-sm">
+        <!-- Cuerpo con desplazamiento -->
+        <div id="drawer-body" class="ds-drawer-b">
             <!-- Inyectado dinámicamente por JS -->
         </div>
 
-        <!-- Pie del Drawer con Acción de Salto o Descarga -->
-        <div id="drawer-footer" class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <!-- Pie con acción de salto o descarga -->
+        <div id="drawer-footer" class="ds-drawer-f">
             <!-- Inyectado dinámicamente por JS -->
         </div>
     </aside>
@@ -1347,39 +1112,22 @@
         ];
         function renderReglasCadencia() {
             const el = document.getElementById('reglas-cadencia'); if (!el) return;
-            const tarjetas = reglasCadencia.map(r => `<div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs min-w-0"><h4 class="text-base font-extrabold text-slate-900">${r.tema}</h4><p class="text-sm font-semibold text-teal-800 mt-0.5">${r.lema}</p><ol class="mt-3 space-y-3">${r.pasos.map(x => `<li class="flex gap-3"><span class="shrink-0 w-28 pt-0.5"><span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">${x.cuando}</span></span><span class="min-w-0"><span class="block text-sm font-bold text-slate-900">${x.pregunta}</span><span class="block text-sm text-slate-700">${x.texto}</span>${x.entrega ? `<span class="block text-sm text-slate-700"><strong>Entrega:</strong> ${x.entrega}.</span>` : ''}<span class="flex flex-wrap gap-1.5 mt-1.5">${x.ids.map(i => mapaChip(i)).join('')}</span></span></li>`).join('')}</ol>${r.nota ? `<p class="mt-3 text-sm text-slate-700 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">${r.nota}</p>` : ''}</div>`).join('');
-            el.innerHTML = `<div><p class="text-sm text-slate-600 max-w-3xl">Cada tema se revisa con un propósito distinto en cada frecuencia. Si un nivel ya revisó algo, el siguiente parte de lo que dejó y no lo rehace.</p><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">${tarjetas}</div></div>`;
+            const tarjetas = reglasCadencia.map(r => `<div class="ds-card"><div class="ds-card-h"><div style="min-width:0"><h4 class="ds-t-strong" style="margin:0;font-size:var(--ds-t-md)">${r.tema}</h4><div class="ds-card-meta" style="margin-top:2px">${r.lema}</div></div></div>
+                <div class="ds-table-wrap"><table class="ds-table ds-table-stack"><tbody>${r.pasos.map(x => `<tr><td data-label="Cuándo" style="width:120px"><span class="ds-pill is-plain">${x.cuando}</span></td><td data-label="Qué se hace"><div class="ds-t-strong">${x.pregunta}</div><div>${x.texto}</div>${x.entrega ? `<div class="ds-why"><b>Entrega:</b> ${x.entrega}.</div>` : ''}<div style="margin-top:var(--ds-s-1)">${x.ids.map(i => mapaChip(i)).join(' ')}</div></td></tr>`).join('')}</tbody></table></div>
+                ${r.nota ? `<div class="ds-card-f">${r.nota}</div>` : ''}</div>`).join('');
+            el.innerHTML = `<p class="ds-mut" style="margin:0 0 var(--ds-s-3);max-width:76ch">Cada tema se revisa con un propósito distinto en cada frecuencia. Si un nivel ya revisó algo, el siguiente parte de lo que dejó y no lo rehace.</p><div class="ds-grid ds-grid-2" style="align-items:start">${tarjetas}</div>`;
         }
         document.addEventListener('DOMContentLoaded', renderReglasCadencia);
 
         function renderCapacidadPerfil() {
             const tb = document.getElementById('perfil-capacidad');
-            if (tb) tb.innerHTML = ANALYST_CAPACITY.map(c => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-bold text-slate-900">${c.tipo}</td><td class="px-3 py-2 text-center font-extrabold text-teal-700">${c.pct}%</td><td class="px-3 py-2 text-slate-600">${c.incluye}</td></tr>`).join('');
+            if (tb) tb.innerHTML = ANALYST_CAPACITY.map(c => `<tr><td data-label="Tipo de trabajo" class="ds-t-strong">${c.tipo}</td><td data-label="Capacidad objetivo" style="min-width:140px"><span class="ds-num ds-t-strong">${c.pct}%</span><div class="ds-progress" role="img" aria-label="${c.pct}%"><i style="width:${c.pct}%"></i></div></td><td data-label="Qué incluye">${c.incluye}</td></tr>`).join('');
             const ag = document.getElementById('ag-distrib');
             if (ag) ag.textContent = ANALYST_CAPACITY.map(c => c.pct).join('/');
         }
         document.addEventListener('DOMContentLoaded', renderCapacidadPerfil);
         function iniciarMapas() { renderMapa('mapa-analista'); }
         document.addEventListener('DOMContentLoaded', iniciarMapas);
-        // Diseño visual del Gerente: acento por tipo de documento (PRO, POL, CHECK, FOR) en el repositorio normativo.
-        (function () {
-            function tipos() { document.querySelectorAll('#docs-grid article').forEach(function (a) { if (a.dataset.tipo) return; var m = (a.textContent || '').trim().match(/^(PRO|POL|CHECK|FOR)-/); if (m) a.dataset.tipo = m[1]; }); }
-            var g = document.getElementById('docs-grid');
-            if (g) new MutationObserver(tipos).observe(g, { childList: true });
-            document.addEventListener('DOMContentLoaded', tipos);
-            setTimeout(tipos, 300);
-        })();
-        // Diseño visual del Analista: barras en la distribución de capacidad y color por categoría en las tarjetas de actividad.
-        (function () {
-            function barras() { document.querySelectorAll('#an-panel-pilares table tbody tr').forEach(function (tr) { var td = tr.children[1]; if (!td) return; var m = (td.textContent || '').match(/(\d+)\s*%/); if (m) { td.classList.add('dp-bar'); td.style.setProperty('--p', m[1]); } }); }
-            function categorias() { document.querySelectorAll('#an-panel-pilares div').forEach(function (c) { if (c.dataset.cat || !c.classList.contains('rounded-2xl')) return; var m = (c.textContent || '').trim().slice(0, 12).match(/^#\d+\s*([A-E])/); if (m && c.querySelector('button') && /Ver ficha/.test(c.textContent)) c.dataset.cat = m[1]; }); }
-            function todo() { barras(); categorias(); }
-            var panel = document.getElementById('an-panel-pilares');
-            if (panel) new MutationObserver(todo).observe(panel, { childList: true, subtree: true });
-            document.addEventListener('DOMContentLoaded', todo);
-            setTimeout(todo, 300);
-        })();
-
 
         // ==================== P1.2 · DIMENSIONAMIENTO DE LA CARGA OPERATIVA DEL ANALISTA ====================
         // Modelo trazable: 36 actividades (analystTasksData) → 34 bloques (analystBlocks) → horas semanales → capacidad.
@@ -5485,19 +5233,15 @@
 
         function setAnalystPillar(pillar) {
             currentAnalystPillar = pillar;
-            document.querySelectorAll('.an-pil-btn').forEach(btn => {
-                btn.className = 'an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 transition';
-            });
-            document.getElementById(`an-pil-${pillar}`).className = 'an-pil-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+            document.querySelectorAll('.an-pil-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`an-pil-${pillar}`).setAttribute('aria-pressed', 'true');
             renderAnalystTasks();
         }
 
         function setAnalystFreq(freq) {
             currentAnalystFreq = freq;
-            document.querySelectorAll('.an-freq-btn').forEach(btn => {
-                btn.className = 'an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition';
-            });
-            document.getElementById(`an-freq-${freq}`).className = 'an-freq-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-700 text-white transition';
+            document.querySelectorAll('.an-freq-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+            document.getElementById(`an-freq-${freq}`).setAttribute('aria-pressed', 'true');
             renderAnalystTasks();
         }
 
@@ -5507,90 +5251,66 @@
         }
         function setAnalystViewMode(mode) {
             analystViewMode = mode;
-            const on = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
-            const off = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-            document.getElementById('an-view-cards').className = mode === 'cards' ? on : off;
-            document.getElementById('an-view-table').className = mode === 'table' ? on : off;
-            document.getElementById('an-view-matriz').className = mode === 'matriz' ? on : off;
+            ['cards', 'table', 'matriz'].forEach(m => document.getElementById('an-view-' + m).setAttribute('aria-pressed', m === mode ? 'true' : 'false'));
             renderAnalystTasks();
         }
         function setAnalystCat(cat) {
             currentAnalystCat = cat;
-            document.querySelectorAll('.an-cat-btn').forEach(btn => {
-                btn.className = 'an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 transition';
-            });
+            document.querySelectorAll('.an-cat-btn').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
             const b = document.getElementById(`an-cat-${cat}`);
-            if (b) b.className = 'an-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition';
+            if (b) b.setAttribute('aria-pressed', 'true');
             renderAnalystTasks();
         }
 
         function analystCatBadge(c, extra) {
             const k = ANALYST_CATS[c];
-            return `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${k.cls}" title="${k.name}${extra ? ' · también ' + ANALYST_CATS[extra].name : ''}">${c}${extra ? '+' + extra : ''}</span>`;
+            return `<span class="ds-tag" style="font-weight:var(--ds-w-bold);margin:0" title="${k.name}${extra ? ' · también ' + ANALYST_CATS[extra].name : ''}">${c}${extra ? '+' + extra : ''}</span>`;
+        }
+        function analystActChip(n) {
+            const t = analystTasksData.find(x => x.n === n);
+            if (!t) return '#' + n;
+            return `<button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${t.id}')" title="${t.title}">#${n}</button>`;
         }
 
         function analystBlockChip(id) {
             const b = analystBlocks.find(x => x.id === id);
             if (!b) return id;
-            return `<button type="button" onclick="openAnalystTaskDrawer('${id}')" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-teal-100 text-slate-800 text-[11px] font-bold underline decoration-dotted" title="${b.title}">${id}</button>`;
-        }
-
-        function analystActChip(n) {
-            const t = analystTasksData.find(x => x.n === n);
-            if (!t) return '#' + n;
-            return `<button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-teal-100 text-slate-800 text-[11px] font-bold underline decoration-dotted" title="${t.title}">#${n}</button>`;
+            return `<button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${id}')" title="${b.title}">${id}</button>`;
         }
 
         function renderAnalystMatrix36(query) {
             const q = (query || '').trim();
             const rows = analystTasksData.filter(o => !q || [o.n, o.title, o.bloques.join(' '), o.justificacion, o.tratamiento, o.categoryLetter, o.freqOriginal, o.commitmentOriginal].join(' ').toLowerCase().includes(q));
-            const tratCls = { Mantener: 'bg-emerald-100 text-emerald-800', Consolidar: 'bg-indigo-100 text-indigo-800', Dividir: 'bg-violet-100 text-violet-800', Reubicar: 'bg-sky-100 text-sky-800', Reclasificar: 'bg-amber-100 text-amber-800' };
+            const trat = t => `<span class="ds-pill ${t === 'Mantener' ? 'is-ok' : t === 'Reclasificar' ? 'is-warn' : 'is-info'}">${t}</span>`;
             return `
-                <div class="fade-in space-y-3">
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 leading-relaxed">
-                        <strong>Trazabilidad:</strong> las 36 actividades originales se conservan, cada una con su categoría (A Control fijo · B Análisis recurrente · C Prioridades dinámicas · D Automatizable · E Dependencia externa), su tratamiento y el bloque de agenda donde se ejecuta. Cuando dos actividades son equivalentes se consolida su <em>ejecución</em> (varias actividades → un mismo bloque) pero ambas siguen identificadas. Los filtros de pilar, categoría y frecuencia no aplican a esta vista.
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead><tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                <th class="py-2.5 px-3 font-bold">#</th><th class="py-2.5 px-3 font-bold">Actividad original</th><th class="py-2.5 px-3 font-bold">Frecuencia original</th>
-                                <th class="py-2.5 px-3 font-bold">Cat.</th><th class="py-2.5 px-3 font-bold">Tratamiento</th><th class="py-2.5 px-3 font-bold">Bloque de agenda</th><th class="py-2.5 px-3 font-bold">Justificación</th>
-                            </tr></thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${rows.map(o => `<tr class="hover:bg-slate-50 align-top">
-                                    <td class="py-2.5 px-3 font-bold text-slate-500">${o.n}</td>
-                                    <td class="py-2.5 px-3 font-bold text-slate-900 min-w-[14rem]"><button type="button" onclick="openAnalystTaskDrawer('${o.id}')" class="text-left hover:text-teal-700 underline decoration-dotted">${o.title}</button></td>
-                                    <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${o.freqOriginal}</td>
-                                    <td class="py-2.5 px-3 whitespace-nowrap">${analystCatBadge(o.categoryLetter, o.categorySec)}</td>
-                                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${tratCls[o.tratamiento] || ''}">${o.tratamiento}</span></td>
-                                    <td class="py-2.5 px-3 whitespace-nowrap space-x-1">${o.bloques.map(analystBlockChip).join('')}</td>
-                                    <td class="py-2.5 px-3 text-slate-600 min-w-[18rem]">${o.justificacion}</td>
-                                </tr>`).join('') || '<tr><td colspan="7" class="py-6 text-center text-slate-500">Sin resultados.</td></tr>'}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>`;
+                <div class="ds-card-b"><div class="ds-notice is-info"><span><b>Trazabilidad:</b> las 36 actividades originales se conservan, cada una con su categoría (A Control fijo · B Análisis recurrente · C Prioridades dinámicas · D Automatizable · E Dependencia externa), su tratamiento y el bloque de agenda donde se ejecuta. Cuando dos actividades son equivalentes se consolida su <em>ejecución</em> (varias actividades → un mismo bloque) pero ambas siguen identificadas. Los filtros de pilar, categoría y frecuencia no aplican a esta vista; solo la búsqueda.</span></div></div>
+                <div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                    <thead><tr><th>#</th><th>Actividad original</th><th>Frecuencia original</th><th>Cat.</th><th>Tratamiento</th><th>Bloque de agenda</th><th>Justificación</th></tr></thead>
+                    <tbody>${rows.map(o => `<tr>
+                        <td data-label="#" class="ds-num ds-mut">${o.n}</td>
+                        <td data-label="Actividad original" style="min-width:14rem"><button type="button" class="ds-link" style="font-weight:var(--ds-w-bold)" onclick="openAnalystTaskDrawer('${o.id}')">${o.title}</button></td>
+                        <td data-label="Frecuencia original" class="ds-s">${o.freqOriginal}</td>
+                        <td data-label="Cat.">${analystCatBadge(o.categoryLetter, o.categorySec)}</td>
+                        <td data-label="Tratamiento">${trat(o.tratamiento)}</td>
+                        <td data-label="Bloque de agenda">${o.bloques.map(analystBlockChip).join(' ')}</td>
+                        <td data-label="Justificación" class="ds-s" style="min-width:18rem">${o.justificacion}</td>
+                    </tr>`).join('') || '<tr><td colspan="7"><div class="ds-empty"><strong>Sin resultados</strong></div></td></tr>'}</tbody></table></div>`;
         }
 
         // Pilares: «Cuándo toca» sale de la programación de los bloques de la actividad (fuente única).
         function pilarCuando(t) {
             const bl = (t.bloques || []).map(id => analystBlocks.find(b => b.id === id)).filter(Boolean);
             if (!bl.length) return '';
-            return `<div class="rounded-xl border border-slate-200 bg-white px-2.5 py-2"><p class="text-xs font-extrabold uppercase text-slate-700 mb-1">Cuándo toca</p><ul class="space-y-0.5 text-sm text-slate-800">${bl.map(b => `<li class="flex items-start gap-1.5"><button type="button" onclick="openAnalystTaskDrawer('${b.id}')" class="shrink-0 font-extrabold text-teal-800 underline decoration-dotted min-h-[1.5rem]">${b.id}</button><span aria-hidden="true">·</span><span class="min-w-0">${b.commitment}</span></li>`).join('')}</ul></div>`;
+            return `<div><div class="ds-t-label" style="margin-bottom:var(--ds-s-1)">Cuándo toca</div><ul class="ds-list">${bl.map(b => `<li><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${b.id}')">${b.id}</button> <span class="ds-mut">· ${b.commitment}</span></li>`).join('')}</ul></div>`;
         }
         function renderAnalystTasks() {
             const info = analystPillarInfo[currentAnalystPillar];
-            document.getElementById('analyst-pillar-banner').innerHTML = `
-                <div class="fade-in bg-teal-50/80 border border-teal-200 rounded-2xl p-4">
-                    <h3 class="text-sm sm:text-base font-bold text-teal-950">${info.title}</h3>
-                    <p class="text-xs text-teal-900/80 mt-0.5">${info.desc}</p>
-                </div>
-            `;
+            document.getElementById('analyst-pillar-banner').innerHTML = `<h3 class="ds-t-strong" style="margin:0;font-size:var(--ds-t-md)">${info.title}</h3><p class="ds-mut" style="margin:var(--ds-s-1) 0 0">${info.desc}</p>`;
 
             const searchInput = document.getElementById('analyst-search');
             const clearBtn = document.getElementById('analyst-search-clear');
             const query = searchInput.value.toLowerCase().trim();
-            if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+            if (clearBtn) clearBtn.hidden = query.length === 0;
 
             const container = document.getElementById('analyst-tasks-container');
             if (analystViewMode === 'matriz') { container.innerHTML = renderAnalystMatrix36(query); return; }
@@ -5605,76 +5325,40 @@
             });
 
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron actividades del Analista con ese filtro.</div>`;
+                container.innerHTML = `<div class="ds-empty"><strong>No se encontraron actividades del Analista con ese filtro</strong>Cambia el área, la frecuencia o la categoría.</div>`;
                 return;
             }
 
             if (analystViewMode === 'table') {
-                container.innerHTML = `
-                    <div class="fade-in bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                                    <th class="py-2.5 px-3 font-bold">#</th>
-                                    <th class="py-2.5 px-3 font-bold">Cat.</th>
-                                    <th class="py-2.5 px-3 font-bold">Pilar</th>
-                                    <th class="py-2.5 px-3 font-bold">Actividad</th>
-                                    <th class="py-2.5 px-3 font-bold">Día / ventana</th>
-                                    <th class="py-2.5 px-3 font-bold">Entregable</th>
-                                    <th class="py-2.5 px-3 font-bold">Herramienta / KPI</th>
-                                    <th class="py-2.5 px-3 font-bold">Enlace Gerente</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${filtered.map(t => `
-                                    <tr class="hover:bg-slate-50 align-top">
-                                        <td class="py-2.5 px-3 font-bold text-slate-500">${t.n}</td>
-                                        <td class="py-2.5 px-3 whitespace-nowrap">${analystCatBadge(t.categoryLetter, t.categorySec)}</td>
-                                        <td class="py-2.5 px-3 font-bold text-teal-800 whitespace-nowrap">${t.pillarLabel}</td>
-                                        <td class="py-2.5 px-3 font-bold text-slate-900 min-w-[14rem]"><button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="text-left hover:text-teal-700 underline decoration-dotted">${t.title}</button></td>
-                                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">${t.window}</span></td>
-                                        <td class="py-2.5 px-3 text-slate-700 min-w-[16rem]">${t.deliverable}</td>
-                                        <td class="py-2.5 px-3 text-slate-600">${t.tool} • <strong class="text-emerald-700">${t.kpi}</strong></td>
-                                        <td class="py-2.5 px-3 whitespace-nowrap">
-                                            <button type="button" onclick="openContextDrawer('${t.drawerKey}')" class="font-bold text-indigo-600 hover:text-indigo-800 underline">${t.managerLink}</button>
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                    <thead><tr><th>#</th><th>Cat.</th><th>Pilar</th><th>Actividad</th><th>Día / ventana</th><th>Entregable</th><th>Herramienta / KPI</th><th>Enlace Gerente</th></tr></thead>
+                    <tbody>${filtered.map(t => `<tr>
+                        <td data-label="#" class="ds-num ds-mut">${t.n}</td>
+                        <td data-label="Cat.">${analystCatBadge(t.categoryLetter, t.categorySec)}</td>
+                        <td data-label="Pilar" class="ds-s" style="white-space:nowrap">${t.pillarLabel}</td>
+                        <td data-label="Actividad" style="min-width:14rem"><button type="button" class="ds-link" style="font-weight:var(--ds-w-bold)" onclick="openAnalystTaskDrawer('${t.id}')">${t.title}</button></td>
+                        <td data-label="Día / ventana"><span class="ds-pill is-plain is-wrap">${t.window}</span></td>
+                        <td data-label="Entregable" style="min-width:16rem">${t.deliverable}</td>
+                        <td data-label="Herramienta / KPI" class="ds-s">${t.tool} • <b>${t.kpi}</b></td>
+                        <td data-label="Enlace Gerente"><button type="button" class="ds-link" onclick="openContextDrawer('${t.drawerKey}')">${t.managerLink}</button></td>
+                    </tr>`).join('')}</tbody></table></div>`;
             } else {
-                container.innerHTML = `
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        ${filtered.map(t => `
-                            <div class="fade-in bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md hover:border-teal-300 transition flex flex-col justify-between">
-                                <div>
-                                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-                                        <span class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-teal-700 uppercase tracking-wider"><span class="text-slate-500">#${t.n}</span> ${analystCatBadge(t.categoryLetter, t.categorySec)} ${t.pillarLabel}</span>
-                                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold">${t.window}</span>
-                                    </div>
-                                    <h4 class="text-base font-bold text-slate-900 mb-1.5 leading-snug">${t.title}</h4>
-                                    <p class="text-sm text-slate-600 leading-relaxed mb-3">${t.objective}</p>
-                                </div>
-
-                                <div class="space-y-2 pt-2.5 border-t border-slate-100 text-xs">
-                                    <div class="flex flex-wrap items-center justify-between gap-x-3 text-xs">
-                                        <span class="text-slate-500">Frecuencia: <strong class="text-slate-800">${t.freq}</strong></span>
-                                        <button type="button" onclick="openContextDrawer('${t.drawerKey}')" class="font-bold text-indigo-600 hover:text-indigo-800 underline decoration-indigo-300">${t.managerLink}</button>
-                                    </div>
-                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
-                                        <span class="block text-xs text-slate-500">Entregable</span>
-                                        <span class="block text-sm text-slate-800 font-semibold">${t.deliverable}</span>
-                                    </div>
-                                    ${pilarCuando(t)}
-                                    ${analistaMide(t.bloques || [])}
-                                    <button type="button" onclick="openAnalystTaskDrawer('${t.id}')" class="text-xs font-bold text-teal-700 hover:text-teal-900 underline">Ver ficha completa (herramienta, KPI y más) →</button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
+                container.innerHTML = `<div class="ds-card-b ds-grid ds-grid-3">
+                    ${filtered.map(t => `<div class="ds-card" style="display:flex;flex-direction:column;justify-content:space-between">
+                        <div class="ds-card-b">
+                            <div class="ds-row" style="justify-content:space-between;margin-bottom:var(--ds-s-2)"><span class="ds-t-label"><span class="ds-num">#${t.n}</span> ${analystCatBadge(t.categoryLetter, t.categorySec)} ${t.pillarLabel}</span><span class="ds-pill is-plain is-wrap">${t.window}</span></div>
+                            <h4 class="ds-t-strong" style="margin:0 0 var(--ds-s-1);font-size:var(--ds-t-md)">${t.title}</h4>
+                            <p class="ds-mut" style="margin:0">${t.objective}</p>
+                        </div>
+                        <div class="ds-card-f ds-stack" style="font-size:var(--ds-t-sm)">
+                            <div class="ds-row" style="justify-content:space-between"><span>Frecuencia: <b style="color:var(--ds-ink)">${t.freq}</b></span><button type="button" class="ds-link" onclick="openContextDrawer('${t.drawerKey}')">${t.managerLink}</button></div>
+                            <div><div class="ds-t-label">Entregable</div><div style="color:var(--ds-ink);font-weight:var(--ds-w-semibold)">${t.deliverable}</div></div>
+                            ${pilarCuando(t)}
+                            ${typeof hoyAnMide === 'function' && (t.bloques || []).length ? `<div><div class="ds-t-label" style="margin-bottom:var(--ds-s-1)">Se mide con</div>${hoyAnMide(t.bloques || [])}</div>` : ''}
+                            <button type="button" class="ds-link ds-link-go" onclick="openAnalystTaskDrawer('${t.id}')">Ver ficha completa (herramienta, KPI y más)</button>
+                        </div>
+                    </div>`).join('')}
+                </div>`;
             }
         }
 
@@ -5874,30 +5558,18 @@
         aplicarDuraciones();
 
         function selectEcosystemTool(index) {
-            document.querySelectorAll('.eco-btn').forEach((btn, idx) => {
-                btn.className = idx === index
-                    ? 'eco-btn text-left p-4 rounded-2xl border-2 border-teal-400 bg-teal-950/70 transition'
-                    : 'eco-btn text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:border-teal-400/50 transition';
-            });
+            document.querySelectorAll('.eco-btn').forEach((btn, idx) => btn.setAttribute('aria-pressed', idx === index ? 'true' : 'false'));
 
             const tool = ecosystemToolsData[index];
+            const acciones = it => it.href ? `<div class="eco-acciones ds-row" style="margin-top:var(--ds-s-2)">${it.herramienta ? `<button type="button" class="ds-btn ds-btn-sm ds-btn-primary" onclick="verEnPortal('${it.herramienta}')">Ver en el portal →</button>` : ''}<a href="${it.href}" target="_blank" rel="noopener" class="ds-btn ds-btn-sm ds-link-ext">${it.linkLabel}</a></div>` : '';
             document.getElementById('ecosystem-detail-panel').innerHTML = `
-                <div class="fade-in">
-                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${tool.badgeClass} mb-2.5">${tool.badge}</span>
-                    <h3 class="text-xl font-bold text-slate-900">${tool.title}</h3>
-                    <p class="text-sm text-slate-600 mt-1 mb-5 max-w-3xl leading-relaxed">${tool.desc}</p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        ${tool.items.map(it => `
-                            <div class="p-3.5 rounded-2xl bg-slate-50 border ${it.href ? 'border-teal-300' : 'border-slate-200/80'}">
-                                ${it.tag ? `<span class="inline-block mb-1.5 px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">${it.tag}</span>` : ''}
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 mb-1">${it.name}</h4>
-                                ${Array.isArray(it.detail) ? `<dl class="space-y-1.5 text-sm text-slate-700 leading-relaxed">${it.detail.map(([k, v]) => `<div><dt class="inline font-bold text-slate-900">${k}:</dt> <dd class="inline">${v}</dd></div>`).join('')}</dl>` : `<p class="text-sm text-slate-600 leading-relaxed">${it.detail}</p>`}
-                                ${it.href ? `<div class="eco-acciones">${it.herramienta ? `<button type="button" onclick="verEnPortal('${it.herramienta}')" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Ver en el portal →</button>` : ''}<a href="${it.href}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl text-sm font-bold transition"><span>${it.linkLabel || 'Abrir'}</span> <span aria-hidden="true">↗</span></a></div>` : ''}
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
+                <div class="ds-card-h"><div style="min-width:0"><h3 class="ds-t-h3">${tool.title}</h3><div class="ds-card-meta" style="max-width:78ch;margin-top:2px">${tool.desc}</div></div><span class="ds-card-meta">${tool.badge}</span></div>
+                <div class="ds-table-wrap"><table class="ds-table ds-table-stack">
+                    <thead><tr><th style="width:30%">Pieza</th><th>Qué muestra y cómo se carga</th></tr></thead>
+                    <tbody>${tool.items.map(it => `<tr>
+                        <td data-label="Pieza"><div class="ds-t-strong">${it.name}</div>${it.tag ? `<div style="margin-top:var(--ds-s-1)"><span class="ds-tag">${it.tag}</span></div>` : ''}</td>
+                        <td data-label="Qué muestra y cómo se carga">${Array.isArray(it.detail) ? `<dl class="ds-list" style="margin:0">${it.detail.map(([k, v]) => `<div><dt style="display:inline;font-weight:var(--ds-w-bold)">${k}:</dt> <dd style="display:inline;margin:0">${v}</dd></div>`).join('')}</dl>` : `<p style="margin:0">${it.detail}</p>`}${acciones(it)}</td>
+                    </tr>`).join('')}</tbody></table></div>`;
         }
 
         // ==================== SLIDE-OVER DRAWER CONTEXTUAL & GLOSARIO ====================
@@ -5906,16 +5578,16 @@
         function showDrawer() {
             const d = document.getElementById('context-drawer');
             if (d.getAttribute('aria-hidden') !== 'false') cajonPrevio = document.activeElement;
-            document.getElementById('context-drawer-backdrop').classList.remove('hidden');
-            d.classList.remove('translate-x-full'); d.setAttribute('aria-hidden', 'false'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'drawer-title');
+            document.getElementById('context-drawer-backdrop').classList.add('is-open');
+            d.classList.add('is-open'); d.setAttribute('aria-hidden', 'false');
             const cierra = d.querySelector('button[aria-label="Cerrar panel"]'); if (cierra) setTimeout(() => cierra.focus({ preventScroll: true }), 0);
         }
 
         function closeContextDrawer() {
             const d = document.getElementById('context-drawer');
             const estabaAbierto = d.getAttribute('aria-hidden') === 'false';
-            d.classList.add('translate-x-full'); d.setAttribute('aria-hidden', 'true');
-            document.getElementById('context-drawer-backdrop').classList.add('hidden');
+            d.classList.remove('is-open'); d.setAttribute('aria-hidden', 'true');
+            document.getElementById('context-drawer-backdrop').classList.remove('is-open');
             if (estabaAbierto && cajonPrevio && cajonPrevio.focus && document.contains(cajonPrevio)) cajonPrevio.focus({ preventScroll: true });
             cajonPrevio = null;
         }
