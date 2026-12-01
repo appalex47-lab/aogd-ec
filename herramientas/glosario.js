@@ -10,7 +10,7 @@
         ['CR (conversión)', 'Pedidos ÷ sesiones (o llamadas, o mensajes según el canal). "Salen 30 pedidos por cada 1,000 sesiones" es el mismo dato expresado por millar.'],
         ['Interacciones', 'Suma auxiliar de sesiones, llamadas y mensajes. Sirve para ver volumen, no para calcular conversión.'],
         ['Plan', 'Meta diaria de venta, pedidos y tráfico por canal, cargada en la Revisión Diaria. Es la referencia de todos los cumplimientos.'],
-        ['Cumplimiento y semáforo', 'Real ÷ plan. Verde: 98% o más. Ámbar: entre 90% y 98%. Rojo: menos de 90%. Gris: sin datos.'],
+        ['Cumplimiento y semáforo', 'Real ÷ plan acumulado al corte (pacing). Verde: va en su pacing o por encima (100% o más). Rojo: por debajo del pacing. Gris: sin datos.'],
         ['Ritmo', 'Real ÷ plan de los días con dato. Un ritmo de 103% significa que se vende 3% por encima de lo planeado.'],
         ['Pacing mensual', 'Qué parte de la meta del mes ya se cumplió frente a la que debería llevarse al corte. Se compara en puntos porcentuales (pp).'],
         ['Captura parcial y plan equivalente', 'Si faltan canales o días por capturar, el real se compara contra el plan solo de lo capturado ("plan equivalente"), para no penalizar la ausencia como venta cero.'],

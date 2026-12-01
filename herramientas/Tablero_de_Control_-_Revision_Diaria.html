@@ -1711,12 +1711,14 @@
             `;
         }
 
+        // Semáforo por pacing: verde si el acumulado va en su plan acumulado al corte o por encima; rojo si no (sin ámbar). 0.05 pp de tolerancia por redondeo.
+        const PACING_OK = 99.95;
         function obtenerSemaforoHTML(cumplimientoPct, esPendiente = false, etiquetaCustom = null) {
             if (esPendiente || cumplimientoPct === null || isNaN(cumplimientoPct)) {
                 return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500">${etiquetaCustom || 'Pendiente'}</span>`;
             }
-            const cumple = cumplimientoPct >= 98;
-            const ambar = !cumple && cumplimientoPct >= 90;
+            const cumple = cumplimientoPct >= PACING_OK;
+            const ambar = false;
             if (ambar) {
                 return `
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
@@ -1728,7 +1730,7 @@
             if (cumple) {
                 return `
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        <span class="text-xs leading-none">${cumplimientoPct >= 100 ? '▲' : '▼'}</span>
+                        <span class="text-xs leading-none">▲</span>
                         ${cumplimientoPct.toFixed(1)}%
                     </span>
                 `;
@@ -2309,8 +2311,8 @@
             const kpiContainer = document.getElementById('kpi-cards-container');
             kpiContainer.innerHTML = kpis.map(k => {
                 const sinDatos = mtd.diasCapturadosCount === 0 || k.pct === null;
-                const cumple = !sinDatos && k.pct >= 98;
-                const ambarK = !sinDatos && !cumple && k.pct >= 90;
+                const cumple = !sinDatos && k.pct >= PACING_OK;
+                const ambarK = false;
                 const barWidth = sinDatos ? 0 : Math.min(k.pct, 100);
                 const barColor = sinDatos ? 'bg-slate-300' : (cumple ? 'bg-emerald-500' : (ambarK ? 'bg-amber-500' : 'bg-rose-500'));
                 const borderAccent = sinDatos ? 'border-slate-200/90' : (cumple ? 'border-emerald-200/90' : (ambarK ? 'border-amber-200/90' : 'border-rose-200/90'));
@@ -2434,7 +2436,7 @@
                             <span class="font-semibold text-slate-500">Plan acumulado al corte (${estadoApp.fechaCorte}): <strong class="text-slate-800">${mtd.pacingEsperadoMesPct.toFixed(1)}%</strong> (${fmtMoneda(mtd.planVentaMTD)})</span>
                         </div>
                         <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-visible">
-                            <div class="h-full rounded-full transition-all duration-500 ${pacingEnVerde ? 'bg-emerald-500' : (mtd.diffPacingPp > -3 ? 'bg-amber-500' : 'bg-rose-500')}" style="width: ${Math.min(100, mtd.pacingRealMesPct)}%"></div>
+                            <div class="h-full rounded-full transition-all duration-500 ${pacingEnVerde ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${Math.min(100, mtd.pacingRealMesPct)}%"></div>
                             <div class="absolute -top-1 -bottom-1 w-0.5 bg-slate-900 z-10" style="left: ${Math.min(100, mtd.pacingEsperadoMesPct)}%" title="Pacing esperado al corte: ${mtd.pacingEsperadoMesPct.toFixed(1)}%"></div>
                         </div>
                     </div>
@@ -2587,9 +2589,10 @@
 
                                 <!-- Mini Barra de Pacing del Canal con Marca Esperada al Corte -->
                                 <div class="relative w-full h-1.5 bg-slate-100 rounded-full mb-2.5">
-                                    <div class="h-full rounded-full ${cumpC >= 98 ? 'bg-emerald-500' : (cumpC >= 90 ? 'bg-amber-500' : 'bg-rose-500')}" style="width: ${Math.min(100, mCanal.pacingRealMesPct)}%"></div>
+                                    <div class="h-full rounded-full ${cumpC >= PACING_OK ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${Math.min(100, mCanal.pacingRealMesPct)}%"></div>
                                     <div class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-800" style="left: ${Math.min(100, marcaEspC)}%"></div>
                                 </div>
+                                ${mCanal.diasCapturadosCount > 0 && planMostrarC > 0 ? `<div class="text-xs font-bold mb-2 num-tabular ${cumpC >= PACING_OK ? 'text-emerald-700' : 'text-rose-700'}">${cumpC >= PACING_OK ? '+' + fmtMoneda(mCanal.ventaRealObservada - planMostrarC) + ' sobre su pacing' : 'Faltan ' + fmtMoneda(planMostrarC - mCanal.ventaRealObservada) + ' para su pacing'}</div>` : ''}
                             </div>
 
                             <div class="space-y-1.5">
@@ -4954,37 +4957,47 @@
 
 
         // ---- «Qué decidir hoy»: las excepciones del corte, agrupadas por prioridad y con su acción (no cambia el control diario) ----
-        const DH_UMBRAL = { alta: 90, media: 95, captura: 30 };   // captura: por debajo de este % del plan, lo más probable es una captura incompleta   // % de la venta contra su plan; propuesta por validar
-        const DH_GRUPOS = { alta: ['Decidir ahora', 'bg-rose-50 text-rose-800 border-rose-200', 'afecta la venta de hoy'], media: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'por debajo del plan, aún sin desvío grande'], sin: ['Completar captura', 'bg-slate-100 text-slate-700 border-slate-200', 'sin venta capturada en el corte'], ok: ['En plan', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'en o por encima del plan'] };
-        const SEG_DH = [{ k: 'pct', nombre: 'Venta vs. plan', mejor: 'alto', tol: 0.5, fmt: v => v.toFixed(0) + ' %', fmtDif: v => v.toFixed(0) + ' pp' }];
+        // Regla: un canal entra en alerta cuando su venta acumulada (mes a la fecha, o la ventana elegida) va por debajo del plan acumulado al corte (pacing). Sin umbrales fijos.
+        const DH_TOL = 0.05;   // solo tolerancia de redondeo (pp)
+        const DH_GRUPOS = { alta: ['Decidir ahora', 'bg-rose-50 text-rose-800 border-rose-200', 'fuera de su pacing y el día de corte también quedó bajo su plan'], media: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'fuera de su pacing, pero el día de corte ya vendió en plan'], sin: ['Completar captura', 'bg-slate-100 text-slate-700 border-slate-200', 'sin venta del día de corte o sin plan'], ok: ['En pacing', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'en o por encima de su pacing'] };
+        const SEG_DH = [{ k: 'pct', nombre: 'Venta vs. pacing', mejor: 'alto', tol: 0.5, fmt: v => v.toFixed(1) + ' %', fmtDif: v => v.toFixed(1) + ' pp' }];
         function accionDH(c) {
-            const x = clasificarExcepcionesHoy().find(z => z.c === c); if (!x) return; const txt = x.g === 'sin' ? `${x.nombre}: sin venta capturada (o sin plan) en el corte ${estadoApp.fechaCorte}.` : `${x.nombre} vendió ${fmtMoneda(x.hoy.ventaReal)} contra ${fmtMoneda(x.hoy.ventaPlan)} de plan (${x.pct.toFixed(0)} %) en el corte ${estadoApp.fechaCorte}.`;
-            abrirModalAccion(estadoApp.fechaCorte, txt); window.accRefPendiente = { ref: 'rd:' + c, base: { pct: x.pct === undefined ? null : x.pct } };
+            const x = clasificarExcepcionesHoy().find(z => z.c === c); if (!x) return; const txt = x.g === 'sin' ? `${x.nombre}: sin venta capturada (o sin plan) en el corte ${estadoApp.fechaCorte}.` : `${x.nombre} va en ${x.pct.toFixed(1)} % de su plan acumulado (${x.ventana}): ${fmtMoneda(x.acum.ventaReal)} contra ${fmtMoneda(x.acum.ventaPlan)}, al corte ${estadoApp.fechaCorte}.`;
+            abrirModalAccion(estadoApp.fechaCorte, txt); window.accRefPendiente = { ref: 'rd:' + c, base: { pct: x.pct === undefined ? null : Math.round(x.pct * 10) / 10 } };
         }
         function toggleGrupoDH(g) { estadoApp.dhGrp = estadoApp.dhGrp || {}; estadoApp.dhGrp[g] = !dhAbierto(g); renderizarDecidirHoy(); }
         const dhAbierto = g => (estadoApp.dhGrp && estadoApp.dhGrp[g] !== undefined) ? estadoApp.dhGrp[g] : g !== 'ok';
+        // Ventana de la revisión: mes a la fecha, o los últimos N días hasta el corte.
+        function dhVentana() { const n = Number(estadoApp.ventana), corte = estadoApp.fechaCorte; return (estadoApp.ventana && estadoApp.ventana !== 'mtd' && n > 0) ? { ini: igSuma(corte, -(n - 1)), nombre: `últimos ${n} días` } : { ini: '0000-00-00', nombre: 'mes a la fecha' }; }
         function clasificarExcepcionesHoy() {
-            const corte = estadoApp.fechaCorte, out = [];
+            const corte = estadoApp.fechaCorte, out = [], V = dhVentana();
             Object.keys(CONFIG_CANALES).forEach(c => {
                 const regs = (estadoApp.datos[c] || []).filter(r => r.fecha <= corte).sort((a, b) => a.fecha.localeCompare(b.fecha)), hoy = regs.find(r => r.fecha === corte); if (!hoy) return;
-                const nombre = CONFIG_CANALES[c].nombre; if (!esNumeroValidoNoNegativo(hoy.ventaReal)) { out.push({ c, nombre, g: 'sin', hoy }); return; }
-                if (!hoy.ventaPlan) { out.push({ c, nombre, g: 'sin', hoy, sinPlan: true }); return; }
-                const pct = hoy.ventaReal / hoy.ventaPlan * 100; let n = 0;
-                if (pct < DH_UMBRAL.captura) { out.push({ c, nombre, g: 'sin', hoy, pct, incompleta: true }); return; }
-                for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (!esNumeroValidoNoNegativo(r.ventaReal) || !r.ventaPlan) break; if (r.ventaReal / r.ventaPlan * 100 < DH_UMBRAL.media) n++; else break; }
-                const g = (pct < DH_UMBRAL.alta || (pct < DH_UMBRAL.media && n >= 2)) ? 'alta' : pct < DH_UMBRAL.media ? 'media' : 'ok';
-                out.push({ c, nombre, g, hoy, pct, n, diag: diagnosticarDesempeno(hoy, CONFIG_CANALES[c].etiquetaTrafico, false), ...causasDH(hoy) });
+                const nombre = CONFIG_CANALES[c].nombre; if (!esNumeroValidoNoNegativo(hoy.ventaReal)) { out.push({ c, nombre, g: 'sin', hoy, ventana: V.nombre }); return; }
+                if (!hoy.ventaPlan) { out.push({ c, nombre, g: 'sin', hoy, sinPlan: true, ventana: V.nombre }); return; }
+                // Acumulado de los días capturados de la ventana contra el plan de esos mismos días
+                const cap = regs.filter(r => r.fecha >= V.ini && esNumeroValidoNoNegativo(r.ventaReal) && r.ventaPlan > 0), sum = k => cap.reduce((a, r) => a + (esNumeroValidoNoNegativo(r[k]) ? r[k] : 0), 0);
+                const acum = { ventaReal: sum('ventaReal'), ventaPlan: sum('ventaPlan'), pedidosReal: sum('pedidosReal'), pedidosPlan: sum('pedidosPlan'), sesionesReal: sum('sesionesReal'), sesionesPlan: sum('sesionesPlan') };
+                const pacing = acum.ventaPlan > 0 ? acum.ventaReal / acum.ventaPlan * 100 : 100, pctDia = hoy.ventaReal / hoy.ventaPlan * 100; let n = 0;
+                for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (!esNumeroValidoNoNegativo(r.ventaReal) || !r.ventaPlan) break; if (r.ventaReal < r.ventaPlan) n++; else break; }
+                const fuera = pacing < 100 - DH_TOL, g = !fuera ? 'ok' : pctDia < 100 ? 'alta' : 'media', parcial = !!(hoy.integridad && hoy.integridad.estado === 'PARCIAL');
+                out.push({ c, nombre, g, hoy, acum, pct: pacing, pctDia, n, parcial, dias: cap.length, ventana: V.nombre, diag: diagnosticarDesempeno(acum, CONFIG_CANALES[c].etiquetaTrafico, false), ...causasDH(acum) });
             });
             return out;
         }
-        // «Por qué»: venta = sesiones × conversión × ticket. Se compara cada factor contra su plan y se señala el que más pesa.
+        // «Por qué»: venta = sesiones × conversión × ticket. Cada factor se compara contra su plan; los que están por debajo
+        // son los que afectan a no llegar (pueden ser uno, dos o los tres) y se reparte la brecha en $ entre ellos.
         function causasDH(h) {
             const f = (a, b) => (esNumeroValidoNoNegativo(a) && b > 0) ? a / b : null, ses = f(h.sesionesReal, h.sesionesPlan), ped = f(h.pedidosReal, h.pedidosPlan);
             const cr = (esNumeroValidoNoNegativo(h.pedidosReal) && h.sesionesReal > 0 && h.sesionesPlan > 0 && h.pedidosPlan > 0) ? (h.pedidosReal / h.sesionesReal) / (h.pedidosPlan / h.sesionesPlan) : null;
             const tk = (esNumeroValidoNoNegativo(h.pedidosReal) && h.pedidosReal > 0 && h.pedidosPlan > 0 && h.ventaPlan > 0) ? (h.ventaReal / h.pedidosReal) / (h.ventaPlan / h.pedidosPlan) : null;
-            const pc = v => `${v >= 1 ? '+' : '−'}${Math.abs((v - 1) * 100).toFixed(0)} %`, tono = v => v < 0.97 ? 'mal' : v > 1.03 ? 'bien' : 'neutro', por = [], cand = [];
-            [['Sesiones', ses, 'tráfico'], ['Conversión', cr, 'conversión'], ['Ticket', tk, 'ticket'], ['Pedidos', ped, null]].forEach(([n, v, c]) => { if (v === null) return; por.push([n, pc(v), tono(v)]); if (c) cand.push([c, Math.log(v)]); });
-            cand.sort((a, b) => a[1] - b[1]); return { por, causa: cand.length && cand[0][1] < -0.03 ? `pesa más ${cand[0][0]}` : '' };
+            const pc = v => `${v >= 1 ? '+' : '−'}${Math.abs((v - 1) * 100).toFixed(0)} %`, tono = v => v < 0.995 ? 'mal' : v > 1.005 ? 'bien' : 'neutro';
+            const gap = (h.ventaReal || 0) - (h.ventaPlan || 0), lt = (h.ventaPlan > 0 && h.ventaReal > 0) ? Math.log(h.ventaReal / h.ventaPlan) : 0, mon = v => `${v < 0 ? '−' : '+'}${fmtMoneda(Math.abs(v))}`;
+            const fac = [['Sesiones', ses], ['Conversión', cr], ['Ticket', tk]].filter(x => x[1] !== null).map(([n, v]) => ({ n, v, ln: Math.log(v), aporte: Math.abs(lt) > 1e-9 ? gap * Math.log(v) / lt : null }));
+            const por = fac.map(d => [d.n, `${pc(d.v)}${d.v < 0.995 && d.aporte !== null && gap < 0 ? ' (' + mon(-Math.abs(d.aporte)) + ')' : ''}`, tono(d.v)]); if (ped !== null) por.push(['Pedidos', pc(ped), tono(ped)]);
+            const afectan = gap < 0 ? fac.filter(d => d.v < 0.995).sort((a, b) => a.v - b.v) : [], nom = afectan.map(d => d.n.toLowerCase());
+            const causa = !afectan.length ? '' : afectan.length === fac.length && fac.length === 3 ? 'afectan los 3: sesiones, conversión y ticket' : `afecta${afectan.length > 1 ? 'n' : ''}: ${nom.length > 1 ? nom.slice(0, -1).join(', ') + ' y ' + nom[nom.length - 1] : nom[0]}`;
+            return { por, causa, drivers: afectan.map(d => d.n) };
         }
         function renderizarDecidirHoy() {
             const el = document.getElementById('decidir-hoy'); if (!el) return; if (estadoApp.vista !== 'mtd') { el.classList.add('hidden'); el.innerHTML = ''; return; }
@@ -4992,18 +5005,17 @@
             el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
             const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
             const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
-                ${bloque(`1 · Decidir ahora: ${al.length} excepción${al.length === 1 ? '' : 'es'}`, al.length ? `${nom(al)} vendió${al.length === 1 ? '' : 'eron'} por debajo de su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal está por debajo del umbral de ' + DH_UMBRAL.alta + ' % de su plan.')}
-                ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: por debajo del plan, aún sin desvío grande. ` : ''}${si.length ? `${nom(si)}: sin venta capturada en el corte.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
-                ${bloque(`3 · Seguimiento: ${vencidas} acción${vencidas === 1 ? '' : 'es'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
+                ${bloque(`1 · Decidir ahora: ${al.length} ${al.length === 1 ? 'excepción' : 'excepciones'}`, al.length ? `${nom(al)} ${al.length === 1 ? 'va' : 'van'} fuera de su pacing y el día de corte también quedó bajo su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal va fuera de su pacing con el día de corte también bajo su plan.')}
+                ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: fuera de su pacing, pero el día de corte ya vendió en plan. ` : ''}${si.length ? `${nom(si)}: sin venta del día de corte o sin plan.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
+                ${bloque(`3 · Seguimiento: ${vencidas} ${vencidas === 1 ? 'acción' : 'acciones'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
             const pri = g => g === 'alta' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : g === 'media' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>' : g === 'sin' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Captura</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">En plan</span>';
             const fila = x => { let que, hacer, cif = '—', por = '';
-                if (x.g === 'sin' && x.incompleta) { que = `Vendió <b>${fmtMoneda(x.hoy.ventaReal)}</b> contra <b>${fmtMoneda(x.hoy.ventaPlan)}</b> de plan (${x.pct.toFixed(0)} %): con un porcentaje tan bajo <b>suele ser una captura incompleta</b>.`; hacer = '<b>Validar la captura</b> del día con el responsable del canal antes de decidir.'; por = 'Posible captura incompleta'; cif = `${x.pct.toFixed(0)} %`; }
-                else if (x.g === 'sin') { que = x.sinPlan ? `Hay venta capturada pero <b>no hay plan</b> para el día ${x.hoy.fecha}.` : `<b>No hay venta capturada</b> de ${x.hoy.fecha} para ${x.nombre}.`; hacer = x.sinPlan ? '<b>Cargar el plan</b> del mes (CSV o captura manual) para habilitar la comparación.' : '<b>Capturar la jornada</b> o pedir el dato al responsable del canal.'; por = 'Sin dato'; }
-                else { que = `Vendió <b>${fmtMoneda(x.hoy.ventaReal)}</b> contra <b>${fmtMoneda(x.hoy.ventaPlan)}</b> de plan (${x.pct.toFixed(0)} %)${x.n >= 2 ? `, <b>${x.n} días seguidos por debajo</b>` : ''}. ${x.diag.explicacionCuantitativa}`; hacer = x.g === 'ok' ? '<b>Sin acción.</b> Seguir el ritmo.' : `<b>El Gerente decide</b> si requiere acción hoy. ${x.diag.hipotesisOperativa}`; cif = `${x.pct.toFixed(0)} %<div class="text-xs text-slate-500">${fmtMoneda(x.hoy.ventaReal - x.hoy.ventaPlan)}</div>`; por = x.g === 'ok' ? 'En plan' : x.n >= 2 ? `Desvío · ${x.n} días seguidos` : 'Desvío contra el plan'; }
-                return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[7rem]">${x.nombre}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[16rem] whitespace-normal">${que}${x.por && x.por.length ? `<div class="mt-1 text-xs text-slate-600"><b class="text-slate-800">Por qué:</b> ${x.por.map(p => `${p[0]} ${p[1]}`).join(' · ')}${x.causa ? ` → <b class="text-slate-800">${x.causa}</b>` : ''}</div>` : ''}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${hacer}${x.pct !== undefined ? accSegHtml(accSeg('rd:' + x.c, { pct: x.pct }, SEG_DH)) : ''}</td><td class="px-2 py-2 min-w-[7rem] whitespace-normal">${pri(x.g)}<div class="text-xs text-slate-500 mt-1">${por}</div></td><td class="px-2 py-2 whitespace-nowrap">${cif}</td><td class="px-2 py-2"><button type="button" onclick="accionDH('${x.c}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
+                if (x.g === 'sin') { que = x.sinPlan ? `Hay venta capturada pero <b>no hay plan</b> para el día ${x.hoy.fecha}.` : `<b>No hay venta capturada</b> de ${x.hoy.fecha} para ${x.nombre}.`; hacer = x.sinPlan ? '<b>Cargar el plan</b> del mes (CSV o captura manual) para habilitar la comparación.' : '<b>Capturar la jornada</b> o pedir el dato al responsable del canal.'; por = 'Sin dato'; }
+                else { const dif = x.acum.ventaReal - x.acum.ventaPlan; que = `Va en <b>${x.pct.toFixed(1)} %</b> de su plan acumulado (${x.ventana}): <b>${fmtMoneda(x.acum.ventaReal)}</b> contra <b>${fmtMoneda(x.acum.ventaPlan)}</b> (${dif >= 0 ? '+' : ''}${fmtMoneda(dif)}). El día de corte vendió ${fmtMoneda(x.hoy.ventaReal)} contra ${fmtMoneda(x.hoy.ventaPlan)} (${x.pctDia.toFixed(0)} %)${x.n >= 2 ? `, <b>${x.n} días seguidos bajo su plan diario</b>` : ''}.${x.parcial ? ' <b>El día de corte está parcial:</b> confirma que ya cerró.' : ''} ${x.diag.explicacionCuantitativa}`; hacer = x.g === 'ok' ? '<b>Sin acción.</b> Seguir el ritmo.' : x.g === 'media' ? '<b>Vigilar:</b> el día de corte ya vendió en plan; confirma que el acumulado cierre la brecha.' : `<b>El Gerente decide</b> si requiere acción hoy. ${x.diag.hipotesisOperativa}`; cif = `${x.pct.toFixed(1)} %<div class="text-xs text-slate-500">${dif >= 0 ? '+' : ''}${fmtMoneda(dif)}</div>`; por = x.g === 'ok' ? 'En pacing' : x.g === 'media' ? 'Fuera de pacing · día en plan' : 'Fuera de pacing · día bajo plan'; }
+                return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[7rem]">${x.nombre}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[16rem] whitespace-normal">${que}${x.por && x.por.length ? `<div class="mt-1 text-xs text-slate-600"><b class="text-slate-800">Por qué:</b> ${x.por.map(p => `${p[0]} ${p[1]}`).join(' · ')}${x.causa ? ` → <b class="text-slate-800">${x.causa}</b>` : ''}</div>` : ''}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${hacer}${x.pct !== undefined ? accSegHtml(accSeg('rd:' + x.c, { pct: Math.round(x.pct * 10) / 10 }, SEG_DH)) : ''}</td><td class="px-2 py-2 min-w-[7rem] whitespace-normal">${pri(x.g)}<div class="text-xs text-slate-500 mt-1">${por}</div></td><td class="px-2 py-2 whitespace-nowrap">${cif}</td><td class="px-2 py-2"><button type="button" onclick="accionDH('${x.c}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
             const grupos = ['alta', 'media', 'sin', 'ok'].map(g => { const its = por(g); if (!its.length) return ''; const ab = dhAbierto(g);
                 return `<tr class="cursor-pointer select-none" onclick="toggleGrupoDH('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${DH_GRUPOS[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${DH_GRUPOS[g][0]} · ${its.length} canal${its.length === 1 ? '' : 'es'} <span class="ml-2 text-xs font-semibold opacity-80">${DH_GRUPOS[g][2]}</span></td></tr>` + (ab ? its.map(fila).join('') : ''); }).join('');
-            el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Ordena las excepciones del control diario de 15–20 minutos; no lo reemplaza. El Analista detecta, valida y documenta; el Gerente decide. Umbrales: Alta por debajo de ${DH_UMBRAL.alta} % del plan, Media por debajo de ${DH_UMBRAL.media} % (propuesta por validar).</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+            el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Ordena las excepciones del control diario de 15–20 minutos; no lo reemplaza. El Analista detecta, valida y documenta; el Gerente decide. Regla: un canal entra en alerta cuando su venta acumulada (${dhVentana().nombre}) va por debajo del plan acumulado al corte (pacing); sin umbrales fijos. Es «Decidir ahora» si el día de corte también quedó bajo su plan, y «Vigilar» si el día ya vendió en plan.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
         }
         function renderizarTodo() {
             setTimeout(resumenFiltros, 0);
@@ -5034,8 +5046,8 @@
 
         function resumenHoyItems() {
             const out = [], L = clasificarExcepcionesHoy(), href = 'herramientas/Tablero_de_Control_-_Revision_Diaria.html';
-            L.filter(x => x.g === 'alta').slice(0, 2).forEach(x => out.push({ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: `Decidir ahora: ${x.nombre} por debajo de su plan`, x: `Vendió ${fmtMoneda(x.hoy.ventaReal)} contra ${fmtMoneda(x.hoy.ventaPlan)} de plan (${x.pct.toFixed(0)} %)${x.n >= 2 ? ', ' + x.n + ' días seguidos por debajo' : ''}. El Gerente decide si requiere acción hoy.`, por: x.por, causa: x.causa, href }));
-            L.filter(x => x.g === 'sin').slice(0, 2).forEach(x => out.push(x.incompleta ? { tipo: 'semana', pri: 'media', rol: ['g', 'a'], t: `Validar la captura: ${x.nombre}`, x: `Vendió ${fmtMoneda(x.hoy.ventaReal)} contra ${fmtMoneda(x.hoy.ventaPlan)} de plan (${x.pct.toFixed(0)} %): con un porcentaje tan bajo suele ser una captura incompleta. Valida el dato antes de decidir.`, por: [['Venta vs. plan', `${x.pct.toFixed(0)} %`, 'mal']], causa: 'posible captura incompleta', href } : { tipo: 'semana', pri: 'media', rol: ['a'], t: `Completar captura: ${x.nombre}`, x: `Sin venta capturada (o sin plan) en el corte ${estadoApp.fechaCorte}.`, por: [], causa: '', href }));
+            L.filter(x => x.g === 'alta' || x.g === 'media').slice(0, 3).forEach(x => out.push({ tipo: x.g === 'alta' ? 'decidir' : 'semana', pri: x.g === 'alta' ? 'alta' : 'media', rol: x.g === 'alta' ? ['g', 'a'] : ['a'], t: x.g === 'alta' ? `Decidir ahora: ${x.nombre} fuera de su pacing` : `Vigilar: ${x.nombre} fuera de su pacing`, x: `Va en ${x.pct.toFixed(1)} % de su plan acumulado (${x.ventana}): ${fmtMoneda(x.acum.ventaReal)} contra ${fmtMoneda(x.acum.ventaPlan)}. El día de corte vendió ${x.pctDia.toFixed(0)} % de su plan${x.n >= 2 ? ', ' + x.n + ' días seguidos bajo su plan diario' : ''}.${x.g === 'alta' ? ' El Gerente decide si requiere acción hoy.' : ' Confirma que el acumulado cierre la brecha.'}`, por: [['Pacing', `${x.pct.toFixed(1)} %`, 'mal'], ...(x.por || [])], causa: x.causa, href }));
+            L.filter(x => x.g === 'sin').slice(0, 2).forEach(x => out.push({ tipo: 'semana', pri: 'media', rol: ['a'], t: `Completar captura: ${x.nombre}`, x: x.sinPlan ? `Hay venta capturada pero no hay plan para el corte ${estadoApp.fechaCorte}.` : `Sin venta capturada en el corte ${estadoApp.fechaCorte}.`, por: [], causa: '', href }));
             return out;
         }
         function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
