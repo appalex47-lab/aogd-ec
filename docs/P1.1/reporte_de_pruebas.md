@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 79 de 79 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 80 de 80 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -85,6 +85,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C77 | Comercial: crecimiento de categorías contra 28 días previos, mes anterior o año anterior, con periodo y monto de la base, y «Desde cuándo» | ✅ Aprobada | 3 bases; 6 categorías |
 | C78 | Demanda → Negados: qué hacer esta semana, qué pasa / qué hacer por producto, ficha en tres pasos y texto estructurado | ✅ Aprobada | 7 comprobaciones; sin errores |
 | C79 | Demanda → Negados: lista por prioridad, semanas con fecha y mes, vista por meses, rachas y lectura de demanda | ✅ Aprobada | 6 comprobaciones |
+| C80 | Demanda → Datos cargados: panel por fuente, «qué va a pasar» al cargar y borrado con conteo y confirmación | ✅ Aprobada | 7 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

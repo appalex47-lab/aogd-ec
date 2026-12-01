@@ -358,3 +358,13 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Lectura de demanda:** combina negados y visitas en una acción adicional: demanda creciente no atendida (asegurar abasto y no frenar campañas), estable no atendida (subir el pedido base), interés en caída (reponer y recuperar visibilidad sin sobrepedir), posible pico nuevo (confirmar campaña o temporada) o quiebre reciente. Sin GA4 con historial suficiente, lo dice.
 - **Más historial:** la ficha mira hasta 26 semanas si hay datos (negados: se cargan 26 semanas de la nube; GA4: se pide la serie larga). La prioridad sigue calculándose con las últimas 12. Con los datos de demostración solo hay 12 semanas.
 - Archivos: `herramientas/Demanda.html` y `tailwind.css` (autorizado). Pruebas: 79/79 y 54/54.
+
+---
+
+# Demanda: cargar meses sin borrar lo anterior, ver lo cargado y borrar con control
+
+- **Panel «Datos cargados»** arriba de Negados, Búsquedas y Productos (GA4), y las tres fuentes juntas en Configuración. Por fuente: rango cargado, filas, meses con su estado (completo ✓, parcial ⚠ con los días que trae, sin datos) y qué días faltan. Los meses son botones que abren la carga. Botones «＋ Agregar más datos» y «🗑 Borrar…» (antes la carga estaba solo en el menú «⋯»).
+- **Cargar sin borrar lo anterior:** cada archivo reemplaza únicamente las fechas que trae (siempre fue así; ahora se explica en pantalla). Antes de confirmar aparece **«qué va a pasar»**: días nuevos que se agregan, días que se reemplazan y meses ya cargados que no se tocan, con el rango resultante. Casilla **«Solo agregar días nuevos»** cuando el archivo trae días ya cargados.
+- **Borrar con control:** por mes, por rango de fechas o todo, de una sola fuente. Muestra el conteo exacto de filas, ofrece descargar un respaldo (.csv) y exige escribir «BORRAR». Borra también de la nube cuando hay conexión.
+- La cobertura de la nube se consulta por mes (conteo y primer/último día); sin conexión se calcula con lo cargado en el navegador.
+- Archivos: `herramientas/Demanda.html` y `tailwind.css` (autorizado). Pruebas: 80/80 y 54/54.
