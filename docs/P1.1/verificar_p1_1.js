@@ -619,6 +619,16 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pImp.close();
   check('C96', 'Demanda → importación: reemplazo seguro (se escribe primero y se borra al final, así una falla no borra lo cargado), las filas que la base rechaza se aíslan y se avisan, los valores inválidos se limpian y las caídas de red se reintentan', imp.aislaLaMala && imp.limpia && imp.sinBorrarSiFalla, JSON.stringify(imp));
+  const pVen = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pVen.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pVen.goto('file://' + path.join(raiz, 'herramientas', 'Demanda.html')); await pVen.waitForTimeout(600);
+  const ven = await pVen.evaluate(async () => { const o = {}; entrarDemo(); await new Promise(r => setTimeout(r, 300));
+    o.opciones = [...document.querySelectorAll('#sel-ventana option')].map(x => x.textContent).join('|') === 'Día de corte|Últimos 7 días|Últimos 14 días|Mes a la fecha';
+    S.corte = '2026-11-18'; await cambiarVentana('mtd'); o.mtd = S.ventana === 18 && nombreVentana() === 'Mes a la fecha' && document.getElementById('sel-ventana').value === 'mtd' && S.config.ventana === 'mtd';
+    await cambiarCorte('2026-11-25'); o.siguiente = S.ventana === 25; await cambiarCorte('2026-12-01'); o.inicioMes = S.ventana === 1;
+    await cambiarVentana('7'); o.vuelve = S.ventana === 7 && !S.mtd && S.config.ventana === 7;
+    S.config.ventana = 28; aplicarVentanaGuardada(); o.migra28 = S.mtd && S.config.ventana === 'mtd'; S.config.ventana = 14; aplicarVentanaGuardada(); o.guarda14 = !S.mtd && S.ventana === 14;
+    return o; });
+  await pVen.close();
+  check('C97', 'Demanda: la ventana «Mes a la fecha» reemplaza a «Últimos 28 días» (son los días del mes hasta el corte, se recalcula al cambiar el corte, se guarda y una configuración antigua de 28 días pasa a mes a la fecha)', Object.values(ven).every(Boolean), JSON.stringify(ven));
   check('C92', 'Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces «Abrir en otra pestaña», marcos con aviso de carga, fallo y reintento, alto ajustado, guía de uso con 9 desplegables y semáforo por pacing) y el portal respeta el modo oscuro del dispositivo', Object.values(hrc).every(Boolean) && Object.values(dkTema).every(Boolean), JSON.stringify({ hrc, dkTema }));
   check('C85', 'Hoy → «Lo más importante esta semana»: cada herramienta guarda su resumen (una sola vez si no cambia) y Hoy lo lee con fecha de actualización, aviso de resumen viejo, filtro por perfil, texto escapado y enlaces seguros', Object.values(rs).every(Boolean) && [pbC, pbT, pbD].every(o => Object.values(o).every(Boolean)) && pbR.guardado && pbR.unaVez, JSON.stringify({ rs, pbC, pbT, pbD, pbR }));
   check('C84', 'Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace a la pestaña de cada herramienta (los archivos y los paneles de destino existen) y el texto cambia con el perfil Gerente, Analista o Ambos', hy.hay && hy.enlaces.length === 6 && dest && hy.ambos && hy.gerente && hy.analista && hy.plegado, JSON.stringify({ hy, dest }));
