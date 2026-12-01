@@ -64,6 +64,22 @@
         datos.impacto = imp !== '' && !isNaN(Number(imp)) ? Number(imp) : null; datos.metrica = gi('acc-metrica');
         datos.fechaCompletada = datos.estatus === 'Completada' ? ((existente && existente.fechaCompletada) || hoyLocal()) : null;
         if (!existente) { const v = (typeof S !== 'undefined' && S && S.vista) || (typeof estadoApp !== 'undefined' && estadoApp && estadoApp.vista); if (v) datos.vista = v; }
+        if (!existente && !datos.creada) datos.creada = hoyLocal();
+        if (!existente && window.accRefPendiente) { datos.ref = window.accRefPendiente.ref; datos.base = window.accRefPendiente.base || null; window.accRefPendiente = null; }
+    };
+
+    // Seguimiento de una acción ligada a un renglón (ref): compara lo que había al registrarla (base) contra lo de hoy.
+    window.accRefPendiente = null;
+    window.accSeg = (ref, actual, defs) => {
+        const raiz = (typeof S !== 'undefined' && S && S.acciones) ? S : ((typeof estadoApp !== 'undefined' && estadoApp) ? estadoApp : null), a = raiz && (raiz.acciones || []).find(x => x.ref === ref); if (!a) return null;
+        const partes = defs.map(d => { const b = a.base ? a.base[d.k] : null, v = actual[d.k]; if (b === undefined || b === null || v === undefined || v === null || isNaN(b) || isNaN(v)) return null; const dif = v - b, igual = Math.abs(dif) < (d.tol === undefined ? 0.5 : d.tol), mejora = d.mejor === 'bajo' ? dif < 0 : dif > 0;
+            return { nombre: d.nombre, antes: d.fmt(b), ahora: d.fmt(v), dif: (dif >= 0 ? '+' : '−') + (d.fmtDif ? d.fmtDif(Math.abs(dif)) : d.fmt(Math.abs(dif))).replace('−', ''), estado: igual ? 'igual' : mejora ? 'mejora' : 'empeora' }; }).filter(Boolean);
+        return { a, partes };
+    };
+    window.accSegHtml = seg => {
+        if (!seg) return ''; const e = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), cr = seg.a.creada || seg.a.fechaRef || '', f = cr ? cr.slice(8, 10) + '/' + cr.slice(5, 7) : '—';
+        const cls = { mejora: 'bg-emerald-100 text-emerald-800', empeora: 'bg-rose-100 text-rose-800', igual: 'bg-slate-100 text-slate-700' }, txt = { mejora: 'mejora', empeora: 'empeora', igual: 'sin cambio' };
+        return `<div class="mt-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-2 py-1.5 text-xs text-slate-800 whitespace-normal"><b>Seguimiento:</b> acción del ${f} (${e(seg.a.estatus || 'Pendiente')}). ${seg.partes.length ? seg.partes.map(p => `${e(p.nombre)}: ${e(p.antes)} → <b>${e(p.ahora)}</b> <span class="px-1.5 py-0.5 rounded-full font-bold ${cls[p.estado]}">${p.dif} · ${txt[p.estado]}</span>`).join(' · ') : 'Todavía no hay una cifra para comparar.'}</div>`;
     };
     // Enlace profundo desde Acciones: #vista=<id> abre la herramienta en esa pestaña
     (function () { const m = location.hash.match(/vista=([a-z0-9_-]+)/i); if (!m) return;
