@@ -6794,7 +6794,7 @@
         const HOY_DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
         const HOY_NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM' };
         let hoyFecha = null, hoyRol = 'ambos', hoyNombre = '', hoyTodasAcc = false;
-        const hoyAcc = { estado: 'sin-cargar', lista: [], error: '', client: null };
+        const hoyAcc = { estado: 'sin-cargar', lista: [], error: '', client: null, res: {} };
         function hoyLS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
         const hoyISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         const hoyMismo = (a, b) => hoyISO(a) === hoyISO(b);
@@ -6880,9 +6880,9 @@
                 }
                 const { data: ok, error: errAut } = await hoyAcc.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;
                 if (!ok) { hoyAcc.estado = 'clave'; hoyAcc.error = ''; renderHoy(); return; }
-                const lista = [];
-                await Promise.all(Object.entries(HOY_ORIGENES).map(async ([o, v]) => { const { data, error } = await hoyAcc.client.from(v[1]).select('acciones,version').eq('id', 'principal').maybeSingle(); if (error) throw error; (Array.isArray(data && data.acciones) ? data.acciones : []).forEach(a => lista.push(hoyNormalizar(o, a))); }));
-                hoyAcc.lista = lista; hoyAcc.estado = 'ok'; hoyAcc.error = '';
+                const lista = [], res = {};
+                await Promise.all(Object.entries(HOY_ORIGENES).map(async ([o, v]) => { const { data, error } = await hoyAcc.client.from(v[1]).select('acciones,config,version').eq('id', 'principal').maybeSingle(); if (error) throw error; (Array.isArray(data && data.acciones) ? data.acciones : []).forEach(a => lista.push(hoyNormalizar(o, a))); if (data && data.config && data.config.resumenHoy && Array.isArray(data.config.resumenHoy.items)) res[o] = data.config.resumenHoy; }));
+                hoyAcc.lista = lista; hoyAcc.res = res; hoyAcc.estado = 'ok'; hoyAcc.error = '';
             } catch (e) { hoyAcc.estado = 'error'; hoyAcc.error = 'No se pudieron cargar las acciones. Revisa tu conexión.'; }
             renderHoy();
         }
@@ -6951,6 +6951,33 @@
             { ic: '🔎', t: 'Demanda · Búsquedas', href: 'herramientas/Demanda.html#vista=busquedas', g: 'Aprueba qué términos promover.', a: 'Pide a Catálogo altas y sinónimos para lo que se busca sin resultado.' },
             { ic: '👥', t: 'Demanda · Gente de siempre', href: 'herramientas/Demanda.html#vista=gente', g: 'Decide con CRM a quién reactivar o fidelizar.', a: 'Calcula quién está en riesgo y mide si volvió a comprar.' }
         ];
+
+        // ==================== «LO MÁS IMPORTANTE ESTA SEMANA» (camino 2: resumen guardado por cada herramienta) ====================
+        // Cada herramienta guarda en su configuración hasta 6 renglones (resumenHoy) con su fecha de actualización. Aquí solo se leen.
+        const HOY_RES_ROL = { gerente: 'g', analista: 'a' };
+        function hoyResumenItems() {
+            const out = [], ahora = Date.now();
+            Object.entries(hoyAcc.res || {}).forEach(([o, r]) => (r.items || []).forEach(it => out.push({ o, nombre: HOY_ORIGENES[o][0], it, act: r.actualizado, filtro: r.filtro || '' })));
+            return out.filter(x => hoyRol === 'ambos' || (x.it.rol || ['g', 'a']).includes(HOY_RES_ROL[hoyRol]));
+        }
+        function hoyFrescura(act) {
+            if (!act) return '<span class="text-xs font-bold text-amber-800">⚠ sin fecha de actualización</span>';
+            const h = (Date.now() - Date.parse(act)) / 3600e3, d = new Date(act), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            if (h < 24) return `<span class="text-xs font-semibold text-emerald-800">● actualizado ${hoyMismo(d, new Date()) ? 'hoy ' + hh : 'ayer ' + hh}</span>`;
+            const dias = Math.floor(h / 24); return `<span class="text-xs font-bold ${dias > 2 ? 'text-amber-800' : 'text-slate-700'}">${dias > 2 ? '⚠ ' : ''}actualizado hace ${dias} días</span>`;
+        }
+        function hoyPanelResumen() {
+            if (hoyAcc.estado !== 'ok') return '';
+            const L = hoyResumenItems(), faltan = Object.keys(HOY_ORIGENES).filter(o => !(hoyAcc.res || {})[o]).map(o => HOY_ORIGENES[o][0]);
+            const GR = { decidir: ['Decidir hoy', 'bg-rose-50 text-rose-900 border-rose-200'], semana: ['Esta semana', 'bg-amber-50 text-amber-950 border-amber-200'], oportunidad: ['Oportunidad', 'bg-emerald-50 text-emerald-900 border-emerald-200'] };
+            const PRI = { alta: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Alta</span>', media: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">Media</span>', impulsar: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">Impulsar</span>' };
+            const orden = { alta: 0, media: 1, impulsar: 2 }, esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const grupos = ['decidir', 'semana', 'oportunidad'].map(g => { const its = L.filter(x => x.it.tipo === g).sort((a, b) => (orden[a.it.pri] ?? 3) - (orden[b.it.pri] ?? 3)); if (!its.length) return '';
+                return `<h4 class="mt-3 px-3 py-1.5 rounded-lg border text-sm font-extrabold ${GR[g][1]}">${GR[g][0]} · ${its.length}</h4><ul>${its.map(x => `<li class="flex flex-wrap items-start gap-2 py-2.5 border-b border-slate-200 last:border-0"><span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-xs font-bold whitespace-nowrap">${esc(x.nombre)}</span><div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900">${esc(x.it.t)}</p><p class="text-sm text-slate-800">${esc(x.it.x)}</p><p class="mt-0.5">${hoyFrescura(x.act)}${x.filtro ? ' <span class="text-xs text-slate-700">· ' + esc(x.filtro) + '</span>' : ''}</p></div><div class="flex items-center gap-2">${PRI[x.it.pri] || ''}<a href="${esc(/^herramientas\/[A-Za-z0-9_.-]+\.html(#vista=[a-z0-9_-]+)?$/.test(x.it.href || '') ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-indigo-400 bg-white text-sm font-bold text-indigo-900 min-h-[2rem] inline-flex items-center hover:border-indigo-700">Abrir ↗</a></div></li>`).join('')}</ul>`; }).join('');
+            const vacio = !L.length ? `<p class="text-sm text-slate-800 mt-2">${Object.keys(hoyAcc.res || {}).length ? 'Nada urgente para este perfil en los resúmenes guardados.' : 'Todavía ninguna herramienta ha guardado su resumen. Se guarda solo la primera vez que alguien abre cada herramienta con la nube conectada.'}</p>` : '';
+            const aviso = faltan.length && Object.keys(hoyAcc.res || {}).length ? `<p class="text-xs text-slate-700 mt-2">Sin resumen aún: ${faltan.join(', ')}. Se guarda al abrir esa herramienta.</p>` : '';
+            return `<section id="hoy-resumen" class="rounded-2xl border border-violet-200 border-t-4 border-t-violet-600 bg-white p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-lg font-extrabold text-indigo-950">Lo más importante esta semana</h3><p class="text-xs text-slate-700">Resumen guardado por cada herramienta, con su fecha de actualización. Los umbrales son una propuesta por validar.</p></div>${grupos}${vacio}${aviso}</section>`;
+        }
         function hoyDondeMirar() {
             const abierto = hoyLS('aogd_hoy_mirar') !== '0', ambos = hoyRol === 'ambos';
             const txt = x => hoyRol === 'gerente' ? `<span class="block text-sm text-slate-900 mt-1">${x.g}</span>` : hoyRol === 'analista' ? `<span class="block text-sm text-slate-900 mt-1">${x.a}</span>` : `<span class="block text-sm text-slate-900 mt-1"><strong class="text-indigo-800">Gerente:</strong> ${x.g}</span><span class="block text-sm text-slate-900 mt-0.5"><strong class="text-teal-800">Analista:</strong> ${x.a}</span>`;
@@ -6986,7 +7013,7 @@
                 const colG = `<section class="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-4 min-w-0"><h3 class="text-lg font-extrabold text-indigo-800">Gerente</h3>${hoyGrupo('Antes de las 10:00', rt.filter(x => x.tag === 'Antes de las 10:00'), hechos)}${hoyGrupo('Durante el día', rt.filter(x => x.tag === 'Todo el día' || x.tag === 'Tras un despliegue'), hechos)}${hoyGrupo('Ritual del día', rt.filter(x => x.tag === 'Ritual del día'), hechos)}${hoyGrupo('Además hoy, según la semana', rt.filter(x => !['Antes de las 10:00', 'Todo el día', 'Tras un despliegue', 'Ritual del día'].includes(x.tag)), hechos)}</section>`;
                 cuerpo = banner + `<div class="grid gap-4 ${showA && showG ? 'lg:grid-cols-2' : 'grid-cols-1'}">${showA ? colA : ''}${showG ? colG : ''}</div>`;
             }
-            el.innerHTML = `<div class="space-y-4">${cab}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="text-xs text-slate-700">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
+            el.innerHTML = `<div class="space-y-4">${cab}${hoyPanelResumen()}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="text-xs text-slate-700">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
         }
 
         // ==================== INICIALIZACIÓN ====================

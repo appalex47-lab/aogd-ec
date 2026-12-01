@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 84 de 84 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 85 de 85 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -90,6 +90,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C82 | Patrón «qué hacer» en Búsquedas, Gente de siempre, Categorías, Estrella vs. ancla, Sin movimiento, Campañas, Funnel y «Qué decidir hoy» | ✅ Aprobada | 4 herramientas; 0 errores |
 | C83 | Registrar acción desde las pestañas nuevas y seguimiento antes/después; glosario con los términos nuevos | ✅ Aprobada | Comercial, Tráfico, Demanda y Revisión Diaria |
 | C84 | Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace y texto por perfil | ✅ Aprobada | 6 enlaces; destinos existen |
+| C85 | Hoy → «Lo más importante esta semana»: resumen guardado por cada herramienta, leído con fecha, aviso de viejo, filtro por perfil, texto escapado y enlaces seguros | ✅ Aprobada | 4 herramientas; 1 sola escritura si no cambia |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

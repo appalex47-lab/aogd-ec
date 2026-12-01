@@ -5020,6 +5020,24 @@
             lucide.createIcons();
         }
 
+
+        function resumenHoyItems() {
+            const out = [], L = clasificarExcepcionesHoy(), href = 'herramientas/Tablero_de_Control_-_Revision_Diaria.html';
+            L.filter(x => x.g === 'alta').slice(0, 2).forEach(x => out.push({ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: `Decidir ahora: ${x.nombre} por debajo de su plan`, x: `Vendió ${fmtMoneda(x.hoy.ventaReal)} contra ${fmtMoneda(x.hoy.ventaPlan)} de plan (${x.pct.toFixed(0)} %)${x.n >= 2 ? ', ' + x.n + ' días seguidos por debajo' : ''}. El Gerente decide si requiere acción hoy.`, href }));
+            L.filter(x => x.g === 'sin').slice(0, 1).forEach(x => out.push({ tipo: 'semana', pri: 'media', rol: ['a'], t: `Completar captura: ${x.nombre}`, x: `Sin venta capturada (o sin plan) en el corte ${estadoApp.fechaCorte}.`, href }));
+            return out;
+        }
+        function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
+        function publicarResumenHoy() {
+            try {
+                if (!NUBE.activo || estadoApp.canal !== 'consolidado') return;
+                const items = resumenHoyItems().slice(0, 6), cfg = (estadoApp.config = estadoApp.config || {}), prev = cfg.resumenHoy, igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
+                if (igual && !viejo) return;
+                cfg.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Consolidado', items }; if (typeof nubeProgramarGuardado === 'function') nubeProgramarGuardado(); else if (typeof nubeGuardar === 'function') nubeGuardar();
+            } catch (e) { console.error(e); }
+        }
+        (function () { const o = renderizarTodo; renderizarTodo = function () { const x = o.apply(this, arguments); programarResumenHoy(); return x; }; })();
+
         window.onload = function() {
             ejecutarSuitePruebasQA();
             renderizarTodo();
