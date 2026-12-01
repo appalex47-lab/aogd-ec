@@ -6,9 +6,9 @@ Una sola base visual para el portal y las cinco herramientas. Reemplaza los esti
 | Archivo | Para qué sirve |
 |---|---|
 | `tokens.css` | Color, tipografía, espacio, radios, controles y movimiento. Modo claro y oscuro. |
-| `componentes.css` | 35 componentes con prefijo `ds-`. Solo usa los tokens; no tiene colores propios. |
+| `componentes.css` | 37 componentes con prefijo `ds-`. Solo usa los tokens; no tiene colores propios. |
 | `guia.html` | Guía viva: cada componente funcionando, los tokens con su contraste y el mapa del inventario. |
-| `verificar_sistema.js` | 21 pruebas automáticas (contraste, tamaños, foco, desbordes, teclado, componentes). |
+| `verificar_sistema.js` | 22 pruebas automáticas (contraste, tamaños, foco, desbordes, teclado, componentes). |
 
 Abrir la guía: `guia.html` en cualquier navegador. Probar: `NODE_PATH=/opt/node-tools/node_modules node sistema-diseno/verificar_sistema.js`.
 
@@ -25,7 +25,7 @@ Abrir la guía: `guia.html` en cualquier navegador. Probar: `NODE_PATH=/opt/node
 10. **No se quita una función para que se vea más limpio.** Se simplifica la forma, no la función (ver `docs/inventario_funcionalidades.md`).
 
 ## Estado de la adopción
-El portal completo usa el sistema (marco, Hoy, Gerente, Analista, cajón lateral y Herramientas) y respeta el modo claro y oscuro del dispositivo. Las cinco herramientas dentro de sus marcos conservan su propio estilo y solo se migran con autorización expresa de quien las gestiona.
+El portal completo usa el sistema (marco, Hoy, Gerente, Analista, cadencia, carga de trabajo, cajón lateral y Herramientas) y respeta el modo claro y oscuro del dispositivo. Las cinco herramientas dentro de sus marcos conservan su propio estilo y solo se migran con autorización expresa de quien las gestiona.
 
 ## Cómo se adopta
 1. El portal carga `tokens.css` y `componentes.css` y sustituye sus clases de Tailwind por `ds-*`, sección por sección, empezando por el marco (barra lateral y glosario).

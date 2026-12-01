@@ -136,7 +136,7 @@
 .ds-pill.is-info { background: var(--ds-acc-bg); color: var(--ds-acc); }
 .ds-pill.is-plain::before { display: none; }
 .ds-pill.is-wrap { white-space: normal; text-align: left; border-radius: var(--ds-r); }
-.ds-tag { display: inline-block; font-size: var(--ds-t-xs); padding: 1px var(--ds-s-2); border-radius: 4px; background: var(--ds-chip); color: var(--ds-ink); margin: 0 var(--ds-s-1) var(--ds-s-1) 0; }
+.ds-tag { display: inline-block; align-self: center; font-size: var(--ds-t-xs); padding: 1px var(--ds-s-2); border-radius: 4px; background: var(--ds-chip); color: var(--ds-ink); margin: 0 var(--ds-s-1) var(--ds-s-1) 0; }
 .ds-notice { display: flex; gap: var(--ds-s-3); padding: var(--ds-s-3) var(--ds-s-4); border: 1px solid var(--ds-line); border-left-width: 3px; border-radius: var(--ds-r-sm); background: var(--ds-surface-2); font-size: var(--ds-t-sm); }
 .ds-notice.is-info { border-left-color: var(--ds-acc); } .ds-notice.is-ok { border-left-color: var(--ds-ok); }
 .ds-notice.is-warn { border-left-color: var(--ds-warn); } .ds-notice.is-bad { border-left-color: var(--ds-bad); }
@@ -254,6 +254,41 @@
   .ds-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .ds-kv dd { margin-bottom: var(--ds-s-2); }
 }
+/* Paneles internos, medidores y utilidades de texto (cadencia, carga y cajón) */
+.ds-box { padding: var(--ds-s-3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); background: var(--ds-surface-2); min-width: 0; }
+.ds-box.is-card { background: var(--ds-surface); border-radius: var(--ds-r); padding: var(--ds-s-4); }
+.ds-box.is-acc { background: var(--ds-acc-bg); }
+.ds-box.is-warn { background: var(--ds-warn-bg); }
+.ds-box.is-ok { background: var(--ds-ok-bg); }
+.ds-box.is-dash { border-style: dashed; border-color: var(--ds-line-strong); background: none; }
+.ds-box.is-flush { padding-top: 0; padding-bottom: 0; }
+.ds-up { text-transform: uppercase; letter-spacing: .04em; }
+.ds-fw { font-weight: var(--ds-w-semibold); }
+.ds-ink2 { color: var(--ds-ink-2); }
+.ds-c-acc { color: var(--ds-acc); }
+.ds-c-bad { color: var(--ds-bad); }
+.ds-c-warn { color: var(--ds-warn); }
+.ds-c-ok { color: var(--ds-ok); }
+.ds-hr { border-top: 1px solid var(--ds-line); }
+.ds-hr-dash { border-top: 1px dashed var(--ds-line-strong); }
+.ds-progress.is-lg { height: 10px; margin-top: var(--ds-s-2); }
+.ds-progress > i.is-bad { background: var(--ds-bad); }
+.ds-progress > i.is-warn { background: var(--ds-warn); }
+.ds-progress > i.is-ok { background: var(--ds-ok); }
+.ds-w-16 { width: 4rem; flex: none; } .ds-w-20 { width: 5rem; flex: none; } .ds-w-24 { width: 6rem; flex: none; }
+.ds-sum { display: flex; align-items: center; gap: var(--ds-s-2); min-height: var(--ds-control-h); cursor: pointer; font-weight: var(--ds-w-semibold); font-size: var(--ds-t-sm); }
+.ds-tag.is-inv { background: var(--ds-chip); color: var(--ds-ink); font-weight: var(--ds-w-semibold); border: 1px solid var(--ds-line-strong); }
+.ds-tag.is-acc { background: var(--ds-acc-bg); color: var(--ds-acc); }
+.ds-tag.is-warn { background: var(--ds-warn-bg); color: var(--ds-warn); }
+.ds-tag.is-ok { background: var(--ds-ok-bg); color: var(--ds-ok); }
+.ds-tag.is-bad { background: var(--ds-bad-bg); color: var(--ds-bad); }
+.ds-tag-btn { display: inline-flex; align-self: center; align-items: center; min-height: 24px; margin: 0 var(--ds-s-1) var(--ds-s-1) 0; padding: 1px var(--ds-s-2); border: 1px solid var(--ds-line-strong); border-radius: 4px; background: var(--ds-surface); color: var(--ds-acc); font-size: var(--ds-t-xs); font-weight: var(--ds-w-semibold); cursor: pointer; text-align: left; }
+.ds-tag-btn:hover { background: var(--ds-chip); }
+.ds-tag-btn.is-dash { border-style: dashed; }
+.ds-rule-l { border-left: 2px solid var(--ds-line-strong); }
+.ds-boxmark { display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid var(--ds-line-strong); border-radius: 4px; background: var(--ds-surface); }
+.ds-sep { padding: 6px 0; border-bottom: 1px solid var(--ds-line); }
+.ds-sep:last-child { border-bottom: 0; }
 @media (pointer: coarse) {
   .ds-btn, .ds-input, .ds-select, .ds-nav-item, .ds-icon-btn, .ds-check { min-height: var(--ds-control-h-touch); }
   .ds-seg > button, .ds-tabs > button { min-height: var(--ds-control-h-touch); }

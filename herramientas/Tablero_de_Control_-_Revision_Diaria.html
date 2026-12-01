@@ -5055,7 +5055,10 @@
             try {
                 if (!NUBE.activo || estadoApp.canal !== 'consolidado') return;
                 const items = resumenHoyItems().slice(0, 6), cfg = (estadoApp.config = estadoApp.config || {}), prev = cfg.resumenHoy, igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
-                if (igual && !viejo) return;
+                // Pacing por canal (venta acumulada contra plan acumulado de la ventana) para que el portal lo muestre en Estrategia
+                const pc = { corte: estadoApp.fechaCorte, ventana: dhVentana().nombre, canales: clasificarExcepcionesHoy().map(x => ({ c: x.c, nombre: x.nombre, g: x.g, pct: x.pct === undefined ? null : Math.round(x.pct * 10) / 10, real: x.acum ? Math.round(x.acum.ventaReal) : null, plan: x.acum ? Math.round(x.acum.ventaPlan) : null, dias: x.dias === undefined ? null : x.dias, causa: x.causa || '' })) }, igualPc = cfg.pacingCanal && JSON.stringify({ corte: cfg.pacingCanal.corte, ventana: cfg.pacingCanal.ventana, canales: cfg.pacingCanal.canales }) === JSON.stringify(pc);
+                if (igual && igualPc && !viejo) return;
+                cfg.pacingCanal = Object.assign({ actualizado: new Date().toISOString() }, pc);
                 cfg.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Consolidado', items }; if (typeof nubeProgramarGuardado === 'function') nubeProgramarGuardado(); else if (typeof nubeGuardar === 'function') nubeGuardar();
             } catch (e) { console.error(e); }
         }

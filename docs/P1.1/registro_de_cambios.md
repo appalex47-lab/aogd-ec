@@ -515,3 +515,13 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Modo oscuro:** se retira el modo claro fijo. El portal sigue el tema del dispositivo; las tarjetas heredadas (cadencia, cajón y Carga) adaptan sus colores a los tokens.
 - Se retiran los últimos estilos antiguos de la vista Herramientas.
 - Pruebas: 92/92 (P1.1, nueva C92), 54/54 (P1.2) y 22/22 (sistema de diseño).
+
+---
+
+# Pacing por canal en Estrategia y rediseño de cadencia, Carga y cajón
+
+- **Revisión Diaria publica el pacing por canal** (autorizado por el propietario): junto a su resumen guarda `pacingCanal` con corte, ventana y, por canal, % de pacing, venta y plan acumulados, estado y qué driver lo afecta. Se vuelve a guardar solo si cambia o pasan 6 horas. No cambia ningún cálculo ni pantalla de la herramienta.
+- **Estrategia y pilares → Alcance sobre los 4 canales:** cada canal muestra su pacing (en pacing / fuera de pacing con lo que lo afecta / sin datos) con fecha de actualización; si falta la nube o aún no se publica, lo dice.
+- **Cadencia, carga de trabajo (Carga) y cajón lateral rehechos** con los componentes del sistema de diseño: paneles `ds-box`, etiquetas `ds-tag` y `ds-tag-btn`, medidores `ds-progress`, botones, campos y tablas. Se retiran los ~24 reglas de adaptación de colores antiguos. El color queda solo para estado: las categorías y objetivos ya no llevan colores propios.
+- Sistema de diseño: nuevos `ds-box`, `ds-tag` (variantes), `ds-tag-btn`, `ds-progress.is-lg` y utilidades de texto; documentados en la guía.
+- Pruebas: 94/94 (P1.1, nuevas C93 y C94), 54/54 (P1.2) y 22/22 (sistema de diseño).
