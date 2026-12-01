@@ -1487,7 +1487,7 @@
             S.registros = S.registros.filter(r => !dentro(r)); S.dias = S.dias.filter(r => !dentro(r)); S.sinMov = null; S.shareBase = {}; S.shareMes = {}; S.shareMesCargado = {};
             if (todo) { S.snap = { cross: null, recompra: null }; S.rangoMin = null; S.rangoMax = null; S.mes = null; S.corte = null; }
             else if (S.dias.length) { S.rangoMin = S.dias.reduce((m, r) => r.f < m ? r.f : m, '9999'); S.rangoMax = S.dias.reduce((m, r) => r.f > m ? r.f : m, '0000'); }
-            IG.raw = null; guardarCacheLocal(); persistirEstado(); cerrarBorrar(); renderTodo(); nubeEstado(NUBE.activo ? '☁️ Sincronizado' : 'Modo local', 'ok');
+            IG.raw = null; COBC = null; guardarCacheLocal(); persistirEstado(); cerrarBorrar(); renderTodo(); nubeEstado(NUBE.activo ? '☁️ Sincronizado' : 'Modo local', 'ok');
             if (NUBE.activo && !S.demo) { await cargarRegistrosNube(); renderTodo(); await cargarDerivados(); }
             toast(todo ? '🗑 Se borraron todos los datos comerciales.' : `🗑 Se borraron los datos del ${fechaCorta(desde)} al ${fechaCorta(hasta)}.`);
         } catch (e) { console.error(e); err.textContent = 'No se pudo borrar. Revisa tu conexión e inténtalo de nuevo.'; }
@@ -1734,19 +1734,21 @@
     }
     function cerrarImport() { const m = document.getElementById('modal-import'); m.classList.add('hidden'); m.classList.remove('flex'); window._pendiente = null; }
     async function confirmarImport() {
-        const p = window._pendiente; if (!p) return;
+        const p0 = window._pendiente; if (!p0) return; const solo = !!(p0.solo && p0.existentesDC), nuevo = (f, c) => !solo || !p0.existentesDC.has(`${f}|${c}`);
+        const p = solo ? Object.assign({}, p0, { registros: p0.registros.filter(r => nuevo(r.f, r.c)), dias: p0.dias.filter(d => nuevo(d.f, d.c)), lineasDetalle: (p0.lineasDetalle || []).filter(l => nuevo(l[0], l[1])) }) : p0;
+        if (!p.dias.length) { toast('Todos los días del archivo ya estaban cargados: no hay nada nuevo que agregar.'); return; }
         const btn = document.getElementById('imp-confirmar'); btn.disabled = true; btn.textContent = 'Importando…';
         try {
             if (S.demo) salirDemo(true);
-            const ok = await subirNube(p);
+            const ok = await subirNube(p, solo);
             const kr = r => `${r.f}|${r.c}|${r.sku}`, kd = r => `${r.f}|${r.c}`; const fechas = p.registros.map(r => r.f).sort(), canales = new Set(p.dias.map(d => d.c));
-            const dentro = r => r.f >= fechas[0] && r.f <= fechas[fechas.length - 1] && canales.has(r.c);
+            const dentro = r => !solo && r.f >= fechas[0] && r.f <= fechas[fechas.length - 1] && canales.has(r.c);
             S.registros = S.registros.filter(r => !dentro(r)).concat(p.registros); S.dias = S.dias.filter(r => !dentro(r)).concat(p.dias);
             if (p.cross) S.snap.cross = p.cross; if (p.recompra) S.snap.recompra = p.recompra;
             S.mes = fechas[fechas.length - 1].slice(0, 7); S.corte = fechas[fechas.length - 1];
             if (!S.rangoMin || fechas[0] < S.rangoMin) S.rangoMin = fechas[0]; if (!S.rangoMax || fechas[fechas.length - 1] > S.rangoMax) S.rangoMax = fechas[fechas.length - 1];
-            S.sinMov = null; IG.raw = null; guardarCacheLocal(); persistirEstado(); cerrarImport(); renderTodo(); await cargarPlanNube(); await cargarDerivados();
-            toast(ok ? `✅ ${fmtN(p.registros.length)} registros importados y guardados en la nube.` : `✅ ${fmtN(p.registros.length)} registros importados (solo en este equipo).`);
+            S.sinMov = null; IG.raw = null; COBC = null; guardarCacheLocal(); persistirEstado(); cerrarImport(); renderTodo(); await cargarPlanNube(); await cargarDerivados();
+            toast(ok ? `✅ ${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} y guardados en la nube.` : `✅ ${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} (solo en este equipo).`);
         } catch (e) { console.error(e); toast('❌ No se pudo guardar la importación en la nube. No se aplicó ningún cambio.'); }
         finally { btn.disabled = false; btn.textContent = 'Confirmar e importar'; }
     }
@@ -1839,11 +1841,57 @@
         recalcular() { IG.raw = null; refrescarIntegridad(true); }
     };
     function igRepintar() { if (!IG.modelo) return; Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS); if (S.vista === 'config') pintarConfig(); }
+
+    // =====================================================================
+    // DATOS CARGADOS: cobertura por mes y botones para agregar o borrar (Configuración)
+    // =====================================================================
+    const MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    let COBC = null;
+    const nubeOkC = () => NUBE.activo && !S.demo;
+    const mesesDeC = (desde, hasta) => { const out = []; let [y, m] = desde.slice(0, 7).split('-').map(Number); const fin = hasta.slice(0, 7); for (;;) { const k = `${y}-${String(m).padStart(2, '0')}`; out.push(k); if (k >= fin) break; m++; if (m > 12) { m = 1; y++; } } return out; };
+    function coberturaLocalC() {
+        const dias = new Map(); S.dias.forEach(r => dias.set(r.f, (dias.get(r.f) || 0) + 1)); if (!dias.size) return { estado: 'ok', filas: 0, meses: {} };
+        const fs = [...dias.keys()].sort(), meses = {}; fs.forEach(f => { const k = f.slice(0, 7), o = meses[k] = meses[k] || { n: 0, ini: f, fin: f }; o.n += dias.get(f); if (f < o.ini) o.ini = f; if (f > o.fin) o.fin = f; });
+        return { estado: 'ok', desde: fs[0], hasta: fs[fs.length - 1], filas: S.dias.length, meses };
+    }
+    async function coberturaNubeC() {
+        const cli = NUBE.client, T = 'comercial_dia', un = async asc => { const r = await cli.from(T).select('fecha').order('fecha', { ascending: asc }).limit(1); if (r.error) throw r.error; return r.data && r.data[0] ? r.data[0].fecha : null; };
+        const [a, z] = await Promise.all([un(true), un(false)]); if (!a) return { estado: 'ok', filas: 0, meses: {} }; const meses = {};
+        await Promise.all(mesesDeC(a, z).map(async k => { const ini = `${k}-01`, fin = finMes(k), c = await cli.from(T).select('fecha', { count: 'exact', head: true }).gte('fecha', ini).lte('fecha', fin); if (c.error) throw c.error; if (!c.count) return;
+            const f1 = await cli.from(T).select('fecha').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: true }).limit(1), f2 = await cli.from(T).select('fecha').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).limit(1);
+            meses[k] = { n: c.count, ini: f1.data[0].fecha, fin: f2.data[0].fecha }; }));
+        return { estado: 'ok', desde: a, hasta: z, filas: Object.values(meses).reduce((x, m) => x + m.n, 0), meses };
+    }
+    function pedirCoberturaC(forzar) {
+        if (!nubeOkC()) { COBC = coberturaLocalC(); return COBC; } if (forzar) COBC = null;
+        if (!COBC) { COBC = { estado: 'cargando', meses: {} }; coberturaNubeC().then(c => { COBC = c; pintarPanelDatosC(); }).catch(e => { console.error(e); COBC = { estado: 'error', meses: {} }; pintarPanelDatosC(); }); }
+        return COBC;
+    }
+    function estadoMesC(k, m) {
+        const nombre = MES_C[Number(k.slice(5)) - 1]; if (!m) return ['no', nombre, 'Sin datos de este mes'];
+        const hoy = hoyISO(), ayer = addDias(hoy, -1), esp = k === ayer.slice(0, 7) ? ayer : k > ayer.slice(0, 7) ? m.fin : finMes(k), d = f => Number(f.slice(8)), tol = 3, dd = n => String(n).padStart(2, '0');
+        const fi = d(m.ini) > 1 + tol ? `del 01 al ${dd(d(m.ini) - 1)}` : null, ff = d(m.fin) < d(esp) - tol ? `del ${dd(d(m.fin) + 1)} al ${dd(d(esp))}` : null;
+        if (!fi && !ff) return ['ok', nombre + ' ✓', 'Completo'];
+        return ['par', `${nombre} ⚠ ${dd(d(m.ini))}–${dd(d(m.fin))}`, 'Faltan ' + [fi, ff].filter(Boolean).join(' y ') + ' de ' + MESES[Number(k.slice(5)) - 1].toLowerCase()];
+    }
+    function pintarPanelDatosC() {
+        if (S.vista !== 'config') return; const host = document.getElementById('panel-config'); if (!host) return; let d = host.querySelector(':scope > #datos-cargados'); if (!d) { d = document.createElement('div'); d.id = 'datos-cargados'; host.prepend(d); }
+        const c = pedirCoberturaC(), cls = { ok: 'bg-emerald-50 text-emerald-800 border-emerald-200', par: 'bg-amber-50 text-amber-900 border-amber-200', no: 'bg-slate-100 text-slate-500 border-slate-200 border-dashed' };
+        const fin = addDias(hoyISO(), -1), ult = mesesDeC(addDias(`${fin.slice(0, 7)}-01`, -150), fin), ks = [...new Set([...ult, ...Object.keys(c.meses || {})])].sort().slice(-8);
+        const abrir = "document.getElementById('file-upload').click()", chips = ks.map(k => { const [cl, et, ay] = estadoMesC(k, (c.meses || {})[k]); return `<button type="button" onclick="${abrir}" title="${esc(ay)}. Clic para cargar un archivo" class="px-2 py-0.5 rounded-lg border text-xs font-extrabold ${cls[cl]}">${et}</button>`; }).join(' ');
+        const faltan = ks.map(k => estadoMesC(k, (c.meses || {})[k])).filter(e => e[0] === 'par').map(e => e[2]);
+        const cuerpo = c.estado === 'cargando' ? '<p class="mt-2 text-xs text-slate-500">Consultando lo que hay cargado…</p>' : c.estado === 'error' ? '<p class="mt-2 text-xs text-rose-700">No se pudo consultar lo cargado. Intenta de nuevo.</p>' : !c.desde ? '<p class="mt-2 text-xs text-slate-600">Sin datos todavía. Carga un archivo para empezar.</p>'
+            : `<p class="mt-1 text-sm font-extrabold text-slate-900">${fechaCorta(c.desde)}/${c.desde.slice(0, 4)} → ${fechaCorta(c.hasta)}/${c.hasta.slice(0, 4)}</p><p class="text-xs text-slate-500">${fmtN(c.filas)} registros día-canal</p><div class="mt-2 flex flex-wrap gap-1">${chips}</div>${faltan.length ? `<p class="mt-1 text-xs text-amber-800">${faltan.slice(0, 2).map(esc).join(' · ')}</p>` : ''}`;
+        d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas y canales que trae.</p></div>
+            <div class="mt-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm max-w-xl"><h4 class="text-sm font-extrabold text-slate-900">🛒 Ventas de Comercial</h4>${cuerpo}<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="${abrir}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar ${c.desde ? 'más ' : ''}datos</button>${c.desde ? '<button type="button" onclick="abrirBorrar()" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">🗑 Borrar…</button>' : ''}</div></div></div>`;
+    }
+
     function pintarConfig() {
         const el = document.getElementById('panel-config'); if (!el) return;
         if (!IG.modelo) { el.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-sm text-slate-500">Revisando los datos…</div>'; return; }
         IG.modelo.extras = [{ titulo: 'Eventos', html: () => Seguimiento.htmlEventos() }, { titulo: 'Descargas', html: () => Seguimiento.htmlDescargas() }];
         Integridad.montar(el, IG.modelo, IG_HOOKS);
+        pintarPanelDatosC();
     }
     async function refrescarIntegridad(manual) {
         if (IG.cargando) return; IG.cargando = true;
@@ -1864,7 +1912,8 @@
             if (NUBE.activo && !S.demo) existentes = (await paginar('comercial_dia', ini, fin, 'canal')).map(filaDiaDeBD); else existentes = S.dias.filter(r => r.f >= ini && r.f <= fin);
             if (window._pendiente !== p) return;
         } catch (e) { box.innerHTML = '<span class="text-slate-500">No se pudo comparar contra lo cargado; la importación sigue disponible.</span>'; return; }
-        const mapa = new Map(existentes.map(r => [`${r.f}|${r.c}`, r])); const nuevos = [], cambios = [];
+        p.solo = false; const mapa = new Map(existentes.map(r => [`${r.f}|${r.c}`, r])); const nuevos = [], cambios = [];
+        p.existentesDC = new Set(existentes.map(r => `${r.f}|${r.c}`));
         p.dias.forEach(d => { const e = mapa.get(`${d.f}|${d.c}`); if (!e) nuevos.push(d); else cambios.push({ f: d.f, c: d.c, antes: e.v, despues: d.v, pa: e.p, pd: d.p }); });
         const dif = cambios.reduce((a, x) => a + x.despues - x.antes, 0), bajas = cambios.filter(x => x.antes > 0 && (x.despues - x.antes) / x.antes <= -0.2);
         const iguales = cambios.filter(x => Math.abs(x.despues - x.antes) < 1).length;
@@ -1876,6 +1925,7 @@
         if (bajas.length) h += `<div class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-rose-800">Cuidado: ${bajas.length === 1 ? 'un día baja' : 'varios días bajan'} mucho contra lo que ya estaba cargado. Si tu archivo es una carga parcial (por ejemplo solo medio día), reemplazará el total completo.</div>`;
         if (ultima && ini > ultima) { const salto = Math.round((Date.parse(ini) - Date.parse(ultima)) / 864e5) - 1; if (salto > 0) { const huecos = []; for (let f = addDias(ultima, 1); f < ini && huecos.length < 8; f = addDias(f, 1)) huecos.push(fechaCorta(f)); h += `<div class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-900">Hay un hueco: lo último cargado es del ${fechaCorta(ultima)} y tu archivo empieza el ${fechaCorta(ini)}. Faltarían ${huecos.join(', ')}${salto > 8 ? '…' : ''}.</div>`; } else h += `<div class="text-emerald-700">Continúa justo después de la última carga (${fechaCorta(ultima)}).</div>`; }
         else if (ultima && fin < ultima && !cambios.length) h += `<div class="text-slate-600">Es un periodo anterior a lo ya cargado (hasta el ${fechaCorta(ultima)}).</div>`;
+        if (cambios.length) h += `<label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer"><input type="checkbox" onchange="window._pendiente.solo=this.checked" class="mt-0.5"><span><b>Solo agregar días nuevos</b> (no reemplazar los ${fmtN(cambios.length)} día-canal que ya están cargados).</span></label>`;
         box.innerHTML = h;
     }
 
@@ -2143,15 +2193,15 @@
             renderTodo(); cargarBacktest();
         } catch (e) { console.error(e); }
     }
-    async function subirNube(p) {
+    async function subirNube(p, solo) {
         if (!NUBE.activo) return false;
         const fechas = p.registros.map(r => r.f).sort(), canales = [...new Set(p.dias.map(d => d.c))];
         nubeEstado('☁️ Preparando…');
-        for (const tabla of ['comercial_registros', 'comercial_dia']) {
+        if (!solo) for (const tabla of ['comercial_registros', 'comercial_dia']) {
             const { error } = await NUBE.client.from(tabla).delete().gte('fecha', fechas[0]).lte('fecha', fechas[fechas.length - 1]).in('canal', canales); if (error) throw error;
         }
         const lin = p.lineasDetalle || [];
-        for (let a = fechas[0]; a <= fechas[fechas.length - 1]; a = addDias(a, 31)) {
+        if (!solo) for (let a = fechas[0]; a <= fechas[fechas.length - 1]; a = addDias(a, 31)) {
             const b = addDias(a, 30) < fechas[fechas.length - 1] ? addDias(a, 30) : fechas[fechas.length - 1];
             const { error } = await NUBE.client.from('comercial_lineas').delete().gte('fecha', a).lte('fecha', b).in('canal', canales); if (error) throw error;
         }

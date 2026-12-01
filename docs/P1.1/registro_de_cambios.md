@@ -368,3 +368,12 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 - **Borrar con control:** por mes, por rango de fechas o todo, de una sola fuente. Muestra el conteo exacto de filas, ofrece descargar un respaldo (.csv) y exige escribir «BORRAR». Borra también de la nube cuando hay conexión.
 - La cobertura de la nube se consulta por mes (conteo y primer/último día); sin conexión se calcula con lo cargado en el navegador.
 - Archivos: `herramientas/Demanda.html` y `tailwind.css` (autorizado). Pruebas: 80/80 y 54/54.
+
+---
+
+# Tráfico y Comercial: datos cargados, «solo agregar días nuevos» y borrado (Tráfico)
+
+- **Tráfico y Conversión:** en Configuración aparece «Datos cargados» (rango, filas y meses con su estado: completo ✓, parcial ⚠ con los días que faltan, sin datos), con «＋ Agregar más datos» y «🗑 Borrar…». Al cargar un archivo se ve **«qué va a pasar»** (días nuevos, reemplazados y meses que no se tocan) y la casilla **«Solo agregar días nuevos»**. El borrado es por mes, rango o todo, con conteo exacto, respaldo (.csv) opcional y confirmación escrita; borra también de la nube.
+- **Comercial:** ya tenía «Qué cambia esta carga» y «Borrar datos». Se agrega el panel **«Datos cargados»** en Configuración y la casilla **«Solo agregar días nuevos»** dentro de «Qué cambia esta carga»: con ella no se borra el rango del archivo en la nube, solo se agregan los días-canal que no estaban. El borrado existente no cambia.
+- **Revisión Diaria:** sin cambios (guarda capturas manuales por mes; un borrado requiere un diseño aparte).
+- Archivos: `Trafico_y_Conversion.html`, `Comercial.html` y `tailwind.css` (autorizado). C30 y P18 admiten los tres archivos de herramientas. Pruebas: 81/81 y 54/54.
