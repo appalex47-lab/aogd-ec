@@ -589,3 +589,13 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **No cuentan** en «Decidir hoy», en «Atender esta semana» ni en «Qué decidir hoy» del Gerente (que dice «Aún no hay datos del mes en curso»).
 - Sin fecha de una fuente, no se oculta nada. El aviso de «datos no están al día» sigue igual.
 - Pruebas: 101/101 (nueva C101).
+
+---
+
+# Demanda: rango de fechas y demanda por producto con prioridad
+
+- **Rango de fechas:** el selector de ventana trae «Rango de fechas…» (desde y hasta, con atajos de 3 meses, 6 meses, año en curso y mes anterior; máximo 366 días, sin fechas futuras). Todo el tablero se calcula del inicio al fin y se compara contra el mismo número de días justo antes. Se guarda con la configuración. Las semanas de Negados y de las fichas siguen el rango (de 4 a 26) y los umbrales de constancia (reforzar una sucursal, demanda constante) se escalan en proporción a las 12 semanas de origen.
+- **Demanda por producto (Productos):** lo pedido de cada producto en el periodo (vendido en Comercial más negado), con valor, % no atendida, semanas con demanda, tendencia y prioridad alta, media o baja, con filtros, el «por qué» de cada punto y descarga en CSV.
+- **Prioridad:** 4 puntos: volumen (valor de la demanda en el cuartil alto), constancia (demanda en al menos el 75 % de las semanas), tendencia (+50 % o más contra el periodo anterior con al menos 30 piezas) y no atendida (más del 30 % de lo pedido se negó). Alta con 3 o 4, media con 2, baja con 0 o 1. Calibrado con los últimos 90 días reales (≈7 % alta, 20 % media, 73 % baja). Los umbrales se ajustan en Configuración.
+- **Base de datos:** funciones `demanda_prioridad` (valida el dispositivo) y `demanda_prioridad_calculo` (cálculo, sin acceso directo).
+- Autorizado por el propietario. Pruebas: 102/102 (nueva C102).
