@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="sistema-diseno/tokens.css">
     <link rel="stylesheet" href="sistema-diseno/componentes.css">
     <style>#view-hoy{background:var(--ds-bg)}
+.hoy-tit{font-size:inherit;font-weight:inherit;text-align:left;color:var(--ds-ink);text-decoration:underline dotted;text-underline-offset:3px;min-height:24px;height:auto;padding:0;display:inline-flex;align-items:center}
+.hoy-tit:hover{color:var(--ds-acc)}
 /* Cadencia (Gerente y Agenda del Analista): estructura propia; sus tarjetas usan los componentes del sistema de diseño */
 .cad-titular{padding:0 0 var(--ds-s-3);margin-bottom:var(--ds-s-3);border-bottom:1px solid var(--ds-line)}
 .cad-fila.is-ahora{border-left:3px solid var(--ds-acc)}
@@ -1034,7 +1036,7 @@
               nota: 'Los tres niveles usan la misma lista (la herramienta Acciones). No se lleva una lista por cada nivel.' },
             { tema: 'Tráfico y conversión', lema: 'Primero detectar, después explicar', pasos: [
                 { cuando: 'Cada martes', ids: ['B2', 'B3'], pregunta: '¿Qué cambió?', texto: 'Detecta variaciones y oportunidades, incluido el abandono de carrito.' },
-                { cuando: 'Cada quincena, en jueves', ids: ['B5'], pregunta: '¿Por qué cambió?', texto: 'Investiga las causas y propone mejoras. Las campañas se evalúan aparte, en B4.' }],
+                { cuando: 'Cada quincena, en jueves', ids: ['B5'], pregunta: '¿Por qué cambió?', texto: 'Investiga las causas y propone mejoras. Los banners y campañas del sitio se evalúan aparte, en B4.' }],
               nota: 'El jueves parte de lo que se detectó el martes: no se vuelve a armar el mismo análisis.' },
             { tema: 'Canales asistidos (llamadas y WhatsApp)', lema: 'Probar, evaluar y resumir', pasos: [
                 { cuando: 'Cada lunes', ids: ['A3'], pregunta: '¿Funcionan?', texto: 'Prueba que las llamadas y WhatsApp respondan como deben.' },
@@ -1110,7 +1112,7 @@
             B1: { ej: [dE('S')], raz: 'Lectura de un tablero (Demanda).' },
             B2: { ej: [dE('L')], raz: 'Reúne tres actividades originales sobre tráfico y conversión.' },
             B3: { ej: [dE('M')], raz: 'Abandono de carrito y checkout.' },
-            B4: { ej: [dE('M')], raz: 'Evaluación de banners y campañas.' },
+            B4: { ej: [dE('M')], raz: 'Evaluación de banners y campañas on-site.' },
             B5: { ej: [dE('L')], raz: 'Reúne tres investigaciones de causas de conversión.' },
             B6: { ej: [dE('M')], raz: 'Comparación entre nuevos y recurrentes.' },
             B7: { ej: [dE('L')], raz: 'Cruce de categoría, producto y canal.' },
@@ -2081,13 +2083,13 @@
                         },
                         "timing": "Semanas 1 y 3 • Propuesta por validar",
                         "owner": "Gerente (decide con MKT Digital) • Analista (presenta B4 y B18) • Catálogo y SEO (dan de alta)",
-                        "title": "Campañas y búsquedas sin resultado: escalar, ajustar o pausar",
+                        "title": "Banners y campañas on-site y búsquedas sin resultado: mantener, ajustar o retirar",
                         "goals": [
                             "Mejorar la venta"
                         ],
-                        "desc": "Recibe del Analista la recomendación por campaña (B4) y la lista priorizada de búsquedas sin resultado (B18). El Gerente decide con MKT Digital si cada campaña se escala, se ajusta o se pausa, y pide a Catálogo y SEO los sinónimos o productos que faltan; la pauta la ejecuta MKT Digital y el alta de sinónimos o productos la hacen Catálogo y SEO.",
-                        "control": "ROI o CR de campaña contra objetivo; reducción % de búsquedas con 0 resultados.",
-                        "decide": "Si escala, ajusta o pausa cada campaña y qué sinónimos o productos se piden a Catálogo y SEO.",
+                        "desc": "Recibe del Analista la recomendación por banner y campaña on-site (B4) y la lista priorizada de búsquedas sin resultado (B18). El Gerente decide con MKT Digital si cada banner o campaña del sitio y la app se mantiene, se ajusta o se retira, y pide a Catálogo y SEO los sinónimos o productos que faltan; los cambios en el sitio los ejecuta MKT Digital y el alta de sinónimos o productos la hacen Catálogo y SEO.",
+                        "control": "CR de banners y campañas on-site contra objetivo; reducción % de búsquedas con 0 resultados.",
+                        "decide": "Si mantiene, ajusta o retira cada banner y campaña on-site y qué sinónimos o productos se piden a Catálogo y SEO.",
                         "cubre": [],
                         "propuesta": true
                     }
@@ -2350,7 +2352,7 @@
                 const b = id => P.quincenal.find(x => x.grupo === 'b' && x.id === id);
                 const tarjeta = (titulo, xs) => mapaCard('an', titulo, '', '', xs.map(x => bl(x, 1)).join(''));
                 return [
-                    { cuando: P.grupos.a.t, sub: P.grupos.a.s, aqui: sm === 1 || sm === 3 || sm === 5, an: [mapaCard('an', 'Evaluación de campañas y auditoría de búsquedas', '', '', P.quincenal.filter(x => x.grupo === 'a').map(x => bl(x, 0)).join(''))], ge: T.filter(t => t.ancla.grupo === 'a'), extraGe: 'Día: el viernes, después de B4 y B18.' },
+                    { cuando: P.grupos.a.t, sub: P.grupos.a.s, aqui: sm === 1 || sm === 3 || sm === 5, an: [mapaCard('an', 'Evaluación de banners y campañas on-site y auditoría de búsquedas', '', '', P.quincenal.filter(x => x.grupo === 'a').map(x => bl(x, 0)).join(''))], ge: T.filter(t => t.ancla.grupo === 'a'), extraGe: 'Día: el viernes, después de B4 y B18.' },
                     { cuando: P.grupos.b.t, sub: P.grupos.b.s, aqui: sm === 2 || sm === 4, an: [], ge: [], pares: [
                         { an: [tarjeta('Auditoría de calidad de llamadas', [b('B15')])], ge: [T[2]], ids: ['B15'] },
                         { an: [tarjeta('Segmentos, cross-selling y competencia (versión ligera)', ['B6', 'B9', 'C4'].map(b))], ge: [], ids: ['B6', 'B9', 'C4'], vacioGe: 'El Gerente los ve en la tarjeta del miércoles (categorías, productos y coordinación con MKT Digital y CRM).' },
@@ -2495,7 +2497,7 @@
             },
             biweekly: {
                 0: [
-                    aq('¿Qué campañas se escalan, ajustan o pausan, y qué búsquedas sin resultado piden sinónimos o productos?', 'M', 'Web y App', 'A·B', 'GA4 / buscador del sitio', ['B4', 'B18'], 'El Gerente decide con MKT Digital; Catálogo y SEO dan de alta.')
+                    aq('¿Qué banners y campañas del sitio y la app se mantienen, ajustan o retiran, y qué búsquedas sin resultado piden sinónimos o productos?', 'M', 'Web y App', 'A·B', 'GA4 / buscador del sitio', ['B4', 'B18'], 'El Gerente decide con MKT Digital; Catálogo y SEO dan de alta.')
                 ],
                 1: [
                     aq('¿Cómo va la calidad de las llamadas y qué se acuerda con el líder del canal?', 'P', 'Llamadas', 'A', 'Grabaciones', ['B15'], 'El Gerente acuerda mejoras con el líder del canal.'),
@@ -3737,7 +3739,7 @@
   {
     "n": 15,
     "id": "AN-15",
-    "title": "Evaluación de desempeño de banners y campañas",
+    "title": "Evaluación de desempeño de banners y campañas on-site",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
     "category": "analisis_recurrente",
@@ -3745,21 +3747,21 @@
     "categorySec": "E",
     "freq": "Quincenal",
     "responsible": "Analista",
-    "participants": "Gerente; MKT Digital (ejecuta la pauta)",
-    "input": "Tráfico y Conversión (pestaña Campañas), inversión y resultados por campaña",
+    "participants": "Gerente; MKT Digital (publica y ajusta los banners y campañas del sitio)",
+    "input": "Tráfico y Conversión (pestaña Campañas): clics, vistas y conversión de cada banner y campaña dentro del sitio y la app",
     "tool": "Tráfico y Conversión (pestaña Campañas) / Excel Control (Pestaña F) / PPT",
-    "deliverable": "Recomendación por campaña: escalar, ajustar o pausar",
-    "decision": "Escalar, ajustar o pausar campañas (decide el Gerente con MKT Digital)",
-    "dependency": "MKT Digital ejecuta cualquier cambio de pauta; datos de inversión",
-    "kpi": "ROI o CR de campaña vs. objetivo",
-    "objective": "Determinar cuándo escalar, ajustar o pausar campañas y asegurar clics con intención real.",
+    "deliverable": "Recomendación por banner y campaña on-site: mantener, ajustar o retirar",
+    "decision": "Mantener, ajustar o retirar banners y campañas on-site (decide el Gerente con MKT Digital)",
+    "dependency": "MKT Digital ejecuta los cambios en el sitio y la app; datos de clics y conversión por banner",
+    "kpi": "CR de banners y campañas on-site vs. objetivo",
+    "objective": "Determinar cuándo mantener, ajustar o retirar los banners y campañas del sitio y la app (home, categorías, pop-ups y landings) y asegurar que los clics lleven a la compra.",
     "managerLink": "Pilar A & D • Demanda",
     "drawerKey": "pilar-d",
     "bloques": [
       "B4"
     ],
     "tratamiento": "Reubicar",
-    "justificacion": "Se conserva como evaluación quincenal; pasa del miércoles al martes para quedar con el análisis de tráfico y campañas. MKT Digital ejecuta la pauta.",
+    "justificacion": "Se conserva como evaluación quincenal; pasa del miércoles al martes para quedar con el análisis de tráfico y campañas. MKT Digital ejecuta los cambios en el sitio y la app.",
     "freqOriginal": "Quincenal",
     "commitmentOriginal": "Miércoles, semanas 1 y 3"
   },
@@ -4576,20 +4578,20 @@
   },
   {
     "id": "B4",
-    "title": "Evaluación quincenal de banners y campañas",
+    "title": "Evaluación quincenal de banners y campañas on-site",
     "cat": "B",
     "catSec": "E",
     "pillar": "comercial",
     "pillarLabel": "Estrategia Comercial",
     "owner": "Analista de E-commerce",
-    "participantes": "Gerente; MKT Digital (ejecuta la pauta)",
-    "entrada": "Tráfico y Conversión (pestaña Campañas), inversión y resultados por campaña",
+    "participantes": "Gerente; MKT Digital (publica y ajusta los banners y campañas del sitio)",
+    "entrada": "Tráfico y Conversión (pestaña Campañas): clics, vistas y conversión de cada banner y campaña dentro del sitio y la app",
     "tool": "Tráfico y Conversión (pestaña Campañas) / Excel Control (Pestaña F) / Deck de Insights",
-    "entregable": "Recomendación por campaña: escalar, ajustar o pausar",
-    "decision": "Escalar, ajustar o pausar campañas (decide el Gerente con MKT Digital)",
-    "deps": "MKT Digital ejecuta cualquier cambio de pauta; datos de inversión",
-    "kpi": "ROI o CR de campaña contra objetivo",
-    "objective": "Determinar cuándo escalar, ajustar o pausar campañas y asegurar clics con intención real.",
+    "entregable": "Recomendación por banner y campaña on-site: mantener, ajustar o retirar",
+    "decision": "Mantener, ajustar o retirar banners y campañas on-site (decide el Gerente con MKT Digital)",
+    "deps": "MKT Digital ejecuta los cambios en el sitio y la app; datos de clics y conversión por banner",
+    "kpi": "CR de banners y campañas on-site contra objetivo",
+    "objective": "Determinar cuándo mantener, ajustar o retirar los banners y campañas del sitio y la app (home, categorías, pop-ups y landings) y asegurar que los clics lleven a la compra.",
     "managerLink": "Pilar A & D • Demanda",
     "drawerKey": "pilar-d",
     "origen": [
@@ -5422,7 +5424,7 @@
             B1: { e: [{ tipo: 'semanal', dow: 1, orden: 2 }] },
             B2: { e: [{ tipo: 'semanal', dow: 2, orden: 1 }] },
             B3: { e: [{ tipo: 'semanal', dow: 2, orden: 2 }] },
-            B4: { e: [{ tipo: 'quincenal', dow: 2, grupo: 'a', orden: 1, para: 'decidir qué campañas escalar, ajustar o pausar' }] },
+            B4: { e: [{ tipo: 'quincenal', dow: 2, grupo: 'a', orden: 1, para: 'decidir qué banners y campañas del sitio y la app mantener, ajustar o retirar' }] },
             B5: { e: [{ tipo: 'quincenal', dow: 4, grupo: 'b', orden: 5, para: 'explicar por qué se movió la conversión' }] },
             B6: { e: [{ tipo: 'quincenal', dow: 2, grupo: 'b', orden: 2, para: 'ver en qué compran distinto los nuevos y los recurrentes' }] },
             B7: { e: [{ tipo: 'semanal', dow: 3, orden: 1 }] },
@@ -5952,7 +5954,8 @@
                 if (!ok) { hoyAcc.estado = 'clave'; hoyAcc.error = ''; renderHoy(); return; }
                 const lista = [], res = {};
                 await Promise.all(Object.entries(HOY_ORIGENES).map(async ([o, v]) => { const { data, error } = await hoyAcc.client.from(v[1]).select('acciones,config,version').eq('id', 'principal').maybeSingle(); if (error) throw error; (Array.isArray(data && data.acciones) ? data.acciones : []).forEach(a => lista.push(hoyNormalizar(o, a))); if (data && data.config && data.config.resumenHoy && Array.isArray(data.config.resumenHoy.items)) res[o] = data.config.resumenHoy; if (o === 'rd' && data && data.config && data.config.pacingCanal && Array.isArray(data.config.pacingCanal.canales)) hoyAcc.pac = data.config.pacingCanal; }));
-                hoyAcc.lista = lista; hoyAcc.res = res; hoyAcc.estado = 'ok'; hoyAcc.error = '';
+                const ult = {}; await Promise.all([['venta', 'comercial_dia'], ['trafico', 'trafico_registros'], ['negados', 'demanda_negados']].map(async ([k, t]) => { try { const { data } = await hoyAcc.client.from(t).select('fecha').order('fecha', { ascending: false }).limit(1); if (data && data[0] && data[0].fecha) ult[k] = String(data[0].fecha).slice(0, 10); } catch (e) { /* sin fecha: no se muestra el aviso */ } }));
+                hoyAcc.ult = ult; hoyAcc.lista = lista; hoyAcc.res = res; hoyAcc.estado = 'ok'; hoyAcc.error = '';
             } catch (e) { hoyAcc.estado = 'error'; hoyAcc.error = 'No se pudieron cargar las acciones. Revisa tu conexión.'; }
             renderHoy();
         }
@@ -6038,17 +6041,18 @@
         // Lee de las tarjetas que ya define el portal (mapaFijos / cadFilas) el título, las cajas y el desplegable, para no duplicar los textos.
         function hoyDatosTarjeta(html) {
             const d = document.createElement('div'); d.innerHTML = html; const raiz = d.firstElementChild; if (!raiz) return { titulo: '', cajas: [], detalle: null, chips: [] };
-            const ps = [...raiz.querySelectorAll(':scope > p')], titulo = (ps.find(p => !/uppercase/.test(p.className)) || {}).textContent || '';
-            const cajas = [...raiz.querySelectorAll('div.rounded-xl')].filter(c => c.querySelector('p')).map(c => { const q = c.querySelectorAll('p'); return [q[0].textContent.trim(), q[1] ? q[1].textContent.trim() : '']; });
+            const ps = [...raiz.querySelectorAll(':scope > p')], titulo = (ps.find(p => !/uppercase|\bds-up\b/.test(p.className)) || {}).textContent || '';
+            const cajas = [...raiz.querySelectorAll('div.ds-box, div.rounded-xl')].filter(c => c.querySelector('p')).map(c => { const q = c.querySelectorAll('p'); return [q[0].textContent.trim(), q[1] ? q[1].textContent.trim() : '']; });
             const det = raiz.querySelector('details'), detalle = det ? { resumen: det.querySelector('summary').textContent.trim(), parrafo: (det.querySelector('p') || {}).textContent || '', items: [...det.querySelectorAll('li')].map(li => [(li.querySelector('span') || {}).textContent || '', li.textContent.replace((li.querySelector('span') || {}).textContent || '', '').trim()]) } : null;
             const chips = [...raiz.querySelectorAll('button[onclick^="openAnalystTaskDrawer"]')].map(b => { const id = (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1], nota = (b.textContent.match(/\(([^)]*)\)\s*$/) || [])[1] || ''; return { id, nota }; });
             return { titulo: titulo.trim(), cajas, detalle, chips };
         }
-        function hoyActividadAn(dt, ids, tag) {
+        function hoyActividadAn(dt, ids, tag, idTit) {
             const kv = dt.cajas.map(c => `<div class="ds-why"><b>${hoyE(c[0])}:</b> ${hoyE(c[1])}</div>`).join('');
             const bloques = ids.length ? `<ul class="ds-list" style="margin-top:var(--ds-s-2)">${ids.map(id => { const nq = preguntasDeBloque(id).length, B = mapaBloque(id); return `<li><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${id}')" title="${hoyE(B.title)}"><b>${hoyE(id)}</b> ${hoyE(B.title)}</button>${nq ? ` <span class="ds-mut ds-s">(${nq} pregunta${nq === 1 ? '' : 's'} antes de empezar, en la ficha)</span>` : ''}</li>`; }).join('')}</ul>` : '';
             const det = dt.detalle ? `<details class="ds-disclosure is-flat"><summary>${hoyE(dt.detalle.resumen)}</summary><div class="ds-disclosure-b"><p style="margin:0 0 var(--ds-s-2)">${hoyE(dt.detalle.parrafo)}</p><ol class="ds-list" style="padding-left:var(--ds-s-4);list-style:none">${dt.detalle.items.map(i => `<li><b>${hoyE(i[0])}</b> ${hoyE(i[1])}</li>`).join('')}</ol></div></details>` : '';
-            return `<div class="ds-t-strong">${hoyE(dt.titulo)}</div>${kv}${bloques}${det}`;
+            const idT = idTit || (ids.length === 1 ? ids[0] : null), tit = idT ? `<button type="button" class="ds-link hoy-tit" onclick="openAnalystTaskDrawer('${idT}')" title="Ver lo que se debe hacer (ficha ${hoyE(idT)})">${hoyE(dt.titulo)}</button>` : hoyE(dt.titulo);
+            return `<div class="ds-t-strong">${tit}</div>${kv}${bloques}${det}`;
         }
         function hoyFilaAnalista(xs, ids, dt, hechos, extraAct, mideIds) {
             const todo = xs.every(x => hechos.includes(x.clave)), cad = xs[0].cad;
@@ -6064,16 +6068,17 @@
         function hoyColumnaAnalista(bl, I, hechos) {
             const bD = bl.filter(x => x.cad === 'diaria'), bS = bl.filter(x => x.cad === 'semanal'), bX = bl.filter(x => x.cad === 'quincenal' || x.cad === 'mensual');
             let f = '';
-            if (bD.length) { const dt = hoyDatosTarjeta(mapaFijos()[0].an[0]), ids = bD.map(x => x.id); f += hoyGrupoFila('9:30 · Control diario') + hoyFilaAnalista(bD, ids, dt, hechos, hoyActividadAn(dt, []) + `<div style="margin-top:var(--ds-s-2)"><button type="button" class="ds-link ds-link-ext" onclick="openAnalystTaskDrawer('A1')">Ver ficha A1</button></div>`); }
+            if (bD.length) { const dt = hoyDatosTarjeta(mapaFijos()[0].an[0]), ids = bD.map(x => x.id); f += hoyGrupoFila('9:30 · Control diario') + hoyFilaAnalista(bD, ids, dt, hechos, hoyActividadAn(dt, [], null, 'A1') + `<div style="margin-top:var(--ds-s-2)"><button type="button" class="ds-link ds-link-ext" onclick="openAnalystTaskDrawer('A1')">Ver ficha A1</button></div>`); }
             if (bS.length) { const dt = hoyDatosTarjeta(cadFilas('weekly')[I.dow - 1].an[0]), ids = bS.map(x => x.id); f += hoyGrupoFila('Bloque protegido de análisis de hoy') + hoyFilaAnalista(bS, ids, dt, hechos); }
-            if (bX.length) { f += hoyGrupoFila('Además hoy, según la semana') + bX.map(x => { const B = mapaBloque(x.id), nq = preguntasDeBloque(x.id).length; const act = `<div class="ds-t-strong">${hoyE(B.title)}</div><div class="ds-why"><button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${x.id}')"><b>${hoyE(x.id)}</b></button> ${nq ? '· ' + nq + ' pregunta' + (nq === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''}</div>${x.e.para ? `<div class="ds-why">Para ${hoyE(x.e.para)}.</div>` : ''}`; return hoyFilaAnalista([x], [x.id], null, hechos, act); }).join(''); }
-            const aviso = `<div class="ds-card-f"><b>Puede ocurrir hoy:</b> C0 prioridades dinámicas (capacidad reservada) · C1 alertas de competencia, de forma inmediata${I.dow === 1 ? ' · A3 alerta inmediata si falla un canal asistido' : ''}${I.dow === 4 ? ' · A4 validación también tras cada despliegue' : ''}</div>`;
+            if (bX.length) { f += hoyGrupoFila('Además hoy, según la semana') + bX.map(x => { const B = mapaBloque(x.id), nq = preguntasDeBloque(x.id).length; const act = `<div class="ds-t-strong"><button type="button" class="ds-link hoy-tit" onclick="openAnalystTaskDrawer('${x.id}')" title="Ver lo que se debe hacer (ficha ${hoyE(x.id)})"><b>${hoyE(x.id)}</b> ${hoyE(B.title)}</button></div><div class="ds-why">${nq ? '· ' + nq + ' pregunta' + (nq === 1 ? '' : 's') + ' antes de empezar, en la ficha' : ''}</div>${x.e.para ? `<div class="ds-why">Para ${hoyE(x.e.para)}.</div>` : ''}`; return hoyFilaAnalista([x], [x.id], null, hechos, act); }).join(''); }
+            const lk = (id, t) => `<button type="button" class="ds-link" onclick="openAnalystTaskDrawer('${id}')" title="Ver lo que se debe hacer (ficha ${id})"><b>${id}</b> ${t}</button>`;
+            const aviso = `<div class="ds-card-f"><b>Puede ocurrir hoy:</b> ${lk('C0', 'prioridades dinámicas')} (capacidad reservada) · ${lk('C1', 'alertas de competencia')}, de forma inmediata${I.dow === 1 ? ' · ' + lk('A3', 'alerta inmediata si falla un canal asistido') : ''}${I.dow === 4 ? ' · ' + lk('A4', 'validación también tras cada despliegue') : ''}</div>`;
             return `<section class="ds-card" id="hoy-analista"><div class="ds-card-h"><h2>Actividades del Analista</h2></div><div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:84px">Hecho</th><th>Actividad</th><th>Cuándo</th><th>Se mide con</th><th>Herramienta</th></tr></thead><tbody>${f}</tbody></table></div>${aviso}</section>`;
         }
         function hoyFilaGerente(x, hechos) {
             const t = x.t, done = hechos.includes(x.clave);
             const meta = `${t.goals.map(g => `<span class="ds-tag">${hoyE(g)}</span>`).join('')}${t.propuesta ? '<span class="ds-pill is-warn is-plain">Propuesta por validar</span>' : ''}`;
-            return `<tr data-cad="${x.cad}" class="${done ? 'ds-done' : ''}"><td data-label="Hecho">${hoyCasilla(x.clave, t.title, hechos, '')}</td><td data-label="Actividad"><div class="ds-t-strong">${hoyE(t.title)}</div><div style="margin-top:var(--ds-s-1)">${meta}</div><div class="ds-why"><b>Recibe:</b> ${hoyE(t.owner)}</div>${cadDetalle ? `<div class="ds-why"><b>Decide:</b> ${hoyE(t.decide)}</div>` : ''}</td><td data-label="Cuándo"><span class="ds-pill ${HOY_CUANDO[x.cad] || 'is-plain'}">${hoyE(x.tag)}</span>${x.f === 'weekly' ? '' : `<div class="ds-why">${hoyE(t.timing)}</div>`}</td><td data-label="Se mide con">${hoyKpis(x.f, x.i)}</td><td data-label="Detalle"><button type="button" class="ds-btn ds-btn-sm" onclick="openRitualDrawer('${x.f}', ${x.i})">Ver detalle →</button></td></tr>`;
+            return `<tr data-cad="${x.cad}" class="${done ? 'ds-done' : ''}"><td data-label="Hecho">${hoyCasilla(x.clave, t.title, hechos, '')}</td><td data-label="Actividad"><div class="ds-t-strong"><button type="button" class="ds-link hoy-tit" onclick="openRitualDrawer('${x.f}', ${x.i})" title="Ver lo que se debe hacer">${hoyE(t.title)}</button></div><div style="margin-top:var(--ds-s-1)">${meta}</div><div class="ds-why"><b>Recibe:</b> ${hoyE(t.owner)}</div>${cadDetalle ? `<div class="ds-why"><b>Decide:</b> ${hoyE(t.decide)}</div>` : ''}</td><td data-label="Cuándo"><span class="ds-pill ${HOY_CUANDO[x.cad] || 'is-plain'}">${hoyE(x.tag)}</span>${x.f === 'weekly' ? '' : `<div class="ds-why">${hoyE(t.timing)}</div>`}</td><td data-label="Se mide con">${hoyKpis(x.f, x.i)}</td><td data-label="Detalle"><button type="button" class="ds-btn ds-btn-sm" onclick="openRitualDrawer('${x.f}', ${x.i})">Ver detalle →</button></td></tr>`;
         }
         function hoyColumnaGerente(rt, hechos) {
             const G = (t, L) => L.length ? hoyGrupoFila(t) + L.map(x => hoyFilaGerente(x, hechos)).join('') : '';
@@ -6086,7 +6091,7 @@
             { t: 'Revisión Diaria · Qué decidir hoy', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', g: 'Decide las excepciones del corte, antes de las 10:00.', a: 'Detecta, valida y documenta las excepciones del corte.' },
             { t: 'Negados · Qué pedir a Abasto', href: 'herramientas/Demanda.html#vista=negados', g: 'Prioriza qué se pide a Abasto y Planeación y da seguimiento.', a: 'Prepara el texto para Abasto y registra la acción.' },
             { t: 'Comercial · Categorías', href: 'herramientas/Comercial.html#vista=categorias', g: 'Decide el plan de recuperación y qué categorías impulsar.', a: 'Detecta qué categorías se desvían de la meta y cuáles crecen.' },
-            { t: 'Tráfico · Campañas y Funnel', href: 'herramientas/Trafico_y_Conversion.html#vista=campanas', g: 'Decide con MKT Digital qué campañas ajustar o escalar y qué pasa a TI.', a: 'Identifica campañas y etapas del funnel con pérdida y arma la evidencia.' },
+            { t: 'Tráfico · Campañas y Funnel', href: 'herramientas/Trafico_y_Conversion.html#vista=campanas', g: 'Decide con MKT Digital qué banners y campañas del sitio ajustar o retirar y qué pasa a TI.', a: 'Identifica campañas y etapas del funnel con pérdida y arma la evidencia.' },
             { t: 'Demanda · Búsquedas', href: 'herramientas/Demanda.html#vista=busquedas', g: 'Aprueba qué términos promover.', a: 'Pide a Catálogo altas y sinónimos para lo que se busca sin resultado.' },
             { t: 'Demanda · Gente de siempre', href: 'herramientas/Demanda.html#vista=gente', g: 'Decide con CRM a quién reactivar o fidelizar.', a: 'Calcula quién está en riesgo y mide si volvió a comprar.' }
         ];
@@ -6111,6 +6116,22 @@
             const por = Array.isArray(it.por) ? it.por.filter(p => Array.isArray(p) && p.length >= 2).slice(0, 6) : []; if (!por.length && !it.causa) return '';
             return `<div class="ds-why"><b>Por qué:</b> ${por.map(p => `<span class="ds-pill is-plain ${cls[p[2]] || ''}">${hoyE(p[0])} ${hoyE(p[1])}</span>`).join(' ')}${it.causa ? ` <b>→ ${hoyE(it.causa)}</b>` : ''}</div>`;
         }
+        // Hasta qué fecha llegan los datos que alimentan los resúmenes (se compara contra ayer y contra el mes en curso).
+        const hoyIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const hoyCorta = f => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
+        const hoyMesDe = f => HOY_MESES[Number(f.slice(5, 7)) - 1];
+        function hoyDatos() {
+            const u = hoyAcc.ult || {}, hoy = new Date(), ayerD = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1), ayer = hoyIso(ayerD), mes = hoyIso(hoy).slice(0, 7);
+            const ORD = [['venta', 'Comercial (venta)'], ['trafico', 'Tráfico'], ['negados', 'Negados']];
+            const atras = ORD.filter(([k]) => u[k] && u[k] < ayer), venta = u.venta || null, mesAnterior = !!(venta && venta.slice(0, 7) < mes);
+            return { u, ayer, mes, atras, venta, mesAnterior, ORD };
+        }
+        function hoyAvisoDatos() {
+            const D = hoyDatos(); if (!D.atras.length) return '';
+            const fuentes = D.atras.map(([k, n]) => `${n} llega al ${hoyCorta(D.u[k])}`).join(' · ');
+            const mesTxt = D.mesAnterior ? ` Como todavía no hay venta de ${hoyMesDe(D.mes + '-01')}, lo que ves abajo se calculó con datos de ${hoyMesDe(D.venta)}, no del mes en curso. Carga ${hoyMesDe(D.mes + '-01')} para que se actualice.` : ' Carga los días que faltan para que se actualice.';
+            return `<div class="ds-card-b"><div class="ds-notice is-warn" id="hoy-datos-aviso"><div><b>Los datos no están al día:</b> ${fuentes}.${mesTxt}</div></div></div>`;
+        }
         function hoyPanelResumen() {
             if (hoyAcc.estado !== 'ok') return '';
             const L = hoyResumenItems(), faltan = Object.keys(HOY_ORIGENES).filter(o => !(hoyAcc.res || {})[o]).map(o => HOY_ORIGENES[o][0]);
@@ -6118,10 +6139,10 @@
             const PRI = { alta: '<span class="ds-pill is-bad">Alta</span>', media: '<span class="ds-pill is-warn">Media</span>', impulsar: '<span class="ds-pill is-ok">Impulsar</span>' };
             const orden = { alta: 0, media: 1, impulsar: 2 };
             const filas = ['decidir', 'semana', 'oportunidad'].map(g => { const its = L.filter(x => x.it.tipo === g).sort((a, b) => (orden[a.it.pri] ?? 3) - (orden[b.it.pri] ?? 3)); if (!its.length) return '';
-                return `<tr class="ds-row-group"><td colspan="5">${GR[g]} · ${its.length}</td></tr>` + its.map(x => `<tr data-item="${g}"><td data-label="Herramienta" class="ds-mut">${hoyE(x.nombre)}</td><td data-label="Qué pasa y por qué"><div class="ds-t-strong">${hoyE(x.it.t)}</div><div>${hoyE(x.it.x)}</div>${hoyPorQue(x.it)}</td><td data-label="Prioridad">${PRI[x.it.pri] || ''}</td><td data-label="Actualizado">${hoyFrescura(x.act)}${x.filtro ? `<div class="ds-why">${hoyE(x.filtro)}</div>` : ''}</td><td><a class="ds-link ds-link-go" href="${hoyE(hoyHrefOk(x.it.href) ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(x.it.t)}">Abrir</a></td></tr>`).join(''); }).join('');
+                return `<tr class="ds-row-group"><td colspan="5">${GR[g]} · ${its.length}</td></tr>` + its.map(x => `<tr data-item="${g}"><td data-label="Herramienta" class="ds-mut">${hoyE(x.nombre)}</td><td data-label="Qué pasa y por qué"><div class="ds-t-strong">${hoyE(x.it.t)}</div><div>${hoyE(x.it.x)}</div>${hoyPorQue(x.it)}</td><td data-label="Prioridad">${PRI[x.it.pri] || ''}</td><td data-label="Actualizado">${hoyFrescura(x.act)}${hoyDatos().venta ? `<div class="ds-why"><span class="ds-pill ${hoyDatos().atras.length ? 'is-warn' : 'is-plain'}">datos al ${hoyCorta(hoyDatos().venta)}</span></div>` : ''}${x.filtro ? `<div class="ds-why">${hoyE(x.filtro)}</div>` : ''}</td><td><a class="ds-link ds-link-go" href="${hoyE(hoyHrefOk(x.it.href) ? x.it.href : 'herramientas/Acciones.html')}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(x.it.t)}">Abrir</a></td></tr>`).join(''); }).join('');
             const vacio = !L.length ? `<div class="ds-empty"><strong>${Object.keys(hoyAcc.res || {}).length ? 'Nada urgente para este perfil en los resúmenes guardados.' : 'Todavía ninguna herramienta ha guardado su resumen.'}</strong>${Object.keys(hoyAcc.res || {}).length ? '' : 'Se guarda solo la primera vez que alguien abre cada herramienta con la nube conectada.'}</div>` : '';
             const aviso = faltan.length && Object.keys(hoyAcc.res || {}).length ? `<div class="ds-card-f">Sin resumen aún: ${faltan.join(', ')}. Se guarda al abrir esa herramienta.</div>` : '';
-            return `<section id="hoy-resumen" class="ds-card"><div class="ds-card-h"><h2>Lo más importante esta semana</h2><span class="ds-card-meta">Resumen guardado por cada herramienta, con su fecha de actualización. Los umbrales son una propuesta por validar.</span></div>${L.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:140px">Herramienta</th><th>Qué pasa y por qué</th><th>Prioridad</th><th>Actualizado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : ''}${vacio}${aviso}</section>`;
+            return `<section id="hoy-resumen" class="ds-card"><div class="ds-card-h"><h2>Lo más importante esta semana</h2><span class="ds-card-meta">Resumen guardado por cada herramienta, con su fecha de actualización. Los umbrales son una propuesta por validar.</span></div>${hoyAvisoDatos()}${L.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th style="width:140px">Herramienta</th><th>Qué pasa y por qué</th><th>Prioridad</th><th>Actualizado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : ''}${vacio}${aviso}</section>`;
         }
         function hoyDondeMirar() {
             if (hoyAcc.estado === 'ok') return '';   // con el resumen disponible, sus renglones ya traen su enlace «Abrir»
