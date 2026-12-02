@@ -280,7 +280,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return { vie4: dia('2026-12-04'), sab: dia('2026-12-05'), mie9: dia('2026-12-09'), vie25: dia('2026-12-25'), lun28: dia('2026-12-28'), mar5: dia('2027-01-05'), jue3: dia('2026-12-03'), jue17: dia('2026-12-17') };
   });
   const tiene = (x, ids, rs) => ids.every(i => x.b.includes(i)) && rs.every(t => x.r.some(y => y.includes(t)));
-  const ok71 = tiene(hoyDias.vie4, ['A1', 'B11', 'A5', 'B14'], ['Cierre comercial', 'Campañas y búsquedas', 'Rendición de cuentas']) && !hoyDias.vie4.b.includes('B12')
+  const ok71 = tiene(hoyDias.vie4, ['A1', 'B11', 'A5', 'B14'], ['Cierre comercial', 'Banners y campañas on-site', 'Rendición de cuentas']) && !hoyDias.vie4.b.includes('B12')
     && hoyDias.sab.b.length === 0 && hoyDias.sab.r.length === 0
     && tiene(hoyDias.mie9, ['B7', 'B8', 'E1', 'B9', 'C4', 'B10', 'D2'], ['Planeación comercial']) && !hoyDias.mie9.b.includes('B13')
     && tiene(hoyDias.vie25, ['B11', 'A5', 'B12', 'B13'], ['Gobernanza, POL-ECOM']) && tiene(hoyDias.lun28, ['A2', 'B1', 'A3', 'B16'], [])
@@ -643,6 +643,21 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pPrev.close();
   check('C98', 'Demanda: con «Mes a la fecha» las comparaciones (Productos, Fuentes, Búsquedas y GA4) van contra el mismo periodo del mes anterior (mes completo si fue más corto, enero contra diciembre), los textos lo dicen y las demás ventanas conservan la ventana anterior', Object.values(prv).every(Boolean), JSON.stringify(prv));
+  const pH2 = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pH2.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pH2.goto(URL); await pH2.waitForTimeout(600);
+  const h2 = await pH2.evaluate(async () => { const o = {}; const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const hoy = new Date();
+    const mesAnt = iso(new Date(hoy.getFullYear(), hoy.getMonth(), 0)), ayer = iso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1));
+    hoyAcc.estado = 'ok'; hoyAcc.res = { rd: { actualizado: new Date().toISOString(), filtro: 'Consolidado', items: [{ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: 'Decidir ahora: App fuera de su pacing', x: 'Va en 90 %', por: [], causa: '', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html' }] } };
+    hoyAcc.ult = { venta: mesAnt, trafico: mesAnt, negados: mesAnt }; switchRoleView('hoy'); await new Promise(r => setTimeout(r, 300)); renderHoy(); const sec = document.getElementById('hoy-resumen');
+    o.avisoMes = hoy.getDate() === 1 || (!!document.getElementById('hoy-datos-aviso') && /no del mes en curso/.test(sec.innerText)); o.fecha = /datos al \d\d\/\d\d/.test(sec.innerText);
+    hoyAcc.ult = { venta: ayer, trafico: ayer, negados: ayer }; renderHoy(); o.sinAviso = !document.getElementById('hoy-datos-aviso');
+    const a = hoyDatosTarjeta(mapaFijos()[0].an[0]); o.tarjeta = /^Control diario \(A1\)/.test(a.titulo) && a.cajas.length === 3 && a.detalle && a.detalle.items.length === 8;
+    const an = document.getElementById('hoy-analista'); o.titulos = !!an && an.querySelectorAll('button.hoy-tit').length >= 1 && [...an.querySelectorAll('.ds-card-f button')].map(x => x.textContent.trim().split(' ')[0]).join() === 'C0,C1' + (new Date().getDay() === 1 ? ',A3' : new Date().getDay() === 4 ? ',A4' : '');
+    an.querySelector('button.hoy-tit').click(); await new Promise(r => setTimeout(r, 300)); o.abreFicha = document.getElementById('context-drawer').classList.contains('is-open'); closeContextDrawer();
+    o.gerente = document.querySelectorAll('#hoy-gerente button.hoy-tit').length >= 1;
+    const b4 = analystBlocks.find(x => x.id === 'B4'), t4 = analystTasksData.find(x => (x.bloques || []).includes('B4')); o.b4 = !/pauta|escalar|pausar|ROI/.test(JSON.stringify(b4) + JSON.stringify(t4)) && /on-site/.test(b4.title) && /mantener, ajustar o retirar/.test(b4.entregable);
+    return o; });
+  await pH2.close();
+  check('C99', 'Hoy: «Lo más importante esta semana» avisa hasta qué fecha llegan los datos y que lo mostrado es del mes anterior si aún no hay venta del mes en curso; los títulos de las actividades y las tareas que pueden ocurrir hoy abren su ficha; la tarjeta conserva sus cajas; y B4 habla de banners y campañas on-site (sin pauta)', Object.values(h2).every(Boolean), JSON.stringify(h2));
   check('C92', 'Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces «Abrir en otra pestaña», marcos con aviso de carga, fallo y reintento, alto ajustado, guía de uso con 9 desplegables y semáforo por pacing) y el portal respeta el modo oscuro del dispositivo', Object.values(hrc).every(Boolean) && Object.values(dkTema).every(Boolean), JSON.stringify({ hrc, dkTema }));
   check('C85', 'Hoy → «Lo más importante esta semana»: cada herramienta guarda su resumen (una sola vez si no cambia) y Hoy lo lee con fecha de actualización, aviso de resumen viejo, filtro por perfil, texto escapado y enlaces seguros', Object.values(rs).every(Boolean) && [pbC, pbT, pbD].every(o => Object.values(o).every(Boolean)) && pbR.guardado && pbR.unaVez, JSON.stringify({ rs, pbC, pbT, pbD, pbR }));
   check('C84', 'Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace a la pestaña de cada herramienta (los archivos y los paneles de destino existen) y el texto cambia con el perfil Gerente, Analista o Ambos', hy.hay && hy.enlaces.length === 6 && dest && hy.ambos && hy.gerente && hy.analista && hy.plegado, JSON.stringify({ hy, dest }));

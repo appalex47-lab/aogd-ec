@@ -561,3 +561,13 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Dónde aplica:** Productos (GA4, unidades de Comercial y negados), fuentes de tráfico y búsquedas. Los textos y el encabezado de la columna («Mes anterior») lo dicen. No cambia el esperado ni el ruido normal de las alertas (4 semanas del mismo día de la semana).
 - **Base de datos:** las funciones `demanda_productos`, `demanda_ga4_ventana` y `demanda_fuentes` aceptan opcionalmente el periodo de comparación (`p_prev_ini`, `p_prev_fin`); sin esos parámetros se comportan igual que antes. Mismos permisos que antes.
 - Autorizado por el propietario. Pruebas: 98/98 (nueva C98).
+
+---
+
+# Hoy: datos del mes en curso, tareas clicables y B4 on-site
+
+- **Lo más importante esta semana:** el resumen lo guarda cada herramienta con su último corte, por eso mostraba el mes anterior mientras no se carga la venta del mes en curso. Ahora Hoy consulta hasta qué fecha llegan los datos (Comercial, Tráfico y Negados) y, si van atrás de ayer, avisa «Los datos no están al día» con la fecha de cada fuente y, si todavía no hay venta del mes en curso, que lo mostrado se calculó con datos del mes anterior. Cada renglón muestra «datos al dd/mm».
+- **Tareas clicables:** en Hoy, el título de cada actividad del Analista y del Gerente abre su ficha o detalle, y las tareas «Puede ocurrir hoy» (C0, C1, A3, A4) abren su ficha.
+- **Corrección:** la lectura de las tarjetas de la cadencia que usa Hoy (título y cajas «Para qué / Entrega / Decide») dejó de funcionar al rediseñar la cadencia; se restituyó y se prueba.
+- **B4, «Evaluación quincenal de banners y campañas on-site»:** ya no habla de pauta: se refiere a los banners y campañas dentro del sitio y la app (home, categorías, pop-ups y landings). Entregable y decisión: mantener, ajustar o retirar; indicador: CR de banners y campañas on-site contra objetivo (sin ROI de inversión). Se actualizó en la ficha, la cadencia quincenal, la tarjeta del Gerente, las preguntas de arranque y Hoy.
+- Pruebas: 99/99 (nueva C99).
