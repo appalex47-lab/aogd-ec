@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 101 de 101 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 102 de 102 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -107,6 +107,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C99 | Hoy: aviso de datos al día y del mes anterior, títulos y tareas clicables, tarjeta con sus cajas y B4 on-site sin pauta | ✅ Aprobada | 9 comprobaciones |
 | C100 | Hoy → «Registrar acción» por actividad y renglón; Acciones registra en la herramienta elegida con su formato, con control de versión | ✅ Aprobada | 10 comprobaciones |
 | C101 | Hoy: lo del mes anterior queda aparte (solo referencia), no cuenta y el panel dice «Aún no hay datos»; fuentes al día normal | ✅ Aprobada | 5 escenarios |
+| C102 | Demanda: rango de fechas y demanda por producto con prioridad (alta, media, baja), con umbrales ajustables | ✅ Aprobada | 18 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
