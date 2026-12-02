@@ -571,3 +571,21 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Corrección:** la lectura de las tarjetas de la cadencia que usa Hoy (título y cajas «Para qué / Entrega / Decide») dejó de funcionar al rediseñar la cadencia; se restituyó y se prueba.
 - **B4, «Evaluación quincenal de banners y campañas on-site»:** ya no habla de pauta: se refiere a los banners y campañas dentro del sitio y la app (home, categorías, pop-ups y landings). Entregable y decisión: mantener, ajustar o retirar; indicador: CR de banners y campañas on-site contra objetivo (sin ROI de inversión). Se actualizó en la ficha, la cadencia quincenal, la tarjeta del Gerente, las preguntas de arranque y Hoy.
 - Pruebas: 99/99 (nueva C99).
+
+---
+
+# Hoy → «Registrar acción» conectado con Acciones
+
+- **Hoy:** cada actividad del Analista y del Gerente, y cada renglón de «Lo más importante esta semana», trae el botón «Registrar acción». Abre la herramienta Acciones con la tarea ya escrita (acción, detalle, responsable si lo capturaste en Hoy, referencia y la herramienta donde se guardaría: la de la tarea, o Revisión Diaria por omisión).
+- **Acciones (autorizado por el propietario):** nuevo botón «Nueva acción» y formulario (acción, detalle, responsable, fecha compromiso, estatus, impacto y métrica opcionales y la herramienta donde se guarda). La acción se guarda en la lista de esa herramienta con su propio formato y con control de versión (si otra persona guardó antes, avisa y recarga), y aparece en Acciones y en Hoy junto con las demás. Guarda además la referencia de la tarea de origen.
+- Pruebas: 100/100 (nueva C100).
+
+---
+
+# Hoy: sin datos del mes en curso, lo del mes anterior queda aparte
+
+- Cada resumen se alimenta de una fuente (Revisión Diaria y Comercial: venta; Tráfico: tráfico; Demanda: negados). Si la última fecha de esa fuente es de un mes anterior al actual, el resumen se considera del mes anterior.
+- **Lo más importante esta semana:** si no hay nada vigente, dice «Aún no hay datos de {mes}» con la instrucción de cargar la venta y abrir las herramientas; los resúmenes del mes anterior pasan a un desplegable cerrado «Cierre de {mes} (solo referencia)». Las fuentes que sí están al día se muestran normal.
+- **No cuentan** en «Decidir hoy», en «Atender esta semana» ni en «Qué decidir hoy» del Gerente (que dice «Aún no hay datos del mes en curso»).
+- Sin fecha de una fuente, no se oculta nada. El aviso de «datos no están al día» sigue igual.
+- Pruebas: 101/101 (nueva C101).
