@@ -42,6 +42,7 @@
                         <p class="text-xs sm:text-xs text-slate-500 hidden sm:block">Las acciones de Revisión Diaria, Tráfico y Conversión, Comercial y Demanda en un solo lugar: propuestas contra implementadas, vencidas y resultado observado</p></div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2" data-pdf-ocultar="true">
+                    <button type="button" id="btn-nueva" onclick="abrirNueva()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition"><span aria-hidden="true">＋</span><span>Nueva acción</span></button>
                     <button type="button" onclick="descargarCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold transition"><span aria-hidden="true">⬇️</span><span><span class="max-sm:sr-only">Descargar CSV</span></span></button>
                 </div>
             </div>
@@ -52,6 +53,28 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
         <div id="contenido" class="space-y-5"></div>
     </main>
+
+    <div id="modal-nueva" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="nu-h">
+        <form class="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6 space-y-4 my-6" onsubmit="guardarNueva(event)">
+            <div><div class="text-xs font-extrabold uppercase text-slate-500">Registrar acción</div><h3 id="nu-h" class="text-base font-extrabold text-slate-900">Nueva acción</h3><p id="nu-ref" class="text-xs text-slate-600 mt-1 break-words"></p></div>
+            <div><label for="nu-titulo" class="text-xs font-bold text-slate-600">Acción (qué se va a hacer) *</label><input id="nu-titulo" required maxlength="160" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
+            <div><label for="nu-detalle" class="text-xs font-bold text-slate-600">Hallazgo o detalle</label><textarea id="nu-detalle" rows="3" maxlength="400" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label for="nu-resp" class="text-xs font-bold text-slate-600">Responsable</label><input id="nu-resp" maxlength="80" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
+                <div><label for="nu-fecha" class="text-xs font-bold text-slate-600">Fecha compromiso</label><input id="nu-fecha" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
+                <div><label for="nu-estatus" class="text-xs font-bold text-slate-600">Estatus</label><select id="nu-estatus" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><option>Pendiente</option><option>En curso</option></select></div>
+                <div><label for="nu-origen" class="text-xs font-bold text-slate-600">Se guarda en</label><select id="nu-origen" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label for="nu-impacto" class="text-xs font-bold text-slate-600">Impacto estimado ($)</label><input id="nu-impacto" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
+                <div><label for="nu-metrica" class="text-xs font-bold text-slate-600">Métrica esperada</label><input id="nu-metrica" maxlength="120" placeholder="Ej. CR de Android" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
+            </div>
+            <p class="text-xs text-slate-500">La acción se guarda en la herramienta elegida y aparece aquí junto con las demás, con su seguimiento.</p>
+            <p id="nu-error" class="text-xs font-semibold text-rose-600" role="alert"></p>
+            <div class="flex justify-end gap-2.5"><button type="button" onclick="cerrarNueva()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">Cancelar</button>
+                <button type="submit" id="nu-guardar" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Registrar</button></div>
+        </form>
+    </div>
 
     <div id="modal-editar" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
         <form class="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6 space-y-4 my-6" onsubmit="guardarEditar(event)">
@@ -100,7 +123,7 @@
     };
     const ESTATUS = ['Pendiente', 'En curso', 'Completada'];
     const COLOR_EST = { 'Pendiente': 'bg-amber-100 text-amber-800 border-amber-200', 'En curso': 'bg-sky-100 text-sky-800 border-sky-200', 'Completada': 'bg-emerald-100 text-emerald-800 border-emerald-200' };
-    const S = { raw: { rd: null, tc: null, co: null, de: null }, version: { rd: 0, tc: 0, co: 0, de: 0 }, acciones: [], filtros: { periodo: 'todo', origen: 'todos', estatus: 'todos', resp: 'todos', vencidas: false, texto: '' }, cargado: false, editando: null };
+    const S = { raw: { rd: null, tc: null, co: null, de: null }, version: { rd: 0, tc: 0, co: 0, de: 0 }, acciones: [], filtros: { periodo: 'todo', origen: 'todos', estatus: 'todos', resp: 'todos', vencidas: false, texto: '' }, cargado: false, editando: null, nueva: null, enlaceNuevaUsado: false };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false };
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtM = v => (v === null || v === undefined || isNaN(v)) ? '—' : (v < 0 ? '−' : '') + '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)));
@@ -251,6 +274,41 @@
         try { await cambiarEnOrigen(origen, id, a => { a.estatus = origen === 'rd' ? nuevo : (nuevo === 'En curso' ? 'En proceso' : nuevo); a.fechaCompletada = null; }); reconstruir(); render(); toast('✅ Estatus actualizado a "' + nuevo + '".'); }
         catch (err) { console.error(err); toast(err.message === 'conflicto' ? 'Otra persona guardó cambios antes que tú. Se recargó la versión más reciente; repite el cambio.' : 'No se pudo cambiar el estatus.'); reconstruir(); render(); }
     }
+    // Alta de una acción (también desde Hoy: la página abre este formulario con la tarea ya escrita). Se guarda en la herramienta elegida, con su formato.
+    function abrirNueva(pre) {
+        pre = pre || {}; S.nueva = { ref: pre.ref || '' };
+        document.getElementById('nu-origen').innerHTML = Object.keys(ORIGENES).map(o => `<option value="${o}" ${o === (ORIGENES[pre.o] ? pre.o : 'rd') ? 'selected' : ''}>${esc(ORIGENES[o].n)}</option>`).join('');
+        document.getElementById('nu-titulo').value = pre.titulo || ''; document.getElementById('nu-detalle').value = pre.detalle || ''; document.getElementById('nu-resp').value = pre.resp || '';
+        document.getElementById('nu-fecha').value = addDias(hoyISO(), 7); document.getElementById('nu-estatus').value = 'Pendiente'; document.getElementById('nu-impacto').value = ''; document.getElementById('nu-metrica').value = '';
+        document.getElementById('nu-ref').textContent = pre.ref ? 'Desde Hoy · ' + pre.ref : ''; document.getElementById('nu-error').textContent = '';
+        const m = document.getElementById('modal-nueva'); m.classList.remove('hidden'); m.classList.add('flex'); setTimeout(() => document.getElementById('nu-titulo').focus(), 50);
+    }
+    function cerrarNueva() { const m = document.getElementById('modal-nueva'); m.classList.add('hidden'); m.classList.remove('flex'); S.nueva = null; }
+    async function agregarEnOrigen(origen, obj) {
+        const t = ORIGENES[origen].tabla, copia = JSON.parse(JSON.stringify(S.raw[origen] || []));
+        copia.unshift(obj);
+        const { data, error } = await NUBE.client.from(t).update({ acciones: copia, version: S.version[origen] + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', S.version[origen]).select('version');
+        if (error) throw error;
+        if (!data || !data.length) { await cargarOrigen(origen); reconstruir(); render(); throw new Error('conflicto'); }
+        S.raw[origen] = copia; S.version[origen] = data[0].version;
+    }
+    async function guardarNueva(e) {
+        e.preventDefault(); const g = id => document.getElementById(id).value.trim(), origen = g('nu-origen'), titulo = g('nu-titulo'); if (!titulo || !ORIGENES[origen]) return;
+        const hoyF = hoyISO(), estatus = g('nu-estatus'), imp = g('nu-impacto'), uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const comun = { responsable: g('nu-resp'), fechaCompromiso: g('nu-fecha'), resultado: '', metrica: g('nu-metrica'), impacto: imp !== '' && !isNaN(Number(imp)) ? Number(imp) : null, ...(S.nueva && S.nueva.ref ? { refPortal: S.nueva.ref } : {}) };
+        const obj = origen === 'rd' ? { id: 'acc_' + uid, mes: hoyF.slice(0, 7), canal: '', fechaRef: hoyF, hallazgo: g('nu-detalle'), accion: titulo, estatus, ...comun }
+            : { id: 'a' + uid, creada: hoyF, titulo, detalle: g('nu-detalle'), estatus: estatus === 'En curso' ? 'En proceso' : estatus, ...comun };
+        const btn = document.getElementById('nu-guardar'); btn.disabled = true; btn.textContent = 'Guardando…';
+        try { if (!NUBE.activo || !NUBE.client) throw new Error('sin nube'); await agregarEnOrigen(origen, obj); cerrarNueva(); reconstruir(); render(); toast('✅ Acción registrada en ' + ORIGENES[origen].n + '.'); }
+        catch (err) { console.error(err); document.getElementById('nu-error').textContent = err.message === 'conflicto' ? 'Otra persona guardó cambios antes que tú. Se recargó la versión más reciente; vuelve a registrar.' : err.message === 'sin nube' ? 'Falta la conexión con la nube: entra con la clave de acceso.' : 'No se pudo guardar. Revisa tu conexión.'; }
+        finally { btn.disabled = false; btn.textContent = 'Registrar'; }
+    }
+    // Enlace desde Hoy: #nueva=1&titulo=…&detalle=…&resp=…&ref=…&o=rd|tc|co|de (se abre una sola vez, cuando ya cargaron las acciones)
+    function revisarEnlaceNueva() {
+        if (S.enlaceNuevaUsado || !S.cargado) return; const P = new URLSearchParams(location.hash.replace(/^#/, '')); if (!P.get('nueva')) return;
+        S.enlaceNuevaUsado = true; abrirNueva({ titulo: P.get('titulo') || '', detalle: P.get('detalle') || '', resp: P.get('resp') || '', ref: P.get('ref') || '', o: P.get('o') || 'rd' });
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* sin historial */ }
+    }
     function cerrarEditar() { const m = document.getElementById('modal-editar'); m.classList.add('hidden'); m.classList.remove('flex'); S.editando = null; }
     async function guardarEditar(e) {
         e.preventDefault(); const { origen, id } = S.editando || {}; if (!origen) return;
@@ -294,7 +352,7 @@
         S.raw[o] = Array.isArray(data && data.acciones) ? data.acciones : []; S.version[o] = data ? data.version : 0;
     }
     async function cargarTodo() {
-        try { await Promise.all(Object.keys(ORIGENES).map(cargarOrigen)); S.cargado = true; reconstruir(); nubeEstado('☁️ Sincronizado', 'ok'); }
+        try { await Promise.all(Object.keys(ORIGENES).map(cargarOrigen)); S.cargado = true; reconstruir(); nubeEstado('☁️ Sincronizado', 'ok'); setTimeout(revisarEnlaceNueva, 0); }
         catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: no se pudieron cargar las acciones', 'error'); }
         render();
     }

@@ -658,6 +658,29 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pH2.close();
   check('C99', 'Hoy: «Lo más importante esta semana» avisa hasta qué fecha llegan los datos y que lo mostrado es del mes anterior si aún no hay venta del mes en curso; los títulos de las actividades y las tareas que pueden ocurrir hoy abren su ficha; la tarjeta conserva sus cajas; y B4 habla de banners y campañas on-site (sin pauta)', Object.values(h2).every(Boolean), JSON.stringify(h2));
+  const pRg = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pRg.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pRg.goto(URL); await pRg.waitForTimeout(600);
+  const rg = await pRg.evaluate(async () => { const o = {};
+    hoyAcc.estado = 'ok'; hoyAcc.ult = {}; hoyAcc.res = { rd: { actualizado: new Date().toISOString(), filtro: 'Consolidado', items: [{ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: 'Decidir ahora: App fuera de su pacing', x: 'Va en 90 %', por: [], causa: '', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html' }] } };
+    hoyNombre = 'Ana'; switchRoleView('hoy'); await new Promise(r => setTimeout(r, 300)); renderHoy();
+    const filas = [...document.querySelectorAll('#hoy-analista tbody tr:not(.ds-row-group), #hoy-gerente tbody tr:not(.ds-row-group)')]; o.todasLasFilas = filas.length > 0 && filas.every(tr => !!tr.querySelector('a.hoy-reg')); o.resumen = document.querySelectorAll('#hoy-resumen a.hoy-reg').length === 1;
+    const u = new URL(document.querySelector('#hoy-resumen a.hoy-reg').href), P = new URLSearchParams(u.hash.slice(1)); o.enlace = u.pathname.endsWith('/Acciones.html') && P.get('nueva') === '1' && P.get('titulo') === 'Decidir ahora: App fuera de su pacing' && P.get('resp') === 'Ana' && P.get('o') === 'rd';
+    o.origenes = hoyOrigenDeBloques(['B4']) === 'tc' && hoyOrigenDeBloques(['B7']) === 'co' && hoyOrigenDeBloques(['B18']) === 'de' && hoyOrigenDeBloques(['A1']) === 'rd' && hoyOrigenDeBloques(['B11']) === 'rd';
+    return o; });
+  await pRg.close();
+  const pAc = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pAc.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pAc.goto('file://' + path.join(raiz, 'herramientas', 'Acciones.html') + '#nueva=1&titulo=' + encodeURIComponent('B4 · Evaluación de banners') + '&detalle=' + encodeURIComponent('Registrada desde Hoy') + '&resp=Ana&ref=B4&o=tc'); await pAc.waitForTimeout(600);
+  const acc100 = await pAc.evaluate(async () => { const o = {}, calls = [];
+    S.raw = { rd: [], tc: [{ id: 'x1', titulo: 'previa', estatus: 'Pendiente' }], co: [], de: [] }; S.version = { rd: 1, tc: 3, co: 0, de: 0 };
+    NUBE.activo = true; NUBE.client = { from: t => ({ update: row => ({ eq: () => ({ eq: () => ({ select: async () => { calls.push([t, row]); return { data: [{ version: row.version }], error: null }; } }) }) }) }) };
+    S.cargado = true; reconstruir(); render(); revisarEnlaceNueva(); const m = document.getElementById('modal-nueva');
+    o.abre = !m.classList.contains('hidden') && document.getElementById('nu-titulo').value === 'B4 · Evaluación de banners' && document.getElementById('nu-resp').value === 'Ana' && document.getElementById('nu-origen').value === 'tc' && location.hash === '';
+    await guardarNueva({ preventDefault() {} }); const n = calls[0] && calls[0][1].acciones[0];
+    o.guardaTc = calls.length === 1 && calls[0][0] === 'trafico_estado' && calls[0][1].version === 4 && calls[0][1].acciones.length === 2 && !!n && n.titulo === 'B4 · Evaluación de banners' && n.refPortal === 'B4' && n.estatus === 'Pendiente' && m.classList.contains('hidden') && S.acciones.some(x => x.origen === 'tc' && x.titulo === 'B4 · Evaluación de banners');
+    abrirNueva({ titulo: 'Control A1', o: 'rd', ref: 'A1' }); await guardarNueva({ preventDefault() {} }); const r = calls[1] && calls[1][1].acciones[0]; o.guardaRd = !!r && r.accion === 'Control A1' && /^acc_/.test(r.id) && /^\d{4}-\d\d$/.test(r.mes) && !!r.fechaRef;
+    NUBE.client = { from: t => ({ update: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }), select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { acciones: [], version: 9 }, error: null }) }) }) }) };
+    abrirNueva({ titulo: 'Otra' }); await guardarNueva({ preventDefault() {} }); o.conflicto = /Otra persona/.test(document.getElementById('nu-error').textContent) && !document.getElementById('modal-nueva').classList.contains('hidden');
+    return o; });
+  await pAc.close();
+  check('C100', 'Hoy → «Registrar acción» en cada actividad del Analista y del Gerente y en cada renglón del resumen: abre Acciones con la tarea ya escrita; Acciones registra la acción en la herramienta elegida con su formato, respeta la versión y avisa si otra persona guardó antes', Object.values(rg).every(Boolean) && Object.values(acc100).every(Boolean), JSON.stringify({ rg, acc100 }));
   check('C92', 'Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces «Abrir en otra pestaña», marcos con aviso de carga, fallo y reintento, alto ajustado, guía de uso con 9 desplegables y semáforo por pacing) y el portal respeta el modo oscuro del dispositivo', Object.values(hrc).every(Boolean) && Object.values(dkTema).every(Boolean), JSON.stringify({ hrc, dkTema }));
   check('C85', 'Hoy → «Lo más importante esta semana»: cada herramienta guarda su resumen (una sola vez si no cambia) y Hoy lo lee con fecha de actualización, aviso de resumen viejo, filtro por perfil, texto escapado y enlaces seguros', Object.values(rs).every(Boolean) && [pbC, pbT, pbD].every(o => Object.values(o).every(Boolean)) && pbR.guardado && pbR.unaVez, JSON.stringify({ rs, pbC, pbT, pbD, pbR }));
   check('C84', 'Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace a la pestaña de cada herramienta (los archivos y los paneles de destino existen) y el texto cambia con el perfil Gerente, Analista o Ambos', hy.hay && hy.enlaces.length === 6 && dest && hy.ambos && hy.gerente && hy.analista && hy.plegado, JSON.stringify({ hy, dest }));
@@ -674,7 +697,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
   let cambiados = '';
   try { cambiados = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { cambiados = ['(git no disponible)']; }
   // Excepción autorizada por el propietario: venta por día y producto más vendido en el desplegable de Categorías del tablero Comercial (y su CSS compilado).
-  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/accesibilidad.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];
+  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/Acciones.html', 'herramientas/accesibilidad.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];
   const prohibidos = cambiados.filter(f => !AUTORIZADOS.includes(f) && (/^herramientas\//.test(f) || /supabase/i.test(f)));
   check('C30', 'No se modificaron herramientas ni configuración de Supabase', prohibidos.length === 0, 'archivos modificados: ' + cambiados.join(', '));
   console.log(JSON.stringify({ total: R.length, ok: R.filter(r => r.ok).length, fallidas: R.filter(r => !r.ok).map(r => r.id), resultados: R }, null, 1));

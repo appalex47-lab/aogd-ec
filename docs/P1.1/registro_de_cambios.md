@@ -571,3 +571,11 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Corrección:** la lectura de las tarjetas de la cadencia que usa Hoy (título y cajas «Para qué / Entrega / Decide») dejó de funcionar al rediseñar la cadencia; se restituyó y se prueba.
 - **B4, «Evaluación quincenal de banners y campañas on-site»:** ya no habla de pauta: se refiere a los banners y campañas dentro del sitio y la app (home, categorías, pop-ups y landings). Entregable y decisión: mantener, ajustar o retirar; indicador: CR de banners y campañas on-site contra objetivo (sin ROI de inversión). Se actualizó en la ficha, la cadencia quincenal, la tarjeta del Gerente, las preguntas de arranque y Hoy.
 - Pruebas: 99/99 (nueva C99).
+
+---
+
+# Hoy → «Registrar acción» conectado con Acciones
+
+- **Hoy:** cada actividad del Analista y del Gerente, y cada renglón de «Lo más importante esta semana», trae el botón «Registrar acción». Abre la herramienta Acciones con la tarea ya escrita (acción, detalle, responsable si lo capturaste en Hoy, referencia y la herramienta donde se guardaría: la de la tarea, o Revisión Diaria por omisión).
+- **Acciones (autorizado por el propietario):** nuevo botón «Nueva acción» y formulario (acción, detalle, responsable, fecha compromiso, estatus, impacto y métrica opcionales y la herramienta donde se guarda). La acción se guarda en la lista de esa herramienta con su propio formato y con control de versión (si otra persona guardó antes, avisa y recarga), y aparece en Acciones y en Hoy junto con las demás. Guarda además la referencia de la tarea de origen.
+- Pruebas: 100/100 (nueva C100).
