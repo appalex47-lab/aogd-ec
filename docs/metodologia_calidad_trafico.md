@@ -293,5 +293,8 @@ Los periodos se comparan con días equivalentes y considerando promociones, esta
 | 0 | Este documento: diccionario, fórmulas, referencias, bandas, reglas y catálogo | Hecho |
 | 1 | Pestaña «Calidad del tráfico» en Tráfico y Conversión: TQS parcial y CPS por plataforma y por campaña de pago, Web y App por separado, suficiencia, tracking, decisión sugerida, ficha con catálogo y acción registrable con seguimiento | Hecho (ver `docs/P1.1/registro_de_cambios.md`) |
 | 1.5 | Ingreso por sesión y ticket por campaña, checklist de validación económica y prueba de escala (modo sin CPA) | Hecho |
-| 2 | Datos nuevos (engagement, sesiones por evento, App, inversión) y score completo con control económico | Pendiente de datos |
+| 2A | Score completo: engagement y sesiones por evento (columnas opcionales, como `Ingresos`); módulo App (activación y primera fuente). La parte de software se puede preparar sin esperar los datos: se activa cuando el export las traiga | Pendiente de datos del export |
+| 2B | Inversión: costo por fuente y campaña, CPA, ROAS y CPA objetivo. **Opcional:** mientras no exista, rige el modo sin CPA | Diferida (opcional) |
 | 3 | Calibración con 8–12 semanas, ponderaciones y bandas definitivas, y panel de control | Pendiente |
+
+Los tráficos que no se compran (orgánico, directo y CRM) tienen su propia metodología en `docs/metodologia_trafico_no_pago.md`.
