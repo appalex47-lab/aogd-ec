@@ -614,3 +614,13 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
   - «Registrar acción» prellena título, detalle, responsable, fecha (7 días) y métrica, y guarda la línea base para el seguimiento antes y después.
 - Límites de la Fase 1 declarados en pantalla: conteos de eventos de GA4, sin engagement ni costo (no se afirma rentabilidad). La Fase 2 requiere datos nuevos.
 - Pruebas: 103/103 (nueva C103).
+
+---
+
+# Calidad del tráfico: valor sin costo, validación económica y prueba de escala
+
+- **Ingresos en el export de GA4 (columna opcional «Ingresos»):** la carga la reconoce sin confundirla con Compras, se guarda en la nube (columna `ingresos` en `trafico_registros`, opcional), en el respaldo y en la caché local; el machote la trae. Si el archivo no la trae, la carga avisa y la pestaña lo indica.
+- **Ingreso por sesión y ticket** por plataforma y campaña en «Calidad del tráfico», contra la referencia del mismo canal. Regla nueva: si un tráfico con score alto produce menos del 80 % del ingreso por sesión de la referencia, no se recomienda escalar («ticket bajo»).
+- **Antes de escalar** (cuando la recomendación es candidato a escalar): checklist de validación económica (Paid Media confirma que el CPA está dentro del objetivo; estabilidad de 2 a 4 semanas; prueba de escala acotada; criterio de conversión en 90 % o más de la línea base y score sin caer más de 10 puntos; registro de la decisión) y botón «Registrar prueba de escala», que guarda la línea base para el seguimiento.
+- Metodología actualizada (`docs/metodologia_calidad_trafico.md`): modo sin CPA y datos requeridos.
+- Pruebas: 104/104 (nueva C104).
