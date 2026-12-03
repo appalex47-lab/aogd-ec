@@ -1000,6 +1000,20 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         sesInsuf: 100, sesEval: 300, pedEval: 20, minDen: 30, semRef: 12, razonDebil: 0.9, crMin: 0.8, ventanaDecision: 28,
         pagoTipos: ['Shopping / catálogo', 'Display y video', 'Social de pago', 'Búsqueda de pago', 'Afiliados']
     };
+    const CAL_TIPOS = {
+        pago: { n: 'Pago', titulo: 'tráfico de pago', dueno: 'Paid Media', consulta: 'Paid Media como área de consulta para el origen del tráfico.' },
+        organico: { n: 'Orgánico (SEO)', titulo: 'tráfico orgánico', dueno: 'SEO', consulta: 'SEO y Contenido como áreas de consulta.' },
+        directo: { n: 'Directo', titulo: 'tráfico directo', dueno: 'Marketing y Analítica', consulta: 'Marketing y Analítica como áreas de consulta.' },
+        crm: { n: 'CRM', titulo: 'tráfico de CRM', dueno: 'CRM', consulta: 'CRM como área de consulta para el origen de los mensajes.' }
+    };
+    const dimVol = { k: 'vol', n: 'Volumen vs referencia', ind: 'Sesiones por día', peso: 20, score: 'tqs', cat: 'S1', fmt: v => fmtN(v) + ' ses/día' };
+    const CAL_DIMS = {
+        pago: CAL.dims,
+        organico: [dimVol, { ...CAL.dims[0], peso: 15, cat: 'S2' }, { ...CAL.dims[1], cat: 'S3' }, { ...CAL.dims[2], cat: 'S3' }, { ...CAL.dims[3], cat: 'S3' }],
+        crm: CAL.dims.map(d => ({ ...d, cat: { vis: 'C2', car: 'C2', chk: 'C3', ped: 'C3' }[d.k] }))
+    };
+    const CAL_REC = { pago: CAL.recomendacion, organico: { alto: 'Proteger y crecer', sano: 'Mantener', debil: 'Corregir', critico: 'Investigar' }, crm: { alto: 'Candidato a ampliar · incrementalidad sin validar', sano: 'Mantener', debil: 'Optimizar', critico: 'Reducir frecuencia o pausar' } };
+    const CAL_SIN_DATO = { pago: ['Calidad de llegada · Engagement rate', 'Sin dato: el export de GA4 no trae sesiones engaged (Fase 2)', CAL.pesoLlegada], crm: ['Respuesta · clics ÷ entregados', 'Sin dato: la plataforma de CRM no está conectada (Fase 2)', 20], organico: null };
     const CAL_CAT = {
         B: { resp: 'Ecommerce + UX', titulo: 'Intención de producto', hallazgo: 'Navega, pero no consulta productos', hipotesis: 'La página de destino no corresponde con la intención comercial del tráfico, o el acceso a categorías y fichas es difícil.', plazo: 5,
             acciones: [['Landing page', 'Comparar el destino de llegada con la intención comercial del tráfico.', 'Ecommerce'], ['Navegación', 'Revisar los accesos a categorías y productos.', 'UX'], ['Buscador', 'Evaluar resultados, búsquedas sin resultado y relevancia.', 'Ecommerce / Desarrollo'], ['Catálogo', 'Revisar disponibilidad de fichas, imágenes y contenido.', 'Catálogo / Comercial']], cierre: 'Aumenta la proporción de sesiones que llegan a una ficha de producto.' },
@@ -1010,6 +1024,34 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         E: { resp: 'Desarrollo + Analista', titulo: 'Conversión final', hallazgo: 'Tiene intención, pero no genera suficientes compras', hipotesis: 'Errores de pago, eventos de compra mal registrados o cancelaciones que no se reflejan en los pedidos.', plazo: 5,
             acciones: [['Evento de compra', 'Comprobar que purchase se registra bien, sin duplicados ni eventos perdidos.', 'Desarrollo / Analítica'], ['Conciliación', 'Conciliar las compras de GA4 contra los pedidos reales (Configuración → Tráfico vs. Comercial).', 'Analista'], ['Pagos', 'Identificar errores de pago, cancelaciones y pedidos no confirmados.', 'Desarrollo / Finanzas'], ['Segmentos', 'Comparar la conversión por fuente, dispositivo y plataforma, y separar compras nuevas y recurrentes.', 'Analista']], cierre: 'Recupera la conversión y coinciden las compras registradas con los pedidos válidos.' }
     };
+    const CAL_CAT_ORG = {
+        S1: { resp: 'SEO + Desarrollo', titulo: 'Caída de visibilidad', hallazgo: 'Las sesiones orgánicas están por debajo de su referencia', hipotesis: 'Un cambio técnico (indexación, robots, migración, velocidad), una canibalización entre páginas o un cambio en el buscador redujo la visibilidad.', plazo: 5,
+            acciones: [['Indexación y robots', 'Comprobar que las páginas clave siguen indexadas y no se bloquearon por error.', 'SEO / Desarrollo'], ['Migraciones y cambios del sitio', 'Revisar redirecciones, URLs cambiadas y fechas de publicación contra la caída.', 'SEO / Desarrollo'], ['Velocidad y experiencia', 'Revisar LCP, INP y CLS, sobre todo en móvil.', 'Desarrollo'], ['Canibalización', 'Detectar páginas que compiten por la misma búsqueda.', 'SEO / Contenido'], ['Cambios del buscador', 'Registrar el evento y compararlo con las fechas de la caída.', 'SEO']], cierre: 'Las sesiones orgánicas vuelven a su referencia sin deteriorar la conversión.' },
+        S2: { resp: 'SEO + Contenido', titulo: 'Tráfico orgánico sin intención', hallazgo: 'Llega, pero no consulta productos', hipotesis: 'La página que recibe la búsqueda no responde a lo que el usuario busca o no lo lleva a categorías y fichas.', plazo: 5,
+            acciones: [['Correspondencia con la búsqueda', 'Comparar la página de destino con lo que la gente busca.', 'SEO / Contenido'], ['Enlazado interno', 'Llevar desde el contenido a categorías y fichas de producto.', 'SEO / UX'], ['Contenido', 'Completar lo que la búsqueda pide y no se responde.', 'Contenido']], cierre: 'Aumenta la proporción de sesiones orgánicas que llegan a una ficha.' },
+        S3: { resp: 'Ecommerce + Catálogo', titulo: 'Intención orgánica sin conversión', hallazgo: 'Consulta, pero no agrega, no avanza o no compra', hipotesis: 'Precio, disponibilidad, ficha, carrito o checkout frenan a quienes llegan desde el buscador.', plazo: 5,
+            acciones: [['Precio y disponibilidad', 'Verificar precio visible y stock de lo que más entra por orgánico.', 'Comercial / Abasto / Catálogo'], ['Ficha de producto', 'Revisar información, imágenes y claridad.', 'Ecommerce / UX'], ['Buscador interno', 'Evaluar resultados y búsquedas sin resultado.', 'Ecommerce / Desarrollo'], ['Carrito y checkout', 'Revisar errores, envío y pago.', 'Desarrollo / UX']], cierre: 'Se recupera la etapa débil sin deteriorar las siguientes.' },
+        S4: { resp: 'SEO + Contenido', titulo: 'Oportunidad orgánica', hallazgo: 'Tráfico orgánico que convierte bien: hay espacio para crecer', hipotesis: 'Las páginas que ya convierten pueden recibir más visibilidad con contenido, enlaces y datos estructurados.', plazo: 10,
+            acciones: [['Páginas que ya convierten', 'Identificar las de mayor conversión y poco tráfico.', 'SEO / Analista'], ['Contenido y enlaces', 'Ampliar contenido y enlazado hacia ellas.', 'SEO / Contenido'], ['Datos estructurados', 'Revisar que las fichas y categorías los tengan completos.', 'SEO / Desarrollo']], cierre: 'Crecen las sesiones orgánicas de esas páginas sin bajar su conversión.' }
+    };
+    const CAL_CAT_CRM = {
+        C2: { resp: 'CRM + Ecommerce', titulo: 'Respuesta sin intención', hallazgo: 'El mensaje trae sesiones, pero consultan poco o no agregan al carrito', hipotesis: 'La página de destino no es coherente con la promesa del mensaje o el producto anunciado no es el que se ve.', plazo: 5,
+            acciones: [['Página de destino', 'Comparar el destino con lo que prometió el mensaje.', 'CRM / Ecommerce'], ['Producto y precio', 'Verificar que el producto anunciado esté disponible y con el precio correcto.', 'Comercial / Catálogo'], ['Móvil', 'Probar la llegada desde el dispositivo en el que más se abre.', 'UX / Desarrollo']], cierre: 'Aumentan las vistas de producto y los carritos por sesión de la campaña.' },
+        C3: { resp: 'Ecommerce + Desarrollo', titulo: 'Carrito sin checkout', hallazgo: 'Agregan al carrito, pero no avanzan o no compran', hipotesis: 'Costo de envío, cupón, errores o la experiencia de pago frenan a quienes llegan desde el mensaje.', plazo: 5,
+            acciones: [['Cupón y promoción', 'Comprobar que el código del mensaje se aplica sin errores.', 'CRM / Desarrollo'], ['Envío', 'Verificar costos y tiempos comunicados.', 'Ecommerce / Operaciones'], ['Carrito y pago', 'Revisar errores, métodos de pago y pasarela.', 'Desarrollo / Finanzas']], cierre: 'Se recupera el avance y la finalización del checkout.' },
+        C4: { resp: 'CRM', titulo: 'Posible fatiga', hallazgo: 'La conversión de una campaña repetida está por debajo de su propia historia', hipotesis: 'La audiencia recibe el mismo mensaje con demasiada frecuencia o el contenido perdió novedad.', plazo: 10,
+            acciones: [['Frecuencia', 'Revisar cuántas veces recibe el mensaje cada cliente (lo decide CRM; Ecommerce solo da la evidencia).', 'CRM'], ['Contenido', 'Rotar contenido u oferta.', 'CRM / Contenido'], ['Audiencia', 'Revisar si la audiencia se agotó.', 'CRM']], cierre: 'La conversión vuelve a su historia sin aumentar bajas ni quejas.' }
+    };
+    const CAL_CAT_DIR = {
+        D1: { resp: 'Analítica + Marketing + CRM', titulo: 'Atribución dudosa', hallazgo: 'Pico de directo sin evento registrado, o demasiado tráfico sin fuente', hipotesis: 'Hay campañas, correos, SMS, códigos QR o enlaces de aplicaciones sin etiqueta (UTM) que se atribuyen a directo.', plazo: 5,
+            acciones: [['Campañas activas', 'Revisar que cada campaña tenga UTM en la fecha del pico.', 'Marketing'], ['Correo, SMS y push', 'Verificar la etiqueta de los enlaces de CRM.', 'CRM'], ['Redes, afiliados y QR', 'Revisar etiquetas de redes sociales, afiliados y códigos QR.', 'Marketing / Afiliados'], ['Eventos', 'Registrar la campaña o el evento que explique el pico.', 'Analista']], cierre: 'Los picos tienen evento registrado y el tráfico sin fuente baja de 5 %.' },
+        D2: { resp: 'Ecommerce + Marketing', titulo: 'Caída de directo', hallazgo: 'El tráfico directo está por debajo de su historia', hipotesis: 'Menos recompra o recuerdo de marca, enlaces profundos de la App rotos o cambios en el sitio que rompieron favoritos.', plazo: 10,
+            acciones: [['Marca y recompra', 'Comparar con el comportamiento de clientes recurrentes y la presencia de marca.', 'Marketing / CRM'], ['Enlaces de la App', 'Probar los enlaces profundos que abren el sitio.', 'Desarrollo'], ['Cambios del sitio', 'Revisar cambios de URL o dominio de la fecha de la caída.', 'Desarrollo / SEO']], cierre: 'El directo vuelve a su historia.' },
+        D3: { resp: 'Ecommerce + UX', titulo: 'Directo con baja conversión o valor', hallazgo: 'Convierte o produce menos que su referencia', hipotesis: 'Entra más tráfico nuevo o sin intención (por ejemplo, etiquetas perdidas) o hay una fricción en el sitio.', plazo: 5,
+            acciones: [['Mezcla de visitantes', 'Separar recompra de visitantes nuevos (Fase 2) y comparar.', 'Analista'], ['Experiencia', 'Revisar embudo por dispositivo.', 'Ecommerce / UX']], cierre: 'La conversión y el ingreso por sesión vuelven a su referencia.' }
+    };
+    const CAL_CATS = { pago: CAL_CAT, organico: CAL_CAT_ORG, crm: CAL_CAT_CRM, directo: CAL_CAT_DIR };
+    const calCat = (ev, cat) => (CAL_CATS[ev.tipo || 'pago'] || CAL_CAT)[cat];
     const CAL_BANDA = { alto: ['Alto desempeño', 'bg-emerald-100 text-emerald-800'], sano: ['Saludable', 'bg-sky-100 text-sky-800'], debil: ['Débil', 'bg-amber-100 text-amber-800'], critico: ['Crítico', 'bg-rose-100 text-rose-800'] };
     const fmtMon = v => v === null || v === undefined || isNaN(v) ? '—' : '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: v < 100 ? 1 : 0 }).format(v);
     const bandaDe = v => v === null || v === undefined ? null : CAL.bandas.find(b => v >= b[0])[2];
@@ -1021,35 +1063,51 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return 'Otras de pago';
     }
     function calTasas(t) { return { vis: div(t.pdp, t.ses), car: div(t.car, t.ses), chk: div(t.chk, t.car), ped: div(t.ped, t.chk), cr: div(t.ped, t.ses) }; }
-    function calEvaluar(rows, ref) {
-        const t = sumar(rows), ta = calTasas(t), den = { vis: t.ses, car: t.ses, chk: t.car, ped: t.chk };
-        const dims = CAL.dims.map(d => { const res = ta[d.k], rf = ref ? ref.tasas[d.k] : null, valida = res !== null && rf !== null && rf > 0 && (d.k === 'vis' || d.k === 'car' ? t.ses >= CAL.sesInsuf : den[d.k] >= CAL.minDen), razon = valida ? res / rf : null;
-            return { ...d, res, ref: rf, razon, valida, puntos: valida ? d.peso * Math.min(1, razon) : null }; });
+    function calEvaluar(rows, ref, tipo = 'pago') {
+        const t = sumar(rows), ta = calTasas(t), den = { vis: t.ses, car: t.ses, chk: t.car, ped: t.chk }, nd = Math.max(1, diasConDatos(rows));
+        const dims = (CAL_DIMS[tipo] || CAL.dims).map(d => {
+            let res, rf, valida;
+            if (d.k === 'vol') { res = t.ses / nd; rf = ref && ref.sesDia ? ref.sesDia : null; valida = rf !== null && rf > 0 && t.ses >= CAL.sesInsuf; }
+            else { res = ta[d.k]; rf = ref ? ref.tasas[d.k] : null; valida = res !== null && rf !== null && rf > 0 && (d.k === 'vis' || d.k === 'car' ? t.ses >= CAL.sesInsuf : den[d.k] >= CAL.minDen); }
+            const razon = valida ? res / rf : null;
+            return { ...d, res, ref: rf, razon, valida, puntos: valida ? d.peso * Math.min(1, razon) : null };
+        });
         const score = g => { const v = dims.filter(d => d.score === g && d.valida), pesos = v.reduce((a, d) => a + d.peso, 0); return pesos ? v.reduce((a, d) => a + d.puntos, 0) / pesos * 100 : null; };
         const tqs = score('tqs'), cps = score('cps'), pun = [tqs, cps].filter(x => x !== null), lim = pun.length ? Math.min(...pun) : null, banda = bandaDe(lim);
         const suf = t.ses < CAL.sesInsuf ? 'insuficiente' : (t.ses >= CAL.sesEval && t.ped >= CAL.pedEval ? 'evaluable' : 'preliminar');
         const crRazon = ta.cr !== null && ref && ref.tasas.cr > 0 ? ta.cr / ref.tasas.cr : null, trackDudoso = t.chk > 0 && t.ped > t.chk;
         const rps = t.hayIng && t.ses > 0 ? t.ing / t.ses : null, ticket = t.hayIng && t.ped > 0 ? t.ing / t.ped : null, rpsRazon = rps !== null && ref && ref.rps > 0 ? rps / ref.rps : null;
-        const debil = dims.find(d => d.valida && d.razon < CAL.razonDebil) || null, perdidos = debil && t.ped > 0 && debil.res > 0 ? t.ped * (debil.ref / debil.res - 1) : null;
-        return { t, ta, dims, tqs, cps, lim, banda, suf, crRazon, trackDudoso, rps, ticket, rpsRazon, debil, perdidos, parcialTQS: dims.filter(d => d.score === 'tqs' && d.valida).length < 3 };
+        let debil = dims.find(d => d.valida && d.razon < CAL.razonDebil) || null;
+        // CRM: conversión final por debajo de su propia historia = posible fatiga
+        if (!debil && tipo === 'crm' && ref && ref.propia && crRazon !== null && crRazon < CAL.crMin) debil = { k: 'cr', n: 'Conversión final', ind: 'CR sesión → pedido', res: ta.cr, ref: ta.cr / crRazon, razon: crRazon, valida: true, cat: 'C4', fmt: v => v.toFixed(2) + ' %' };
+        const perdidos = debil && t.ped > 0 && debil.res > 0 ? t.ped * (debil.ref / debil.res - 1) : null;
+        // Orgánico: dos semanas seguidas con 20 % o más de caída de sesiones contra su referencia
+        let visib = false;
+        if (tipo === 'organico' && ref && ref.sesDia > 0 && rows.length && nd >= 14) {
+            const fin = rows.reduce((m, r) => r.f > m ? r.f : m, '0000'), sem = (a, b) => { const rs = rows.filter(r => r.f >= a && r.f <= b); return rs.length ? rs.reduce((q, r) => q + r.ses, 0) / Math.max(1, diasConDatos(rs)) : null; };
+            const a = sem(addDias(fin, -6), fin), b2 = sem(addDias(fin, -13), addDias(fin, -7)); visib = a !== null && b2 !== null && a / ref.sesDia <= 0.8 && b2 / ref.sesDia <= 0.8;
+        }
+        return { tipo, t, ta, dims, tqs, cps, lim, banda, suf, crRazon, trackDudoso, rps, ticket, rpsRazon, debil, perdidos, visib, parcialTQS: dims.filter(d => d.score === 'tqs' && d.valida).length < 3 };
     }
     function calDecision(ev, global) {
+        const tipo = ev.tipo || 'pago', rec = CAL_REC[tipo] || CAL_REC.pago, sano = tipo === 'crm' ? 'Mantener, sin ampliar' : tipo === 'organico' ? 'Mantener' : 'Mantener, sin escalar', verbo = tipo === 'crm' ? 'ampliar' : 'escalar';
         if (global.length) return { k: 'susp', t: 'Diagnóstico suspendido', why: 'Hay inconsistencias de tracking en los datos: ' + global.join('; ') + '.' };
         if (ev.trackDudoso) return { k: 'susp', t: 'Diagnóstico suspendido', why: 'Este segmento tiene más pedidos que checkouts: el evento de compra o de checkout está mal registrado.' };
         if (ev.suf === 'insuficiente') return { k: 'sin', t: 'Sin clasificar', why: `Menos de ${CAL.sesInsuf} sesiones: muestra insuficiente.` };
-        if (ev.lim === null) return { k: 'sin', t: 'Sin referencia', why: 'No hay referencia suficiente del tráfico de pago del mismo canal para comparar.' };
-        const base = CAL.recomendacion[ev.banda];
+        if (ev.lim === null) return { k: 'sin', t: 'Sin referencia', why: tipo === 'pago' ? 'No hay referencia suficiente del tráfico de pago del mismo canal para comparar.' : `No hay historia suficiente de este segmento (${CAL.semRef} semanas previas, sin días de evento) para compararlo.` };
+        if (tipo === 'organico' && ev.visib) return { k: 'alerta', t: 'Alerta de visibilidad', why: 'Las sesiones orgánicas llevan 2 semanas seguidas 20 % o más por debajo de su referencia: la caída es el hallazgo, sin importar el score.' };
+        const base = rec[ev.banda];
         if (ev.suf === 'preliminar') return { k: 'prelim', t: `${base} (preliminar)`, why: `Menos de ${CAL.sesEval} sesiones o de ${CAL.pedEval} pedidos: diagnóstico preliminar, sin decisión definitiva.` };
-        if (ev.banda === 'alto' && ev.crRazon !== null && ev.crRazon < CAL.crMin) return { k: 'sano', t: 'Mantener, sin escalar', why: 'Su conversión final está por debajo de la referencia: no se escala aunque el score sea alto.' };
-        if (ev.banda === 'alto' && ev.rpsRazon !== null && ev.rpsRazon < CAL.rpsMin) return { k: 'sano', t: 'Mantener, sin escalar', why: 'Cada sesión produce menos ingreso que la referencia (ticket bajo): no se escala hasta revisar la mezcla de productos y promociones.' };
-        return { k: ev.banda, t: ev.banda === 'alto' ? 'Candidato a escalar · CPA sin validar' : base, why: '' };
+        if (ev.banda === 'alto' && ev.crRazon !== null && ev.crRazon < CAL.crMin) return { k: 'sano', t: sano, why: `Su conversión final está por debajo de la referencia: no se recomienda ${verbo} aunque el score sea alto.` };
+        if (ev.banda === 'alto' && ev.rpsRazon !== null && ev.rpsRazon < CAL.rpsMin) return { k: 'sano', t: sano, why: `Cada sesión produce menos ingreso que la referencia (ticket bajo): no se recomienda ${verbo} hasta revisar la mezcla de productos y promociones.` };
+        return { k: ev.banda, t: ev.banda === 'alto' ? (tipo === 'pago' ? 'Candidato a escalar · CPA sin validar' : rec.alto) : base, why: '' };
     }
     function calTrackingGlobal() {
         const m = IG && IG.modelo; if (!m) return []; const L = [];
         (m.verificaciones || []).forEach(v => { if (v.tono === 'bad') L.push(v.titulo); }); ((m.conciliacion && m.conciliacion.hallazgos) || []).forEach(h => { if (h.tono === 'bad') L.push(h.titulo); });
         return L;
     }
-    function calAnalisis() {
+    function calAnalisisPago() {
         const V = ventanas(), canales = S.canal === 'Total' ? ['Web', 'App'] : [S.canal], refIni = addDias(V.ini, -7 * CAL.semRef), refFin = addDias(V.ini, -1);
         return canales.map(c => {
             const okC = r => c === 'App' ? esApp(r.c) : r.c === 'Web';
@@ -1057,6 +1115,62 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             const rt = sumar(refRows), ref = rt.ses >= CAL.sesEval ? { t: rt, tasas: calTasas(rt), dias: diasConDatos(refRows), rps: rt.hayIng && rt.ses > 0 ? rt.ing / rt.ses : null, ticket: rt.hayIng && rt.ped > 0 ? rt.ing / rt.ped : null } : null;
             const plat = [...agrupar(rows, r => plataformaDe(r.s))].map(([nombre, rs]) => ({ nombre, ev: calEvaluar(rs, ref), camps: [...agrupar(rs, r => r.s + '|' + (r.k || '(sin campaña)'))].map(([key, cr]) => ({ nombre: cr[0].k || '(sin campaña)', fuente: cr[0].s, tipo: (infoCamp(cr[0]) || {}).tipo || 'Pago', ev: calEvaluar(cr, ref) })).sort((a, b) => b.ev.t.ses - a.ev.t.ses) })).sort((a, b) => b.ev.t.ses - a.ev.t.ses);
             return { canal: c, etiqueta: c === 'Web' ? 'Ecommerce (Web)' : 'App', rows, ref, plat, total: calEvaluar(rows, ref) };
+        });
+    }
+    // ---- Orgánico, directo y CRM (metodología: docs/metodologia_trafico_no_pago.md): referencia propia, no el promedio de otros canales ----
+    const buscadorDe = s => { const o = String(s).toLowerCase().split('/')[0].trim(); if (/google/.test(o)) return 'Google'; if (/bing|msn/.test(o)) return 'Bing'; if (/yahoo/.test(o)) return 'Yahoo'; if (/duckduckgo/.test(o)) return 'DuckDuckGo'; if (/ecosia/.test(o)) return 'Ecosia'; return o ? o.charAt(0).toUpperCase() + o.slice(1) : 'Otros buscadores'; };
+    const canalMsgDe = s => { const t = String(s).toLowerCase(); if (/push/.test(t)) return 'Push'; if (/sms/.test(t)) return 'SMS'; if (/whatsapp/.test(t)) return 'WhatsApp'; if (/email|correo|mail|newsletter|crm/.test(t)) return 'Correo'; return 'Otros CRM'; };
+    const esCRM = r => { if (grupoFuente(r.s) === 'Correo / CRM') return true; const i = infoCamp(r); return !!i && i.tipo === 'Correo / CRM'; };
+    const CAL_FILTRO = { pago: esPago, organico: r => grupoFuente(r.s) === 'Orgánico', directo: r => grupoFuente(r.s) === 'Directo', crm: esCRM };
+    const CAL_N1 = { organico: r => buscadorDe(r.s), directo: () => 'Directo', crm: r => canalMsgDe(r.s) };
+    const CAL_N2 = { organico: r => r.d, directo: r => r.d, crm: r => r.s + '|' + (r.k || '(sin campaña)') };
+    function calMkRef(rr, propia) { const rt = sumar(rr); if (rt.ses < CAL.sesEval) return null; const dd = Math.max(1, diasConDatos(rr)); return { t: rt, tasas: calTasas(rt), dias: dd, sesDia: rt.ses / dd, rps: rt.hayIng && rt.ses > 0 ? rt.ing / rt.ses : null, ticket: rt.hayIng && rt.ped > 0 ? rt.ing / rt.ped : null, propia: propia !== false }; }
+    function calBase(tipo) {
+        const V = ventanas(), canales = S.canal === 'Total' ? ['Web', 'App'] : [S.canal], refIni = addDias(V.ini, -7 * CAL.semRef), refFin = addDias(V.ini, -1), filtro = CAL_FILTRO[tipo];
+        return canales.map(c => {
+            const okC = r => c === 'App' ? esApp(r.c) : r.c === 'Web', dentro = S.registros.filter(r => r.f >= V.ini && r.f <= V.fin && okC(r)), tot = dentro.reduce((a, r) => a + r.ses, 0), ns = dentro.filter(r => /\(not set\)/i.test(r.s)).reduce((a, r) => a + r.ses, 0);
+            return { canal: c, etiqueta: c === 'Web' ? 'Ecommerce (Web)' : 'App', rows: dentro.filter(filtro), refRows: S.registros.filter(r => r.f >= refIni && r.f <= refFin && okC(r) && filtro(r) && !Seguimiento.eventoEn(r.f)), notSetPct: tot > 0 ? ns / tot * 100 : 0 };
+        });
+    }
+    function calAnalisisPropio(tipo) {
+        const n1 = CAL_N1[tipo], n2 = CAL_N2[tipo];
+        return calBase(tipo).map(b => {
+            const g1 = agrupar(b.rows, n1), r1 = agrupar(b.refRows, n1), ref = calMkRef(b.refRows);
+            const plat = [...g1].map(([nombre, rs]) => {
+                const refN1 = calMkRef(r1.get(nombre) || []), r2 = agrupar(r1.get(nombre) || [], n2);
+                return { nombre, ev: calEvaluar(rs, refN1, tipo), camps: [...agrupar(rs, n2)].map(([k2, cr]) => { const ref2 = calMkRef(r2.get(k2) || []) || (tipo === 'crm' && refN1 ? { ...refN1, propia: false } : null);
+                    return { nombre: tipo === 'crm' ? (cr[0].k || '(sin campaña)') : cr[0].d, fuente: tipo === 'crm' ? cr[0].s : '', tipo: tipo === 'crm' ? 'CRM' : 'Dispositivo', ev: calEvaluar(cr, ref2, tipo) }; }).sort((a, c) => c.ev.t.ses - a.ev.t.ses) };
+            }).sort((a, c) => c.ev.t.ses - a.ev.t.ses);
+            return { canal: b.canal, etiqueta: b.etiqueta, rows: b.rows, ref, plat, total: calEvaluar(b.rows, ref, tipo), tipo };
+        });
+    }
+    function calAnalisis(tipo) { tipo = tipo || S.calTipo || 'pago'; return tipo === 'pago' ? calAnalisisPago() : calAnalisisPropio(tipo); }
+    // Directo: no tiene score; cuatro chequeos (estabilidad, conversión, valor y limpieza de atribución)
+    function calDirectoEval(rows, ref, notSetPct) {
+        const t = sumar(rows), ta = calTasas(t), nd = Math.max(1, diasConDatos(rows)), sesDia = t.ses / nd, rps = t.hayIng && t.ses > 0 ? t.ing / t.ses : null;
+        const estRazon = ref && ref.sesDia > 0 ? sesDia / ref.sesDia : null, crRazon = ta.cr !== null && ref && ref.tasas.cr > 0 ? ta.cr / ref.tasas.cr : null, rpsRazon = rps !== null && ref && ref.rps > 0 ? rps / ref.rps : null;
+        const picos = []; if (ref && ref.sesDia > 0) agrupar(rows, r => r.f).forEach((rs, f) => { const q = rs.reduce((a, r) => a + r.ses, 0); if (q >= 1.5 * ref.sesDia && !Seguimiento.eventoEn(f)) picos.push({ f, ses: q }); });
+        picos.sort((a, b) => b.ses - a.ses);
+        const checks = { est: estRazon === null ? null : estRazon <= 0.8 ? 'cae' : 'ok', conv: crRazon === null ? null : crRazon < CAL.crMin ? 'bajo' : 'ok', val: rpsRazon === null ? null : rpsRazon < CAL.rpsMin ? 'bajo' : 'ok', atr: picos.length || notSetPct > 5 ? 'alerta' : 'ok' };
+        return { tipo: 'directo', t, ta, sesDia, rps, estRazon, crRazon, rpsRazon, picos, notSetPct, checks, ref, suf: t.ses < CAL.sesInsuf ? 'insuficiente' : (t.ses >= CAL.sesEval && t.ped >= CAL.pedEval ? 'evaluable' : 'preliminar'), trackDudoso: t.chk > 0 && t.ped > t.chk };
+    }
+    function calDirectoDecision(d, glob) {
+        if (glob.length) return { k: 'susp', t: 'Diagnóstico suspendido', why: 'Hay inconsistencias de tracking en los datos: ' + glob.join('; ') + '.' };
+        if (d.trackDudoso) return { k: 'susp', t: 'Diagnóstico suspendido', why: 'Este segmento tiene más pedidos que checkouts.' };
+        if (d.suf === 'insuficiente') return { k: 'sin', t: 'Sin clasificar', why: `Menos de ${CAL.sesInsuf} sesiones: muestra insuficiente.` };
+        if (!d.ref) return { k: 'sin', t: 'Sin referencia', why: `No hay historia suficiente (${CAL.semRef} semanas previas, sin días de evento) para compararlo.` };
+        let k, t, cat = null, why = '';
+        if (d.checks.atr === 'alerta') { t = 'Auditar el etiquetado'; k = 'debil'; cat = 'D1'; why = d.picos.length ? `${d.picos.length} día(s) con pico sin evento registrado.` : `${d.notSetPct.toFixed(1)} % de las sesiones llegan sin fuente.`; }
+        else if (d.checks.est === 'cae') { t = 'Investigar la caída'; k = 'critico'; cat = 'D2'; why = 'Las sesiones por día están 20 % o más por debajo de su referencia.'; }
+        else if (d.checks.conv === 'bajo' || d.checks.val === 'bajo') { t = 'Corregir'; k = 'debil'; cat = 'D3'; why = 'La conversión o el ingreso por sesión están por debajo del 80 % de su referencia.'; }
+        else { t = 'Proteger'; k = 'alto'; why = 'Los cuatro chequeos están sanos: es señal de fuerza de marca y recompra.'; }
+        if (d.suf === 'preliminar') return { k: 'prelim', t: `${t} (preliminar)`, why: `Menos de ${CAL.sesEval} sesiones o de ${CAL.pedEval} pedidos: diagnóstico preliminar. ${why}`, cat };
+        return { k, t, why, cat };
+    }
+    function calAnalisisDirecto() {
+        return calBase('directo').map(b => {
+            const ref = calMkRef(b.refRows), g = agrupar(b.rows, r => r.d), rg = agrupar(b.refRows, r => r.d);
+            return { canal: b.canal, etiqueta: b.etiqueta, rows: b.rows, ref, total: calDirectoEval(b.rows, ref, b.notSetPct), disp: [...g].map(([d, rs]) => ({ nombre: d, dd: calDirectoEval(rs, calMkRef(rg.get(d) || []), 0) })).sort((a, c) => c.dd.t.ses - a.dd.t.ses) };
         });
     }
     // Situaciones de fuente y campaña (sección 8 de la metodología)
@@ -1070,11 +1184,24 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return '';
     }
     function calAccion(i) {
-        const x = (S._calLista || [])[i]; if (!x || !x.ev.debil) return; const d = x.ev.debil, c = CAL_CAT[d.cat], hoyF = hoyISO(), vence = addDias(hoyF, 7);
-        const resp = c.resp;
-        abrirAccion(JSON.stringify({ titulo: `${c.titulo}: ${x.nombre} (${x.canalEtq})`, resp, fecha: vence,
-            detalle: `Hallazgo: ${d.ind} en ${d.fmt(d.res)} contra ${d.fmt(d.ref)} de referencia (${Math.round(d.razon * 100)} %)${x.ev.perdidos ? `, ≈ ${fmtN(x.ev.perdidos)} pedidos que no llegan` : ''}. Hipótesis: ${c.hipotesis} Revisar: ${c.acciones.map(a => `${a[0]} (${a[2]})`).join('; ')}. Paid Media como área de consulta para el origen del tráfico. Validación: comparar ${d.ind.toLowerCase()} contra la línea base y verificar que no se deterioren las etapas siguientes. Cierre: ${c.cierre}`,
+        const x = (S._calLista || [])[i]; if (!x || !x.ev || !x.ev.debil) return; const d = x.ev.debil, c = calCat(x.ev, d.cat), T = CAL_TIPOS[x.ev.tipo || 'pago'], hoyF = hoyISO(), vence = addDias(hoyF, 7);
+        abrirAccion(JSON.stringify({ titulo: `${c.titulo}: ${x.nombre} (${x.canalEtq})`, resp: c.resp, fecha: vence,
+            detalle: `Hallazgo: ${d.ind} en ${d.fmt(d.res)} contra ${d.fmt(d.ref)} de referencia (${Math.round(d.razon * 100)} %)${x.ev.perdidos ? `, ≈ ${fmtN(x.ev.perdidos)} pedidos que no llegan` : ''}. Hipótesis: ${c.hipotesis} Revisar: ${c.acciones.map(a => `${a[0]} (${a[2]})`).join('; ')}. ${T.consulta} Validación: comparar ${d.ind.toLowerCase()} contra la línea base y verificar que no se deterioren las etapas siguientes. Cierre: ${c.cierre}`,
             impacto: x.ev.perdidos && x.ev.perdidos > 0 ? x.ev.perdidos : null, metrica: d.ind, ref: 'cal:' + x.clave, base: { v: d.res, lim: x.ev.lim, cr: x.ev.ta.cr } }));
+    }
+    function calAccionOpo(i) {
+        const x = (S._calLista || [])[i]; if (!x || !x.ev) return; const c = CAL_CAT_ORG.S4;
+        abrirAccion(JSON.stringify({ titulo: `${c.titulo}: ${x.nombre} (${x.canalEtq})`, resp: c.resp, fecha: addDias(hoyISO(), 14), detalle: `Hallazgo: ${c.hallazgo}; score limitante ${Math.round(x.ev.lim)} y CR ${fmtP(x.ev.ta.cr)}. Hipótesis: ${c.hipotesis} Revisar: ${c.acciones.map(a => `${a[0]} (${a[2]})`).join('; ')}. Cierre: ${c.cierre}`, impacto: null, metrica: 'Sesiones orgánicas de las páginas que convierten', ref: 'opo:' + x.clave, base: { lim: x.ev.lim, cr: x.ev.ta.cr } }));
+    }
+    function calAccionDir(i) {
+        const x = (S._calLista || [])[i]; if (!x || !x.dd || !x.dec || !x.dec.cat) return; const c = CAL_CAT_DIR[x.dec.cat], d = x.dd, met = { D1: 'Picos sin evento y % de sesiones sin fuente', D2: 'Sesiones por día de directo', D3: 'CR e ingreso por sesión' }[x.dec.cat];
+        abrirAccion(JSON.stringify({ titulo: `${c.titulo}: ${x.nombre} (${x.canalEtq})`, resp: c.resp, fecha: addDias(hoyISO(), 7), detalle: `Hallazgo: ${x.dec.why} Hipótesis: ${c.hipotesis} Revisar: ${c.acciones.map(a => `${a[0]} (${a[2]})`).join('; ')}. ${CAL_TIPOS.directo.consulta} Cierre: ${c.cierre}`, impacto: null, metrica: met, ref: 'dir:' + x.clave, base: { sd: d.sesDia, cr: d.ta.cr } }));
+    }
+    function calPruebaControl(i) {
+        const x = (S._calLista || [])[i]; if (!x) return; const ev = x.ev;
+        abrirAccion(JSON.stringify({ titulo: `Prueba de control: ${x.nombre} (${x.canalEtq})`, resp: 'CRM + Analista', fecha: addDias(hoyISO(), 14),
+            detalle: `Candidato a ampliar con score limitante ${Math.round(ev.lim)} y CR ${fmtP(ev.ta.cr)} (incrementalidad sin validar). Checklist: (1) CRM define un grupo de control (sugerido 10 % de la audiencia, sin mensaje, durante 2 semanas; por validar). (2) Se compara la compra del grupo con mensaje contra la del control: el ingreso incremental es la diferencia. (3) Se revisan bajas y quejas: si suben, se frena la ampliación. (4) Se registra la decisión de CRM y su fecha.`,
+            impacto: null, metrica: 'Compra del grupo con mensaje contra el control', ref: 'ctl:' + x.clave, base: { lim: ev.lim, cr: ev.ta.cr } }));
     }
     const SEG_CAL = [{ k: 'v', nombre: 'Indicador de la etapa', mejor: 'alto', tol: 0.1, fmt: v => v.toFixed(1) + ' %', fmtDif: v => v.toFixed(1) + ' pp' }, { k: 'lim', nombre: 'Score limitante', mejor: 'alto', tol: 1, fmt: v => Math.round(v) + '', fmtDif: v => Math.round(v) + ' pts' }, { k: 'cr', nombre: 'Conversión', mejor: 'alto', tol: 0.05, fmt: v => v.toFixed(2) + ' %', fmtDif: v => v.toFixed(2) + ' pp' }];
     // Valor del tráfico sin costo: ingreso por sesión y ticket contra la referencia (requiere la columna Ingresos del export de GA4)
@@ -1100,33 +1227,50 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             detalle: `Candidato a escalar con score limitante ${Math.round(ev.lim)} y CR ${fmtP(ev.ta.cr)} (CPA sin validar). Checklist: (1) Paid Media confirma que el CPA está dentro del objetivo. (2) El score se sostiene entre 2 y 4 semanas. (3) Paid Media sube el volumen +${E.alza} % durante ${E.semanas} semanas (por validar). (4) Criterio: CR en ${E.crMin * 100} % o más de la línea base y score limitante sin caer más de ${E.caidaScore} puntos; si cae, hay saturación y no se sigue escalando. (5) Registrar la decisión de Paid Media y su fecha.`,
             impacto: null, metrica: 'CR y score limitante tras subir el volumen', ref: 'esc:' + x.clave, base: { lim: ev.lim, cr: ev.ta.cr } }));
     }
+    function calControl(x, ev) {
+        const i = S._calLista.indexOf(x), seg = accSeg('ctl:' + x.clave, { lim: ev.lim, cr: ev.ta.cr }, SEG_CAL.filter(d => d.k !== 'v'));
+        return `<div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-1.5 text-xs text-slate-800"><div class="text-sm font-extrabold text-slate-900">Antes de ampliar: incrementalidad (prueba con grupo de control)</div>
+            <p>La atribución por último clic sobrestima al CRM: muchos clientes habrían comprado sin el mensaje. Sin esta prueba, la recomendación dice «incrementalidad sin validar».</p>
+            <ul class="space-y-1 list-none"><li>☐ <b>Grupo de control:</b> CRM deja un porcentaje de la audiencia sin mensaje (sugerido 10 % durante 2 semanas; por validar).</li>
+            <li>☐ <b>Comparación:</b> la compra del grupo con mensaje contra la del control; el ingreso incremental es la diferencia.</li>
+            <li>☐ <b>Guardas de salud:</b> si suben las bajas o las quejas, se frena la ampliación.</li>
+            <li>☐ <b>Registro:</b> la decisión de CRM y su fecha quedan en la acción.</li></ul>
+            <div data-pdf-ocultar="true"><button type="button" onclick="calPruebaControl(${i})" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold">Registrar prueba de control</button></div>${accSegHtml(seg)}</div>`;
+    }
+    function calOportunidad(x, ev) {
+        const i = S._calLista.indexOf(x), c = CAL_CAT_ORG.S4, seg = accSeg('opo:' + x.clave, { lim: ev.lim, cr: ev.ta.cr }, SEG_CAL.filter(d => d.k !== 'v'));
+        return `<div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-1.5 text-xs text-slate-800"><div class="text-sm font-extrabold text-slate-900">Oportunidad: ${esc(c.hallazgo.toLowerCase())}</div><p>${esc(c.hipotesis)}</p>
+            <ul class="list-disc pl-4">${c.acciones.map(a => `<li><b>${esc(a[0])}:</b> ${esc(a[1])} <span class="text-slate-500">(${esc(a[2])})</span></li>`).join('')}</ul>
+            <div data-pdf-ocultar="true"><button type="button" onclick="calAccionOpo(${i})" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold">Registrar oportunidad</button></div>${accSegHtml(seg)}</div>`;
+    }
     function calAlternar(i) { S.calAbierto = S.calAbierto || {}; S.calAbierto[i] = !S.calAbierto[i]; renderCalidad(); }
     function calFicha(x, glob, nivel, pl) {
-        const ev = x.ev, dec = calDecision(ev, glob), d = ev.debil;
-        const filasDim = [`<tr class="border-t border-slate-100 text-slate-500"><td class="px-3 py-1.5">Calidad de llegada · Engagement rate</td><td class="px-2 py-1.5 text-right" colspan="4">Sin dato: el export de GA4 no trae sesiones engaged (Fase 2)</td><td class="px-2 py-1.5 text-right">0 de ${CAL.pesoLlegada}</td></tr>`].concat(ev.dims.map(m => `<tr class="border-t border-slate-100 ${d && d.k === m.k ? 'bg-rose-50' : ''}"><td class="px-3 py-1.5">${m.n} · ${m.ind} <span class="text-slate-400">(${m.score.toUpperCase()})</span></td><td class="px-2 py-1.5 text-right num-tabular">${m.res === null ? '—' : m.fmt(m.res)}</td><td class="px-2 py-1.5 text-right num-tabular">${m.ref === null ? '—' : m.fmt(m.ref)}</td><td class="px-2 py-1.5 text-right num-tabular ${m.valida && m.razon < CAL.razonDebil ? 'font-bold text-rose-700' : ''}">${m.valida ? Math.round(m.razon * 100) + ' %' : '—'}</td><td class="px-2 py-1.5 text-right text-slate-500">${m.valida ? '' : 'muestra insuficiente'}</td><td class="px-2 py-1.5 text-right num-tabular">${m.valida ? m.puntos.toFixed(1) : '—'} de ${m.peso}</td></tr>`)).join('');
+        const ev = x.ev, tipo = ev.tipo || 'pago', T = CAL_TIPOS[tipo], dec = calDecision(ev, glob), d = ev.debil, sd = CAL_SIN_DATO[tipo];
+        const filasDim = (sd ? [`<tr class="border-t border-slate-100 text-slate-500"><td class="px-3 py-1.5">${sd[0]}</td><td class="px-2 py-1.5 text-right" colspan="4">${sd[1]}</td><td class="px-2 py-1.5 text-right">0 de ${sd[2]}</td></tr>`] : []).concat(ev.dims.map(m => `<tr class="border-t border-slate-100 ${d && d.k === m.k ? 'bg-rose-50' : ''}"><td class="px-3 py-1.5">${m.n} · ${m.ind} <span class="text-slate-400">(${m.score.toUpperCase()})</span></td><td class="px-2 py-1.5 text-right num-tabular">${m.res === null ? '—' : m.fmt(m.res)}</td><td class="px-2 py-1.5 text-right num-tabular">${m.ref === null ? '—' : m.fmt(m.ref)}</td><td class="px-2 py-1.5 text-right num-tabular ${m.valida && m.razon < CAL.razonDebil ? 'font-bold text-rose-700' : ''}">${m.valida ? Math.round(m.razon * 100) + ' %' : '—'}</td><td class="px-2 py-1.5 text-right text-slate-500">${m.valida ? '' : 'muestra insuficiente'}</td><td class="px-2 py-1.5 text-right num-tabular">${m.valida ? m.puntos.toFixed(1) : '—'} de ${m.peso}</td></tr>`)).join('');
         let diag;
         if (dec.k === 'susp') diag = `<div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"><b>Diagnóstico suspendido.</b> ${esc(dec.why)} Corrige el tracking antes de decidir (Configuración → Verificaciones).</div>`;
         else if (dec.k === 'sin') diag = `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"><b>${esc(dec.t)}.</b> ${esc(dec.why)}</div>`;
         else if (d) {
-            const c = CAL_CAT[d.cat], i = S._calLista.indexOf(x), resp = c.resp;
+            const c = calCat(ev, d.cat), i = S._calLista.indexOf(x), resp = c.resp;
             const seg = accSeg('cal:' + x.clave, { v: d.res, lim: ev.lim, cr: ev.ta.cr }, SEG_CAL);
             diag = `<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2 text-xs text-slate-800"><div class="text-sm font-extrabold text-slate-900">${esc(c.titulo)}: ${esc(c.hallazgo.toLowerCase())}</div>
-                <p><b>Hallazgo:</b> ${esc(d.ind)} en <b>${d.fmt(d.res)}</b> contra <b>${d.fmt(d.ref)}</b> de referencia (${Math.round(d.razon * 100)} %)${ev.perdidos ? `; si igualara la referencia serían ≈ <b>${fmtN(ev.perdidos)} pedidos más</b>` : ''}. Las etapas anteriores están dentro de la referencia.</p>
+                <p><b>Hallazgo:</b> ${esc(d.ind)} en <b>${d.fmt(d.res)}</b> contra <b>${d.fmt(d.ref)}</b> de referencia (${Math.round(d.razon * 100)} %)${ev.perdidos ? `; si igualara la referencia serían ≈ <b>${fmtN(ev.perdidos)} pedidos más</b>` : ''}. ${d.k === 'cr' ? 'Contra su propia historia.' : 'Las etapas anteriores están dentro de la referencia.'}</p>
                 <p><b>Hipótesis a validar:</b> ${esc(c.hipotesis)}</p>
                 <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-500 uppercase text-left"><tr><th class="py-1 pr-3">Qué revisar</th><th class="py-1 pr-3">Cómo accionar</th><th class="py-1">Responsable sugerido</th></tr></thead><tbody>${c.acciones.map(a => `<tr class="border-t border-indigo-100 align-top"><td class="py-1 pr-3 font-semibold">${esc(a[0])}</td><td class="py-1 pr-3">${esc(a[1])}</td><td class="py-1">${esc(a[2])}</td></tr>`).join('')}</tbody></table></div>
-                <p><b>Plazo sugerido:</b> ${c.plazo} días hábiles para el diagnóstico y las correcciones que correspondan. <b>Responsables:</b> ${esc(resp)}; Paid Media como área de consulta para el origen del tráfico.</p>
+                <p><b>Plazo sugerido:</b> ${c.plazo} días hábiles para el diagnóstico y las correcciones que correspondan. <b>Responsables:</b> ${esc(resp)}; ${esc(T.consulta)}</p>
                 <p><b>Validación:</b> comparar ${esc(d.ind.toLowerCase())} contra la línea base (${d.fmt(d.res)}) y verificar que la mejora no deteriore las etapas siguientes. <b>Cierre:</b> ${esc(c.cierre)}</p>
                 <div data-pdf-ocultar="true"><button type="button" onclick="calAccion(${i})" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Registrar acción</button></div>${accSegHtml(seg)}</div>`;
         } else diag = `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><b>Ninguna etapa cae por debajo de su referencia</b> (todas están en 90 % o más). ${dec.why ? esc(dec.why) : ''}</div>`;
-        const sit = nivel === 1 ? calSituacion(pl) : '';
+        const sit = nivel === 1 && tipo === 'pago' ? calSituacion(pl) : '';
+        const extra = dec.k === 'alto' && tipo === 'pago' ? calEscala(x, ev) : dec.k === 'alto' && tipo === 'crm' ? calControl(x, ev) : (tipo === 'organico' && (dec.k === 'alto' || dec.k === 'sano')) ? calOportunidad(x, ev) : '';
         return `<tr class="bg-slate-50"><td colspan="10" class="px-3 py-3 space-y-2"><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-500 uppercase text-left"><tr><th class="px-3 py-1">Dimensión · indicador</th><th class="px-2 py-1 text-right">Resultado</th><th class="px-2 py-1 text-right">Referencia</th><th class="px-2 py-1 text-right">Razón</th><th class="px-2 py-1"></th><th class="px-2 py-1 text-right">Puntos</th></tr></thead><tbody>${filasDim}</tbody></table></div>
             <p class="text-xs text-slate-600"><b>CR sesión → pedido:</b> ${fmtP(ev.ta.cr)} (referencia ${ev.crRazon !== null ? fmtP(ev.ta.cr / ev.crRazon) : '—'}${ev.crRazon !== null ? `, ${Math.round(ev.crRazon * 100)} %` : ''}). ${dec.why && dec.k !== 'susp' && dec.k !== 'sin' ? esc(dec.why) : ''}</p>
-            ${calValor(ev)}${sit ? `<div class="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800">${sit}</div>` : ''}${diag}${dec.k === 'alto' ? calEscala(x, ev) : ''}</td></tr>`;
+            ${calValor(ev)}${sit ? `<div class="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800">${sit}</div>` : ''}${diag}${extra}</td></tr>`;
     }
     function calFilaEntidad(x, glob, nivel, pl) {
         const ev = x.ev, dec = calDecision(ev, glob), i = S._calLista.indexOf(x), abierto = !!(S.calAbierto && S.calAbierto[i]);
         const sufChip = { insuficiente: ['Insuficiente', 'bg-slate-100 text-slate-600'], preliminar: ['Preliminar', 'bg-amber-100 text-amber-800'], evaluable: ['Evaluable', 'bg-emerald-100 text-emerald-800'] }[ev.suf];
-        const decChip = { alto: 'bg-emerald-100 text-emerald-800', sano: 'bg-sky-100 text-sky-800', debil: 'bg-amber-100 text-amber-800', critico: 'bg-rose-100 text-rose-800', prelim: 'bg-amber-50 text-amber-900', susp: 'bg-rose-100 text-rose-800', sin: 'bg-slate-100 text-slate-600' }[dec.k];
+        const decChip = { alto: 'bg-emerald-100 text-emerald-800', sano: 'bg-sky-100 text-sky-800', debil: 'bg-amber-100 text-amber-800', critico: 'bg-rose-100 text-rose-800', prelim: 'bg-amber-50 text-amber-900', susp: 'bg-rose-100 text-rose-800', alerta: 'bg-rose-100 text-rose-800', sin: 'bg-slate-100 text-slate-600' }[dec.k];
         const tdBase = nivel === 2 ? 'pl-6' : '';
         return `<tr class="border-t border-slate-100 align-middle cursor-pointer hover:bg-slate-50" onclick="calAlternar(${i})" aria-expanded="${abierto}"><td class="px-3 py-2 ${tdBase}"><div class="font-bold text-slate-900 break-words"><span aria-hidden="true" class="text-slate-400">${abierto ? '▾' : '▸'}</span> ${esc(x.nombre)}</div>${x.sub ? `<div class="text-xs text-slate-500 break-words">${x.sub}</div>` : ''}</td>
             <td class="px-2 py-2 text-right num-tabular">${fmtN(ev.t.ses)}</td><td class="px-2 py-2 text-right num-tabular">${fmtN(ev.t.ped)}</td><td class="px-2 py-2 text-right num-tabular">${fmtP(ev.ta.cr)}${ev.crRazon !== null ? `<div class="text-xs text-slate-500">${Math.round(ev.crRazon * 100)} % de la ref.</div>` : ''}</td>
@@ -1135,33 +1279,90 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <td class="px-2 py-2 min-w-[11rem]"><span class="inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${decChip}">${esc(dec.t)}</span></td>
             <td class="px-2 py-2 text-xs text-slate-700 min-w-[8rem]">${ev.debil && dec.k !== 'susp' && dec.k !== 'sin' ? esc(ev.debil.n) : '<span class="text-slate-400">—</span>'}</td></tr>${abierto ? calFicha(x, glob, nivel, pl) : ''}`;
     }
+    const CAL_ETQ = {
+        pago: { col1: 'Plataforma / campaña', rec: 'Recomendación a Paid Media', sub1: n => `${n} campaña${n === 1 ? '' : 's'}`, refTxt: r => `referencia: tráfico de pago de ${r.etiqueta} de las ${CAL.semRef} semanas previas` },
+        organico: { col1: 'Buscador / dispositivo', rec: 'Recomendación a SEO', sub1: n => `${n} dispositivo${n === 1 ? '' : 's'}`, refTxt: r => `referencia: la propia historia de las ${CAL.semRef} semanas previas, sin días de evento` },
+        crm: { col1: 'Canal de mensaje / campaña', rec: 'Recomendación a CRM', sub1: n => `${n} campaña${n === 1 ? '' : 's'}`, refTxt: r => `referencia: la propia historia de las ${CAL.semRef} semanas previas, sin días de evento` }
+    };
+    const CAL_AYUDA = {
+        pago: { responde: '¿Qué plataforma y qué campañas entregan tráfico que avanza por el embudo de compra, en qué etapa se pierde y qué hacer?', fase: 'TQS parcial (sin engagement), conteos de eventos de GA4 y sin costo: no se puede afirmar rentabilidad ni CPA. La recomendación de escalar siempre dice «CPA sin validar» y trae su checklist y su prueba de escala. Con la columna Ingresos del export se ve el ingreso por sesión y el ticket de cada campaña.' },
+        organico: { responde: '¿El tráfico orgánico crece o se sostiene, trae usuarios con intención y convierte? Se compara contra su propia historia, no contra otros canales.', fase: 'Salud del tráfico (volumen, vistas de producto y carritos por sesión; sin Search Console ni página de destino) y conversión (CPS). El nivel 2 es el dispositivo; la página llega con la Fase 2. Una caída de sesiones de 20 % o más durante 2 semanas abre una alerta de visibilidad sin importar el score.' },
+        crm: { responde: '¿Los mensajes llevan tráfico que compra, en qué etapa se pierde y qué campañas se repiten con menos resultado?', fase: 'Sin respuesta (clics ÷ entregados), bajas ni quejas: falta conectar la plataforma de CRM. La atribución por último clic sobrestima al CRM: toda recomendación de ampliar dice «incrementalidad sin validar» y trae su prueba con grupo de control.' },
+        directo: { responde: '¿Es demanda real de marca y recompra, o tráfico mal etiquetado que se atribuye a «directo»? No tiene score ni «escalar»: se revisa con cuatro chequeos.', fase: 'Estabilidad, conversión y valor contra su propia historia, y limpieza de atribución (picos sin evento registrado y % de sesiones sin fuente). Falta la página de destino y separar nuevos de recurrentes (Fase 2).' }
+    };
+    function calCambiarTipo(t) { if (!CAL_TIPOS[t]) return; S.calTipo = t; S.calAbierto = {}; S.calTodas = false; renderCalidad(); }
+    function calFilaDirecto(x, glob, nivel) {
+        const d = x.dd, dec = x.dec, i = S._calLista.indexOf(x), abierto = !!(S.calAbierto && S.calAbierto[i]);
+        const sufChip = { insuficiente: ['Insuficiente', 'bg-slate-100 text-slate-600'], preliminar: ['Preliminar', 'bg-amber-100 text-amber-800'], evaluable: ['Evaluable', 'bg-emerald-100 text-emerald-800'] }[d.suf];
+        const decChip = { alto: 'bg-emerald-100 text-emerald-800', debil: 'bg-amber-100 text-amber-800', critico: 'bg-rose-100 text-rose-800', prelim: 'bg-amber-50 text-amber-900', susp: 'bg-rose-100 text-rose-800', sin: 'bg-slate-100 text-slate-600' }[dec.k];
+        const rz = (v, bajo) => v === null ? '' : `<div class="text-xs ${bajo ? 'text-rose-700 font-bold' : 'text-slate-500'}">${Math.round(v * 100)} % de la ref.</div>`;
+        return `<tr class="border-t border-slate-100 align-middle cursor-pointer hover:bg-slate-50" onclick="calAlternar(${i})" aria-expanded="${abierto}"><td class="px-3 py-2 ${nivel === 2 ? 'pl-6' : ''}"><div class="font-bold text-slate-900"><span aria-hidden="true" class="text-slate-400">${abierto ? '▾' : '▸'}</span> ${esc(x.nombre)}</div></td>
+            <td class="px-2 py-2 text-right num-tabular">${fmtN(d.sesDia)}${rz(d.estRazon, d.checks.est === 'cae')}</td><td class="px-2 py-2 text-right num-tabular">${fmtP(d.ta.cr)}${rz(d.crRazon, d.checks.conv === 'bajo')}</td>
+            <td class="px-2 py-2 text-right num-tabular">${d.rps !== null ? fmtMon(d.rps) + rz(d.rpsRazon, d.checks.val === 'bajo') : '<span class="text-slate-400">—</span>'}</td>
+            <td class="px-2 py-2 text-xs">${nivel === 1 ? (d.checks.atr === 'alerta' ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Revisar</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Limpia</span>') : '<span class="text-slate-400">—</span>'}</td>
+            <td class="px-2 py-2"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold ${sufChip[1]}">${sufChip[0]}</span></td>
+            <td class="px-2 py-2 min-w-[11rem]"><span class="inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${decChip}">${esc(dec.t)}</span></td></tr>${abierto ? calFichaDirecto(x, nivel) : ''}`;
+    }
+    function calFichaDirecto(x, nivel) {
+        const d = x.dd, dec = x.dec, c = dec.cat ? CAL_CAT_DIR[dec.cat] : null, i = S._calLista.indexOf(x);
+        const chk = (tit, est, ok, txt) => `<tr class="border-t border-slate-100"><td class="px-3 py-1.5">${tit}</td><td class="px-2 py-1.5">${est === null ? '<span class="text-slate-400">Sin referencia</span>' : ok ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Sano</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">Alerta</span>'}</td><td class="px-2 py-1.5 text-slate-600">${txt}</td></tr>`;
+        const seg = c ? accSeg('dir:' + x.clave, { sd: d.sesDia, cr: d.ta.cr }, [{ k: 'sd', nombre: 'Sesiones por día', mejor: 'alto', tol: 1, fmt: v => fmtN(v) }, { k: 'cr', nombre: 'Conversión', mejor: 'alto', tol: 0.05, fmt: v => v.toFixed(2) + ' %', fmtDif: v => v.toFixed(2) + ' pp' }]) : null;
+        const pico = d.picos.length ? `Días con pico sin evento registrado: ${d.picos.slice(0, 5).map(p => `${fechaCorta(p.f)} (${fmtN(p.ses)} sesiones)`).join(', ')}.` : 'Sin picos sin evento.';
+        return `<tr class="bg-slate-50"><td colspan="7" class="px-3 py-3 space-y-2"><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-500 uppercase text-left"><tr><th class="px-3 py-1">Chequeo</th><th class="px-2 py-1">Estado</th><th class="px-2 py-1">Lectura</th></tr></thead><tbody>
+            ${chk('Estabilidad', d.checks.est, d.checks.est === 'ok', d.estRazon !== null ? `${fmtN(d.sesDia)} sesiones por día contra ${fmtN(d.ref.sesDia)} de su historia (${Math.round(d.estRazon * 100)} %).` : 'Sin historia suficiente.')}
+            ${chk('Conversión', d.checks.conv, d.checks.conv === 'ok', d.crRazon !== null ? `CR ${fmtP(d.ta.cr)} contra ${fmtP(d.ta.cr / d.crRazon)} de su historia (${Math.round(d.crRazon * 100)} %).` : 'Sin historia suficiente.')}
+            ${chk('Valor', d.checks.val, d.checks.val === 'ok', d.rpsRazon !== null ? `Ingreso por sesión ${fmtMon(d.rps)} contra ${fmtMon(d.rps / d.rpsRazon)} de su historia (${Math.round(d.rpsRazon * 100)} %).` : 'Sin ingresos en el export de GA4 o sin historia.')}
+            ${nivel === 1 ? chk('Limpieza de atribución', d.checks.atr, d.checks.atr === 'ok', `${d.notSetPct.toFixed(1)} % de las sesiones del canal llegan sin fuente (límite 5 %). ${pico}`) : ''}</tbody></table></div>
+            ${c ? `<div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2 text-xs text-slate-800"><div class="text-sm font-extrabold text-slate-900">${esc(c.titulo)}: ${esc(c.hallazgo.toLowerCase())}</div><p><b>Hallazgo:</b> ${esc(dec.why)}</p><p><b>Hipótesis a validar:</b> ${esc(c.hipotesis)}</p>
+                <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-500 uppercase text-left"><tr><th class="py-1 pr-3">Qué revisar</th><th class="py-1 pr-3">Cómo accionar</th><th class="py-1">Responsable sugerido</th></tr></thead><tbody>${c.acciones.map(a => `<tr class="border-t border-indigo-100 align-top"><td class="py-1 pr-3 font-semibold">${esc(a[0])}</td><td class="py-1 pr-3">${esc(a[1])}</td><td class="py-1">${esc(a[2])}</td></tr>`).join('')}</tbody></table></div>
+                <p><b>Plazo sugerido:</b> ${c.plazo} días hábiles. <b>Responsables:</b> ${esc(c.resp)}; ${esc(CAL_TIPOS.directo.consulta)} <b>Cierre:</b> ${esc(c.cierre)}</p>
+                <div data-pdf-ocultar="true"><button type="button" onclick="calAccionDir(${i})" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Registrar acción</button></div>${accSegHtml(seg)}</div>` : `<div class="rounded-xl border ${dec.k === 'alto' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-slate-50 text-slate-700'} p-3 text-xs"><b>${esc(dec.t)}.</b> ${esc(dec.why)}</div>`}</td></tr>`;
+    }
+    function calSeccionesDirecto(glob) {
+        return calAnalisisDirecto().map(r => {
+            if (!r.rows.length) return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta}</h3><p class="text-xs text-slate-500 mt-1">Sin tráfico directo en esta ventana.</p></section>`;
+            const reg = (nombre, dd, clave) => { const x = { nombre, dd, dec: calDirectoDecision(dd, glob), clave, canalEtq: r.etiqueta }; S._calLista.push(x); return x; };
+            const xt = reg('Directo (total)', r.total, `${r.canal}|dir|total`), T = r.total;
+            const filas = calFilaDirecto(xt, glob, 1) + r.disp.map(dv => calFilaDirecto(reg(dv.nombre, dv.dd, `${r.canal}|dir|${dv.nombre}`), glob, 2)).join('');
+            return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta} · tráfico directo</h3><p class="text-xs text-slate-500">${fmtN(T.t.ses)} sesiones · ${fmtN(T.t.ped)} pedidos · CR ${fmtP(T.ta.cr)} · ${r.ref ? `referencia: su historia de las ${CAL.semRef} semanas previas (${fmtN(r.ref.t.ses)} sesiones, CR ${fmtP(r.ref.tasas.cr)})` : 'sin historia suficiente para comparar'}</p></div>
+                <div class="overflow-x-auto"><table class="w-full text-left text-xs mt-2"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-3 py-2">Segmento</th><th class="px-2 py-2 text-right">Sesiones por día</th><th class="px-2 py-2 text-right">CR</th><th class="px-2 py-2 text-right">Ingreso por sesión</th><th class="px-2 py-2">Atribución</th><th class="px-2 py-2">Muestra</th><th class="px-2 py-2">Decisión</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+        }).join('');
+    }
     function renderCalidad() {
         const el = document.getElementById('panel-calidad'); if (!el) return;
-        if (!S.registros.length) { el.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Carga el export de GA4 para evaluar la calidad del tráfico de pago.</div>'; return; }
-        const V = ventanas(), R = calAnalisis(), glob = calTrackingGlobal(), nDias = Math.round((Date.parse(V.fin + 'T12:00:00') - Date.parse(V.ini + 'T12:00:00')) / 864e5) + 1;
+        if (!S.registros.length) { el.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Carga el export de GA4 para evaluar la calidad del tráfico.</div>'; return; }
+        const tipo = CAL_TIPOS[S.calTipo] ? S.calTipo : 'pago', T = CAL_TIPOS[tipo], V = ventanas(), glob = calTrackingGlobal(), nDias = Math.round((Date.parse(V.fin + 'T12:00:00') - Date.parse(V.ini + 'T12:00:00')) / 864e5) + 1;
         S._calLista = [];
-        const reg = (nombre, sub, ev, clave, canalEtq) => { const x = { nombre, sub, ev, clave, canalEtq }; S._calLista.push(x); return x; };
-        const secciones = R.map(r => {
-            if (!r.rows.length) return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta}</h3><p class="text-xs text-slate-500 mt-1">Sin tráfico de pago en esta ventana.</p></section>`;
-            const filas = r.plat.map(pl => { const xp = reg(pl.nombre, `${pl.camps.length} campaña${pl.camps.length === 1 ? '' : 's'}`, pl.ev, `${r.canal}|plat|${pl.nombre}`, r.etiqueta); return calFilaEntidad(xp, glob, 1, pl) + pl.camps.slice(0, S.calTodas ? 200 : 15).map(c => calFilaEntidad(reg(c.nombre, `${esc(c.fuente)} · ${esc(c.tipo)}`, c.ev, `${r.canal}|${c.fuente}|${c.nombre}`, r.etiqueta), glob, 2, pl)).join('') + (pl.camps.length > 15 && !S.calTodas ? `<tr><td colspan="10" class="px-3 py-1.5 pl-6 text-xs text-slate-500">y ${pl.camps.length - 15} campaña(s) más con menos sesiones. <button type="button" class="font-bold text-blue-700 underline" onclick="S.calTodas=true;renderCalidad()">Ver todas</button></td></tr>` : ''); }).join('');
-            const T = r.total, dT = calDecision(T, glob);
-            return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta} · tráfico de pago</h3><p class="text-xs text-slate-500">${fmtN(T.t.ses)} sesiones · ${fmtN(T.t.ped)} pedidos · CR ${fmtP(T.ta.cr)} · ${r.plat.length} plataforma${r.plat.length === 1 ? '' : 's'} · referencia: tráfico de pago de ${r.etiqueta} de las ${CAL.semRef} semanas previas${r.ref ? ` (${fmtN(r.ref.t.ses)} sesiones, CR ${fmtP(r.ref.tasas.cr)})` : ' (insuficiente para comparar)'}</p></div><div class="flex items-center gap-2 text-xs"><span class="text-slate-500">TQS</span>${chipScore(T.tqs)}<span class="text-slate-500">CPS</span>${chipScore(T.cps)}</div></div>
-            ${r.canal === 'App' ? '<p class="px-4 pt-2 text-xs text-slate-500">App: se evalúan las sesiones de la App tal como llegan en GA4. Falta separar instalaciones, activación y primera fuente del usuario (Fase 2); una instalación no es una conversión.</p>' : ''}
-            <div class="overflow-x-auto"><table class="w-full text-left text-xs mt-2"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-3 py-2">Plataforma / campaña</th><th class="px-2 py-2 text-right">Sesiones</th><th class="px-2 py-2 text-right">Pedidos</th><th class="px-2 py-2 text-right">CR</th><th class="px-2 py-2 text-right" title="Ingresos por compras de GA4 ÷ sesiones. Requiere la columna Ingresos en el export">Ingreso por sesión</th><th class="px-2 py-2 text-right" title="Traffic Quality Score: calidad e intención del tráfico">TQS</th><th class="px-2 py-2 text-right" title="Conversion Performance Score: avance transaccional y compra">CPS</th><th class="px-2 py-2">Muestra</th><th class="px-2 py-2">Recomendación a Paid Media</th><th class="px-2 py-2">Etapa débil</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
-        }).join('');
+        const selector = `<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Tipo de tráfico" data-pdf-ocultar="true"><span class="text-xs font-bold uppercase text-slate-500">Tipo de tráfico</span>${Object.entries(CAL_TIPOS).map(([k, v]) => `<button type="button" onclick="calCambiarTipo('${k}')" aria-pressed="${tipo === k}" class="px-3 py-1.5 rounded-lg border text-xs font-bold min-h-[2rem] ${tipo === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'}">${v.n}</button>`).join('')}</div>`;
         const avisos = [
             glob.length ? `<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><b>Diagnóstico suspendido:</b> los datos tienen inconsistencias de tracking (${glob.map(esc).join('; ')}). Revisa Configuración → Verificaciones antes de decidir.</div>` : '',
             nDias < CAL.ventanaDecision ? `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><b>Ventana de ${nDias} día${nDias === 1 ? '' : 's'}:</b> la metodología decide con ${CAL.ventanaDecision} días. Usa «Mes a la fecha» o una ventana más larga para decidir; con esta ventana, tómalo como una lectura de desviaciones.</div>` : ''].join('');
-        el.innerHTML = `<p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong> · Web y App se evalúan por separado. Solo tráfico de pago (búsqueda, social, display, shopping y afiliados).</p>${avisos}
-            <div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4 text-xs text-slate-800 space-y-1" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué responde esta pestaña</h3><p>¿Qué plataforma y qué campañas entregan tráfico que avanza por el embudo de compra, en qué etapa se pierde y qué hacer? <b>Haz clic en una fila</b> para ver sus indicadores contra la referencia, el diagnóstico, las acciones y el responsable sugerido, y registrar la acción con seguimiento.</p>
-            <p class="text-slate-600"><span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1">Fase 1</span> TQS parcial (sin engagement), conteos de eventos de GA4 y sin costo: no se puede afirmar rentabilidad ni CPA. La recomendación de escalar siempre dice «CPA sin validar» y trae su checklist y su prueba de escala. Con la columna Ingresos del export se ve el ingreso por sesión y el ticket de cada campaña. Ecommerce diagnostica; Paid Media decide y ejecuta.</p></div>
-            ${secciones}
-            <details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calculan los puntos y las decisiones?</summary><div class="mt-2 space-y-2">
+        const ayuda = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4 text-xs text-slate-800 space-y-1" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué responde esta vista</h3><p>${CAL_AYUDA[tipo].responde} <b>Haz clic en una fila</b> para ver sus indicadores contra la referencia, el diagnóstico, las acciones y el responsable sugerido, y registrar la acción con seguimiento.</p>
+            <p class="text-slate-600"><span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1">Fase 1</span> ${CAL_AYUDA[tipo].fase} Ecommerce diagnostica; ${T.dueno === 'Marketing y Analítica' ? 'Marketing y Analítica deciden' : T.dueno + ' decide'} y ejecuta.</p></div>`;
+        const cabecera = `<p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong> · Web y App se evalúan por separado. ${tipo === 'pago' ? 'Solo tráfico de pago (búsqueda, social, display, shopping y afiliados).' : tipo === 'organico' ? 'Solo tráfico orgánico de buscadores.' : tipo === 'directo' ? 'Solo tráfico directo.' : 'Solo tráfico de CRM (correo, SMS, push y WhatsApp).'}</p>`;
+        if (tipo === 'directo') { el.innerHTML = `${selector}${cabecera}${avisos}${ayuda}${calSeccionesDirecto(glob)}`; return; }
+        const E = CAL_ETQ[tipo], R = calAnalisis(tipo);
+        const reg = (nombre, sub, ev, clave, canalEtq) => { const x = { nombre, sub, ev, clave, canalEtq }; S._calLista.push(x); return x; };
+        const secciones = R.map(r => {
+            if (!r.rows.length) return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta}</h3><p class="text-xs text-slate-500 mt-1">Sin ${T.titulo} en esta ventana.</p></section>`;
+            const filas = r.plat.map(pl => { const xp = reg(pl.nombre, E.sub1(pl.camps.length), pl.ev, `${r.canal}|plat|${pl.nombre}`, r.etiqueta); return calFilaEntidad(xp, glob, 1, pl) + pl.camps.slice(0, S.calTodas ? 200 : 15).map(c => calFilaEntidad(reg(c.nombre, tipo === 'pago' ? `${esc(c.fuente)} · ${esc(c.tipo)}` : (c.fuente ? esc(c.fuente) : ''), c.ev, `${r.canal}|${c.fuente}|${c.nombre}`, r.etiqueta), glob, 2, pl)).join('') + (pl.camps.length > 15 && !S.calTodas ? `<tr><td colspan="10" class="px-3 py-1.5 pl-6 text-xs text-slate-500">y ${pl.camps.length - 15} más con menos sesiones. <button type="button" class="font-bold text-blue-700 underline" onclick="S.calTodas=true;renderCalidad()">Ver todas</button></td></tr>` : ''); }).join('');
+            const Tt = r.total;
+            return `<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold text-slate-900">${r.etiqueta} · ${T.titulo}</h3><p class="text-xs text-slate-500">${fmtN(Tt.t.ses)} sesiones · ${fmtN(Tt.t.ped)} pedidos · CR ${fmtP(Tt.ta.cr)} · ${r.plat.length} ${tipo === 'pago' ? 'plataforma' : tipo === 'organico' ? 'buscador' : 'canal'}${r.plat.length === 1 ? '' : tipo === 'organico' ? 'es' : 's'} · ${E.refTxt(r)}${r.ref ? ` (${fmtN(r.ref.t.ses)} sesiones, CR ${fmtP(r.ref.tasas.cr)})` : ' (insuficiente para comparar)'}</p></div><div class="flex items-center gap-2 text-xs"><span class="text-slate-500">TQS</span>${chipScore(Tt.tqs)}<span class="text-slate-500">CPS</span>${chipScore(Tt.cps)}</div></div>
+            ${r.canal === 'App' ? '<p class="px-4 pt-2 text-xs text-slate-500">App: se evalúan las sesiones de la App tal como llegan en GA4. Falta separar instalaciones, activación y primera fuente del usuario (Fase 2); una instalación no es una conversión.</p>' : ''}
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs mt-2"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-3 py-2">${E.col1}</th><th class="px-2 py-2 text-right">Sesiones</th><th class="px-2 py-2 text-right">Pedidos</th><th class="px-2 py-2 text-right">CR</th><th class="px-2 py-2 text-right" title="Ingresos por compras de GA4 ÷ sesiones. Requiere la columna Ingresos en el export">Ingreso por sesión</th><th class="px-2 py-2 text-right" title="Traffic Quality Score: calidad e intención del tráfico">TQS</th><th class="px-2 py-2 text-right" title="Conversion Performance Score: avance transaccional y compra">CPS</th><th class="px-2 py-2">Muestra</th><th class="px-2 py-2">${E.rec}</th><th class="px-2 py-2">Etapa débil</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+        }).join('');
+        const detalle = tipo === 'pago' ? `<details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calculan los puntos y las decisiones?</summary><div class="mt-2 space-y-2">
                 <p><b>Puntos de cada indicador</b> = peso × mín(1, resultado ÷ referencia). <b>TQS</b> (calidad e intención): llegada 15 (sin dato en la Fase 1), vistas de producto por sesión 20, carritos por sesión 25. <b>CPS</b> (conversión): checkouts por carrito 20, pedidos por checkout 20. Cada puntuación se normaliza a 100 con las dimensiones que tienen muestra (mínimo ${CAL.sesInsuf} sesiones, o ${CAL.minDen} eventos en el denominador).</p>
                 <p><b>Referencia</b> = tráfico de pago del mismo canal en las ${CAL.semRef} semanas previas a la ventana, sin días de eventos comerciales. <b>Estado</b> según el menor de los dos scores: 85 a 100 alto desempeño (candidato a escalar), 70 a 84 saludable (mantener), 50 a 69 débil (optimizar), menos de 50 crítico (reevaluar).</p>
                 <p><b>Condiciones que prevalecen:</b> si el CR final es menor al ${CAL.crMin * 100} % de su referencia no se recomienda escalar; con menos de ${CAL.sesEval} sesiones o ${CAL.pedEval} pedidos el diagnóstico es preliminar y con menos de ${CAL.sesInsuf} sesiones no se clasifica; si el tracking es inconsistente (más pedidos que checkouts, pedidos GA4 contra Comercial, fechas futuras) se suspende el diagnóstico.</p>
                 <p><b>Ingreso por sesión</b> = ingresos por compras de GA4 ÷ sesiones, contra la referencia del mismo canal: si un tráfico con score alto produce menos del ${CAL.rpsMin * 100} % del ingreso por sesión de la referencia, no se recomienda escalar. <b>Prueba de escala</b> (sin CPA): subir el volumen de forma acotada y comprobar que la conversión y el score se sostienen.</p>
-                <p><b>Etapa débil</b> = la primera etapa del embudo cuya razón contra la referencia es menor a ${CAL.razonDebil * 100} %. Los pesos, las bandas y los umbrales son una propuesta por calibrar con el histórico. Documento completo: <code>docs/metodologia_calidad_trafico.md</code>.</p></div></details>`;
+                <p><b>Etapa débil</b> = la primera etapa del embudo cuya razón contra la referencia es menor a ${CAL.razonDebil * 100} %. Los pesos, las bandas y los umbrales son una propuesta por calibrar con el histórico. Documento completo: <code>docs/metodologia_calidad_trafico.md</code>.</p></div></details>`
+            : `<details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calcula ${T.titulo}?</summary><div class="mt-2 space-y-2">
+                <p>Mismos puntos que en el tráfico de pago (peso × mín(1, resultado ÷ referencia), normalizados con las dimensiones que tienen muestra), pero la <b>referencia es la propia historia</b> del segmento en las ${CAL.semRef} semanas previas, sin días de evento comercial.${tipo === 'organico' ? ' El TQS suma el volumen (sesiones por día contra su historia, 20), las vistas de producto por sesión (15) y los carritos por sesión (25); el CPS, checkouts por carrito y pedidos por checkout (20 y 20).' : ' Si una campaña es nueva y no tiene historia, se compara contra la de su canal de mensaje.'}</p>
+                <p><b>Decisiones:</b> ${Object.entries(CAL_REC[tipo]).map(([k, v]) => `${CAL_BANDA[k][0].toLowerCase()}: ${v.toLowerCase()}`).join('; ')}. Los rangos de score son 85, 70 y 50.</p>
+                <p><b>Condiciones que prevalecen:</b> con menos de ${CAL.sesEval} sesiones o ${CAL.pedEval} pedidos es preliminar y con menos de ${CAL.sesInsuf} no se clasifica; si el tracking es inconsistente se suspende; con conversión final bajo ${CAL.crMin * 100} % de su referencia o ingreso por sesión bajo ${CAL.rpsMin * 100} %, no se recomienda ${tipo === 'crm' ? 'ampliar' : 'crecer'}.${tipo === 'organico' ? ' Dos semanas seguidas con 20 % o más de caída de sesiones abren una alerta de visibilidad sin importar el score.' : ' La conversión final bajo su propia historia se trata como posible fatiga.'}</p>
+                <p>Los pesos, las bandas y los umbrales son una propuesta por calibrar. Documento completo: <code>docs/metodologia_trafico_no_pago.md</code>.</p></div></details>`;
+        el.innerHTML = `${selector}${cabecera}${avisos}${ayuda}${secciones}${detalle}`;
     }
     function renderCampanas(A) {
         const el = document.getElementById('panel-campanas');

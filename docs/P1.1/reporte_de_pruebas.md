@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 104 de 104 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 105 de 105 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
 ## 1. Criterios de aceptación
 
@@ -110,6 +110,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C102 | Demanda: rango de fechas y demanda por producto con prioridad (alta, media, baja), con umbrales ajustables | ✅ Aprobada | 18 comprobaciones |
 | C103 | Tráfico y Conversión → Calidad del tráfico: puntuaciones, referencias por canal, reglas de decisión, ficha, acción y seguimiento | ✅ Aprobada | 11 comprobaciones |
 | C104 | Ingresos del export, ingreso por sesión y ticket por campaña, regla de ticket bajo, checklist de validación económica y prueba de escala | ✅ Aprobada | 11 comprobaciones |
+| C105 | Calidad del tráfico para orgánico, directo y CRM: selector de tipo, referencia propia, alerta de visibilidad, chequeos de directo, fatiga y prueba de control, acciones | ✅ Aprobada | 7 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
