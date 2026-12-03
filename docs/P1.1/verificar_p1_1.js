@@ -765,6 +765,76 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pIng.close();
   check('C104', 'Tráfico y Conversión: columna Ingresos del export (sin confundirla con Compras), ingreso por sesión y ticket por campaña contra su referencia, regla de ticket bajo, checklist de validación económica y prueba de escala con seguimiento', Object.values(ing).every(Boolean), JSON.stringify(ing));
+  const pNp = await b.newPage({ viewport: { width: 1400, height: 900 } }); await pNp.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pNp.goto('file://' + path.join(raiz, 'herramientas', 'Trafico_y_Conversion.html')); await pNp.waitForTimeout(600);
+  const np = await pNp.evaluate(async () => { const o = {};
+    const fila=(f,c,s,k,ses,vis,car,chk,ped,ing)=>{const pdp=Math.round(ses*vis),cc=Math.round(ses*car),ck=Math.round(cc*chk),pe=Math.round(ck*ped);return{f,c,s,k,d:'Móvil',ses,usr:ses,pdp,car:cc,chk:ck,ped:pe,ing:ing===undefined?null:pe*ing}};
+    const fin='2026-11-30',ini=addDias(fin,-27),refIni=addDias(ini,-84),R=[];
+    for(let f=refIni;f<=fin;f=addDias(f,1)){const enV=f>=ini,dia=Math.round((Date.parse(f)-Date.parse(ini))/864e5);
+     // orgánico sano
+     R.push(fila(f,'Web','google / organic','',10000,0.5,0.1,0.6,0.5,1000));
+     // orgánico que cae las últimas 2 semanas
+     R.push(fila(f,'Web','bing / organic','',enV&&dia>=14?3000:5000,0.5,0.1,0.6,0.5,1000));
+     // directo con un pico sin evento
+     R.push(fila(f,'Web','(direct) / (none)','',enV&&dia===9?30000:10000,0.5,0.1,0.6,0.5,1000));
+     // CRM
+     R.push(fila(f,'Web','email / crm','Winback',10000,0.5,0.1,0.6,0.5,1000));
+     R.push(fila(f,'Web','email / crm','Newsletter semanal',10000,enV?0.46:0.5,enV?0.092:0.1,enV?0.552:0.6,enV?0.46:0.5,1000));   // cada etapa en 92 % de su historia
+     R.push(fila(f,'Web','email / crm','Carrito abandonado',10000,0.5,0.1,0.6,enV?0.25:0.5,1000));                                   // pedidos por checkout a la mitad
+    }
+    S.registros=R;S.mes='2026-11';S.corte=fin;S.ventana=28;S.canal='Web';S.vista='calidad';S.demo=false;S.calTipo=undefined;
+    renderCalidad();
+    const botones=[...document.querySelectorAll('#panel-calidad [onclick^="calCambiarTipo"]')].map(x=>x.textContent.trim());
+    o.selector=botones.join('|')==='Pago|Orgánico (SEO)|Directo|CRM'&&document.querySelector('#panel-calidad [aria-pressed="true"]').textContent.trim()==='Pago';
+    // ---- orgánico ----
+    calCambiarTipo('organico');
+    const A=calAnalisis('organico')[0],pl=Object.fromEntries(A.plat.map(x=>[x.nombre,x]));
+    o.orgBuscadores=Object.keys(pl).sort().join();
+    const g=pl['Google'].ev,bi=pl['Bing'].ev;
+    o.orgGoogle={tqs:Math.round(g.tqs),cps:Math.round(g.cps),dec:calDecision(g,[]).t,dims:g.dims.map(d=>d.k).join(),visib:g.visib,niv2:pl['Google'].camps.map(c=>c.nombre).join()};
+    o.orgBing={dec:calDecision(bi,[]).t,visib:bi.visib,debil:bi.debil&&bi.debil.k,cat:bi.debil&&bi.debil.cat};
+    renderCalidad();
+    let iG=S._calLista.findIndex(x=>x.nombre==='Google'),iB=S._calLista.findIndex(x=>x.nombre==='Bing');
+    calAlternar(iG);calAlternar(iB);
+    let t=document.getElementById('panel-calidad').innerText;
+    o.orgTexto={opo:/Registrar oportunidad/.test(t),s1:/Caída de visibilidad/.test(t)&&/Indexación y robots/.test(t),rec:/Recomendación a SEO/.test(t),ref:/propia historia/.test(t),alertaChip:/Alerta de visibilidad/.test(t)};
+    calAccionOpo(iG);o.orgOpo={modal:!document.getElementById('modal-accion').classList.contains('hidden'),tit:/^Oportunidad orgánica: Google/.test(document.getElementById('acc-titulo').value),resp:document.getElementById('acc-resp').value==='SEO + Contenido',ref:window.accRefPendiente.ref.startsWith('opo:')};
+    cerrarAccion();calAccion(iB);o.orgS1={tit:/^Caída de visibilidad: Bing/.test(document.getElementById('acc-titulo').value),resp:document.getElementById('acc-resp').value==='SEO + Desarrollo',ref:window.accRefPendiente.ref.startsWith('cal:')};cerrarAccion();
+    // ---- directo ----
+    calCambiarTipo('directo');
+    const D=calAnalisisDirecto()[0],dt=D.total,dd=calDirectoDecision(dt,[]);
+    o.dir={picos:dt.picos.length,atr:dt.checks.atr,est:dt.checks.est,dec:dd.t,cat:dd.cat,suf:dt.suf,disp:D.disp.map(x=>x.nombre).join()};
+    renderCalidad();let iD=S._calLista.findIndex(x=>x.nombre==='Directo (total)');calAlternar(iD);t=document.getElementById('panel-calidad').innerText;
+    o.dirTexto={chequeos:/Estabilidad/.test(t)&&/Limpieza de atribución/.test(t),d1:/Atribución dudosa/.test(t)&&/Campañas activas/.test(t),pico:/Días con pico sin evento registrado/.test(t),sinScore:!/TQS/.test(t)};
+    calAccionDir(iD);o.dirAccion={tit:/^Atribución dudosa: Directo \(total\)/.test(document.getElementById('acc-titulo').value),resp:document.getElementById('acc-resp').value==='Analítica + Marketing + CRM',ref:window.accRefPendiente.ref.startsWith('dir:')};cerrarAccion();
+    // sin pico → proteger
+    S.registros=S.registros.map(r=>r.s==='(direct) / (none)'&&r.ses===30000?{...r,ses:10000,pdp:5000,car:1000,chk:600,ped:300,ing:300*1000}:r);
+    const D2=calAnalisisDirecto()[0];o.dirProteger=calDirectoDecision(D2.total,[]).t==='Proteger'&&D2.total.checks.atr==='ok';
+    // un evento registrado explica el pico
+    S.registros=R;S.config.eventos=[{nombre:'Campaña de prueba',desde:addDias(ini,9),hasta:addDias(ini,9)}];o.dirEvento=calAnalisisDirecto()[0].total.picos.length===0;S.config.eventos=[];
+    // ---- CRM ----
+    calCambiarTipo('crm');
+    const C=calAnalisis('crm')[0],cor=C.plat.find(x=>x.nombre==='Correo'),cm=Object.fromEntries(cor.camps.map(c=>[c.nombre,c]));
+    const win=cm['Winback'].ev,news=cm['Newsletter semanal'].ev,carr=cm['Carrito abandonado'].ev;
+    o.crm={canal:C.plat.map(x=>x.nombre).join(),win:calDecision(win,[]).t,newsCat:news.debil&&news.debil.cat,newsDec:calDecision(news,[]).t,carrCat:carr.debil&&carr.debil.cat,carrDim:carr.debil&&carr.debil.k};
+    renderCalidad();let iW=S._calLista.findIndex(x=>x.nombre==='Winback'),iN=S._calLista.findIndex(x=>x.nombre==='Newsletter semanal');calAlternar(iW);calAlternar(iN);t=document.getElementById('panel-calidad').innerText;
+    o.crmTexto={control:/Antes de ampliar: incrementalidad/.test(t)&&/Registrar prueba de control/.test(t),c4:/Posible fatiga/.test(t),rec:/Recomendación a CRM/.test(t),sinResp:/Sin dato: la plataforma de CRM no está conectada/.test(t)};
+    calPruebaControl(iW);o.crmCtl={tit:/^Prueba de control: Winback/.test(document.getElementById('acc-titulo').value),resp:document.getElementById('acc-resp').value==='CRM + Analista',fecha:document.getElementById('acc-fecha').value===addDias(hoyISO(),14),ref:window.accRefPendiente.ref.startsWith('ctl:'),det:/incrementalidad sin validar/.test(document.getElementById('acc-detalle').value)};cerrarAccion();
+    calAccion(iN);o.crmC4={tit:/^Posible fatiga: Newsletter/.test(document.getElementById('acc-titulo').value),resp:document.getElementById('acc-resp').value==='CRM'};cerrarAccion();
+    // campaña nueva sin historia usa la de su canal de mensaje
+    const R2=R.concat(Array.from({length:28},(_,i)=>fila(addDias(ini,i),'Web','sms / crm','Promo SMS',2000,0.5,0.1,0.6,0.5,1000)));
+    S.registros=R2;const C2=calAnalisis('crm')[0],sms=C2.plat.find(x=>x.nombre==='SMS');o.crmSms={nivel1:calDecision(sms.ev,[]).t,camp:sms.camps[0].nombre};
+    
+    o.ok={selector:o.selector,
+     org:o.orgBuscadores==='Bing,Google'&&o.orgGoogle.dec==='Proteger y crecer'&&o.orgGoogle.dims==='vol,vis,car,chk,ped'&&o.orgGoogle.niv2==='Móvil'&&o.orgBing.dec==='Alerta de visibilidad'&&o.orgBing.visib&&o.orgBing.cat==='S1',
+     orgTexto:Object.values(o.orgTexto).every(Boolean)&&Object.values(o.orgOpo).every(Boolean)&&Object.values(o.orgS1).every(Boolean),
+     dir:o.dir.picos===1&&o.dir.dec==='Auditar el etiquetado'&&o.dir.cat==='D1'&&o.dirProteger&&o.dirEvento,
+     dirTexto:Object.values(o.dirTexto).every(Boolean)&&Object.values(o.dirAccion).every(Boolean),
+     crm:o.crm.win==='Candidato a ampliar · incrementalidad sin validar'&&o.crm.newsCat==='C4'&&o.crm.newsDec==='Mantener, sin ampliar'&&o.crm.carrCat==='C3'&&o.crm.carrDim==='ped',
+     crmTexto:Object.values(o.crmTexto).every(Boolean)&&Object.values(o.crmCtl).every(Boolean)&&Object.values(o.crmC4).every(Boolean),
+     crmSms:o.crmSms.nivel1==='Sin referencia'};
+    return o.ok;});
+  await pNp.close();
+  check('C105', 'Tráfico y Conversión → Calidad del tráfico para orgánico, directo y CRM: selector de tipo, referencia propia, alerta de visibilidad, chequeos de directo y picos sin evento, fatiga y prueba de control del CRM, y acciones registrables de cada catálogo', Object.values(np).every(Boolean), JSON.stringify(np));
   check('C92', 'Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces «Abrir en otra pestaña», marcos con aviso de carga, fallo y reintento, alto ajustado, guía de uso con 9 desplegables y semáforo por pacing) y el portal respeta el modo oscuro del dispositivo', Object.values(hrc).every(Boolean) && Object.values(dkTema).every(Boolean), JSON.stringify({ hrc, dkTema }));
   check('C85', 'Hoy → «Lo más importante esta semana»: cada herramienta guarda su resumen (una sola vez si no cambia) y Hoy lo lee con fecha de actualización, aviso de resumen viejo, filtro por perfil, texto escapado y enlaces seguros', Object.values(rs).every(Boolean) && [pbC, pbT, pbD].every(o => Object.values(o).every(Boolean)) && pbR.guardado && pbR.unaVez, JSON.stringify({ rs, pbC, pbT, pbD, pbR }));
   check('C84', 'Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace a la pestaña de cada herramienta (los archivos y los paneles de destino existen) y el texto cambia con el perfil Gerente, Analista o Ambos', hy.hay && hy.enlaces.length === 6 && dest && hy.ambos && hy.gerente && hy.analista && hy.plegado, JSON.stringify({ hy, dest }));

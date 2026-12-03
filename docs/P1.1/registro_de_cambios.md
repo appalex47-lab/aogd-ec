@@ -624,3 +624,15 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Antes de escalar** (cuando la recomendación es candidato a escalar): checklist de validación económica (Paid Media confirma que el CPA está dentro del objetivo; estabilidad de 2 a 4 semanas; prueba de escala acotada; criterio de conversión en 90 % o más de la línea base y score sin caer más de 10 puntos; registro de la decisión) y botón «Registrar prueba de escala», que guarda la línea base para el seguimiento.
 - Metodología actualizada (`docs/metodologia_calidad_trafico.md`): modo sin CPA y datos requeridos.
 - Pruebas: 104/104 (nueva C104).
+
+---
+
+# Calidad del tráfico: orgánico, directo y CRM (Fase 1 de la metodología del tráfico no pagado)
+
+- **Selector «Tipo de tráfico»** en la pestaña «Calidad del tráfico» (Tráfico y Conversión, autorizado por el propietario): Pago, Orgánico (SEO), Directo y CRM. Web y App siguen por separado. Metodología: `docs/metodologia_trafico_no_pago.md`.
+- **Referencia propia:** orgánico, directo y CRM se comparan contra su propia historia de las 12 semanas previas, sin días de evento (no contra otros canales). Una campaña de CRM nueva usa la de su canal de mensaje; sin historia, «sin referencia».
+- **Orgánico:** nivel 1 por buscador y nivel 2 por dispositivo (la página de destino llega con la Fase 2). TQS con volumen (sesiones por día), vistas de producto y carritos por sesión; CPS igual que en pago. Decisiones: proteger y crecer, mantener, corregir, investigar. **Alerta de visibilidad** cuando las sesiones llevan 2 semanas seguidas 20 % o más bajo su historia, sin importar el score. Catálogo S1 a S4 con responsables; la oportunidad (S4) es registrable.
+- **Directo:** sin score; cuatro chequeos (estabilidad, conversión, valor y limpieza de atribución: picos sin evento registrado y más de 5 % de sesiones sin fuente). Decisiones: proteger, auditar el etiquetado, investigar la caída, corregir. Catálogo D1 a D3.
+- **CRM:** nivel 1 por canal de mensaje (correo, SMS, push, WhatsApp) y nivel 2 por campaña. Decisiones: ampliar solo con prueba de control («incrementalidad sin validar»), mantener, optimizar, reducir frecuencia o pausar. Conversión por debajo de su propia historia = posible fatiga (C4). Checklist y botón «Registrar prueba de control» (grupo de control sugerido 10 % por 2 semanas; por validar). Sin datos de respuesta, bajas ni quejas (Fase 2).
+- Todas las fichas traen hallazgo, hipótesis, qué revisar con responsable, plazo, validación y cierre, y guardan la línea base para el seguimiento antes y después.
+- Pruebas: 105/105 (nueva C105).

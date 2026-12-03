@@ -158,5 +158,5 @@ La atribución por último clic **sobrestima** al CRM: muchos clientes habrían 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Este documento | Hecho |
-| 1 | Selector «Tipo de tráfico» en la pestaña Calidad del tráfico (Pago, Orgánico, Directo, CRM). Reutiliza el motor de puntuación con referencia propia y vocabulario de decisión de cada tipo; para directo, los cuatro chequeos; fichas con su catálogo de acciones | Pendiente de autorización |
+| 1 | Selector «Tipo de tráfico» en la pestaña Calidad del tráfico (Pago, Orgánico, Directo, CRM). Reutiliza el motor de puntuación con referencia propia y vocabulario de decisión de cada tipo; para directo, los cuatro chequeos; fichas con su catálogo de acciones. El nivel 2 de orgánico y directo es el dispositivo, porque la página de destino llega con la Fase 2 | Hecho |
 | 2 | Página de destino, nuevos y recurrentes, Search Console y datos de la plataforma de CRM; ingreso incremental con grupo de control | Pendiente de datos |
