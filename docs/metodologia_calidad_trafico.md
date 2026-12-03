@@ -230,7 +230,6 @@ Una acción no se da por completada porque alguien modificó una página: se com
 
 Sin inversión ni CPA objetivo se puede evaluar calidad y conversión, pero no afirmar rentabilidad.
 
-<<<<<<< HEAD
 ### Modo sin CPA (lo que se hace mientras no haya costo)
 
 El CPA lo tienen Paid Media o Finanzas. Mientras no esté en los datos, la evaluación sigue y la recomendación de escalar se marca **«CPA sin validar»**. Para no quedarse solo con la calidad:
@@ -240,8 +239,6 @@ El CPA lo tienen Paid Media o Finanzas. Mientras no esté en los datos, la evalu
 3. **Prueba de escala acotada:** Paid Media sube el volumen de la campaña candidata (sugerido +20 % durante 2 semanas, por validar) y se comprueba que la conversión se mantiene en 90 % o más de la línea base y que el score limitante no baja más de 10 puntos. Si cae, hay saturación y no se sigue escalando.
 4. **No se inventa un CPA aproximado:** daría una falsa seguridad económica.
 
-=======
->>>>>>> origin/main
 ## 11. Módulo App (Fase 2)
 
 No usa exactamente los indicadores de Ecommerce: añade activación.
@@ -283,10 +280,7 @@ Los periodos se comparan con días equivalentes y considerando promociones, esta
 | Vistas de producto, carritos, checkouts, pedidos (conteos de evento) | 1 | GA4 | Sí |
 | Fuente/medio, campaña, dispositivo, canal (Web, iOS, Android) | 1 | GA4 | Sí |
 | Pedidos reales para conciliar | 1 | Comercial | Sí (conciliación en Configuración) |
-<<<<<<< HEAD
 | Ingresos por compras (columna `Ingresos`) | 1 | GA4 | Opcional: sí, si el export la trae |
-=======
->>>>>>> origin/main
 | Sesiones engaged | 2 | GA4 | No |
 | Sesiones con `view_item`, `add_to_cart`, `begin_checkout`, `purchase` | 2 | GA4 (nivel sesión) | No |
 | Primera fuente y campaña del usuario, activación | 2 | GA4 App | No |
@@ -298,9 +292,6 @@ Los periodos se comparan con días equivalentes y considerando promociones, esta
 |---|---|---|
 | 0 | Este documento: diccionario, fórmulas, referencias, bandas, reglas y catálogo | Hecho |
 | 1 | Pestaña «Calidad del tráfico» en Tráfico y Conversión: TQS parcial y CPS por plataforma y por campaña de pago, Web y App por separado, suficiencia, tracking, decisión sugerida, ficha con catálogo y acción registrable con seguimiento | Hecho (ver `docs/P1.1/registro_de_cambios.md`) |
-<<<<<<< HEAD
 | 1.5 | Ingreso por sesión y ticket por campaña, checklist de validación económica y prueba de escala (modo sin CPA) | Hecho |
-=======
->>>>>>> origin/main
 | 2 | Datos nuevos (engagement, sesiones por evento, App, inversión) y score completo con control económico | Pendiente de datos |
 | 3 | Calibración con 8–12 semanas, ponderaciones y bandas definitivas, y panel de control | Pendiente |
