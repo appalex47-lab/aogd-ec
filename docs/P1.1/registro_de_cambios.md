@@ -599,3 +599,18 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **Prioridad:** 4 puntos: volumen (valor de la demanda en el cuartil alto), constancia (demanda en al menos el 75 % de las semanas), tendencia (+50 % o más contra el periodo anterior con al menos 30 piezas) y no atendida (más del 30 % de lo pedido se negó). Alta con 3 o 4, media con 2, baja con 0 o 1. Calibrado con los últimos 90 días reales (≈7 % alta, 20 % media, 73 % baja). Los umbrales se ajustan en Configuración.
 - **Base de datos:** funciones `demanda_prioridad` (valida el dispositivo) y `demanda_prioridad_calculo` (cálculo, sin acceso directo).
 - Autorizado por el propietario. Pruebas: 102/102 (nueva C102).
+
+---
+
+# Tráfico y Conversión: metodología de calidad del tráfico (Fase 0 y Fase 1)
+
+- **Fase 0:** `docs/metodologia_calidad_trafico.md`: frontera de la evaluación, arquitectura de tres niveles, diccionario de indicadores y fórmulas, puntuación (TQS y CPS), referencias, bandas y decisiones, condiciones que prevalecen, suficiencia de datos, catálogo de acciones correctivas A–E, ficha del hallazgo, control económico, módulo App, protocolo y datos requeridos. Pesos, bandas y umbrales: propuesta por calibrar.
+- **Fase 1:** nueva pestaña **«Calidad del tráfico»** en Tráfico y Conversión (autorizada por el propietario):
+  - Solo tráfico de pago (búsqueda, social, display, shopping y afiliados). **Web y App por separado**, cada uno con su propia referencia (tráfico de pago del mismo canal de las 12 semanas previas, sin días de eventos).
+  - Nivel 1 por plataforma (Meta Ads, Google Ads, TikTok Ads, Afiliados, Otras) y nivel 2 por campaña dentro de cada plataforma.
+  - **TQS** (parcial: vistas de producto y carritos por sesión; sin engagement) y **CPS** (checkouts por carrito y pedidos por checkout), con puntos = peso × mín(1, resultado ÷ referencia), normalizados con las dimensiones que tienen muestra.
+  - Estado por el menor de los dos scores; recomendación a Paid Media (escalar siempre «CPA sin validar»); condiciones que prevalecen: conversión final baja no escala, muestra insuficiente o preliminar, y tracking inconsistente suspende el diagnóstico.
+  - Ficha por fila: indicadores contra la referencia, etapa débil (primera bajo 90 %), hipótesis, qué revisar y cómo accionar con responsable sugerido, plazo, validación y cierre, y situaciones de fuente contra campaña.
+  - «Registrar acción» prellena título, detalle, responsable, fecha (7 días) y métrica, y guarda la línea base para el seguimiento antes y después.
+- Límites de la Fase 1 declarados en pantalla: conteos de eventos de GA4, sin engagement ni costo (no se afirma rentabilidad). La Fase 2 requiere datos nuevos.
+- Pruebas: 103/103 (nueva C103).
