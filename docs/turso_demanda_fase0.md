@@ -191,9 +191,47 @@ Los CHECK de canal (`Web/App/WhatsApp/Llamadas`, `Web/iOS/Android`) se conservan
 - Un dispositivo no autorizado no obtiene datos del intermediario.
 - Vuelta atrás a Supabase con un solo cambio de configuración durante las Fases 1 y 2.
 
-## 9. Decisiones que necesito del equipo
+## 9. Decisiones
 
-1. **¿Dónde corre el intermediario?** (Cloudflare Workers, Vercel o Supabase Edge Functions). Hoy el repo es estático y no tiene backend.
-2. **Opción A, B o C** para los datos de Comercial (§4). Recomendada: A.
-3. **¿Motivo de Turso?** (costo, límites, independencia de Supabase). Si es costo o límites, conviene confirmar primero R1 con el plan de Turso.
-4. **¿Quién crea la cuenta/base de Turso y guarda los tokens?** Los tokens no pasan por el repo ni por este chat.
+| # | Decisión | Estado |
+|---|---|---|
+| 1 | Dónde corre el intermediario | **Resuelta: Cloudflare Workers** |
+| 2 | Motivo de Turso | **Resuelto: costo y límites de Supabase** (ver §10) |
+| 3 | Datos de Comercial: opción A, B o C (§4) | Pendiente. Recomendada: A |
+| 4 | Quién crea la cuenta/base de Turso y guarda los tokens (en Cloudflare como secretos; nunca en el repo ni en el chat) | Pendiente |
+
+## 10. Costo y límites: Supabase hoy frente a Turso y Workers
+
+### 10.1 Tamaño actual en Supabase (medido)
+
+Base total: **377 MB**. Por tabla: `demanda_ga4_productos` 195 MB, `comercial_lineas` 76 MB, `comercial_registros` 49 MB, `trafico_registros` 25 MB, `demanda_negados` 19 MB, el resto menos de 1 MB.
+
+- Lo que se movería con Demanda: ~215 MB propios + ~125 MB de la réplica de Comercial (opción A) ≈ **340 MB en Postgres**. En SQLite suele ocupar menos (sin la sobrecarga por fila de Postgres y con `WITHOUT ROWID`), pero es una estimación: se mide en la Fase 1.
+- Dato clave: el plan gratuito de Supabase permite 500 MB por proyecto, y este proyecto ya usa 377 MB (75 %). No sé en qué plan está tu cuenta; confírmalo en Supabase → Billing.
+
+### 10.2 Límites publicados (consultados el 2026-12-04; verificar antes de decidir)
+
+| Servicio | Plan | Límites relevantes |
+|---|---|---|
+| Supabase | Free | 500 MB de base por proyecto; 5 GB de egress sin caché y 5 GB con caché al mes; los proyectos se pausan tras una semana sin actividad |
+| Turso | Free | 5 GB de almacenamiento, 500 millones de filas leídas y 10 millones de filas escritas al mes. **Si se supera cualquier métrica, las bases se bloquean** |
+| Turso | Developer ($5.99/mes) | 9 GB, 2,500 millones de filas leídas, 25 millones escritas; excedente: $1 por mil millones leídas, $1 por millón escritas, $0.75/GB |
+| Cloudflare Workers | Free | 100,000 solicitudes/día, **10 ms de CPU por invocación**, 50 subsolicitudes externas por invocación |
+
+Fuentes: [Turso pricing](https://turso.tech/pricing), [Supabase pricing](https://supabase.com/pricing), [límites de Workers](https://developers.cloudflare.com/workers/platform/limits/).
+
+### 10.3 Lo que esto implica para el diseño
+
+1. **Almacenamiento:** ~340 MB caben con holgura en los 5 GB de Turso Free.
+2. **Filas leídas es la métrica que decide.** Turso cuenta cada fila que toca la consulta, no solo las que devuelve. Orden de magnitud: un recorrido completo de `comercial_lineas` lee 241 mil filas, así que 500 millones alcanzan para unos 2,000 recorridos completos al mes. Esto exige:
+   - índices en toda consulta filtrada (las claves primarias ya empiezan por `fecha`; las de `sku` y `cliente_id` se añaden en §5);
+   - usar `demanda_cache` para `recurrencia` y `prioridad`, que son las consultas caras;
+   - medir filas leídas por pantalla en la Fase 1 y proyectarlas a un mes de uso real.
+3. **Filas escritas:** una importación diaria de GA4 es pequeña frente a 10 millones/mes; una recarga histórica completa (718 mil filas más los índices) también cabe, pero conviene hacerla una sola vez.
+4. **Bloqueo en el plan gratuito de Turso:** exceder una métrica bloquea las bases. Para un tablero que se usa a diario, recomiendo **Developer ($5.99/mes)** desde el inicio, o al menos una alerta de uso.
+5. **Workers Free (10 ms de CPU):** reenviar consultas cabe. Procesar un lote grande de importación (parsear JSON de miles de filas) puede pasar de 10 ms. Se mitiga con lotes de ~500 filas; si no alcanza, Workers de pago ($5/mes) sube el límite de CPU.
+6. **Costo total estimado a verificar:** Turso Developer + Workers Free ≈ $6/mes. Compáralo con tu plan actual de Supabase antes de migrar.
+
+### 10.4 Alternativa que conviene descartar con datos
+
+El 52 % de la base es `demanda_ga4_productos` (195 MB). Si el problema es el tope de 500 MB y no las filas leídas, otra vía sería conservar solo N meses de GA4 diario y agregar lo antiguo por semana en Supabase. Eso evitaría migrar. Lo dejo anotado como comparación, no como recomendación: depende de si necesitas el histórico diario por producto.
