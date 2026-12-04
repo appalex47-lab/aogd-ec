@@ -28,7 +28,8 @@
   <p class="sub">Copia el histórico (GA4, negados, búsquedas y el estado de Demanda) a Turso por medio del Worker <code>demanda-api</code> y verifica conteos y sumas por mes. Supabase no se modifica. Se puede repetir sin riesgo: cada fila se reescribe en su lugar.</p>
   <div class="caja"><b id="acceso">Comprobando acceso…</b></div>
   <div class="caja">
-    <button id="b-ga4" disabled>Copiar GA4</button><button id="b-negados" disabled>Copiar negados</button><button id="b-busquedas" disabled>Copiar búsquedas</button><button id="b-estado" disabled>Copiar estado</button>
+    <button id="b-ga4" disabled>Copiar GA4</button><button id="b-negados" disabled>Copiar negados</button><button id="b-busquedas" disabled>Copiar búsquedas</button><button id="b-estado" disabled>Copiar estado</button><br>
+    <b style="font-size:12px;color:#475569">Fase 2 · Comercial y tráfico:</b> <button id="b-registros" disabled>Copiar ventas por producto</button><button id="b-lineas" disabled>Copiar líneas de pedido</button><button id="b-fuentes" disabled>Copiar tráfico por fuente</button><br>
     <button id="b-ver" class="sec" disabled>Solo verificar</button>
     <progress id="prog" value="0" max="1"></progress><div id="prog-txt" style="font-size:12px;color:#475569"></div>
   </div>
@@ -43,7 +44,12 @@ const LOTE = 500, PAGINA = 1000, PARALELO = 3;
 const FUENTES = {
     ga4: { tabla: 'demanda_ga4_productos', orden: ['canal', 'sku'], sumas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'] },
     negados: { tabla: 'demanda_negados', orden: ['sucursal', 'sku'], sumas: ['veces', 'piezas', 'monto'] },
-    busquedas: { tabla: 'demanda_busquedas', orden: ['canal', 'termino'], sumas: ['veces', 'sin_resultado'] }
+    busquedas: { tabla: 'demanda_busquedas', orden: ['canal', 'termino'], sumas: ['veces', 'sin_resultado'] },
+    // Réplica de Comercial y tráfico para los cálculos de la Fase 2 (solo se lee de Supabase)
+    registros: { tabla: 'comercial_registros', orden: ['canal', 'sku'], sumas: ['unidades', 'venta', 'pedidos'] },
+    lineas: { tabla: 'comercial_lineas', orden: ['id'], sumas: ['unidades', 'venta'] },
+    fuentes: { tabla: 'trafico_registros', orden: ['canal', 'fuente', 'campana', 'dispositivo'], sumas: ['sesiones', 'pedidos'], sinConteo: true,
+        agrupar: filas => { const m = new Map(); filas.forEach(r => { const k = r.canal + '|' + r.fuente, o = m.get(k) || { fecha: r.fecha, canal: r.canal, fuente: r.fuente, sesiones: 0, pedidos: 0 }; o.sesiones += Number(r.sesiones) || 0; o.pedidos += Number(r.pedidos) || 0; m.set(k, o); }); return [...m.values()]; } }
 };
 let cli = null, ocupado = false;
 const $ = id => document.getElementById(id);
@@ -87,8 +93,10 @@ async function copiar(tipo) {
             const { data } = await leer(() => q.range(p * PAGINA, p * PAGINA + PAGINA - 1));
             if (!data.length) break;
             const m = mesDe(d), o = leidas[m] = leidas[m] || Object.assign({ n: 0 }, ...F.sumas.map(c => ({ [c]: 0 })));
-            data.forEach(r => { o.n++; F.sumas.forEach(c => { o[c] += Number(r[c]) || 0; }); });
-            for (let i = 0; i < data.length; i += LOTE) { const res = await api('POST', '/lote/' + tipo, { t0, registros: data.slice(i, i + LOTE) }); rech += res.rechazadas.length; escritas += res.escritas; if (res.rechazadas.length) log('  rechazadas: ' + JSON.stringify(res.rechazadas.slice(0, 2))); }
+            const aEscribir = F.agrupar ? F.agrupar(data) : data;   // tráfico: se agrega por día, canal y fuente
+            if (F.agrupar && data.length >= PAGINA) throw new Error('Un día de tráfico supera ' + PAGINA + ' filas; hay que paginar la agregación.');
+            aEscribir.forEach(r => { o.n++; F.sumas.forEach(c => { o[c] += Number(r[c]) || 0; }); });
+            for (let i = 0; i < aEscribir.length; i += LOTE) { const res = await api('POST', '/lote/' + tipo, { t0, registros: aEscribir.slice(i, i + LOTE) }); rech += res.rechazadas.length; escritas += res.escritas; if (res.rechazadas.length) log('  rechazadas: ' + JSON.stringify(res.rechazadas.slice(0, 2))); }
             if (data.length < PAGINA) break;
         }
         hechos++; progreso(hechos, dias.length, `${tipo}: día ${hechos} de ${dias.length} · ${fmt(escritas)} filas escritas`);
@@ -106,8 +114,8 @@ async function verificar(tipo, leidas) {
     const fin = k => { const [y, m] = k.split('-').map(Number); return `${k}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; };
     let todoOk = true, html = `<b>${tipo}</b><table><tr><th>Mes</th><th>Supabase (filas)</th>${leidas ? '<th>Leídas</th>' : ''}<th>Turso (filas)</th>${F.sumas.map(c => `<th>Σ ${c}</th>`).join('')}<th></th></tr>`;
     for (const k of meses) {
-        const c = await leer(() => cli.from(F.tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', k + '-01').lte('fecha', fin(k))), t = turso[k] || { n: 0 }, l = leidas && leidas[k];
-        let ok = (c.count || 0) === t.n && (!l || l.n === t.n); const celdas = [];
+        const c = F.sinConteo ? { count: leidas && leidas[k] ? leidas[k].n : null } : await leer(() => cli.from(F.tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', k + '-01').lte('fecha', fin(k))), t = turso[k] || { n: 0 }, l = leidas && leidas[k];
+        let ok = (F.sinConteo || (c.count || 0) === t.n) && (!l || l.n === t.n); const celdas = [];
         for (const col of F.sumas) { const tv = Number(t[col]) || 0; if (l) { const ev = l[col], bien = Math.abs(ev - tv) <= 0.05 + 1e-9 * Math.abs(ev); ok = ok && bien; celdas.push(`<td class="${bien ? '' : 'mal'}">${fmt(tv)}${bien ? '' : ' ≠ ' + fmt(ev)}</td>`); } else celdas.push(`<td>${fmt(tv)}</td>`); }
         todoOk = todoOk && ok; html += `<tr><td>${k}</td><td>${fmt(c.count)}</td>${leidas ? `<td>${l ? fmt(l.n) : '—'}</td>` : ''}<td>${fmt(t.n)}</td>${celdas.join('')}<td class="${ok ? 'ok' : 'mal'}">${ok ? '✓' : '✗'}</td></tr>`;
     }
