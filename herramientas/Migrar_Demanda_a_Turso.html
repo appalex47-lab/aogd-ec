@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Migración de Demanda a Turso</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p.sub { color: #475569; margin: 0 0 16px; font-size: 14px; }
+  .caja { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  button { background: #0f172a; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; margin: 0 6px 6px 0; }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #f1f5f9; } th:first-child, td:first-child { text-align: left; }
+  th { background: #f8fafc; color: #475569; font-size: 12px; text-transform: uppercase; }
+  .ok { color: #047857; font-weight: 700; } .mal { color: #be123c; font-weight: 700; }
+  #registro { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; height: 200px; overflow: auto; white-space: pre-wrap; }
+  progress { width: 100%; height: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Migración de Demanda: Supabase → Turso</h1>
+  <p class="sub">Copia el histórico (GA4, negados, búsquedas y el estado de Demanda) a Turso por medio del Worker <code>demanda-api</code> y verifica conteos y sumas por mes. Supabase no se modifica. Se puede repetir sin riesgo: cada fila se reescribe en su lugar.</p>
+  <div class="caja"><b id="acceso">Comprobando acceso…</b></div>
+  <div class="caja">
+    <button id="b-ga4" disabled>Copiar GA4</button><button id="b-negados" disabled>Copiar negados</button><button id="b-busquedas" disabled>Copiar búsquedas</button><button id="b-estado" disabled>Copiar estado</button>
+    <button id="b-ver" class="sec" disabled>Solo verificar</button>
+    <progress id="prog" value="0" max="1"></progress><div id="prog-txt" style="font-size:12px;color:#475569"></div>
+  </div>
+  <div id="resultados"></div>
+  <div class="caja"><b>Registro</b><div id="registro"></div></div>
+</main>
+<script>
+const API = 'https://demanda-api.appalex47.workers.dev';
+const SB_URL = 'https://vwbhwiivynuzzxsosjgd.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM';
+const LOTE = 500, PAGINA = 1000, PARALELO = 3;
+const FUENTES = {
+    ga4: { tabla: 'demanda_ga4_productos', orden: ['canal', 'sku'], sumas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'] },
+    negados: { tabla: 'demanda_negados', orden: ['sucursal', 'sku'], sumas: ['veces', 'piezas', 'monto'] },
+    busquedas: { tabla: 'demanda_busquedas', orden: ['canal', 'termino'], sumas: ['veces', 'sin_resultado'] }
+};
+let cli = null, ocupado = false;
+const $ = id => document.getElementById(id);
+const log = m => { const r = $('registro'); r.textContent += new Date().toLocaleTimeString() + '  ' + m + '\n'; r.scrollTop = r.scrollHeight; };
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => n === null || n === undefined ? '—' : Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+
+async function jwt() { const { data: { session } } = await cli.auth.getSession(); return session ? session.access_token : null; }
+async function api(metodo, ruta, cuerpo) {
+    for (let k = 0; ; k++) {
+        try {
+            const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + await jwt(), 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) return d;
+            if (r.status < 500 && r.status !== 429) { const e = new Error(d.error || 'HTTP ' + r.status); e.estado = r.status; throw e; }
+            throw new Error('HTTP ' + r.status);
+        } catch (e) { if (e.estado || k >= 3) throw e; await pausa(800 * (k + 1)); }
+    }
+}
+async function leer(q) { for (let k = 0; ; k++) { const r = await q(); if (!r.error) return r; if (k >= 3) throw r.error; await pausa(800 * (k + 1)); } }
+const mesDe = f => f.slice(0, 7);
+function diasEntre(a, z) { const out = []; for (let t = Date.parse(a); t <= Date.parse(z); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
+function progreso(h, n, txt) { $('prog').max = Math.max(1, n); $('prog').value = h; $('prog-txt').textContent = txt || ''; }
+function bloquear(b) { ocupado = b; document.querySelectorAll('button').forEach(x => { x.disabled = b || !cli; }); }
+
+async function extremos(tabla) {
+    const un = async asc => { const r = await leer(() => cli.from(tabla).select('fecha').order('fecha', { ascending: asc }).limit(1)); return r.data[0] ? r.data[0].fecha : null; };
+    return [await un(true), await un(false)];
+}
+
+// Copia una fuente día por día y devuelve lo que LEYÓ de Supabase, agregado por mes (conteo y sumas).
+async function copiar(tipo) {
+    const F = FUENTES[tipo], [a, z] = await extremos(F.tabla);
+    if (!a) { log(tipo + ': Supabase no tiene datos.'); return { leidas: {}, rechazadas: 0 }; }
+    const dias = diasEntre(a, z), t0 = new Date().toISOString(), leidas = {}; let hechos = 0, rech = 0, escritas = 0;
+    log(`${tipo}: ${dias.length} días (${a} a ${z}).`);
+    const cols = '*';
+    async function dia(d) {
+        for (let p = 0; ; p++) {
+            let q = cli.from(F.tabla).select(cols).eq('fecha', d); F.orden.forEach(c => { q = q.order(c); });
+            const { data } = await leer(() => q.range(p * PAGINA, p * PAGINA + PAGINA - 1));
+            if (!data.length) break;
+            const m = mesDe(d), o = leidas[m] = leidas[m] || Object.assign({ n: 0 }, ...F.sumas.map(c => ({ [c]: 0 })));
+            data.forEach(r => { o.n++; F.sumas.forEach(c => { o[c] += Number(r[c]) || 0; }); });
+            for (let i = 0; i < data.length; i += LOTE) { const res = await api('POST', '/lote/' + tipo, { t0, registros: data.slice(i, i + LOTE) }); rech += res.rechazadas.length; escritas += res.escritas; if (res.rechazadas.length) log('  rechazadas: ' + JSON.stringify(res.rechazadas.slice(0, 2))); }
+            if (data.length < PAGINA) break;
+        }
+        hechos++; progreso(hechos, dias.length, `${tipo}: día ${hechos} de ${dias.length} · ${fmt(escritas)} filas escritas`);
+    }
+    const cola = dias.slice(); await Promise.all(Array.from({ length: PARALELO }, async () => { while (cola.length) await dia(cola.shift()); }));
+    log(`${tipo}: ${fmt(escritas)} filas escritas en Turso, ${rech} rechazadas.`);
+    return { leidas, rechazadas: rech };
+}
+
+// Compara, mes por mes: filas en Supabase (conteo exacto de la base), filas leídas, filas en Turso y sumas.
+async function verificar(tipo, leidas) {
+    const F = FUENTES[tipo], [a, z] = await extremos(F.tabla), div = $('resultados'); let caja = $('v-' + tipo); if (!caja) { caja = document.createElement('div'); caja.className = 'caja'; caja.id = 'v-' + tipo; div.appendChild(caja); }
+    if (!a) { caja.textContent = tipo + ': Supabase no tiene datos.'; return true; }
+    const meses = [...new Set(diasEntre(a, z).map(mesDe))], turso = Object.fromEntries((await api('POST', '/resumen/' + tipo, {})).meses.map(m => [m.mes, m]));
+    const fin = k => { const [y, m] = k.split('-').map(Number); return `${k}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; };
+    let todoOk = true, html = `<b>${tipo}</b><table><tr><th>Mes</th><th>Supabase (filas)</th>${leidas ? '<th>Leídas</th>' : ''}<th>Turso (filas)</th>${F.sumas.map(c => `<th>Σ ${c}</th>`).join('')}<th></th></tr>`;
+    for (const k of meses) {
+        const c = await leer(() => cli.from(F.tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', k + '-01').lte('fecha', fin(k))), t = turso[k] || { n: 0 }, l = leidas && leidas[k];
+        let ok = (c.count || 0) === t.n && (!l || l.n === t.n); const celdas = [];
+        for (const col of F.sumas) { const tv = Number(t[col]) || 0; if (l) { const ev = l[col], bien = Math.abs(ev - tv) <= 0.05 + 1e-9 * Math.abs(ev); ok = ok && bien; celdas.push(`<td class="${bien ? '' : 'mal'}">${fmt(tv)}${bien ? '' : ' ≠ ' + fmt(ev)}</td>`); } else celdas.push(`<td>${fmt(tv)}</td>`); }
+        todoOk = todoOk && ok; html += `<tr><td>${k}</td><td>${fmt(c.count)}</td>${leidas ? `<td>${l ? fmt(l.n) : '—'}</td>` : ''}<td>${fmt(t.n)}</td>${celdas.join('')}<td class="${ok ? 'ok' : 'mal'}">${ok ? '✓' : '✗'}</td></tr>`;
+    }
+    caja.innerHTML = html + '</table>' + `<div class="${todoOk ? 'ok' : 'mal'}" style="margin-top:6px">${todoOk ? 'Coincide: filas y sumas iguales.' : 'NO coincide: revisa los meses marcados.'}${leidas ? '' : ' (sin sumas de origen: solo se compararon conteos)'}</div>`;
+    log(`${tipo}: verificación ${todoOk ? 'OK' : 'CON DIFERENCIAS'}.`); return todoOk;
+}
+
+async function copiarEstado() {
+    const { data, error } = await cli.from('demanda_estado').select('*').eq('id', 'principal').maybeSingle(); if (error) throw error;
+    if (!data) { log('estado: Supabase no tiene estado.'); return; }
+    const v = (await api('GET', '/estado')).version, r = await api('PUT', '/estado', { acciones: data.acciones || [], config: data.config || {}, version: v });
+    const t = await api('GET', '/estado'), ok = JSON.stringify(t.acciones) === JSON.stringify(data.acciones || []) && JSON.stringify(t.config) === JSON.stringify(data.config || {});
+    log(`estado: ${(data.acciones || []).length} acciones copiadas (versión Turso ${r.version}); ${ok ? 'verificado igual' : 'DIFERENTE'}.`);
+}
+
+async function correr(fn) { if (ocupado) return; bloquear(true); try { await fn(); } catch (e) { console.error(e); log('ERROR: ' + (e.message || JSON.stringify(e))); } finally { progreso(0, 1, ''); bloquear(false); } }
+for (const t of Object.keys(FUENTES)) $('b-' + t).onclick = () => correr(async () => { const r = await copiar(t); await verificar(t, r.leidas); });
+$('b-estado').onclick = () => correr(copiarEstado);
+$('b-ver').onclick = () => correr(async () => { for (const t of Object.keys(FUENTES)) await verificar(t, null); });
+
+(async () => {
+    try {
+        cli = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+        const { data: { session } } = await cli.auth.getSession();
+        if (!session) { $('acceso').textContent = 'Sin sesión. Abre primero Demanda.html y entra con la clave de acceso; luego vuelve a esta página.'; return; }
+        const { data: ok, error } = await cli.rpc('tablero_es_dispositivo_autorizado'); if (error) throw error;
+        if (!ok) { $('acceso').textContent = 'Este dispositivo no está autorizado. Abre Demanda.html, entra con la clave de acceso y vuelve.'; return; }
+        const h = await fetch(API + '/health').then(r => r.json()); if (!h.ok) throw new Error('El Worker no responde');
+        $('acceso').textContent = '✓ Dispositivo autorizado y Worker en línea.'; $('acceso').className = 'ok'; bloquear(false);
+    } catch (e) { console.error(e); $('acceso').textContent = 'No se pudo comprobar el acceso: ' + (e.message || e); }
+})();
+</script>
+</body>
+</html>

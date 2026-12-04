@@ -1,0 +1,11 @@
+# Referencia de configuración (el despliegue de este repo lo hace desplegar.sh por la API de Cloudflare).
+name = "demanda-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+TURSO_URL = "https://demanda-appalex47-lab.aws-us-west-2.turso.io"
+SUPABASE_URL = "https://vwbhwiivynuzzxsosjgd.supabase.co"
+# La clave anon de Supabase es pública (ya está en herramientas/Demanda.html); se pasa en el despliegue.
+# ORIGENES = "https://tu-dominio.example"   # lista separada por comas; por defecto "*"
+# Secretos (nunca en el repo): TURSO_READ_TOKEN, TURSO_WRITE_TOKEN

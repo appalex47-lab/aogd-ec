@@ -1,0 +1,182 @@
+// Intermediario de Demanda: navegador -> Worker -> Turso (docs/turso_demanda_fase0.md, §3).
+// - El navegador nunca manda SQL: solo llama a endpoints con nombre.
+// - Autoriza con el mismo JWT anónimo de Supabase del navegador, preguntando a
+//   tablero_es_dispositivo_autorizado() (un dispositivo no autorizado no obtiene nada).
+// - Los tokens de Turso viven solo aquí como secretos: TURSO_READ_TOKEN (lectura) y TURSO_WRITE_TOKEN (escritura).
+
+const MAX_FILAS_LOTE = 1000;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Columnas permitidas por tipo. Tipos: f fecha · t texto · tn texto o nulo · i entero · r real · n real o nulo.
+const TIPOS = {
+    ga4: { tabla: 'demanda_ga4_productos', pk: ['fecha', 'canal', 'sku'], req: ['sku'], canal: true,
+        cols: { fecha: 'f', canal: 't', sku: 't', producto: 't', vistas: 'i', carritos: 'i', checkouts: 'i', compras: 'i', ingreso: 'n' } },
+    busquedas: { tabla: 'demanda_busquedas', pk: ['fecha', 'canal', 'termino'], req: ['termino'], canal: true,
+        cols: { fecha: 'f', canal: 't', termino: 't', veces: 'i', sin_resultado: 'i' } },
+    negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
+        cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
+};
+const SUMAS = { ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'] };
+const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
+
+class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
+
+// ---------- Turso (HTTP, protocolo Hrana v2) ----------
+const arg = v => v === null || v === undefined ? { type: 'null' }
+    : typeof v === 'number' ? (Number.isInteger(v) ? { type: 'integer', value: String(v) } : { type: 'float', value: v })
+    : { type: 'text', value: String(v) };
+const dec = c => c.type === 'null' ? null : c.type === 'integer' ? Number(c.value) : c.value;
+
+async function sql(env, escribe, stmts) {
+    const token = escribe ? env.TURSO_WRITE_TOKEN : env.TURSO_READ_TOKEN;
+    const r = await fetch(env.TURSO_URL + '/v2/pipeline', {
+        method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify({ requests: [...stmts.map(s => ({ type: 'execute', stmt: { sql: s.sql, args: (s.args || []).map(arg) } })), { type: 'close' }] })
+    });
+    if (!r.ok) throw new Err(502, 'La base no respondió (' + r.status + ')');
+    const j = await r.json();
+    return j.results.slice(0, stmts.length).map(x => {
+        if (x.type === 'error') throw new Err(502, 'Error de base de datos: ' + String(x.error && x.error.message).slice(0, 200));
+        const res = x.response.result;
+        return { filas: res.rows.map(row => Object.fromEntries(row.map((c, i) => [res.cols[i].name, dec(c)]))), afectadas: res.affected_row_count };
+    });
+}
+const uno = async (env, escribe, s) => (await sql(env, escribe, [s]))[0];
+
+// ---------- Autorización (Supabase) ----------
+const autorizados = new Map();   // JWT -> expira (ms); solo dura lo que viva el aislado
+async function autorizar(req, env) {
+    const h = req.headers.get('authorization') || '', jwt = h.replace(/^Bearer\s+/i, '');
+    if (!jwt) throw new Err(401, 'Falta la sesión.');
+    const hasta = autorizados.get(jwt); if (hasta && hasta > Date.now()) return;
+    const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/tablero_es_dispositivo_autorizado', {
+        method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY, authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: '{}'
+    });
+    if (!r.ok || (await r.json()) !== true) throw new Err(403, 'Dispositivo no autorizado.');
+    if (autorizados.size > 200) autorizados.clear();
+    autorizados.set(jwt, Date.now() + 5 * 60 * 1000);
+}
+
+// ---------- Validación de filas ----------
+function limpia(tipo, f, t0) {
+    const e = TIPOS[tipo], o = {};
+    for (const [c, k] of Object.entries(e.cols)) {
+        let v = f[c];
+        if (v === undefined || v === null || v === '') v = (k === 'tn' || k === 'n') ? null : (k === 'i' || k === 'r') ? 0 : (DEFECTO[c] ?? '');
+        if (k === 'f') { if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Error('fecha inválida'); }
+        else if (k === 't' || k === 'tn') { if (v !== null) v = String(v).replace(/\u0000/g, '').slice(0, 300); }
+        else if (v !== null) { v = Number(v); if (!isFinite(v)) { if (k === 'n') v = null; else v = 0; } else if (k === 'i') v = Math.max(-2147483648, Math.min(2147483647, Math.round(v))); }
+        o[c] = v;
+    }
+    for (const c of e.req) if (!o[c]) throw new Error('falta ' + c);
+    o.actualizado_en = t0;
+    return o;
+}
+
+// ---------- Endpoints ----------
+const rangoOk = (a, z) => { if (!FECHA.test(a || '') || !FECHA.test(z || '')) throw new Err(400, 'Rango de fechas inválido.'); };
+const tipoDe = t => { const e = TIPOS[t]; if (!e) throw new Err(404, 'Tipo desconocido.'); return e; };
+const t0Ok = t => { if (typeof t !== 'string' || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(t)) throw new Err(400, 'Marca de tiempo inválida.'); return t; };
+
+async function invalidarCobertura(env, tipo) { await uno(env, true, { sql: 'DELETE FROM demanda_cache WHERE clave = ?', args: ['cobertura:' + tipo] }); }
+
+const RUTAS = {
+    async estado_get(env) {
+        await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
+        const { filas } = await uno(env, false, { sql: "SELECT acciones, config, version FROM demanda_estado WHERE id = 'principal'" });
+        const d = filas[0]; return { acciones: JSON.parse(d.acciones), config: JSON.parse(d.config), version: d.version };
+    },
+    async estado_put(env, b) {
+        const v = Number(b.version); if (!Number.isInteger(v) || v < 1) throw new Err(400, 'Versión inválida.');
+        const acc = JSON.stringify(b.acciones ?? []), cfg = JSON.stringify(b.config ?? {});
+        if (acc.length + cfg.length > 2e6) throw new Err(413, 'Estado demasiado grande.');
+        const r = await uno(env, true, { sql: "UPDATE demanda_estado SET acciones = ?, config = ?, version = ?, actualizado_en = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 'principal' AND version = ?", args: [acc, cfg, v + 1, v] });
+        if (!r.afectadas) throw new Err(409, 'La versión cambió: otro dispositivo guardó antes.');
+        return { version: v + 1 };
+    },
+    async lote(env, b, tipo) {
+        const e = tipoDe(tipo), t0 = t0Ok(b.t0), reg = Array.isArray(b.registros) ? b.registros : null;
+        if (!reg || !reg.length || reg.length > MAX_FILAS_LOTE) throw new Err(400, 'Lote vacío o mayor a ' + MAX_FILAS_LOTE + ' filas.');
+        const ok = [], rechazadas = [];
+        reg.forEach(f => { try { ok.push(limpia(tipo, f, t0)); } catch (x) { rechazadas.push({ fila: f, motivo: x.message }); } });
+        if (ok.length) {
+            const cols = [...Object.keys(e.cols), 'actualizado_en'], ph = '(' + cols.map(() => '?').join(',') + ')';
+            const set = cols.filter(c => !e.pk.includes(c)).map(c => `${c} = excluded.${c}`).join(', ');
+            await uno(env, true, { sql: `INSERT INTO ${e.tabla} (${cols.join(',')}) VALUES ${ok.map(() => ph).join(',')} ON CONFLICT(${e.pk.join(',')}) DO UPDATE SET ${set}`, args: ok.flatMap(o => cols.map(c => o[c])) });
+            await invalidarCobertura(env, tipo);
+        }
+        return { escritas: ok.length, rechazadas };
+    },
+    async limpiar(env, b, tipo) {   // borra las filas viejas del rango que no se reescribieron en esta carga
+        const e = tipoDe(tipo); rangoOk(b.a, b.z); const t0 = t0Ok(b.t0);
+        let q = `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ? AND actualizado_en != ?`, args = [b.a, b.z, t0];
+        if (e.canal && Array.isArray(b.canales) && b.canales.length) { q += ' AND canal IN (SELECT value FROM json_each(?))'; args.push(JSON.stringify(b.canales.map(String))); }
+        const r = await uno(env, true, { sql: q, args }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
+    },
+    async cobertura(env, b, tipo) {
+        const e = tipoDe(tipo), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: ['cobertura:' + tipo] });
+        if (c.filas[0]) return JSON.parse(c.filas[0].datos);
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS k, count(*) AS n, min(fecha) AS ini, max(fecha) AS fin, count(DISTINCT fecha) AS dias FROM ${e.tabla} GROUP BY k ORDER BY k` });
+        const meses = {}; filas.forEach(f => { meses[f.k] = { n: f.n, ini: f.ini, fin: f.fin, dias: f.dias }; });
+        const r = { filas: filas.reduce((s, f) => s + f.n, 0), desde: filas.length ? filas[0].ini : null, hasta: filas.length ? filas[filas.length - 1].fin : null, meses };
+        await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: ['cobertura:' + tipo, JSON.stringify(r)] });
+        return r;
+    },
+    async contar(env, b, tipo) {
+        const e = tipoDe(tipo); rangoOk(b.a, b.z);
+        const { filas } = await uno(env, false, { sql: `SELECT count(*) AS n FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); return { n: filas[0].n };
+    },
+    async existentes(env, b, tipo) {   // de una lista de días, cuáles ya tienen datos
+        const e = tipoDe(tipo), dias = (Array.isArray(b.dias) ? b.dias : []).filter(d => FECHA.test(d)).slice(0, 400); if (!dias.length) return { dias: [] };
+        let q = `SELECT DISTINCT fecha FROM ${e.tabla} WHERE fecha IN (SELECT value FROM json_each(?))`, args = [JSON.stringify(dias)];
+        if (e.canal && Array.isArray(b.canales) && b.canales.length) { q += ' AND canal IN (SELECT value FROM json_each(?))'; args.push(JSON.stringify(b.canales.map(String))); }
+        const { filas } = await uno(env, false, { sql: q, args }); return { dias: filas.map(f => f.fecha) };
+    },
+    async filas(env, b, tipo) {   // para respaldos: páginas ordenadas por clave
+        const e = tipoDe(tipo); rangoOk(b.a, b.z); const desde = Math.max(0, Number(b.desde) || 0), lim = Math.min(1000, Math.max(1, Number(b.limite) || 1000));
+        const { filas } = await uno(env, false, { sql: `SELECT * FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ? ORDER BY ${e.pk.join(',')} LIMIT ? OFFSET ?`, args: [b.a, b.z, lim, desde] }); return { filas };
+    },
+    async borrar(env, b, tipo) {
+        const e = tipoDe(tipo); rangoOk(b.a, b.z);
+        const r = await uno(env, true, { sql: `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
+    },
+    async resumen(env, b, tipo) {   // conteo y sumas por mes, para verificar la migración contra Supabase (lee toda la tabla: usar con mesura)
+        const e = tipoDe(tipo), sumas = SUMAS[tipo].map(c => `sum(${c}) AS ${c}`).join(', ');
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS mes, count(*) AS n, ${sumas} FROM ${e.tabla} GROUP BY mes ORDER BY mes` }); return { meses: filas };
+    },
+    async conteos(env) {   // para comparar contra Supabase durante la migración
+        const out = {};
+        for (const [t, e] of Object.entries(TIPOS)) { const { filas } = await uno(env, false, { sql: `SELECT count(*) AS n, min(fecha) AS ini, max(fecha) AS fin FROM ${e.tabla}` }); out[t] = filas[0]; }
+        return out;
+    }
+};
+
+// ---------- Enrutador ----------
+function cabeceras(req, env) {
+    const lista = (env.ORIGENES || '*').split(',').map(s => s.trim()), o = req.headers.get('origin') || '';
+    const permitido = lista.includes('*') ? '*' : lista.includes(o) ? o : lista[0];
+    return { 'access-control-allow-origin': permitido, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-max-age': '86400', vary: 'origin', 'cache-control': 'no-store' };
+}
+const json = (d, estado, h) => new Response(JSON.stringify(d), { status: estado, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
+
+export default {
+    async fetch(req, env) {
+        const h = cabeceras(req, env);
+        if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+        const ruta = new URL(req.url).pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+        try {
+            if (ruta[0] === 'health') return json({ ok: true }, 200, h);
+            await autorizar(req, env);
+            let b = {}; if (req.method === 'POST' || req.method === 'PUT') { try { b = await req.json(); } catch (e) { throw new Err(400, 'Cuerpo inválido.'); } }
+            const [r0, r1] = ruta;
+            if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
+            if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
+            if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
+            if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
+            throw new Err(404, 'Ruta no encontrada.');
+        } catch (e) {
+            if (e instanceof Err) return json({ error: e.message }, e.estado, h);
+            console.error(e); return json({ error: 'Error interno.' }, 500, h);
+        }
+    }
+};
