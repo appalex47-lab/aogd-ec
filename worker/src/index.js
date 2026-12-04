@@ -16,6 +16,7 @@ const TIPOS = {
     negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
         cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
 };
+const SUMAS = { ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'] };
 const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
 
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
@@ -139,6 +140,10 @@ const RUTAS = {
         const e = tipoDe(tipo); rangoOk(b.a, b.z);
         const r = await uno(env, true, { sql: `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
     },
+    async resumen(env, b, tipo) {   // conteo y sumas por mes, para verificar la migración contra Supabase (lee toda la tabla: usar con mesura)
+        const e = tipoDe(tipo), sumas = SUMAS[tipo].map(c => `sum(${c}) AS ${c}`).join(', ');
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS mes, count(*) AS n, ${sumas} FROM ${e.tabla} GROUP BY mes ORDER BY mes` }); return { meses: filas };
+    },
     async conteos(env) {   // para comparar contra Supabase durante la migración
         const out = {};
         for (const [t, e] of Object.entries(TIPOS)) { const { filas } = await uno(env, false, { sql: `SELECT count(*) AS n, min(fecha) AS ini, max(fecha) AS fin FROM ${e.tabla}` }); out[t] = filas[0]; }
@@ -167,7 +172,7 @@ export default {
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
-            if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
+            if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
             throw new Err(404, 'Ruta no encontrada.');
         } catch (e) {
             if (e instanceof Err) return json({ error: e.message }, e.estado, h);
