@@ -1,12 +1,11 @@
 // Espejo de Demanda hacia Turso (Fase 1: ver docs/turso_demanda_fase0.md).
 // Supabase sigue siendo la fuente de verdad: este módulo solo COPIA a Turso (vía el Worker `demanda-api`) lo que
-// Demanda ya guardó en Supabase. Está APAGADO por defecto. Para activarlo en este navegador abre Demanda.html con
-// ?backend=doble (queda guardado); para apagarlo, ?backend=supabase. Un fallo del espejo nunca bloquea la herramienta.
+// Demanda ya guardó en Supabase. Desde la Etapa 1 el modo por defecto es 'turso'; para apagarlo en este navegador abre la página con ?backend=supabase (queda guardado). Un fallo del espejo nunca bloquea la herramienta.
 const TURSO = (() => {
     const API = 'https://demanda-api.appalex47.workers.dev', KEY = 'aogd_demanda_backend', LOTE = 500;
     let getToken = null, version = null, cola = Promise.resolve();
-    // Modos: 'supabase' (por defecto), 'doble' (Supabase + copia en Turso) y 'turso' (copia + los cálculos se leen del Worker; si falla, se usa Supabase).
-    const modo = () => { try { const q = new URLSearchParams(location.search).get('backend'); if (q) localStorage.setItem(KEY, q === 'turso' ? 'turso' : q === 'doble' ? 'doble' : 'supabase'); const m = localStorage.getItem(KEY); return m === 'turso' || m === 'doble' ? m : 'supabase'; } catch (e) { return 'supabase'; } };
+    // Modos: 'turso' (por defecto desde la Etapa 1), 'supabase' (apagado: ?backend=supabase), 'doble' (Supabase + copia en Turso) y 'turso' (copia + los cálculos se leen del Worker; si falla, se usa Supabase).
+    const modo = () => { try { const q = new URLSearchParams(location.search).get('backend'); if (q) localStorage.setItem(KEY, q === 'turso' ? 'turso' : q === 'doble' ? 'doble' : 'supabase'); const m = localStorage.getItem(KEY); return m === 'doble' || m === 'supabase' ? m : 'turso'; } catch (e) { return 'turso'; } };
     const activo = () => !!getToken && modo() !== 'supabase';
     async function llamar(metodo, ruta, cuerpo) {
         const jwt = await getToken(); if (!jwt) throw new Error('sin sesión');
@@ -49,6 +48,22 @@ const TURSO = (() => {
                     }
                     await llamar('POST', '/limpiar/' + tipo, { a, z, t0, canales });
                 }
+            });
+        },
+        // Tráfico: relee de Supabase los días afectados, agrega por día, canal y fuente (como la réplica) y los copia a Turso.
+        espejoTrafico(cli, a, z) {
+            return encolar('tráfico ' + a + ' a ' + z, async () => {
+                const t0 = new Date().toISOString(), dia = d => new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+                for (let d = a; d <= z; d = dia(d)) {
+                    const m = new Map();
+                    for (let p = 0; ; p++) {
+                        const { data, error } = await cli.from('trafico_registros').select('*').eq('fecha', d).order('canal').order('fuente').order('campana').order('dispositivo').range(p * 1000, p * 1000 + 999); if (error) throw error;
+                        data.forEach(r => { const k = r.canal + '|' + r.fuente, o = m.get(k) || { fecha: r.fecha, canal: r.canal, fuente: r.fuente, sesiones: 0, pedidos: 0 }; o.sesiones += Number(r.sesiones) || 0; o.pedidos += Number(r.pedidos) || 0; m.set(k, o); });
+                        if (data.length < 1000) break;
+                    }
+                    const filas = [...m.values()]; for (let i = 0; i < filas.length; i += LOTE) await llamar('POST', '/lote/fuentes', { t0, registros: filas.slice(i, i + LOTE) });
+                }
+                await llamar('POST', '/limpiar/fuentes', { a, z, t0 });
             });
         },
         espejoBorrarComercial(a, z) { return encolar('borrado ventas', async () => { for (const t of ['registros', 'lineas']) await llamar('POST', '/borrar/' + t, { a, z }); }); },
