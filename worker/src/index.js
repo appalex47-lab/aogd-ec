@@ -78,7 +78,52 @@ const rangoOk = (a, z) => { if (!FECHA.test(a || '') || !FECHA.test(z || '')) th
 const tipoDe = t => { const e = TIPOS[t]; if (!e) throw new Err(404, 'Tipo desconocido.'); return e; };
 const t0Ok = t => { if (typeof t !== 'string' || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(t)) throw new Err(400, 'Marca de tiempo inválida.'); return t; };
 
-async function invalidarCobertura(env, tipo) { await uno(env, true, { sql: 'DELETE FROM demanda_cache WHERE clave = ?', args: ['cobertura:' + tipo] }); }
+async function invalidarCobertura(env, tipo) { await uno(env, true, { sql: "DELETE FROM demanda_cache WHERE clave = ? OR clave LIKE ?", args: ['cobertura:' + tipo, 'calc:' + tipo + ':%'] }); }
+
+// ---------- Cálculos (portados de las funciones SQL de Supabase) ----------
+const sumaDias = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const entero = (v, min, max, nombre) => { const n = Number(v); if (!Number.isInteger(n) || n < min || n > max) throw new Err(400, 'Parámetro inválido: ' + nombre); return n; };
+const fechaP = (v, nombre, opcional) => { if ((v === null || v === undefined) && opcional) return null; if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Err(400, 'Parámetro inválido: ' + nombre); return v; };
+async function conCache(env, tipo, nombre, params, fn) {   // los cálculos caros se guardan hasta que cambien los datos de origen
+    const clave = 'calc:' + tipo + ':' + nombre + ':' + JSON.stringify(params), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: [clave] });
+    if (c.filas[0]) return JSON.parse(c.filas[0].datos);
+    const r = await fn(); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, JSON.stringify(r)] }); return r;
+}
+function ventanas(b) {   // mismas reglas por defecto que las funciones de Supabase
+    const corte = fechaP(b.corte, 'corte'), dias = entero(b.dias, 1, 400, 'dias');
+    const pi = fechaP(b.prev_ini, 'prev_ini', true) || sumaDias(corte, -(2 * dias - 1)), pf = fechaP(b.prev_fin, 'prev_fin', true) || sumaDias(corte, -dias);
+    return { corte, dias, ini: sumaDias(corte, -dias), pi, pf };   // actual: fecha > ini y <= corte; previa: entre pi y pf
+}
+const CALC = {
+    async 'ga4-cobertura'(env) {
+        return conCache(env, 'ga4', 'cobertura', {}, async () => {
+            const { filas } = await uno(env, false, { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas, count(DISTINCT sku) AS skus, count(DISTINCT fecha) AS dias FROM demanda_ga4_productos' });
+            return filas[0];
+        });
+    },
+    async 'ga4-semanas'(env, b) {
+        const corte = fechaP(b.corte, 'corte'), semanas = entero(b.semanas, 1, 60, 'semanas'), skus = Array.isArray(b.skus) ? b.skus.slice(0, 1500).map(String) : [];
+        if (!skus.length) return [];
+        return conCache(env, 'ga4', 'semanas', { corte, semanas, skus }, async () => (await uno(env, false, {
+            sql: `SELECT sku, (? - 1 - (CAST(julianday(?) - julianday(fecha) AS INTEGER) / 7)) AS sem, sum(vistas) AS vistas, sum(carritos) AS carritos FROM demanda_ga4_productos
+                  WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
+            args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
+    },
+    async 'ga4-ventana'(env, b) {
+        const w = ventanas(b);
+        return conCache(env, 'ga4', 'ventana', w, async () => {
+            const act = c => `COALESCE(SUM(CASE WHEN fecha > ? AND fecha <= ? THEN ${c} END), 0)`, prv = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN ? AND ? THEN ${c} END), 0)`;
+            const A = [w.ini, w.corte], P = [w.pi, w.pf];
+            return (await uno(env, false, {
+                sql: `SELECT sku, substr(max(CASE WHEN producto <> '' THEN fecha || producto END), 11) AS producto,
+                      ${act('vistas')} AS vis_act, ${prv('vistas')} AS vis_prev, ${act('carritos')} AS car_act, ${prv('carritos')} AS car_prev, ${act('compras')} AS comp_act, ${prv('compras')} AS comp_prev
+                      FROM demanda_ga4_productos WHERE (fecha > ? AND fecha <= ?) OR fecha BETWEEN ? AND ?
+                      GROUP BY sku HAVING sum(vistas) >= 30 ORDER BY sum(vistas) DESC, sku LIMIT 3000`,
+                args: [...A, ...P, ...A, ...P, ...A, ...P, ...A, ...P] })).filas;
+        });
+    }
+};
+
 
 const RUTAS = {
     async estado_get(env) {
@@ -171,6 +216,7 @@ export default {
             const [r0, r1] = ruta;
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
+            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) return json(await CALC[r1](env, b), 200, h);
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
             throw new Err(404, 'Ruta no encontrada.');

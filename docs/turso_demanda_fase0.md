@@ -212,6 +212,20 @@ Los CHECK de canal (`Web/App/WhatsApp/Llamadas`, `Web/iOS/Android`) se conservan
 - CORS del Worker fijado a `https://appalex47-lab.github.io` (`desplegar.sh` lo usa por defecto).
 - Hallazgo de calidad en los datos de origen (no corregido): 3 filas de GA4 con carritos imposibles (2026-09-06 SKU 35664193294 = 2,147,483,647; 2026-10-19 SKU 5000456055116 = 1,000,196; 2026-09-18 SKU 7501168810799 = 140,395). Están igual en Supabase y en Turso.
 
+## 9.2 Estado de la Fase 2 (2026-12-04)
+
+Portadas al Worker (`POST /calc/{nombre}`, con caché en `demanda_cache` que se invalida al escribir datos):
+
+| Función de Supabase | Endpoint | Verificación |
+|---|---|---|
+| `demanda_ga4_cobertura` | `ga4-cobertura` | idéntica (744,367 filas, 9,200 SKU, 91 días) |
+| `demanda_ga4_ventana` | `ga4-ventana` | idéntica sobre toda la población (6,745 SKU, 6 sumas iguales). Con el límite de 3,000 filas puede variar el desempate de SKU con las mismas vistas |
+| `demanda_ga4_semanas` | `ga4-semanas` | probada; semanas calculadas igual que la fórmula original |
+
+Costo de lectura medido: una `ga4-ventana` de 28 días lee unas 460 mil filas la primera vez (≈1.9 s) y después sale de la caché hasta que se importen datos nuevos de GA4.
+
+**Pendiente de la Fase 2:** copiar a Turso la réplica de Comercial (`comercial_lineas`, `comercial_registros`) y un agregado de tráfico (`trafico_fuentes_dia`, ya con `pedidos`), y portar `productos`, `producto_semanas`, `fuentes`, `prioridad`, `clientes_riesgo` y `recurrencia`; después cambiar `Demanda.html` para leer los cálculos del Worker.
+
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 
 ### 10.1 Tamaño actual en Supabase (medido)
