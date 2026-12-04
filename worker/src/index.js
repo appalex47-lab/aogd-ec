@@ -94,8 +94,8 @@ const entero = (v, min, max, nombre) => { const n = Number(v); if (!Number.isInt
 const fechaP = (v, nombre, opcional) => { if ((v === null || v === undefined) && opcional) return null; if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Err(400, 'Parámetro inválido: ' + nombre); return v; };
 async function conCache(env, tipo, nombre, params, fn) {   // los cálculos caros se guardan hasta que cambien los datos de origen
     const clave = 'calc:' + tipo + ':' + nombre + ':' + JSON.stringify(params), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: [clave] });
-    if (c.filas[0]) return JSON.parse(c.filas[0].datos);
-    const r = await fn(); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, JSON.stringify(r)] }); return r;
+    if (c.filas[0]) return c.filas[0].datos;   // se devuelve el texto tal cual: sin volver a convertir (ahorra CPU en respuestas grandes)
+    const texto = JSON.stringify(await fn()); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, texto] }); return texto;
 }
 function ventanas(b) {   // mismas reglas por defecto que las funciones de Supabase
     const corte = fechaP(b.corte, 'corte'), dias = entero(b.dias, 1, 400, 'dias');
@@ -123,6 +123,96 @@ const CALC = {
             sql: `SELECT sku, (? - 1 - (CAST(julianday(?) - julianday(fecha) AS INTEGER) / 7)) AS sem, sum(unidades) AS unidades, sum(venta) AS venta FROM comercial_registros
                   WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
             args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
+    },
+    async recurrencia(env, b) {   // port de demanda_recurrencia: ciclo de recompra, estado semanal de la base de clientes y clientes nuevos vs recurrentes
+        const corte = fechaP(b.corte, 'corte'), canales = canalesP(b.canales), nivel = b.nivel === 'sku' ? 'sku' : 'categoria', cat = typeof b.categoria === 'string' && b.categoria ? b.categoria.slice(0, 300) : null;
+        const sem = entero(b.semanas ?? 16, 1, 60, 'semanas'), minBase = entero(b.min_base ?? 50, 0, 1e7, 'min_base'), minInt = entero(b.min_int ?? 30, 0, 1e7, 'min_int');
+        const num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e6) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const riesgo = num(b.riesgo, 1.5, 'riesgo'), perdido = num(b.perdido, 2.0, 'perdido'), inactivo = num(b.inactivo, 4.0, 'inactivo');
+        return conCache(env, 'lineas', 'recurrencia', { corte, canales, nivel, cat, sem, riesgo, perdido, minBase, minInt, inactivo }, async () => {
+            const C = `'${corte}'`, K = nivel === 'sku' ? 'sku' : 'categoria', ini = sumaDias(corte, -365 - 7 * sem), d120 = sumaDias(corte, -120), fCat = cat ? ' AND categoria = ?' : '';
+            const nl = n => Array(n).fill('NULL').join(', ');   // relleno para que todos los SELECT tengan las mismas 17 columnas
+            const sqlLote = `WITH RECURSIVE nums(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM nums WHERE i < ${sem - 1}),
+                ca AS (SELECT value AS c FROM json_each(?)),
+                c0 AS (SELECT cliente_id c, ${K} k, fecha f, sum(venta) v, min(canal) ca FROM comercial_lineas
+                       WHERE cliente_id <> '' AND venta > 0 AND canal IN (SELECT c FROM ca) AND fecha > '${ini}' AND fecha <= ${C}${fCat} AND ${K} IN (SELECT value FROM json_each(?)) GROUP BY cliente_id, ${K}, fecha),
+                t AS (SELECT c, k, f, v, ca, LAG(f) OVER w prv, LEAD(f) OVER w nxt FROM c0 WINDOW w AS (PARTITION BY c, k ORDER BY f)),
+                t2 AS (SELECT *, CAST(julianday(${C}) - julianday(f) AS INTEGER) df, CAST(julianday(${C}) - julianday(prv) AS INTEGER) dp, CAST(julianday(${C}) - julianday(nxt) AS INTEGER) dn FROM t),
+                dd AS (SELECT k, dp - df d FROM t2 WHERE prv IS NOT NULL AND f > prv AND df < 365),
+                rk AS (SELECT k, d, ROW_NUMBER() OVER (PARTITION BY k ORDER BY d) - 1 rn, COUNT(*) OVER (PARTITION BY k) cnt FROM dd),
+                ci AS (SELECT lo.k k, lo.d + ((0.5 * (lo.cnt - 1)) - CAST(0.5 * (lo.cnt - 1) AS INTEGER)) * (COALESCE(hi.d, lo.d) - lo.d) ciclo, lo.cnt n
+                       FROM rk lo LEFT JOIN rk hi ON hi.k = lo.k AND hi.rn = lo.rn + 1 WHERE lo.rn = CAST(0.5 * (lo.cnt - 1) AS INTEGER) AND lo.cnt >= ${minInt}),
+                est AS (SELECT nums.i i, t2.k k, t2.df - 7 * nums.i age, (t2.prv IS NOT NULL AND t2.dp - 7 * nums.i < 365) rec
+                        FROM t2 JOIN ci ON ci.k = t2.k JOIN nums ON nums.i >= (CASE WHEN t2.dn IS NULL THEN 0 ELSE t2.dn / 7 + 1 END) AND nums.i <= MIN(${sem - 1}, t2.df / 7)
+                        WHERE t2.df - 7 * nums.i < 365),
+                sm AS (SELECT est.i i, est.k k, ci.ciclo ciclo,
+                       SUM(est.rec AND est.age <= ci.ciclo * ${inactivo}) base, SUM(est.rec AND est.age <= ci.ciclo) aldia,
+                       SUM(est.rec AND est.age > ci.ciclo AND est.age <= ci.ciclo * ${riesgo}) atrasado,
+                       SUM(est.rec AND est.age > ci.ciclo * ${riesgo} AND est.age <= ci.ciclo * ${perdido}) riesgo,
+                       SUM(est.rec AND est.age > ci.ciclo * ${perdido} AND est.age <= ci.ciclo * ${inactivo}) perdido
+                       FROM est JOIN ci ON ci.k = est.k GROUP BY est.i, est.k),
+                v12 AS (SELECT c, k, SUM(v) v12 FROM t2 WHERE df < 365 GROUP BY c, k),
+                ah AS (SELECT t2.k k, t2.c c, t2.f ult, t2.ca ca, t2.df df, ci.ciclo ciclo, COALESCE(v12.v12, 0) v12 FROM t2 JOIN ci ON ci.k = t2.k LEFT JOIN v12 ON v12.c = t2.c AND v12.k = t2.k
+                       WHERE t2.nxt IS NULL AND t2.df < 365 AND t2.prv IS NOT NULL AND t2.dp < 365 AND t2.df <= ci.ciclo * ${inactivo}),
+                nv0 AS (SELECT k, c, SUM(CASE WHEN df <= 27 THEN v END) va, SUM(CASE WHEN df <= 55 AND df > 27 THEN v END) vb,
+                        MAX(df > 27 AND df < 392) pa, MAX(df > 55 AND df < 420) pb FROM t2 GROUP BY k, c),
+                nv AS (SELECT k, COALESCE(SUM(CASE WHEN pa THEN va END), 0) rec_act, COALESCE(SUM(CASE WHEN NOT pa THEN va END), 0) nue_act,
+                       COALESCE(SUM(CASE WHEN pb THEN vb END), 0) rec_prev, COALESCE(SUM(CASE WHEN NOT pb THEN vb END), 0) nue_prev FROM nv0 GROUP BY k),
+                nom AS (SELECT k, substr(max(f || prod), 11) producto, substr(max(f || cat), 11) categoria
+                        FROM (SELECT ${K} k, fecha f, producto prod, categoria cat FROM comercial_lineas WHERE cliente_id <> '' AND fecha > '${d120}' AND fecha <= ${C}${fCat}) GROUP BY k),
+                fin AS (SELECT ci.k k, nom.producto producto, nom.categoria categoria, round(ci.ciclo, 1) ciclo, ci.n n, sm.base base, sm.aldia aldia, sm.atrasado atrasado, sm.riesgo riesgo, sm.perdido perdido,
+                        round(COALESCE((SELECT SUM(a.v12) FROM ah a WHERE a.k = ci.k AND a.df > ci.ciclo * ${riesgo}), 0) / 12.0) mes_riesgo,
+                        round(COALESCE((SELECT AVG(a.v12) FROM ah a WHERE a.k = ci.k), 0) / 12.0) gasto_mes,
+                        round(COALESCE(nv.rec_act, 0)) rec_act, round(COALESCE(nv.nue_act, 0)) nue_act, round(COALESCE(nv.rec_prev, 0)) rec_prev, round(COALESCE(nv.nue_prev, 0)) nue_prev
+                        FROM ci JOIN sm ON sm.k = ci.k AND sm.i = 0 LEFT JOIN nom ON nom.k = ci.k LEFT JOIN nv ON nv.k = ci.k WHERE sm.base >= ${minBase})
+                SELECT 'F' tipo, k, producto p1, categoria p2, ciclo p3, n p4, base p5, aldia p6, atrasado p7, riesgo p8, perdido p9, mes_riesgo p10, gasto_mes p11, rec_act p12, nue_act p13, rec_prev p14, nue_prev p15 FROM fin
+                UNION ALL SELECT 'S', sm.k, date(${C}, '-' || (7 * sm.i) || ' days'), sm.base, sm.aldia, sm.riesgo, sm.perdido, ${nl(10)} FROM sm JOIN fin ON fin.k = sm.k
+                UNION ALL SELECT 'C', g.k, g.ca, g.base, g.aldia, ${nl(12)}
+                          FROM (SELECT a.k k, a.ca ca, count(*) base, SUM(a.df <= a.ciclo) aldia FROM ah a JOIN fin ON fin.k = a.k GROUP BY a.k, a.ca) g`;
+            // Turso se queda sin memoria con las 240 mil líneas de una vez: se agrupan las claves en lotes de ~60 mil líneas y se unen los resultados.
+            const filtro = `cliente_id <> '' AND venta > 0 AND canal IN (SELECT value FROM json_each(?)) AND fecha > '${ini}' AND fecha <= ${C}${fCat}`, aF = [JSON.stringify(canales)].concat(cat ? [cat] : []);
+            const [cuentas, mt] = await sql(env, false, [
+                { sql: `SELECT ${K} AS k, count(*) AS n FROM comercial_lineas WHERE ${filtro} GROUP BY ${K}`, args: aF },
+                { sql: `SELECT (SELECT count(*) FROM comercial_lineas WHERE cliente_id <> '') AS lineas, (SELECT count(DISTINCT cliente_id) FROM comercial_lineas WHERE ${filtro}) AS clientes, (SELECT min(fecha) FROM comercial_lineas) AS desde, (SELECT max(fecha) FROM comercial_lineas) AS hasta`, args: aF }]);
+            const lotes = []; let actual = [], n = 0;
+            for (const c of cuentas.filas) { if (actual.length && n + c.n > 60000) { lotes.push(actual); actual = []; n = 0; } actual.push(c.k); n += c.n; }
+            if (actual.length) lotes.push(actual);
+            const filas = [];
+            for (const claves of lotes) { const res = await uno(env, false, { sql: sqlLote, args: [JSON.stringify(canales)].concat(cat ? [cat] : [], [JSON.stringify(claves)], cat ? [cat] : []) }); filas.push(...res.filas); }
+            const por = new Map(); const M = { p1: mt.filas[0].lineas, p2: mt.filas[0].clientes, p3: mt.filas[0].desde, p4: mt.filas[0].hasta };
+            for (const f of filas) {
+                if (f.tipo === 'F') por.set(f.k, { k: f.k, producto: f.p1, categoria: f.p2, ciclo: f.p3, n_int: f.p4, base: f.p5, aldia: f.p6, atrasado: f.p7, riesgo: f.p8, perdido: f.p9, mes_riesgo: f.p10, gasto_mes: f.p11, serie: [], canales: [], nuevos: { rec_act: f.p12, nue_act: f.p13, rec_prev: f.p14, nue_prev: f.p15 } });
+            }
+            for (const f of filas) { const o = por.get(f.k); if (!o) continue; if (f.tipo === 'S') o.serie.push([f.p1, f.p2, f.p3, f.p4, f.p5]); else if (f.tipo === 'C') o.canales.push({ canal: f.p1, base: f.p2, aldia: f.p3 }); }
+            por.forEach(o => { o.serie.sort((x, y) => x[0] < y[0] ? -1 : 1); });
+            const lista = [...por.values()].sort((x, y) => y.mes_riesgo - x.mes_riesgo || (x.k < y.k ? -1 : 1));
+            return { meta: { lineas: M.p1, clientes: M.p2, desde: M.p3, hasta: M.p4 }, corte, filas: lista, param: { riesgo, perdido, inactivo, min_base: minBase, min_int: minInt } };
+        });
+    },
+    async 'clientes-riesgo'(env, b) {   // port de demanda_clientes_riesgo: clientes cuyo ritmo de recompra de un producto o categoría se rompió
+        const corte = fechaP(b.corte, 'corte'), canales = canalesP(b.canales), nivel = b.nivel === 'sku' ? 'sku' : b.nivel === 'categoria' ? 'categoria' : null, clave = typeof b.clave === 'string' ? b.clave.slice(0, 300) : '';
+        if (!nivel || !clave) throw new Err(400, 'Parámetro inválido: nivel o clave');
+        const num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e6) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const riesgo = num(b.riesgo, 1.5, 'riesgo'), minInt = num(b.min_int, 30, 'min_int'), inactivo = num(b.inactivo, 4.0, 'inactivo'), ini = sumaDias(corte, -365), col = nivel === 'sku' ? 'sku' : 'categoria';
+        return conCache(env, 'lineas', 'clientes-riesgo', { corte, canales, nivel, clave, riesgo, minInt, inactivo }, async () => {
+            const C = `'${corte}'`;
+            return (await uno(env, false, {
+                sql: `WITH ca AS (SELECT value AS c FROM json_each(?)),
+                base AS (SELECT cliente_id c, fecha f, venta, canal, producto, pedido_id, ROW_NUMBER() OVER (PARTITION BY cliente_id, fecha ORDER BY pedido_id) rn
+                         FROM comercial_lineas WHERE cliente_id <> '' AND venta > 0 AND canal IN (SELECT c FROM ca) AND fecha > '${ini}' AND fecha <= ${C} AND ${col} = ?),
+                compras AS (SELECT c, f, sum(venta) v, min(canal) ca, max(CASE WHEN rn = 1 THEN producto END) prod FROM base GROUP BY c, f),
+                t AS (SELECT c, f, v, ca, prod, LAG(f) OVER (PARTITION BY c ORDER BY f) prv FROM compras),
+                dd AS (SELECT CAST(julianday(f) - julianday(prv) AS INTEGER) d FROM t WHERE prv IS NOT NULL AND f > prv),
+                rk AS (SELECT d, ROW_NUMBER() OVER (ORDER BY d) - 1 rn FROM dd),
+                ciclo AS (SELECT (SELECT lo.d + (x.pos - CAST(x.pos AS INTEGER)) * (COALESCE(hi.d, lo.d) - lo.d) FROM (SELECT 0.5 * MAX(rn) pos FROM rk) x JOIN rk lo ON lo.rn = CAST(x.pos AS INTEGER) LEFT JOIN rk hi ON hi.rn = CAST(x.pos AS INTEGER) + 1) ciclo,
+                          (SELECT count(*) FROM dd) n),
+                por AS (SELECT c, max(f) ult, sum(v) v12, count(*) n12, substr(max(f || ca), 11) ca, substr(max(f || COALESCE(prod, '')), 11) prod FROM compras GROUP BY c),
+                jd AS (SELECT por.*, CAST(julianday(${C}) - julianday(por.ult) AS INTEGER) dias, ciclo.ciclo, ciclo.n FROM por CROSS JOIN ciclo)
+                SELECT c AS cliente_id, ? AS clave, prod AS producto, ult AS ultima_compra, round(ciclo, 1) AS ciclo_dias, dias AS dias_sin_comprar,
+                       CASE WHEN dias > ciclo * 2 THEN 'Perdido' ELSE 'En riesgo' END AS estado, round(v12) AS venta_12m, n12 AS compras_12m, ca AS canal_ultima
+                FROM jd WHERE n >= ${minInt} AND n12 >= 2 AND dias > ciclo * ${riesgo} AND dias <= ciclo * ${inactivo} ORDER BY v12 DESC, c LIMIT 20000`,
+                args: [JSON.stringify(canales), clave, clave] })).filas;
+        });
     },
     async prioridad(env, b) {   // port de demanda_prioridad_calculo: ventas + negados por SKU, cuatro criterios y prioridad alta/media/baja
         const w = ventanas(b), canales = canalesP(b.canales), num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e9) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
@@ -285,7 +375,7 @@ export default {
             const [r0, r1] = ruta;
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
-            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) return json(await CALC[r1](env, b), 200, h);
+            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
             throw new Err(404, 'Ruta no encontrada.');

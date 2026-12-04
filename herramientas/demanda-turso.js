@@ -5,8 +5,9 @@
 const TURSO = (() => {
     const API = 'https://demanda-api.appalex47.workers.dev', KEY = 'aogd_demanda_backend', LOTE = 500;
     let getToken = null, version = null, cola = Promise.resolve();
-    const modo = () => { try { const q = new URLSearchParams(location.search).get('backend'); if (q) localStorage.setItem(KEY, q === 'doble' ? 'doble' : 'supabase'); return localStorage.getItem(KEY) === 'doble' ? 'doble' : 'supabase'; } catch (e) { return 'supabase'; } };
-    const activo = () => !!getToken && modo() === 'doble';
+    // Modos: 'supabase' (por defecto), 'doble' (Supabase + copia en Turso) y 'turso' (copia + los cálculos se leen del Worker; si falla, se usa Supabase).
+    const modo = () => { try { const q = new URLSearchParams(location.search).get('backend'); if (q) localStorage.setItem(KEY, q === 'turso' ? 'turso' : q === 'doble' ? 'doble' : 'supabase'); const m = localStorage.getItem(KEY); return m === 'turso' || m === 'doble' ? m : 'supabase'; } catch (e) { return 'supabase'; } };
+    const activo = () => !!getToken && modo() !== 'supabase';
     async function llamar(metodo, ruta, cuerpo) {
         const jwt = await getToken(); if (!jwt) throw new Error('sin sesión');
         const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
@@ -34,6 +35,14 @@ const TURSO = (() => {
             });
         },
         espejoBorrar(tipo, a, z) { return encolar('borrado ' + tipo, () => llamar('POST', '/borrar/' + tipo, { a, z })); },
+        // Cálculo: mismo contrato que NUBE.client.rpc (devuelve {data, error}). Solo usa el Worker en modo 'turso'; ante cualquier fallo cae a Supabase.
+        async calc(nombre, params, respaldo) {
+            if (!getToken || modo() !== 'turso') return respaldo();
+            try {
+                const b = {}; for (const k in params) b[k.replace(/^p_/, '')] = params[k];
+                return { data: await llamar('POST', '/calc/' + nombre.replace(/^demanda_/, '').replace(/_/g, '-'), b), error: null };
+            } catch (e) { console.warn('Cálculo en Turso falló (' + nombre + '), uso Supabase:', e); return respaldo(); }
+        },
         conteos() { return llamar('GET', '/conteos'); }   // para comparar contra Supabase durante la migración
     };
 })();
