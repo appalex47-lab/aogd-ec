@@ -224,9 +224,18 @@ Portadas al Worker (`POST /calc/{nombre}`, con caché en `demanda_cache` que se 
 
 Costo de lectura medido: una `ga4-ventana` de 28 días lee unas 460 mil filas la primera vez (≈1.9 s) y después sale de la caché hasta que se importen datos nuevos de GA4.
 
-Portadas pero **aún sin verificar con datos reales** (necesitan la réplica de Comercial en Turso): `productos`, `producto-semanas` (ventas por producto) y `fuentes` (tráfico). `Migrar_Demanda_a_Turso.html` ya trae los tres botones de copia (ventas por producto: 164,650 filas; líneas de pedido: 241,132; tráfico por fuente: 56,852 grupos agregados desde 113,277 filas), con la misma verificación por mes. Probados de punta a punta con datos sintéticos de 2099 (limpiados después; GA4 y negados intactos).
+Verificadas contra Supabase con datos reales (corte 2026-11-28, anterior a la última recarga de Comercial):
 
-**Pendiente de la Fase 2:** ejecutar esas copias con los datos reales y verificar las 3 funciones; portar `prioridad`, `clientes_riesgo` y `recurrencia`; después cambiar `Demanda.html` para leer los cálculos del Worker.
+| Función | Resultado |
+|---|---|
+| `productos` | idéntica en 4 canales y solo Web (1,500 filas, sumas y SKU líderes iguales) |
+| `producto-semanas` | idéntica (16 filas, Σ unidades y venta) |
+| `fuentes` | idéntica en dos ventanas, una con periodo previo explícito |
+| `prioridad` | idéntica en dos corridas, una con umbrales distintos a los de fábrica: filas, sumas, cada criterio, conteos alta/media/baja |
+
+Réplicas de Comercial y tráfico copiadas y verificadas por mes: ventas por producto (164,650 filas), líneas de pedido (241,133) y tráfico por fuente (56,852 grupos). **La réplica envejece cada vez que se cargan ventas en Supabase**: la página de migración trae «Sincronizar Comercial y tráfico» (por rango de fechas; borra en Turso lo que ya no existe en origen). Falta decidir si se automatiza.
+
+**Pendiente de la Fase 2:** portar `clientes_riesgo` y `recurrencia` (mediana y ventanas sobre las líneas de pedido); automatizar la sincronización de Comercial; cambiar `Demanda.html` para leer los cálculos del Worker.
 
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 

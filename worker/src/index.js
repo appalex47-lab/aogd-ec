@@ -124,6 +124,36 @@ const CALC = {
                   WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
             args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
     },
+    async prioridad(env, b) {   // port de demanda_prioridad_calculo: ventas + negados por SKU, cuatro criterios y prioridad alta/media/baja
+        const w = ventanas(b), canales = canalesP(b.canales), num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e9) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const pctNo = num(b.pct_no, 0.30, 'pct_no'), tend = num(b.tend, 1.5, 'tend'), tendMin = num(b.tend_min, 30, 'tend_min'), cons = num(b.cons, 0.75, 'cons'), vol = num(b.vol, 0.75, 'vol'), min = num(b.min, 10, 'min');
+        if (vol > 1) throw new Err(400, 'Parámetro inválido: vol');
+        const vIni = sumaDias(w.corte, -w.dias + 1), vSem = Math.max(1, Math.ceil(w.dias / 7)), minSem = Math.ceil(Number((cons * vSem).toFixed(9)));
+        return conCache(env, 'multi', 'prioridad', { ...w, canales, pctNo, tend, tendMin, cons, vol, min }, async () => {
+            const C = `'${w.corte}'`, I = `'${vIni}'`, PI = `'${w.pi}'`, PF = `'${w.pf}'`;
+            return (await uno(env, false, {
+                sql: `WITH ca AS (SELECT value AS c FROM json_each(?)),
+                v AS (SELECT sku, sum(unidades) u, sum(venta) m, substr(max(fecha || producto), 11) prod, substr(max(fecha || categoria), 11) cat FROM comercial_registros WHERE fecha BETWEEN ${I} AND ${C} AND canal IN (SELECT c FROM ca) GROUP BY sku),
+                n AS (SELECT sku, sum(piezas) pz, sum(monto) mo, sum(CASE WHEN monto IS NULL THEN piezas ELSE 0 END) pz_sin, substr(max(fecha || producto), 11) prod, substr(max(fecha || categoria), 11) cat FROM demanda_negados WHERE fecha BETWEEN ${I} AND ${C} GROUP BY sku),
+                vp AS (SELECT sku, sum(unidades) u FROM comercial_registros WHERE fecha BETWEEN ${PI} AND ${PF} AND canal IN (SELECT c FROM ca) GROUP BY sku),
+                np AS (SELECT sku, sum(piezas) pz FROM demanda_negados WHERE fecha BETWEEN ${PI} AND ${PF} GROUP BY sku),
+                sw AS (SELECT sku, count(DISTINCT wk) w FROM (SELECT sku, date(fecha, 'weekday 0', '-6 days') wk FROM comercial_registros WHERE fecha BETWEEN ${I} AND ${C} AND canal IN (SELECT c FROM ca)
+                       UNION ALL SELECT sku, date(fecha, 'weekday 0', '-6 days') FROM demanda_negados WHERE fecha BETWEEN ${I} AND ${C}) GROUP BY sku),
+                ks AS (SELECT sku FROM v UNION SELECT sku FROM n),
+                b AS (SELECT ks.sku sku, COALESCE(v.prod, n.prod) prod, COALESCE(v.cat, n.cat) cat, COALESCE(v.u, 0) uv, COALESCE(n.pz, 0) un, COALESCE(v.u, 0) + COALESCE(n.pz, 0) du,
+                      COALESCE(v.m, 0) + COALESCE(n.mo, 0) + COALESCE(n.pz_sin, 0) * CASE WHEN COALESCE(v.u, 0) > 0 THEN v.m / v.u ELSE 0 END dm,
+                      COALESCE(vp.u, 0) + COALESCE(np.pz, 0) prev, COALESCE(sw.w, 0) w
+                      FROM ks LEFT JOIN v ON v.sku = ks.sku LEFT JOIN n ON n.sku = ks.sku LEFT JOIN vp ON vp.sku = ks.sku LEFT JOIN np ON np.sku = ks.sku LEFT JOIN sw ON sw.sku = ks.sku),
+                ranked AS (SELECT dm, ROW_NUMBER() OVER (ORDER BY dm) - 1 rn FROM b WHERE du >= ${min}),
+                q AS (SELECT lo.dm + (x.pos - CAST(x.pos AS INTEGER)) * (COALESCE(hi.dm, lo.dm) - lo.dm) p FROM (SELECT ${vol} * MAX(rn) pos FROM ranked) x JOIN ranked lo ON lo.rn = CAST(x.pos AS INTEGER) LEFT JOIN ranked hi ON hi.rn = CAST(x.pos AS INTEGER) + 1),
+                c AS (SELECT b.*, (b.dm >= q.p) a1, (b.w >= ${minSem}) a2, (b.prev > 0 AND b.du / b.prev >= ${tend} AND b.du >= ${tendMin}) a3, (b.du > 0 AND b.un / b.du > ${pctNo}) a4 FROM b CROSS JOIN q WHERE b.du >= ${min})
+                SELECT sku, prod AS producto, cat AS categoria, uv AS un_vendidas, un AS un_negadas, du AS dem_u, dm AS dem_m, CASE WHEN du > 0 THEN un / du ELSE 0 END AS pct_no, w AS semanas, ${vSem} AS semanas_rango, prev AS dem_prev,
+                       CASE WHEN prev > 0 THEN du / prev - 1 END AS tend, a1 AS pt_vol, a2 AS pt_cons, a3 AS pt_tend, a4 AS pt_no, a1 + a2 + a3 + a4 AS puntos,
+                       CASE WHEN a1 + a2 + a3 + a4 >= 3 THEN 'alta' WHEN a1 + a2 + a3 + a4 = 2 THEN 'media' ELSE 'baja' END AS prioridad
+                FROM c ORDER BY a1 + a2 + a3 + a4 DESC, dm DESC, sku LIMIT 3000`,
+                args: [JSON.stringify(canales)] })).filas;
+        });
+    },
     async fuentes(env, b) {
         const w = ventanas(b);
         return conCache(env, 'fuentes', 'fuentes', w, async () => {
