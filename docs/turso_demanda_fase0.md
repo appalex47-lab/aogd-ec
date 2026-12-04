@@ -232,11 +232,12 @@ Verificadas contra Supabase con datos reales (corte 2026-11-28, anterior a la ú
 | `producto-semanas` | idéntica (16 filas, Σ unidades y venta) |
 | `fuentes` | idéntica en dos ventanas, una con periodo previo explícito |
 | `clientes_riesgo` (`clientes-riesgo`) | idéntica en tres casos (por SKU, por categoría con 1,822 clientes, y con umbrales distintos): clientes, ciclo, días sin comprar, venta y compras a 12 meses, conteos Perdido/En riesgo |
+| `recurrencia` | idéntica en dos casos (SKU dentro de Endocrinología con umbrales no estándar, y categoría/SKU de Cardiología): filas, clientes, ciclo, intervalos, base/al día/atrasado/riesgo/perdido, mes en riesgo, serie semanal, canales y nuevos vs recurrentes. Con todas las categorías tarda ~10 s la primera vez (se calcula por lotes) y luego sale de caché |
 | `prioridad` | idéntica en dos corridas, una con umbrales distintos a los de fábrica: filas, sumas, cada criterio, conteos alta/media/baja |
 
 Réplicas de Comercial y tráfico copiadas y verificadas por mes: ventas por producto (164,650 filas), líneas de pedido (241,133) y tráfico por fuente (56,852 grupos). **La réplica envejece cada vez que se cargan ventas en Supabase**: la página de migración trae «Sincronizar Comercial y tráfico» (por rango de fechas; borra en Turso lo que ya no existe en origen). Falta decidir si se automatiza.
 
-**Pendiente de la Fase 2:** portar `recurrencia` (la más compleja: mediana, ventanas y series semanales sobre las líneas de pedido); medir el CPU de `clientes-riesgo` en el Worker real (el plan gratuito permite 10 ms por invocación; si da error 1102 hace falta Workers de pago, $5/mes); automatizar la sincronización de Comercial; cambiar `Demanda.html` para leer los cálculos del Worker.
+**Pendiente de la Fase 2:** medir el CPU de `clientes-riesgo` en el Worker real (el plan gratuito permite 10 ms por invocación; si da error 1102 hace falta Workers de pago, $5/mes); automatizar la sincronización de Comercial; cambiar `Demanda.html` para leer los cálculos del Worker.
 
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 
