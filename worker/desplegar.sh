@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Despliega el Worker por la API de Cloudflare. El token de Cloudflare lo inyecta el proxy de la sesión
 # (o exporta CLOUDFLARE_API_TOKEN si lo corres en tu equipo). Los secretos se leen de archivos, no se imprimen.
-# Uso: ./desplegar.sh <cuenta_id> <archivo_token_lectura> <archivo_token_escritura> [origenes]
+# Uso: ./desplegar.sh <cuenta_id> <archivo_token_lectura> <archivo_token_escritura> [origenes]  (por defecto https://appalex47-lab.github.io)
 set -euo pipefail
-CUENTA="$1"; LEC="$2"; ESC="$3"; ORIG="${4:-*}"; DIR="$(cd "$(dirname "$0")" && pwd)"
+CUENTA="$1"; LEC="$2"; ESC="$3"; ORIG="${4:-https://appalex47-lab.github.io}"; DIR="$(cd "$(dirname "$0")" && pwd)"
 AUTH=(); [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
 ANON=$(grep -o "eyJ[A-Za-z0-9_.-]*" "$DIR/../herramientas/Demanda.html" | head -1)
 META=$(LEC="$LEC" ESC="$ESC" ORIG="$ORIG" ANON="$ANON" python3 -I - <<'PY'

@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS comercial_registros (
 CREATE INDEX IF NOT EXISTS ix_reg_sku_fecha ON comercial_registros (sku, fecha);
 
 CREATE TABLE IF NOT EXISTS trafico_fuentes_dia (
-  fecha TEXT NOT NULL, canal TEXT NOT NULL, fuente TEXT NOT NULL, sesiones INTEGER NOT NULL DEFAULT 0,
+  fecha TEXT NOT NULL, canal TEXT NOT NULL, fuente TEXT NOT NULL, sesiones INTEGER NOT NULL DEFAULT 0, pedidos INTEGER NOT NULL DEFAULT 0, actualizado_en TEXT,
   PRIMARY KEY (fecha, canal, fuente)
 ) WITHOUT ROWID;
 
