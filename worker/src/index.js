@@ -94,8 +94,8 @@ const entero = (v, min, max, nombre) => { const n = Number(v); if (!Number.isInt
 const fechaP = (v, nombre, opcional) => { if ((v === null || v === undefined) && opcional) return null; if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Err(400, 'Parámetro inválido: ' + nombre); return v; };
 async function conCache(env, tipo, nombre, params, fn) {   // los cálculos caros se guardan hasta que cambien los datos de origen
     const clave = 'calc:' + tipo + ':' + nombre + ':' + JSON.stringify(params), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: [clave] });
-    if (c.filas[0]) return JSON.parse(c.filas[0].datos);
-    const r = await fn(); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, JSON.stringify(r)] }); return r;
+    if (c.filas[0]) return c.filas[0].datos;   // se devuelve el texto tal cual: sin volver a convertir (ahorra CPU en respuestas grandes)
+    const texto = JSON.stringify(await fn()); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, texto] }); return texto;
 }
 function ventanas(b) {   // mismas reglas por defecto que las funciones de Supabase
     const corte = fechaP(b.corte, 'corte'), dias = entero(b.dias, 1, 400, 'dias');
@@ -123,6 +123,31 @@ const CALC = {
             sql: `SELECT sku, (? - 1 - (CAST(julianday(?) - julianday(fecha) AS INTEGER) / 7)) AS sem, sum(unidades) AS unidades, sum(venta) AS venta FROM comercial_registros
                   WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
             args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
+    },
+    async 'clientes-riesgo'(env, b) {   // port de demanda_clientes_riesgo: clientes cuyo ritmo de recompra de un producto o categoría se rompió
+        const corte = fechaP(b.corte, 'corte'), canales = canalesP(b.canales), nivel = b.nivel === 'sku' ? 'sku' : b.nivel === 'categoria' ? 'categoria' : null, clave = typeof b.clave === 'string' ? b.clave.slice(0, 300) : '';
+        if (!nivel || !clave) throw new Err(400, 'Parámetro inválido: nivel o clave');
+        const num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e6) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const riesgo = num(b.riesgo, 1.5, 'riesgo'), minInt = num(b.min_int, 30, 'min_int'), inactivo = num(b.inactivo, 4.0, 'inactivo'), ini = sumaDias(corte, -365), col = nivel === 'sku' ? 'sku' : 'categoria';
+        return conCache(env, 'lineas', 'clientes-riesgo', { corte, canales, nivel, clave, riesgo, minInt, inactivo }, async () => {
+            const C = `'${corte}'`;
+            return (await uno(env, false, {
+                sql: `WITH ca AS (SELECT value AS c FROM json_each(?)),
+                base AS (SELECT cliente_id c, fecha f, venta, canal, producto, pedido_id, ROW_NUMBER() OVER (PARTITION BY cliente_id, fecha ORDER BY pedido_id) rn
+                         FROM comercial_lineas WHERE cliente_id <> '' AND venta > 0 AND canal IN (SELECT c FROM ca) AND fecha > '${ini}' AND fecha <= ${C} AND ${col} = ?),
+                compras AS (SELECT c, f, sum(venta) v, min(canal) ca, max(CASE WHEN rn = 1 THEN producto END) prod FROM base GROUP BY c, f),
+                t AS (SELECT c, f, v, ca, prod, LAG(f) OVER (PARTITION BY c ORDER BY f) prv FROM compras),
+                dd AS (SELECT CAST(julianday(f) - julianday(prv) AS INTEGER) d FROM t WHERE prv IS NOT NULL AND f > prv),
+                rk AS (SELECT d, ROW_NUMBER() OVER (ORDER BY d) - 1 rn FROM dd),
+                ciclo AS (SELECT (SELECT lo.d + (x.pos - CAST(x.pos AS INTEGER)) * (COALESCE(hi.d, lo.d) - lo.d) FROM (SELECT 0.5 * MAX(rn) pos FROM rk) x JOIN rk lo ON lo.rn = CAST(x.pos AS INTEGER) LEFT JOIN rk hi ON hi.rn = CAST(x.pos AS INTEGER) + 1) ciclo,
+                          (SELECT count(*) FROM dd) n),
+                por AS (SELECT c, max(f) ult, sum(v) v12, count(*) n12, substr(max(f || ca), 11) ca, substr(max(f || COALESCE(prod, '')), 11) prod FROM compras GROUP BY c),
+                jd AS (SELECT por.*, CAST(julianday(${C}) - julianday(por.ult) AS INTEGER) dias, ciclo.ciclo, ciclo.n FROM por CROSS JOIN ciclo)
+                SELECT c AS cliente_id, ? AS clave, prod AS producto, ult AS ultima_compra, round(ciclo, 1) AS ciclo_dias, dias AS dias_sin_comprar,
+                       CASE WHEN dias > ciclo * 2 THEN 'Perdido' ELSE 'En riesgo' END AS estado, round(v12) AS venta_12m, n12 AS compras_12m, ca AS canal_ultima
+                FROM jd WHERE n >= ${minInt} AND n12 >= 2 AND dias > ciclo * ${riesgo} AND dias <= ciclo * ${inactivo} ORDER BY v12 DESC, c LIMIT 20000`,
+                args: [JSON.stringify(canales), clave, clave] })).filas;
+        });
     },
     async prioridad(env, b) {   // port de demanda_prioridad_calculo: ventas + negados por SKU, cuatro criterios y prioridad alta/media/baja
         const w = ventanas(b), canales = canalesP(b.canales), num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e9) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
@@ -285,7 +310,7 @@ export default {
             const [r0, r1] = ruta;
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
-            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) return json(await CALC[r1](env, b), 200, h);
+            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
             throw new Err(404, 'Ruta no encontrada.');
