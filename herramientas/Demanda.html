@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
+    <script src="demanda-turso.js"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -1195,7 +1196,7 @@ async function confirmarBorrar() {
     const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…';
     try {
         if (B.resp) await respaldoDatos(t, a, z);
-        if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; }
+        if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
         if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
@@ -1228,6 +1229,7 @@ async function confirmarImport() {
             for (let i = 0; i < I.registros.length; i += 1000) { await lote(I.registros.slice(i, i + 1000)); nubeEstado(`☁️ Subiendo ${Math.min(i + 1000, I.registros.length)} / ${I.registros.length}…`); }
             if (!I0.solo) { let q = NUBE.client.from(e.tabla).delete().gte('fecha', a).lte('fecha', z).neq('actualizado_en', t0); if (I.tipo === 'busquedas' || I.tipo === 'ga4') q = q.in('canal', [...new Set(I.registros.map(r => r.canal))]); const d = await q; if (d.error) throw d.error; }
             nubeEstado('☁️ Sincronizado', 'ok');
+            TURSO.espejoImport(I.tipo, I.registros, a, z, !!I0.solo);
             S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas por la base de datos', rech);
         }
         const dentro = r => !I0.solo && r.fecha >= a && r.fecha <= z; if (I.tipo === 'ga4') { S.ga4Rows = (S.ga4Rows || []).filter(r => !(dentro(r) && I.registros.some(x => x.canal === r.canal))).concat(I.registros); } else if (I.tipo === 'busquedas') { S.busq = S.busq.filter(r => !dentro(r)).concat(I.registros); } else { S.neg = S.neg.filter(r => !dentro(r)).concat(I.registros); }
@@ -1443,7 +1445,7 @@ async function guardarEstadoNube() {
     try {
         const { data, error } = await NUBE.client.from('demanda_estado').update({ acciones: S.acciones, config: S.config, version: NUBE.version + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', NUBE.version).select('version'); if (error) throw error;
         if (!data || !data.length) { await cargarEstadoNube(); renderTodo(); nubeEstado('⚠️ Otro usuario modificó los datos', 'error'); toast('⚠️ Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
-        else { NUBE.version = data[0].version; nubeEstado('☁️ Sincronizado', 'ok'); refrescarChipAcciones(); }
+        else { NUBE.version = data[0].version; nubeEstado('☁️ Sincronizado', 'ok'); refrescarChipAcciones(); TURSO.espejoEstado(S.acciones, S.config); }
     } catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
 }
 async function refrescarChipAcciones() {
@@ -1490,6 +1492,7 @@ async function nubeArrancar() {
     if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
     try {
         NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+        TURSO.init(async () => { const { data: { session } } = await NUBE.client.auth.getSession(); return session ? session.access_token : null; });
         const { data: { session } } = await NUBE.client.auth.getSession(); if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
         const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut; if (!ok) { nubeOverlay(true); return; }
         await nubeEntrar();

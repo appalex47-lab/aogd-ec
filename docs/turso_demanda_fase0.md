@@ -195,10 +195,18 @@ Los CHECK de canal (`Web/App/WhatsApp/Llamadas`, `Web/iOS/Android`) se conservan
 
 | # | Decisión | Estado |
 |---|---|---|
-| 1 | Dónde corre el intermediario | **Resuelta: Cloudflare Workers** |
+| 1 | Dónde corre el intermediario | **Resuelta: Cloudflare Workers** (`demanda-api.appalex47.workers.dev`) |
 | 2 | Motivo de Turso | **Resuelto: costo y límites de Supabase** (ver §10) |
-| 3 | Datos de Comercial: opción A, B o C (§4) | Pendiente. Recomendada: A |
-| 4 | Quién crea la cuenta/base de Turso y guarda los tokens (en Cloudflare como secretos; nunca en el repo ni en el chat) | Pendiente |
+| 3 | Datos de Comercial (§4) | **Resuelta: opción A** (réplica en Turso; tablas ya creadas, aún vacías) |
+| 4 | Cuenta y base de Turso | **Resuelta**: base `demanda` (AWS US West, Oregón) en la organización `appalex47-lab`. Tokens solo en secretos del Worker |
+
+## 9.1 Estado de la Fase 1 (2026-12-04)
+
+- Esquema de §5 aplicado en la base `demanda` (`worker/schema.sql`), incluida la réplica de Comercial.
+- Worker `demanda-api` desplegado (`worker/`). Probado contra la base real: estado con control de versión, importación por lotes con rechazo de filas inválidas, cobertura, conteos, existentes, respaldo paginado, limpieza y borrado. Responde 401 sin sesión y 403 a una sesión anónima real de Supabase sin dispositivo autorizado.
+- `Demanda.html` incluye `demanda-turso.js`: modo **«doble»**. Supabase sigue siendo la fuente de verdad y los cálculos siguen leyendo de ahí; lo que se guarda, importa o borra se **copia además** a Turso. Está **apagado por defecto**; se activa por navegador con `?backend=doble` y se apaga con `?backend=supabase`.
+- Por qué «doble» y no un interruptor total: hasta la Fase 2 las funciones de cálculo viven en Supabase; si las importaciones fueran solo a Turso, los tableros leerían datos viejos.
+- **Pendiente de la Fase 1:** cargar a Turso el histórico que ya está en Supabase (718 mil filas de GA4, 39 mil de negados, estado) y verificar conteos y sumas por mes.
 
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 
