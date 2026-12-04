@@ -237,7 +237,9 @@ Verificadas contra Supabase con datos reales (corte 2026-11-28, anterior a la ú
 
 Réplicas de Comercial y tráfico copiadas y verificadas por mes: ventas por producto (164,650 filas), líneas de pedido (241,133) y tráfico por fuente (56,852 grupos). **La réplica envejece cada vez que se cargan ventas en Supabase**: la página de migración trae «Sincronizar Comercial y tráfico» (por rango de fechas; borra en Turso lo que ya no existe en origen). Falta decidir si se automatiza.
 
-**Pendiente de la Fase 2:** medir el CPU de `clientes-riesgo` en el Worker real (el plan gratuito permite 10 ms por invocación; si da error 1102 hace falta Workers de pago, $5/mes); automatizar la sincronización de Comercial; cambiar `Demanda.html` para leer los cálculos del Worker.
+**Lectura desde el Worker (opt-in):** `Demanda.html?backend=turso` hace que las 9 consultas de cálculo vayan al Worker (`TURSO.calc`); si el Worker falla, cae a Supabase. `?backend=doble` solo copia y `?backend=supabase` (por defecto) deja todo como estaba. Ojo: en modo `turso` los números salen de la réplica de Comercial, así que hay que sincronizarla tras cada carga.
+
+**Pendiente de la Fase 2:** probar el modo `turso` en el navegador; medir el CPU de `clientes-riesgo` en el Worker real (el plan gratuito permite 10 ms por invocación; si da error 1102 hace falta Workers de pago, $5/mes); automatizar la sincronización de Comercial; cambiar `Demanda.html` para leer los cálculos del Worker.
 
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 
