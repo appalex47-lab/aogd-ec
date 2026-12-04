@@ -206,8 +206,11 @@ Los CHECK de canal (`Web/App/WhatsApp/Llamadas`, `Web/iOS/Android`) se conservan
 - Worker `demanda-api` desplegado (`worker/`). Probado contra la base real: estado con control de versión, importación por lotes con rechazo de filas inválidas, cobertura, conteos, existentes, respaldo paginado, limpieza y borrado. Responde 401 sin sesión y 403 a una sesión anónima real de Supabase sin dispositivo autorizado.
 - `Demanda.html` incluye `demanda-turso.js`: modo **«doble»**. Supabase sigue siendo la fuente de verdad y los cálculos siguen leyendo de ahí; lo que se guarda, importa o borra se **copia además** a Turso. Está **apagado por defecto**; se activa por navegador con `?backend=doble` y se apaga con `?backend=supabase`.
 - Por qué «doble» y no un interruptor total: hasta la Fase 2 las funciones de cálculo viven en Supabase; si las importaciones fueran solo a Turso, los tableros leerían datos viejos.
-- Migración del histórico: `herramientas/Migrar_Demanda_a_Turso.html` (se abre en un dispositivo autorizado, en el mismo sitio que `Demanda.html`). Copia GA4 (744 mil filas, 91 días), negados (39 mil, 335 días), búsquedas y el estado, y compara por mes el conteo exacto de Supabase, las filas leídas, las filas en Turso y las sumas. Probada de punta a punta con datos sintéticos contra la base real (y limpiada después). **Falta ejecutarla con los datos reales.**
+- Migración del histórico: `herramientas/Migrar_Demanda_a_Turso.html` (se abre en un dispositivo autorizado, en el mismo sitio que `Demanda.html`). Copia GA4 (744 mil filas, 91 días), negados (39 mil, 335 días), búsquedas y el estado, y compara por mes el conteo exacto de Supabase, las filas leídas, las filas en Turso y las sumas. Probada de punta a punta con datos sintéticos contra la base real (y limpiada después). **Ejecutada con los datos reales (2026-12-04) y verificada:** GA4 744,367 filas, negados 39,364 filas (filas y sumas por mes idénticas a Supabase), búsquedas vacía en origen, estado igual. **Fase 1 cerrada.**
 - Medido: un lote de 500 filas cuesta ~2 ms de CPU en el Worker, bajo el límite de 10 ms del plan gratuito.
+
+- CORS del Worker fijado a `https://appalex47-lab.github.io` (`desplegar.sh` lo usa por defecto).
+- Hallazgo de calidad en los datos de origen (no corregido): 3 filas de GA4 con carritos imposibles (2026-09-06 SKU 35664193294 = 2,147,483,647; 2026-10-19 SKU 5000456055116 = 1,000,196; 2026-09-18 SKU 7501168810799 = 140,395). Están igual en Supabase y en Turso.
 
 ## 10. Costo y límites: Supabase hoy frente a Turso y Workers
 
