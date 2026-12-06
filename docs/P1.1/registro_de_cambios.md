@@ -815,3 +815,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - **Tarjetas por canal:** muestran la cadena tráfico × CR × ticket = venta (avance contra el plan al corte) y el botón «Capturar» cuando falta la venta del día de corte.
 - **«Qué decidir hoy»** solo aparece si hay excepciones «Alta» o «Media» o acciones vencidas.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; comprobado en navegador a 1280 y 390 px.
+
+### Ajuste de «Hoy»: plan de lo capturado en un canal y distribución del ancho
+
+- **Un solo canal con días sin captura:** el avance, el cierre y la brecha se miden contra el plan de los días capturados (igual que el consolidado parcial y que la tarjeta del canal). Antes se comparaba contra el plan de todo el mes corrido y daba, por ejemplo, 75.8 % en lugar de 102.8 %. El texto copiado del resumen usa la misma base. Se añade un aviso con los días por capturar.
+- **Distribución:** con la vista «Drivers por canal» la tabla ocupa todo el ancho y el puente baja a su propia fila; en «Resultado» ambas tarjetas comparten la fila con la misma altura. Ya no queda columna vacía a la derecha.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22.

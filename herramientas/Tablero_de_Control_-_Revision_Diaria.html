@@ -110,6 +110,8 @@
             #kpi-cards-container { display: grid !important; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
             #kpi-cards-container > * { margin-top: 0 !important; }
             #kpi-cards-container > .pm-ver, #kpi-cards-container > .pm-ancho { grid-column: 1 / -1; }
+            #kpi-cards-container.pm-drv > .pm-card { grid-column: 1 / -1; }
+            #kpi-cards-container { align-items: stretch !important; }
         }
         #pm-t-res, #pm-t-drv { overflow-x: auto; }
         #kpi-cards-container .pm-tabla thead th, #kpi-cards-container .pm-tabla td { padding-left: 8px; padding-right: 8px; }
@@ -2188,6 +2190,7 @@
             const r = document.getElementById('pm-t-res'), d = document.getElementById('pm-t-drv');
             if (r) r.hidden = t !== 'res'; if (d) d.hidden = t !== 'drv';
             const br = document.getElementById('pm-tb-res'), bd = document.getElementById('pm-tb-drv');
+            const kc = document.getElementById('kpi-cards-container'); if (kc) kc.classList.toggle('pm-drv', t === 'drv');
             if (br) br.setAttribute('aria-pressed', String(t === 'res')); if (bd) bd.setAttribute('aria-pressed', String(t === 'drv'));
         }
 
@@ -2377,7 +2380,8 @@
             const mtd = calcularMetricasCalendarioMTD(registros, estadoApp.fechaCorte);
             const esConsolidado = estadoApp.canal === 'consolidado';
             // Con un consolidado parcial (por ejemplo, WhatsApp y Llamadas llegan después) se compara contra el plan de los canales capturados
-            const parcial = esConsolidado && mtd.esConsolidadoParcial && mtd.planEquivalenteObservado > 0 && mtd.diasCapturadosCount > 0;
+            // Con días o canales sin captura se compara contra el plan de lo capturado (consolidado y canal único)
+            const parcial = (esConsolidado ? mtd.esConsolidadoParcial : mtd.pacingParcial) && mtd.planEquivalenteObservado > 0 && mtd.diasCapturadosCount > 0;
             const pV = parcial ? mtd.planEquivalenteObservado : mtd.planVentaMTD, pP = parcial ? mtd.planPedidosEq : mtd.planPedidosMTD, pS = parcial ? mtd.planSesionesEq : mtd.planSesionesMTD;
             const cumplV = parcial ? mtd.cumplimientoSobreCapturado : mtd.cumplimientoVentaMTD, brechaV = mtd.ventaRealObservada - pV;
             const estCap = estadoCapturaCanales(), pendNombres = estCap.filter(c => c.pendientes.length).map(c => c.nombre);
@@ -2620,13 +2624,15 @@
             const tabPM = estadoApp.pmTab === 'drv' && tablaDrv ? 'drv' : 'res';
             const tabsPM = tablaDrv ? `<div class="pm-tabsb" role="group" aria-label="Vista del pacing"><button type="button" id="pm-tb-res" aria-pressed="${tabPM === 'res'}" onclick="cambiarTabPacing('res')">Resultado</button><button type="button" id="pm-tb-drv" aria-pressed="${tabPM === 'drv'}" onclick="cambiarTabPacing('drv')">Drivers por canal</button></div>` : '';
             const kpiContainer = document.getElementById('kpi-cards-container');
+            kpiContainer.classList.toggle('pm-drv', tabPM === 'drv');
             kpiContainer.innerHTML = `${veredictoHTML}<section class="pm-card${puenteHTML ? '' : ' pm-ancho'}" aria-label="Pacing de la meta">
-                    <div class="pm-ch"><h3>Pacing de la meta</h3><span class="pm-mut"><strong>Plan al corte</strong>: plan de los días capturados (mide el avance). <strong>Meta del mes</strong>: plan del mes completo (mide el cierre).${parcial ? ' Solo canales capturados.' : ''}</span></div>
+                    <div class="pm-ch"><h3>Pacing de la meta</h3><span class="pm-mut"><strong>Plan al corte</strong>: plan de los días capturados (mide el avance). <strong>Meta del mes</strong>: plan del mes completo (mide el cierre).${parcial ? (esConsolidado ? ' Solo canales capturados.' : ' Solo días capturados.') : ''}</span></div>
                     ${avisoPocos}
                     ${tabsPM}
                     <div id="pm-t-res"${tabPM === 'res' ? '' : ' hidden'}>${tablaRes}</div>
                     ${tablaDrv ? `<div id="pm-t-drv"${tabPM === 'drv' ? '' : ' hidden'}><p class="pm-aviso" style="background:#f1f3f6;color:#3a4250">El tráfico de cada canal se mide en su propia unidad y no se suma: sesiones (Ecommerce y App), llamadas o mensajes.</p>${tablaDrv}</div>` : ''}
-                    ${parcial && pendNombres.length ? `<p class="pm-aviso">Plan total al corte ${fmtMoneda(mtd.planVentaMTD)} · pendientes: ${pendNombres.join(', ')}</p>` : ''}
+                    ${parcial && esConsolidado && pendNombres.length ? `<p class="pm-aviso">Plan total al corte ${fmtMoneda(mtd.planVentaMTD)} · pendientes: ${pendNombres.join(', ')}</p>` : ''}
+                    ${parcial && !esConsolidado ? `<p class="pm-aviso">Plan total al corte ${fmtMoneda(mtd.planVentaMTD)} · faltan ${mtd.diasTranscurridosCalendario - mtd.diasCapturadosCount} día(s) por capturar; el avance se mide contra el plan de los días capturados.</p>` : ''}
                     <details class="pm-como"><summary>Cómo se calcula</summary><div>
                         <p><strong>Avance</strong> = real ÷ plan al corte (con captura parcial, contra el plan de lo capturado). <strong>Cierre proyectado</strong> = real + (real ÷ plan de lo capturado) × (plan no capturado + plan restante); es el mismo método del pronóstico de venta aplicado a pedidos y tráfico. La barra de «Observado sobre presupuesto del mes» usa el mes completo como base, por eso no coincide con el avance.</p>
                         <p><strong>CR</strong> = pedidos ÷ tráfico y <strong>AOV</strong> = venta ÷ pedidos, siempre con totales (nunca promedios de tasas); su cierre sale de los totales proyectados. En consolidado el tráfico y el CR se muestran por canal porque cada canal tiene su propio denominador.</p>
@@ -4538,7 +4544,7 @@
             const tituloVista = esConsolidado
                 ? (mtd.esConsolidadoParcial ? `CONSOLIDADO OMNICANAL (PARCIAL ${mtd.coberturaPlanCapturaPct.toFixed(0)}%)` : 'CONSOLIDADO OMNICANAL (4/4)')
                 : CONFIG_CANALES[estadoApp.canal].nombre.toUpperCase();
-            const parcialR = esConsolidado && mtd.esConsolidadoParcial && mtd.planEquivalenteObservado > 0;
+            const parcialR = (esConsolidado ? mtd.esConsolidadoParcial : mtd.pacingParcial) && mtd.planEquivalenteObservado > 0;
             const PM = calcularPacingMetas(registros, estadoApp.fechaCorte, parcialR);
             const pc1 = v => v === null ? 'n/d' : v.toFixed(1) + '%';
             const lineaVol = (nom, M, f) => `• ${nom}: ${f(M.real)} vs ${f(M.plan)} (${pc1(M.avance)})` + (M.cierre !== null ? ` → cierre ${f(M.cierre)} (${pc1(M.cierrePct)} de la meta)` : '');
