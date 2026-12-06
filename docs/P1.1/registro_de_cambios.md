@@ -767,3 +767,13 @@ Fecha: 2026-12-06 · Rama `claude/rd-etapa1-acabado`. Metodología: `.claude/ski
 - **Sin cambios:** lógica, ids, semáforo (▲ ▼), suite QA y respaldos v8.1.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22.
 
+## Revisión Diaria: recorrido en 4 pasos, etapa 2 de 4 (utilidades y captura)
+
+Fecha: 2026-12-06 · Rama `claude/rd-etapa2-utilidades-captura` (sobre la etapa 1). Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html`.
+
+- **Utilidades en el encabezado:** el menú «Datos / CSV» pasa a «Utilidades» y suma «Configuración e integridad» (además de PDF, Subir Excel o CSV, Machote, Excel, respaldo JSON y Pruebas QA de 28 casos). La pestaña Configuración sale de la barra (el elemento y `view-config` se conservan, y el chip de datos sigue abriéndola).
+- **Captura rápida que prioriza lo manual:** los canales se ordenan Llamadas, WhatsApp, Ecommerce, App (los dos últimos marcados «Solo lectura», con sus campos ya bloqueados desde Comercial y Tráfico). Al abrir sin fecha ni canal manual elegido, empieza en el primer canal manual con días pendientes al corte.
+- **Metas del día plegadas:** si la meta ya está cargada se muestra «ya cargadas» y el bloque queda cerrado; si falta, se abre solo y también se abre si el navegador marca un campo requerido.
+- **Sin cambios:** ids, funciones, textos de los verificadores, suite QA y respaldos v8.1.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; comprobado en navegador el orden de canales, el plegado de metas y el acceso a Configuración.
+
