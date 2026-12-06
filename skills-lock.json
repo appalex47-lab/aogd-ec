@@ -28,6 +28,13 @@
       "source": "borghei/Claude-Skills",
       "sourceType": "github"
     },
+    "data-storytelling": {
+      "commit": "548044633bf7c1b2b426447cb79cb27139df3cd7",
+      "computedHash": "ace7b10f6f70e193525573f304993e43d8242c9a07750002f3710070802c7897",
+      "skillPath": "skills/data-storytelling/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
     "designing-ux-flows": {
       "commit": "efa0a52e44ad7fb8a50628a4437da66a2c0af786",
       "computedHash": "99f73a1b5f6a5c8908e532a1d6c0a895916493abcabd2c6ccdff9ca0a7ae82c9",
