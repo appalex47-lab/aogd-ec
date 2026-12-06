@@ -28,12 +28,12 @@ Esta skill es solo de revisión y formulación. No modifica archivos por sí sol
 
 ## 3. Cero insumos extra (regla base)
 
-1. Toda fórmula debe funcionar únicamente con los datos y columnas que la herramienta ya recibe. No exigir cargas manuales, archivos o columnas adicionales.
+1. Toda fórmula, filtro o alerta debe funcionar únicamente con los datos y columnas que la herramienta ya recibe. Para Tráfico y Conversión, los insumos base son `Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`. No exigir cargas manuales, archivos o columnas adicionales.
 2. Los datos opcionales solo enriquecen el resultado. Si faltan, la función se degrada sin error ni bloqueo (por ejemplo, alertas sin dinero en riesgo) y, como máximo, muestra un aviso informativo.
 3. Antes de aprobar una fórmula nueva, comprobar que se pueda calcular con las columnas base de esa herramienta. Si no se puede, no entra.
 4. Revisar que los machotes CSV y los modos de demostración no pidan más columnas que las ya documentadas, y que los nombres antiguos sigan aceptándose.
 
-## 4. Homologación entre herramientas
+## 4. Homologación entre herramientas y contra la documentación
 
 Comparar todas las herramientas de `herramientas/` y reportar cualquier diferencia no justificada en:
 
@@ -41,7 +41,9 @@ Comparar todas las herramientas de `herramientas/` y reportar cualquier diferenc
 2. **Fechas:** fecha de corte, zona horaria, inicio de semana, definición de «mes a la fecha» y de las ventanas (7, 14, 30 días), formato de fecha mostrado y exportado.
 3. **Moneda:** moneda única (MXN), símbolo, separadores de miles y decimales, y si el monto lleva IVA o no, consistente entre herramientas y exportaciones.
 4. **Canales:** mismos nombres y agrupaciones (Web, App, Marketplace u otros) y misma regla de «Total» o «Consolidado» en todas las herramientas.
-5. **Conservación:** al cambiar un criterio compartido, listar todas las herramientas afectadas. Un cambio solo se aplica a una herramienta cuando el propietario lo autoriza, porque las herramientas protegidas se modifican solo con autorización explícita.
+5. **Contra la documentación:** contrastar lo que el código ejecuta con el documento metodológico de la herramienta (para Tráfico y Conversión, `docs/metodologia_calidad_trafico.md`): fórmulas, umbrales, ventanas, mínimos de muestra y reglas que prevalecen. Reportar cada diferencia como «el documento dice / el código hace».
+6. **Cruces con otras fuentes:** cuando se divide un dato de una herramienta entre un dato de otra (por ejemplo, venta de Comercial ÷ sesiones de Tráfico), ambos deben cubrir exactamente las mismas fechas, canales y exclusiones. Una base ponderada o filtrada en un lado no puede dividirse entre una base sin filtrar del otro.
+7. **Conservación:** al cambiar un criterio compartido, listar todas las herramientas afectadas. Un cambio solo se aplica a una herramienta cuando el propietario lo autoriza, porque las herramientas protegidas se modifican solo con autorización explícita.
 
 ## Procedimiento sugerido
 
