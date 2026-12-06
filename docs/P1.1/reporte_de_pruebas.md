@@ -4,6 +4,8 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 
 **Resultado: 105 de 105 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
 
+> Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
+
 ## 1. Criterios de aceptación
 
 | ID | Verificación | Resultado | Evidencia |
@@ -150,3 +152,33 @@ Revisión con capturas a 1280 y 390 px de: perfil del Analista (tarjeta del mode
 - No se probó con lector de pantalla.
 - El panel de perfil del Analista conserva textos de 10 a 11 px fuera de la agenda; no se modificaron en esta revisión.
 - Tailwind real por CDN no se probó en el entorno; se usó CSS compilado localmente.
+
+## 7. Verificación de causa raíz, benchmark por día de la semana, cruce y dinero (2026-12-06)
+
+Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes posteriores en la misma rama). Los scripts verificadores no se modificaron. Las pruebas de esta sección se ejecutaron con scripts temporales de Playwright (Chromium, sin CDN) que no se incluyen en el repositorio.
+
+| Verificación | Resultado |
+|---|---|
+| Con los datos de demostración aparecen las tres causas (Crisis de tráfico, Fuga de conversión, Doble impacto) | Aprobada |
+| La pérdida se reparte exacta: pérdida por tráfico + pérdida por conversión = pedidos perdidos de la alerta | Aprobada |
+| Benchmark por día de la semana: con un día suelto, la base trae solo los mismos días de la semana (4 fechas); con una ventana de 3 días la base conserva 12 fechas con la mezcla de la ventana | Aprobada |
+| Respaldo: con menos de 2 fechas por día de la semana se usa el promedio simple | Aprobada |
+| Cruce tipo de tráfico × dispositivo: aparecen 4 cruces en la demostración; el panel se muestra en la pestaña Dispositivo | Aprobada |
+| Ingresos en riesgo con ingresos en el archivo, con ticket configurado (usa el ticket configurado) y sin ninguno de los dos (no muestra dinero y no falla) | Aprobada |
+| Campo «Ticket promedio» de ⚙️ Alertas: se guarda y se lee | Aprobada |
+| Registrar acción desde una alerta: el detalle trae la causa raíz, el impacto estimado ($) va a su campo y la métrica depende de la causa | Aprobada |
+| Encabezados del machote: `Agregar al carrito`, `Inicio de pago`, `Agregar_al_carrito`, `Inicio_de_pago`, `Carritos`, `Checkouts`, `begin_checkout`, `add_to_carts` e `Ingresos` se asignan a su columna | Aprobada |
+| **Solo columnas base** (`Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`; sin vistas, carritos, checkouts, usuarios ni ingresos): las tres causas, el benchmark por día de la semana, los 4 cruces y el registro de acción funcionan; las 8 pestañas se dibujan sin error; solo falta el dinero hasta que se configure un ticket | Aprobada |
+| Sin desbordamiento horizontal en 390 px (Resumen, Dispositivo y Alertas y acciones) | Aprobada |
+| Sin errores de JavaScript en ninguna de las pruebas anteriores | Aprobada |
+
+**Suites existentes**
+- P1.2: aprobada (`fallidas: []`). Sistema de diseño: 22 de 22.
+- P1.1: 104 aprobadas y 1 fallida (C100, Hoy). Para llegar a C103, C104 y C105 (Tráfico y Conversión, calidad del tráfico, aprobadas) se ejecutó una **copia temporal** del script que omite dos bloques que dependen de la fecha del día (Demanda → comparación con el mes anterior y Hoy → «Cierre del mes»). Con el script original y la fecha de hoy, la suite se interrumpe en el bloque de Demanda de C98 (`Cannot read properties of null`); esto ocurría antes de estos cambios y no se corrigió porque el script verificador no se modifica. Queda pendiente revisarlo.
+
+**Limitaciones**
+- Las pruebas de esta sección usan datos de demostración y datos sintéticos; no se probó con exportaciones reales de GA4.
+- Los consejos por dispositivo y por tipo de caída son propuestas de revisión, no diagnósticos confirmados.
+- El benchmark por día de la semana corrige el ciclo semanal, pero no promociones del periodo base: hay que registrar los eventos para excluirlos.
+- El umbral de «estable» (la mitad del umbral de alertas) y el de duplicación del cruce (la mitad de la pérdida del dispositivo) son propuestos y quedan por calibrar con datos reales.
+

@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "analytics": {
+      "commit": "7f27586ad939437a79600c5643278073cdbc089d",
+      "computedHash": "d427971cc71c44d5c8734195ff69288a75c2022b97a9170ee9312256560a5f72",
+      "skillPath": "skills/analytics/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "conversion-tracking": {
+      "commit": "7f27586ad939437a79600c5643278073cdbc089d",
+      "computedHash": "9f52aa3610b02de044fad49b13a453dda57df315f821723c2c38b58a84d6e628",
+      "skillPath": "skills/conversion-tracking/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "cro": {
+      "commit": "7f27586ad939437a79600c5643278073cdbc089d",
+      "computedHash": "cc8040529654755144b4dedce5f075ead4667969978257596a05fa4282a5b42f",
+      "skillPath": "skills/cro/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "data-analyst": {
+      "commit": "8af464db1719d78007b18bb60079f805ab857739",
+      "computedHash": "a9f70df3bef0a7f16c9aa7815777f9ecefbd80409871ca6a8de095b0b574d150",
+      "skillPath": "data-analytics/data-analyst/SKILL.md",
+      "source": "borghei/Claude-Skills",
+      "sourceType": "github"
+    },
+    "statistical-analyst": {
+      "commit": "8af464db1719d78007b18bb60079f805ab857739",
+      "computedHash": "a055e2b8475236eff9fa7d5b981ed7c0e13e971a4e19c257c5b00cc80fe345c7",
+      "skillPath": "data-analytics/statistical-analyst/SKILL.md",
+      "source": "borghei/Claude-Skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
