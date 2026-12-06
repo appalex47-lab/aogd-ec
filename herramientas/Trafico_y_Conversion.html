@@ -62,7 +62,7 @@
                         <div class="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-xl p-4 z-40 space-y-3">
                             <div>
                                 <label class="text-xs font-bold text-slate-600">Caída que dispara alerta (%)</label>
-                                <input id="cfg-umbral" type="number" min="1" max="90" step="1" value="10" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
+                                <input id="cfg-umbral" type="number" min="1" max="90" step="1" value="5" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
                                 <p class="text-xs text-slate-500 mt-1">Cuando una fuente, etapa o dispositivo cae este % o más contra su benchmark.</p>
                             </div>
                             <div>
@@ -244,7 +244,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const CACHE_KEY = 'trafico_cache_v2';
 
     const S = {
-        registros: [], acciones: [], config: { umbral: 10, minSesDia: 30, impactoAlto: 1, impactoMedio: 0.3, ticket: 0 },
+        registros: [], acciones: [], config: { umbral: 5, minSesDia: 30, impactoAlto: 1, impactoMedio: 0.3, ticket: 0 },
         mes: null, corte: null, canal: 'Total', ventana: 7, vista: 'resumen',
         abiertos: {}, demo: false, rangoMin: null, rangoMax: null, chart: null, accionPrefill: null
     };
@@ -347,6 +347,27 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return { z, pedEsp, sigCR: z !== null && z <= -Z_CONF && pedEsp >= PED_ESP_MIN };
     }
     function estadoGrupo(g) { return (g.delta !== null && g.delta <= -S.config.umbral && !g.sigCR) ? 'ok' : estadoDelta(g.delta); }   // una caída que puede ser ruido no pinta alerta
+
+    // Anomalías lógicas en los datos (solo con Sesiones, Pedidos y, si existe, Checkouts): más pedidos que sesiones o que checkouts
+    // casi siempre es un desfase de atribución o filas duplicadas en la exportación. Se avisa, nunca se bloquea.
+    function anomaliasDatos(rows) {
+        const hayChk = rows.some(r => r.chk > 0), pedSes = [], pedChk = [];
+        for (const r of rows) {
+            if (r.ped > r.ses) pedSes.push(r);
+            else if (hayChk && r.ped > r.chk) pedChk.push(r);
+        }
+        const ej = (l, k, et) => [...new Set(l.slice(0, 40).map(r => `${r.s}${r.k ? ' / ' + r.k : ''}, ${fechaCorta(r.f)}: ${fmtN(r.ped)} pedidos y ${fmtN(r[k])} ${et}`))].slice(0, 3).join('; ');
+        return { pedSes, pedChk, ejSes: ej(pedSes, 'ses', 'sesiones'), ejChk: ej(pedChk, 'chk', 'checkouts'), hay: pedSes.length + pedChk.length > 0 };
+    }
+    function avisoDatos(V) {
+        const rows = S.registros.filter(r => r.f >= V.bIni && r.f <= V.fin && canalCoincide(r.c)), a = anomaliasDatos(rows);
+        if (!a.hay) return '';
+        const l = [];
+        if (a.pedSes.length) l.push(`<li><b>${fmtN(a.pedSes.length)} fila(s) con más Pedidos que Sesiones</b> (por ejemplo: ${esc(a.ejSes)}).</li>`);
+        if (a.pedChk.length) l.push(`<li><b>${fmtN(a.pedChk.length)} fila(s) con más Pedidos que Checkouts</b> (por ejemplo: ${esc(a.ejChk)}).</li>`);
+        return `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" role="note" data-pdf-ocultar="true"><strong>Revisa la exportación de datos.</strong> <ul class="list-disc ml-5 mt-1 space-y-0.5">${l.join('')}</ul>
+            <p class="mt-1">Suele ser un desfase de atribución entre pedidos y sesiones, o filas duplicadas en la exportación. El análisis sigue funcionando, pero las alertas de esos segmentos pueden salir sesgadas.</p></div>`;
+    }
 
     function evaluarGrupo(rows, bRows, V) {
         const t = sumar(rows), b = sumar(bRows);
@@ -476,7 +497,10 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (v) return { v, src: 'ingresos' };
         return S.config.ticket > 0 ? { v: S.config.ticket, src: 'config' } : null;
     }
-    const $mx = v => '$' + fmtN(v);
+    // Moneda homologada con Comercial, Demanda y Acciones: «$», separador es-MX, sin decimales; los montos menores a $100 (ingreso por sesión)
+    // llevan 2 decimales para no perder información. Negativos con «−» antes del símbolo.
+    const fmtM = v => (v === null || v === undefined || isNaN(v)) ? '—' : (v < 0 ? '−' : '') + '$' + new Intl.NumberFormat('es-MX', { minimumFractionDigits: Math.abs(v) < 100 ? 2 : 0, maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 }).format(Math.abs(v));
+    const $mx = fmtM;
     function dineroDe(perdidos, g, total) {
         if (!(perdidos >= 1)) return null;
         const tk = ticketDe(g, total); if (!tk) return null;
@@ -794,7 +818,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         }).filter(x => x.impacto >= 1).sort((a, b) => b.impacto - a.impacto)[0] || null;
         const bajaIntencion = porFuente.filter(f => f.clase === 'Baja intención');
         const sesBaja = bajaIntencion.reduce((s, f) => s + f.t.ses, 0);
-        return { V, total, matrizBrecha, alertasPorDim, oportunidadesPorDim, porFuente, porCampana, porTipo, porEtiqueta, totalC, mejorTipo, mejorCampana, revisarCampana, porDisp, pasos, pasosB, detPasos, fuga, alertas, bajaIntencion, pctBaja: div(sesBaja, total.t.ses) };
+        const perdTot = Math.max(0, pedBench - total.t.ped), tkTot = ticketDe(total, total), riesgoTot = (tkTot && perdTot >= 1) ? perdTot * tkTot.v : null;
+        const sinEmbudo = total.t.car === 0 && total.t.chk === 0;
+        return { V, total, pedBench, perdTot, tkTot, riesgoTot, sinEmbudo, matrizBrecha, alertasPorDim, oportunidadesPorDim, porFuente, porCampana, porTipo, porEtiqueta, totalC, mejorTipo, mejorCampana, revisarCampana, porDisp, pasos, pasosB, detPasos, fuga, alertas, bajaIntencion, pctBaja: div(sesBaja, total.t.ses) };
     }
 
     // =====================================================================
@@ -915,7 +941,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const a = m(act, sesA), b = sesB && bas.venta ? m(bas, sesB) : { rps: null, ticket: null, pps: null, rec: null, vrec: null };
         const d = (x, y) => (x === null || y === null || !y) ? null : (x - y) / y * 100;
         const dRps = d(a.rps, b.rps), dTk = d(a.ticket, b.ticket), dPps = d(a.pps, b.pps);
-        const $m = v => v === null ? '—' : '$' + (v >= 100 ? fmtN(v) : v.toFixed(2));
+        const $m = fmtM;
         const pp = (x, y) => (x === null || y === null) ? null : x - y;
         const dRec = pp(a.rec, b.rec);
         const chipPp = v => v === null ? '' : `<span class="inline-block px-2 py-0.5 rounded-full border text-xs font-bold num-tabular bg-slate-100 text-slate-700 border-slate-200">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1)} pp</span>`;
@@ -940,30 +966,38 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <p class="text-xs text-slate-500">${nota}</p></div>`;
     }
 
+    // Resumen: máximo 6 tarjetas, de resultado de negocio a diagnóstico (ingresos en riesgo → pedidos → CR → sesiones → ticket → mayor fuga),
+    // y justo debajo las alertas. El detalle (valor del tráfico, gráfica, oportunidades, benchmark) va después. Las tarjetas que dependen de
+    // datos opcionales (ticket, funnel) se omiten si faltan; nunca se pide un dato extra.
     function renderResumen(A) {
         const { V, total, alertas, fuga } = A;
         const deltaSes = deltaRel(total.sesDia, total.sesDiaB);
-        const cards = [
-            tarjeta('Sesiones', fmtN(total.t.ses), `${fmtN(total.sesDia)} sesiones por día; lo normal eran ${fmtN(total.sesDiaB)} por día.`, total.baseOk ? deltaSes : null),
+        const tk = A.tkTot;
+        const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
+        const tarjetas = [
+            tk ? tarjeta('Ingresos en riesgo', A.riesgoTot !== null ? fmtM(A.riesgoTot) : fmtM(0),
+                A.riesgoTot !== null ? `≈ ${fmtN(A.perdTot)} pedidos menos que lo normal × ticket ${fmtM(tk.v)}${tk.src === 'config' ? ' (configurado)' : ''}. Cada alerta de abajo mide su propio segmento; no se suman.` : 'Los pedidos van en línea con lo normal o por encima.') : '',
+            tarjeta('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)}).` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)}).`) : 'Sin base suficiente para comparar.', total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null),
             tarjeta('CR sesión → pedido', fmtP(total.cr), total.cr !== null && total.crB !== null ? `Salen ${porMil(total.cr)} pedidos por cada 1,000 sesiones; lo normal eran ${porMil(total.crB)}.` : 'Sin base suficiente para comparar.', total.delta),
-            tarjeta('Pedidos', fmtN(total.t.ped), `${fmtN(total.t.chk)} checkouts · ${fmtN(total.t.car)} carritos`),
-            tarjeta('Tráfico de baja intención', fmtP(A.pctBaja, 1), A.bajaIntencion.length ? `${A.bajaIntencion.length} fuente(s) traen ese % de las sesiones pero convierten menos de la mitad que el promedio.` : 'Ninguna fuente convierte menos de la mitad que el promedio.'),
-            tarjeta('Mayor fuga vs benchmark', fuga ? fuga.n : 'Sin fuga relevante',
+            tarjeta('Sesiones', fmtN(total.t.ses), `${fmtN(total.sesDia)} sesiones por día; lo normal eran ${fmtN(total.sesDiaB)} por día.`, total.baseOk ? deltaSes : null),
+            tkAct !== null ? tarjeta('Ticket promedio', fmtM(tkAct), tkBase !== null ? `Lo normal: ${fmtM(tkBase)}. Ingresos ÷ pedidos del archivo.` : 'Ingresos ÷ pedidos del archivo.', tkBase !== null ? deltaRel(tkAct, tkBase) : null) : '',
+            (!A.sinEmbudo) ? tarjeta('Mayor fuga vs benchmark', fuga ? fuga.n : 'Sin fuga relevante',
                 fuga ? `${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.bajoTotal && fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ' A nivel total sigue normal, pero está concentrada en un segmento.'}` : `Ninguna etapa ni segmento cae ${S.config.umbral}% o más contra su benchmark.`,
                 fuga ? fuga.delta : undefined,
-                fuga ? `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-0.5">${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div>` : '')
-        ].join('');
+                fuga ? `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-0.5">${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div>` : '') : ''
+        ].filter(Boolean);
+        const cards = tarjetas.join('');
         document.getElementById('panel-resumen').innerHTML = `
-            <p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${Seguimiento.aviso(V.ini, V.fin, V.bIni, V.bFin)}
-            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 items-start max-md:items-stretch max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
+            <p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${Seguimiento.aviso(V.ini, V.fin, V.bIni, V.bFin)}${avisoDatos(V)}
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 items-start max-md:items-stretch max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
+            ${panelAlertas('Alertas activas · ordenadas por pedidos perdidos', alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.', 8)}
+            ${panelOportunidades([...A.oportunidadesPorDim.Fuente, ...A.oportunidadesPorDim['Campaña'], ...A.oportunidadesPorDim.Dispositivo].sort((a, b) => b.extra - a.extra))}
             <div id="valor-trafico"></div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <h3 class="text-sm font-extrabold text-slate-900">Comportamiento diario del mes</h3>
                 <p class="text-xs text-slate-500 mb-3">Sesiones (barras) y CR sesión → pedido (línea) hasta el corte</p>
                 <div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div>
             </div>
-            ${panelAlertas('Alertas activas · ordenadas por pedidos perdidos', alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.', 8)}
-            ${panelOportunidades([...A.oportunidadesPorDim.Fuente, ...A.oportunidadesPorDim['Campaña'], ...A.oportunidadesPorDim.Dispositivo].sort((a, b) => b.extra - a.extra))}
             ${textoBenchmark(V)}`;
         dibujarGraficoDiario();
         pintarValor(A);
@@ -1220,7 +1254,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const CAL_CATS = { pago: CAL_CAT, organico: CAL_CAT_ORG, crm: CAL_CAT_CRM, directo: CAL_CAT_DIR };
     const calCat = (ev, cat) => (CAL_CATS[ev.tipo || 'pago'] || CAL_CAT)[cat];
     const CAL_BANDA = { alto: ['Alto desempeño', 'bg-emerald-100 text-emerald-800'], sano: ['Saludable', 'bg-sky-100 text-sky-800'], debil: ['Débil', 'bg-amber-100 text-amber-800'], critico: ['Crítico', 'bg-rose-100 text-rose-800'] };
-    const fmtMon = v => v === null || v === undefined || isNaN(v) ? '—' : '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: v < 100 ? 1 : 0 }).format(v);
+    const fmtMon = fmtM;
     const bandaDe = v => v === null || v === undefined ? null : CAL.bandas.find(b => v >= b[0])[2];
     const chipScore = v => v === null || v === undefined ? '<span class="text-slate-400">—</span>' : `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-extrabold num-tabular ${CAL_BANDA[bandaDe(v)][1]}" title="${CAL_BANDA[bandaDe(v)][0]}">${Math.round(v)}</span>`;
     const esPago = r => { if (grupoFuente(r.s) === 'Pagado') return true; const i = infoCamp(r); return !!i && CAL.pagoTipos.includes(i.tipo); };
@@ -1618,8 +1652,15 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                     <table class="w-full text-xs"><tbody class="divide-y divide-slate-100">${PASOS.map(s => `<tr><td class="py-1.5 text-slate-600">${s.n}</td><td class="py-1.5 text-right num-tabular font-bold">${fmtPaso(s, p[s.k])}</td><td class="py-1.5 text-right">${chipDelta(deltaRel(p[s.k], pb[s.k]))}</td></tr>`).join('')}</tbody></table></div>`;
             }).join('');
         }
+        if (A.sinEmbudo) {
+            document.getElementById('panel-funnel').innerHTML = `
+                <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${avisoDatos(A.V)}
+                <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 text-xs text-sky-900" role="note"><strong>Este archivo no trae las etapas del funnel.</strong> No incluye Agregar al carrito ni Inicio de pago (columnas opcionales de GA4), así que el análisis llega hasta la conversión final: sesiones → pedidos. No necesitas cargar nada más; si más adelante las incluyes, aquí aparecerán las etapas, la fuga por paso y el reparto de la pérdida.</div>
+                ${matrizBrechaHTML(A)}`;
+            return;
+        }
         document.getElementById('panel-funnel').innerHTML = `
-            <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
+            <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${avisoDatos(A.V)}
             ${planFunnel(A)}
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5"><h3 class="text-sm font-extrabold text-slate-900">Funnel de eventos (GA4)</h3><p class="text-xs text-slate-500 mb-1">${fmtN(T.ses)} sesiones · ${fmtN(T.pdp)} vistas de producto (${fmtPaso(PASOS[0], T.pdp / (T.ses || 1))} por sesión). Las barras comparan cada evento contra las vistas de producto.</p>${etapas}</div>
             ${panelRepartoFunnel(A)}
@@ -1826,7 +1867,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function normDisp(t) { const x = sinAcentos(t); if (/mobile|movil|smartphone|celular/.test(x)) return 'Móvil'; if (/desktop|escritorio|computadora|pc|laptop/.test(x)) return 'Escritorio'; if (/tablet/.test(x)) return 'Tablet'; if (/smarttv|televis|^tv$|googletv|appletv|firetv/.test(x)) return 'Smart TV'; return null; }
 
     function parsearLibro(wb) {
-        const advertencias = []; const mapa = new Map(); let omitidas = 0, filasTotales = 0, sinFunnel = false, fueraDeOrden = 0, tvReasignadas = 0, tieneCampana = false, tieneIng = false;
+        const advertencias = []; const mapa = new Map(); let omitidas = 0, filasTotales = 0, sinFunnel = false, fueraDeOrden = 0, pedMasSes = 0, pedMasChk = 0, ejPS = '', ejPC = '', tvReasignadas = 0, tieneCampana = false, tieneIng = false;
         const filasPorHoja = wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '' }));
         const fechaTextos = [];
         filasPorHoja.forEach(filas => filas.forEach(r => { const k = Object.keys(r).find(c => COLS.fecha.some(p => sinAcentos(c).includes(p))); if (k) fechaTextos.push(r[k]); }));
@@ -1857,16 +1898,22 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 if (v.ses === null || v.ped === null) { advertencias.push(`Fila ${n}: sesiones o pedidos vacíos. Omitida.`); omitidas++; return; }
                 if ([v.ses, v.usr, v.pdp, v.car, v.chk, v.ped, v.ing].some(x => x !== null && x < 0)) { advertencias.push(`Fila ${n}: contiene valores negativos. Omitida.`); omitidas++; return; }
                 v.pdp = v.pdp || 0; v.car = v.car || 0; v.chk = v.chk || 0;
-                if (v.car > v.pdp || v.chk > v.car || v.ped > v.chk) fueraDeOrden++;
+                if (v.car > v.pdp || v.chk > v.car) fueraDeOrden++;
+                if (v.ped > v.ses) { pedMasSes++; if (!ejPS) ejPS = `fila ${n}: ${v.ped} pedidos y ${v.ses} sesiones`; }
+                else if (idx.chk && v.chk > 0 && v.ped > v.chk) { pedMasChk++; if (!ejPC) ejPC = `fila ${n}: ${v.ped} pedidos y ${v.chk} checkouts`; }
                 const clave = [f, c, s, k, d].join('|');
                 if (mapa.has(clave)) { const x = mapa.get(clave); ['ses', 'pdp', 'car', 'chk', 'ped'].forEach(k => x[k] += v[k]); if (v.usr !== null) x.usr = (x.usr || 0) + v.usr; if (v.ing !== null) x.ing = (x.ing || 0) + v.ing; x.repetidas++; }
                 else mapa.set(clave, { f, c, s, k, d, ses: v.ses, usr: v.usr, pdp: v.pdp, car: v.car, chk: v.chk, ped: v.ped, ing: v.ing, repetidas: 0 });
             });
         });
+        const anom = [];
+        if (pedMasSes) anom.push(`⚠ ${fmtN(pedMasSes)} fila(s) tienen más Pedidos que Sesiones (${ejPS}). Posible desfase de atribución o filas duplicadas en la exportación. Se importan tal cual; revisa el archivo.`);
+        if (pedMasChk) anom.push(`⚠ ${fmtN(pedMasChk)} fila(s) tienen más Pedidos que Checkouts (${ejPC}). Posible desfase de atribución o duplicidad en la exportación. Se importan tal cual; revisa el archivo.`);
+        advertencias.unshift(...anom);
         const rep = [...mapa.values()].filter(x => x.repetidas > 0);
         if (rep.length) advertencias.push(`${rep.length} combinación(es) de fecha, canal, fuente, campaña y dispositivo aparecían más de una vez; sus valores se sumaron (p. ej. campañas distintas de la misma fuente).`);
         if (tvReasignadas) advertencias.push(`${fmtN(tvReasignadas)} fila(s) de Smart TV venían con canal App y se asignaron a Web (Smart TV pertenece siempre a Web).`);
-        if (fueraDeOrden) advertencias.push(`${fmtN(fueraDeOrden)} fila(s) tienen un evento mayor que el anterior (p. ej. más checkouts que carritos). Es normal con eventos de GA4 (un usuario puede entrar al checkout sin pasar por el carrito, o repetir eventos); se importan tal cual.`);
+        if (fueraDeOrden) advertencias.push(`${fmtN(fueraDeOrden)} fila(s) tienen un evento mayor que el anterior (p. ej. más checkouts que carritos o carritos que vistas de producto). Es normal con eventos de GA4 (un usuario puede entrar al checkout sin pasar por el carrito, o repetir eventos); se importan tal cual.`);
         if (!tieneIng) advertencias.push('El archivo no trae la columna Ingresos (ingresos por compras de GA4): la pestaña Calidad del tráfico no podrá calcular el ingreso por sesión ni el ticket por campaña.');
         if (!tieneCampana) advertencias.push('El archivo no trae columna Campaña: la sección Campañas solo podrá clasificar por tipo de medio.');
         if (sinFunnel) advertencias.push('El archivo no trae todas las columnas del funnel (PDP, Carrito, Checkout): esas etapas quedarán en 0.');
