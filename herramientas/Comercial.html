@@ -14,6 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
+    <script src="demanda-turso.js"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -1589,6 +1590,7 @@
                 }
                 if (todo) { for (const tabla of ['comercial_registros', 'comercial_dia', 'comercial_lineas']) { const { error } = await NUBE.client.from(tabla).delete().lt('fecha', ini); if (error) throw error; const r2 = await NUBE.client.from(tabla).delete().gt('fecha', fin); if (r2.error) throw r2.error; } }
             }
+            TURSO.espejoBorrarComercial(todo ? '2000-01-01' : desde, todo ? '2099-12-31' : hasta);
             const dentro = r => r.f >= desde && r.f <= hasta;
             S.registros = S.registros.filter(r => !dentro(r)); S.dias = S.dias.filter(r => !dentro(r)); S.sinMov = null; S.shareBase = {}; S.shareMes = {}; S.shareMesCargado = {};
             if (todo) { S.snap = { cross: null, recompra: null }; S.rangoMin = null; S.rangoMax = null; S.mes = null; S.corte = null; }
@@ -2351,6 +2353,7 @@
             const { error } = await NUBE.client.from('comercial_registros').upsert(filas.slice(i, i + 1000), { onConflict: 'fecha,canal,sku' }); if (error) throw error;
             nubeEstado(`☁️ Subiendo ${fmtN(Math.min(i + 1000, filas.length))} / ${fmtN(filas.length)}…`);
         }
+        if (!solo) TURSO.espejoComercial(NUBE.client, fechas[0], fechas[fechas.length - 1], canales);   // copia a Turso en segundo plano (solo si el modo es doble o turso)
         nubeEstado('☁️ Sincronizado', 'ok'); return true;
     }
     async function cargarEstadoNube() {
@@ -2400,6 +2403,7 @@
         if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
         try {
             NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+            TURSO.init(async () => { const { data: { session } } = await NUBE.client.auth.getSession(); return session ? session.access_token : null; });
             const { data: { session } } = await NUBE.client.auth.getSession();
             if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
             const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;

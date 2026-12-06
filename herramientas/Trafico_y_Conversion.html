@@ -14,6 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
+    <script src="demanda-turso.js"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -1992,7 +1993,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'); btn.disabled = true; btn.textContent = 'Borrando…';
         try {
             if (B.resp) await respaldoDatosT(a, z);
-            if (nubeOkT()) { const d = await NUBE.client.from('trafico_registros').delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; }
+            if (nubeOkT()) { const d = await NUBE.client.from('trafico_registros').delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar('fuentes', a, z); }
             S.registros = S.registros.filter(r => !(r.f >= a && r.f <= z)); const n = B.n; COBT = null; S.mes = null; S.corte = null; cerrarBorrar();
             if (nubeOkT()) await cargarRegistrosNube(); else { const fs = S.registros.map(r => r.f).sort(); S.rangoMin = fs[0] || null; S.rangoMax = fs[fs.length - 1] || null; guardarCacheLocal(); }
             IG.raw = null; renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
@@ -2326,6 +2327,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             if (error) throw error;
             nubeEstado(`☁️ Subiendo ${Math.min(i + 500, registros.length)} / ${registros.length}…`);
         }
+        if (registros.length) { const fs = registros.map(r => r.f).sort(); TURSO.espejoTrafico(NUBE.client, fs[0], fs[fs.length - 1]); }   // copia a Turso en segundo plano (solo modo doble/turso)
         nubeEstado('☁️ Sincronizado', 'ok'); return true;
     }
     async function cargarEstadoNube() {
@@ -2382,6 +2384,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
         try {
             NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+            TURSO.init(async () => { const { data: { session } } = await NUBE.client.auth.getSession(); return session ? session.access_token : null; });
             const { data: { session } } = await NUBE.client.auth.getSession();
             if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
             const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;

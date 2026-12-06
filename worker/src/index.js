@@ -1,0 +1,387 @@
+// Intermediario de Demanda: navegador -> Worker -> Turso (docs/turso_demanda_fase0.md, §3).
+// - El navegador nunca manda SQL: solo llama a endpoints con nombre.
+// - Autoriza con el mismo JWT anónimo de Supabase del navegador, preguntando a
+//   tablero_es_dispositivo_autorizado() (un dispositivo no autorizado no obtiene nada).
+// - Los tokens de Turso viven solo aquí como secretos: TURSO_READ_TOKEN (lectura) y TURSO_WRITE_TOKEN (escritura).
+
+const MAX_FILAS_LOTE = 1000;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Columnas permitidas por tipo. Tipos: f fecha · t texto · tn texto o nulo · i entero · r real · n real o nulo.
+const TIPOS = {
+    ga4: { tabla: 'demanda_ga4_productos', pk: ['fecha', 'canal', 'sku'], req: ['sku'], canal: true,
+        cols: { fecha: 'f', canal: 't', sku: 't', producto: 't', vistas: 'i', carritos: 'i', checkouts: 'i', compras: 'i', ingreso: 'n' } },
+    busquedas: { tabla: 'demanda_busquedas', pk: ['fecha', 'canal', 'termino'], req: ['termino'], canal: true,
+        cols: { fecha: 'f', canal: 't', termino: 't', veces: 'i', sin_resultado: 'i' } },
+    negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
+        cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
+};
+// Réplica de Comercial y tráfico (opción A): mismas columnas que en Supabase; ver docs/turso_demanda_fase0.md §4.
+TIPOS.lineas = { tabla: 'comercial_lineas', pk: ['id'], req: ['id', 'sku', 'pedido_id'], canal: true,
+    cols: { id: 'i', fecha: 'f', canal: 't', pedido_id: 't', cliente_id: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r' } };
+TIPOS.registros = { tabla: 'comercial_registros', pk: ['fecha', 'canal', 'sku'], req: ['sku'], canal: true,
+    cols: { fecha: 'f', canal: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r', pedidos: 'i' } };
+TIPOS.fuentes = { tabla: 'trafico_fuentes_dia', pk: ['fecha', 'canal', 'fuente'], req: ['fuente'], canal: true,
+    cols: { fecha: 'f', canal: 't', fuente: 't', sesiones: 'i', pedidos: 'i' } };
+const SUMAS = { ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
+const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
+
+class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
+
+// ---------- Turso (HTTP, protocolo Hrana v2) ----------
+const arg = v => v === null || v === undefined ? { type: 'null' }
+    : typeof v === 'number' ? (Number.isInteger(v) ? { type: 'integer', value: String(v) } : { type: 'float', value: v })
+    : { type: 'text', value: String(v) };
+const dec = c => c.type === 'null' ? null : c.type === 'integer' ? Number(c.value) : c.value;
+
+async function sql(env, escribe, stmts) {
+    const token = escribe ? env.TURSO_WRITE_TOKEN : env.TURSO_READ_TOKEN;
+    const r = await fetch(env.TURSO_URL + '/v2/pipeline', {
+        method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify({ requests: [...stmts.map(s => ({ type: 'execute', stmt: { sql: s.sql, args: (s.args || []).map(arg) } })), { type: 'close' }] })
+    });
+    if (!r.ok) throw new Err(502, 'La base no respondió (' + r.status + ')');
+    const j = await r.json();
+    return j.results.slice(0, stmts.length).map(x => {
+        if (x.type === 'error') throw new Err(502, 'Error de base de datos: ' + String(x.error && x.error.message).slice(0, 200));
+        const res = x.response.result;
+        return { filas: res.rows.map(row => Object.fromEntries(row.map((c, i) => [res.cols[i].name, dec(c)]))), afectadas: res.affected_row_count };
+    });
+}
+const uno = async (env, escribe, s) => (await sql(env, escribe, [s]))[0];
+
+// ---------- Autorización (Supabase) ----------
+const autorizados = new Map();   // JWT -> expira (ms); solo dura lo que viva el aislado
+async function autorizar(req, env) {
+    const h = req.headers.get('authorization') || '', jwt = h.replace(/^Bearer\s+/i, '');
+    if (!jwt) throw new Err(401, 'Falta la sesión.');
+    const hasta = autorizados.get(jwt); if (hasta && hasta > Date.now()) return;
+    const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/tablero_es_dispositivo_autorizado', {
+        method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY, authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: '{}'
+    });
+    if (!r.ok || (await r.json()) !== true) throw new Err(403, 'Dispositivo no autorizado.');
+    if (autorizados.size > 200) autorizados.clear();
+    autorizados.set(jwt, Date.now() + 5 * 60 * 1000);
+}
+
+// ---------- Validación de filas ----------
+function limpia(tipo, f, t0) {
+    const e = TIPOS[tipo], o = {};
+    for (const [c, k] of Object.entries(e.cols)) {
+        let v = f[c];
+        if (v === undefined || v === null || v === '') v = (k === 'tn' || k === 'n') ? null : (k === 'i' || k === 'r') ? 0 : (DEFECTO[c] ?? '');
+        if (k === 'f') { if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Error('fecha inválida'); }
+        else if (k === 't' || k === 'tn') { if (v !== null) v = String(v).replace(/\u0000/g, '').slice(0, 300); }
+        else if (v !== null) { v = Number(v); if (!isFinite(v)) { if (k === 'n') v = null; else v = 0; } else if (k === 'i') v = Math.max(-2147483648, Math.min(2147483647, Math.round(v))); }
+        o[c] = v;
+    }
+    for (const c of e.req) if (!o[c]) throw new Error('falta ' + c);
+    o.actualizado_en = t0;
+    return o;
+}
+
+// ---------- Endpoints ----------
+const rangoOk = (a, z) => { if (!FECHA.test(a || '') || !FECHA.test(z || '')) throw new Err(400, 'Rango de fechas inválido.'); };
+const tipoDe = t => { const e = TIPOS[t]; if (!e) throw new Err(404, 'Tipo desconocido.'); return e; };
+const t0Ok = t => { if (typeof t !== 'string' || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(t)) throw new Err(400, 'Marca de tiempo inválida.'); return t; };
+
+async function invalidarCobertura(env, tipo) { await uno(env, true, { sql: "DELETE FROM demanda_cache WHERE clave = ? OR clave LIKE ?", args: ['cobertura:' + tipo, 'calc:' + tipo + ':%'] });
+    await uno(env, true, { sql: "DELETE FROM demanda_cache WHERE clave LIKE 'calc:multi:%'" }); }   // los cálculos que mezclan fuentes se descartan con cualquier cambio
+
+// ---------- Cálculos (portados de las funciones SQL de Supabase) ----------
+const sumaDias = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const entero = (v, min, max, nombre) => { const n = Number(v); if (!Number.isInteger(n) || n < min || n > max) throw new Err(400, 'Parámetro inválido: ' + nombre); return n; };
+const fechaP = (v, nombre, opcional) => { if ((v === null || v === undefined) && opcional) return null; if (typeof v !== 'string' || !FECHA.test(v) || isNaN(Date.parse(v))) throw new Err(400, 'Parámetro inválido: ' + nombre); return v; };
+async function conCache(env, tipo, nombre, params, fn) {   // los cálculos caros se guardan hasta que cambien los datos de origen
+    const clave = 'calc:' + tipo + ':' + nombre + ':' + JSON.stringify(params), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: [clave] });
+    if (c.filas[0]) return c.filas[0].datos;   // se devuelve el texto tal cual: sin volver a convertir (ahorra CPU en respuestas grandes)
+    const texto = JSON.stringify(await fn()); await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: [clave, texto] }); return texto;
+}
+function ventanas(b) {   // mismas reglas por defecto que las funciones de Supabase
+    const corte = fechaP(b.corte, 'corte'), dias = entero(b.dias, 1, 400, 'dias');
+    const pi = fechaP(b.prev_ini, 'prev_ini', true) || sumaDias(corte, -(2 * dias - 1)), pf = fechaP(b.prev_fin, 'prev_fin', true) || sumaDias(corte, -dias);
+    return { corte, dias, ini: sumaDias(corte, -dias), pi, pf };   // actual: fecha > ini y <= corte; previa: entre pi y pf
+}
+const canalesP = v => { const c = Array.isArray(v) ? v.map(String).slice(0, 12) : []; if (!c.length) throw new Err(400, 'Parámetro inválido: canales'); return c; };
+const CALC = {
+    async productos(env, b) {
+        const w = ventanas(b), canales = canalesP(b.canales);
+        return conCache(env, 'registros', 'productos', { ...w, canales }, async () => {
+            const act = c => `COALESCE(SUM(CASE WHEN fecha > ? AND fecha <= ? THEN ${c} END), 0)`, prv = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN ? AND ? THEN ${c} END), 0)`, A = [w.ini, w.corte], P = [w.pi, w.pf];
+            return (await uno(env, false, {
+                sql: `SELECT sku, substr(max(fecha || producto), 11) AS producto, substr(max(fecha || categoria), 11) AS categoria,
+                      ${act('unidades')} AS un_act, ${prv('unidades')} AS un_prev, ${act('venta')} AS v_act, ${prv('venta')} AS v_prev, ${act('pedidos')} AS ped_act, ${prv('pedidos')} AS ped_prev
+                      FROM comercial_registros WHERE ((fecha > ? AND fecha <= ?) OR fecha BETWEEN ? AND ?) AND canal IN (SELECT value FROM json_each(?))
+                      GROUP BY sku ORDER BY max(COALESCE(SUM(CASE WHEN fecha > ? AND fecha <= ? THEN venta END), 0), 0) DESC, sku LIMIT 1500`,
+                args: [...A, ...P, ...A, ...P, ...A, ...P, ...A, ...P, JSON.stringify(canales), ...A] })).filas;
+        });
+    },
+    async 'producto-semanas'(env, b) {
+        const corte = fechaP(b.corte, 'corte'), semanas = entero(b.semanas, 1, 60, 'semanas'), skus = Array.isArray(b.skus) ? b.skus.slice(0, 1500).map(String) : [];
+        if (!skus.length) return [];
+        return conCache(env, 'registros', 'semanas', { corte, semanas, skus }, async () => (await uno(env, false, {
+            sql: `SELECT sku, (? - 1 - (CAST(julianday(?) - julianday(fecha) AS INTEGER) / 7)) AS sem, sum(unidades) AS unidades, sum(venta) AS venta FROM comercial_registros
+                  WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
+            args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
+    },
+    async recurrencia(env, b) {   // port de demanda_recurrencia: ciclo de recompra, estado semanal de la base de clientes y clientes nuevos vs recurrentes
+        const corte = fechaP(b.corte, 'corte'), canales = canalesP(b.canales), nivel = b.nivel === 'sku' ? 'sku' : 'categoria', cat = typeof b.categoria === 'string' && b.categoria ? b.categoria.slice(0, 300) : null;
+        const sem = entero(b.semanas ?? 16, 1, 60, 'semanas'), minBase = entero(b.min_base ?? 50, 0, 1e7, 'min_base'), minInt = entero(b.min_int ?? 30, 0, 1e7, 'min_int');
+        const num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e6) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const riesgo = num(b.riesgo, 1.5, 'riesgo'), perdido = num(b.perdido, 2.0, 'perdido'), inactivo = num(b.inactivo, 4.0, 'inactivo');
+        return conCache(env, 'lineas', 'recurrencia', { corte, canales, nivel, cat, sem, riesgo, perdido, minBase, minInt, inactivo }, async () => {
+            const C = `'${corte}'`, K = nivel === 'sku' ? 'sku' : 'categoria', ini = sumaDias(corte, -365 - 7 * sem), d120 = sumaDias(corte, -120), fCat = cat ? ' AND categoria = ?' : '';
+            const nl = n => Array(n).fill('NULL').join(', ');   // relleno para que todos los SELECT tengan las mismas 17 columnas
+            const sqlLote = `WITH RECURSIVE nums(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM nums WHERE i < ${sem - 1}),
+                ca AS (SELECT value AS c FROM json_each(?)),
+                c0 AS (SELECT cliente_id c, ${K} k, fecha f, sum(venta) v, min(canal) ca FROM comercial_lineas
+                       WHERE cliente_id <> '' AND venta > 0 AND canal IN (SELECT c FROM ca) AND fecha > '${ini}' AND fecha <= ${C}${fCat} AND ${K} IN (SELECT value FROM json_each(?)) GROUP BY cliente_id, ${K}, fecha),
+                t AS (SELECT c, k, f, v, ca, LAG(f) OVER w prv, LEAD(f) OVER w nxt FROM c0 WINDOW w AS (PARTITION BY c, k ORDER BY f)),
+                t2 AS (SELECT *, CAST(julianday(${C}) - julianday(f) AS INTEGER) df, CAST(julianday(${C}) - julianday(prv) AS INTEGER) dp, CAST(julianday(${C}) - julianday(nxt) AS INTEGER) dn FROM t),
+                dd AS (SELECT k, dp - df d FROM t2 WHERE prv IS NOT NULL AND f > prv AND df < 365),
+                rk AS (SELECT k, d, ROW_NUMBER() OVER (PARTITION BY k ORDER BY d) - 1 rn, COUNT(*) OVER (PARTITION BY k) cnt FROM dd),
+                ci AS (SELECT lo.k k, lo.d + ((0.5 * (lo.cnt - 1)) - CAST(0.5 * (lo.cnt - 1) AS INTEGER)) * (COALESCE(hi.d, lo.d) - lo.d) ciclo, lo.cnt n
+                       FROM rk lo LEFT JOIN rk hi ON hi.k = lo.k AND hi.rn = lo.rn + 1 WHERE lo.rn = CAST(0.5 * (lo.cnt - 1) AS INTEGER) AND lo.cnt >= ${minInt}),
+                est AS (SELECT nums.i i, t2.k k, t2.df - 7 * nums.i age, (t2.prv IS NOT NULL AND t2.dp - 7 * nums.i < 365) rec
+                        FROM t2 JOIN ci ON ci.k = t2.k JOIN nums ON nums.i >= (CASE WHEN t2.dn IS NULL THEN 0 ELSE t2.dn / 7 + 1 END) AND nums.i <= MIN(${sem - 1}, t2.df / 7)
+                        WHERE t2.df - 7 * nums.i < 365),
+                sm AS (SELECT est.i i, est.k k, ci.ciclo ciclo,
+                       SUM(est.rec AND est.age <= ci.ciclo * ${inactivo}) base, SUM(est.rec AND est.age <= ci.ciclo) aldia,
+                       SUM(est.rec AND est.age > ci.ciclo AND est.age <= ci.ciclo * ${riesgo}) atrasado,
+                       SUM(est.rec AND est.age > ci.ciclo * ${riesgo} AND est.age <= ci.ciclo * ${perdido}) riesgo,
+                       SUM(est.rec AND est.age > ci.ciclo * ${perdido} AND est.age <= ci.ciclo * ${inactivo}) perdido
+                       FROM est JOIN ci ON ci.k = est.k GROUP BY est.i, est.k),
+                v12 AS (SELECT c, k, SUM(v) v12 FROM t2 WHERE df < 365 GROUP BY c, k),
+                ah AS (SELECT t2.k k, t2.c c, t2.f ult, t2.ca ca, t2.df df, ci.ciclo ciclo, COALESCE(v12.v12, 0) v12 FROM t2 JOIN ci ON ci.k = t2.k LEFT JOIN v12 ON v12.c = t2.c AND v12.k = t2.k
+                       WHERE t2.nxt IS NULL AND t2.df < 365 AND t2.prv IS NOT NULL AND t2.dp < 365 AND t2.df <= ci.ciclo * ${inactivo}),
+                nv0 AS (SELECT k, c, SUM(CASE WHEN df <= 27 THEN v END) va, SUM(CASE WHEN df <= 55 AND df > 27 THEN v END) vb,
+                        MAX(df > 27 AND df < 392) pa, MAX(df > 55 AND df < 420) pb FROM t2 GROUP BY k, c),
+                nv AS (SELECT k, COALESCE(SUM(CASE WHEN pa THEN va END), 0) rec_act, COALESCE(SUM(CASE WHEN NOT pa THEN va END), 0) nue_act,
+                       COALESCE(SUM(CASE WHEN pb THEN vb END), 0) rec_prev, COALESCE(SUM(CASE WHEN NOT pb THEN vb END), 0) nue_prev FROM nv0 GROUP BY k),
+                nom AS (SELECT k, substr(max(f || prod), 11) producto, substr(max(f || cat), 11) categoria
+                        FROM (SELECT ${K} k, fecha f, producto prod, categoria cat FROM comercial_lineas WHERE cliente_id <> '' AND fecha > '${d120}' AND fecha <= ${C}${fCat}) GROUP BY k),
+                fin AS (SELECT ci.k k, nom.producto producto, nom.categoria categoria, round(ci.ciclo, 1) ciclo, ci.n n, sm.base base, sm.aldia aldia, sm.atrasado atrasado, sm.riesgo riesgo, sm.perdido perdido,
+                        round(COALESCE((SELECT SUM(a.v12) FROM ah a WHERE a.k = ci.k AND a.df > ci.ciclo * ${riesgo}), 0) / 12.0) mes_riesgo,
+                        round(COALESCE((SELECT AVG(a.v12) FROM ah a WHERE a.k = ci.k), 0) / 12.0) gasto_mes,
+                        round(COALESCE(nv.rec_act, 0)) rec_act, round(COALESCE(nv.nue_act, 0)) nue_act, round(COALESCE(nv.rec_prev, 0)) rec_prev, round(COALESCE(nv.nue_prev, 0)) nue_prev
+                        FROM ci JOIN sm ON sm.k = ci.k AND sm.i = 0 LEFT JOIN nom ON nom.k = ci.k LEFT JOIN nv ON nv.k = ci.k WHERE sm.base >= ${minBase})
+                SELECT 'F' tipo, k, producto p1, categoria p2, ciclo p3, n p4, base p5, aldia p6, atrasado p7, riesgo p8, perdido p9, mes_riesgo p10, gasto_mes p11, rec_act p12, nue_act p13, rec_prev p14, nue_prev p15 FROM fin
+                UNION ALL SELECT 'S', sm.k, date(${C}, '-' || (7 * sm.i) || ' days'), sm.base, sm.aldia, sm.riesgo, sm.perdido, ${nl(10)} FROM sm JOIN fin ON fin.k = sm.k
+                UNION ALL SELECT 'C', g.k, g.ca, g.base, g.aldia, ${nl(12)}
+                          FROM (SELECT a.k k, a.ca ca, count(*) base, SUM(a.df <= a.ciclo) aldia FROM ah a JOIN fin ON fin.k = a.k GROUP BY a.k, a.ca) g`;
+            // Turso se queda sin memoria con las 240 mil líneas de una vez: se agrupan las claves en lotes de ~60 mil líneas y se unen los resultados.
+            const filtro = `cliente_id <> '' AND venta > 0 AND canal IN (SELECT value FROM json_each(?)) AND fecha > '${ini}' AND fecha <= ${C}${fCat}`, aF = [JSON.stringify(canales)].concat(cat ? [cat] : []);
+            const [cuentas, mt] = await sql(env, false, [
+                { sql: `SELECT ${K} AS k, count(*) AS n FROM comercial_lineas WHERE ${filtro} GROUP BY ${K}`, args: aF },
+                { sql: `SELECT (SELECT count(*) FROM comercial_lineas WHERE cliente_id <> '') AS lineas, (SELECT count(DISTINCT cliente_id) FROM comercial_lineas WHERE ${filtro}) AS clientes, (SELECT min(fecha) FROM comercial_lineas) AS desde, (SELECT max(fecha) FROM comercial_lineas) AS hasta`, args: aF }]);
+            const lotes = []; let actual = [], n = 0;
+            for (const c of cuentas.filas) { if (actual.length && n + c.n > 60000) { lotes.push(actual); actual = []; n = 0; } actual.push(c.k); n += c.n; }
+            if (actual.length) lotes.push(actual);
+            const filas = [];
+            for (const claves of lotes) { const res = await uno(env, false, { sql: sqlLote, args: [JSON.stringify(canales)].concat(cat ? [cat] : [], [JSON.stringify(claves)], cat ? [cat] : []) }); filas.push(...res.filas); }
+            const por = new Map(); const M = { p1: mt.filas[0].lineas, p2: mt.filas[0].clientes, p3: mt.filas[0].desde, p4: mt.filas[0].hasta };
+            for (const f of filas) {
+                if (f.tipo === 'F') por.set(f.k, { k: f.k, producto: f.p1, categoria: f.p2, ciclo: f.p3, n_int: f.p4, base: f.p5, aldia: f.p6, atrasado: f.p7, riesgo: f.p8, perdido: f.p9, mes_riesgo: f.p10, gasto_mes: f.p11, serie: [], canales: [], nuevos: { rec_act: f.p12, nue_act: f.p13, rec_prev: f.p14, nue_prev: f.p15 } });
+            }
+            for (const f of filas) { const o = por.get(f.k); if (!o) continue; if (f.tipo === 'S') o.serie.push([f.p1, f.p2, f.p3, f.p4, f.p5]); else if (f.tipo === 'C') o.canales.push({ canal: f.p1, base: f.p2, aldia: f.p3 }); }
+            por.forEach(o => { o.serie.sort((x, y) => x[0] < y[0] ? -1 : 1); });
+            const lista = [...por.values()].sort((x, y) => y.mes_riesgo - x.mes_riesgo || (x.k < y.k ? -1 : 1));
+            return { meta: { lineas: M.p1, clientes: M.p2, desde: M.p3, hasta: M.p4 }, corte, filas: lista, param: { riesgo, perdido, inactivo, min_base: minBase, min_int: minInt } };
+        });
+    },
+    async 'clientes-riesgo'(env, b) {   // port de demanda_clientes_riesgo: clientes cuyo ritmo de recompra de un producto o categoría se rompió
+        const corte = fechaP(b.corte, 'corte'), canales = canalesP(b.canales), nivel = b.nivel === 'sku' ? 'sku' : b.nivel === 'categoria' ? 'categoria' : null, clave = typeof b.clave === 'string' ? b.clave.slice(0, 300) : '';
+        if (!nivel || !clave) throw new Err(400, 'Parámetro inválido: nivel o clave');
+        const num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e6) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const riesgo = num(b.riesgo, 1.5, 'riesgo'), minInt = num(b.min_int, 30, 'min_int'), inactivo = num(b.inactivo, 4.0, 'inactivo'), ini = sumaDias(corte, -365), col = nivel === 'sku' ? 'sku' : 'categoria';
+        return conCache(env, 'lineas', 'clientes-riesgo', { corte, canales, nivel, clave, riesgo, minInt, inactivo }, async () => {
+            const C = `'${corte}'`;
+            return (await uno(env, false, {
+                sql: `WITH ca AS (SELECT value AS c FROM json_each(?)),
+                base AS (SELECT cliente_id c, fecha f, venta, canal, producto, pedido_id, ROW_NUMBER() OVER (PARTITION BY cliente_id, fecha ORDER BY pedido_id) rn
+                         FROM comercial_lineas WHERE cliente_id <> '' AND venta > 0 AND canal IN (SELECT c FROM ca) AND fecha > '${ini}' AND fecha <= ${C} AND ${col} = ?),
+                compras AS (SELECT c, f, sum(venta) v, min(canal) ca, max(CASE WHEN rn = 1 THEN producto END) prod FROM base GROUP BY c, f),
+                t AS (SELECT c, f, v, ca, prod, LAG(f) OVER (PARTITION BY c ORDER BY f) prv FROM compras),
+                dd AS (SELECT CAST(julianday(f) - julianday(prv) AS INTEGER) d FROM t WHERE prv IS NOT NULL AND f > prv),
+                rk AS (SELECT d, ROW_NUMBER() OVER (ORDER BY d) - 1 rn FROM dd),
+                ciclo AS (SELECT (SELECT lo.d + (x.pos - CAST(x.pos AS INTEGER)) * (COALESCE(hi.d, lo.d) - lo.d) FROM (SELECT 0.5 * MAX(rn) pos FROM rk) x JOIN rk lo ON lo.rn = CAST(x.pos AS INTEGER) LEFT JOIN rk hi ON hi.rn = CAST(x.pos AS INTEGER) + 1) ciclo,
+                          (SELECT count(*) FROM dd) n),
+                por AS (SELECT c, max(f) ult, sum(v) v12, count(*) n12, substr(max(f || ca), 11) ca, substr(max(f || COALESCE(prod, '')), 11) prod FROM compras GROUP BY c),
+                jd AS (SELECT por.*, CAST(julianday(${C}) - julianday(por.ult) AS INTEGER) dias, ciclo.ciclo, ciclo.n FROM por CROSS JOIN ciclo)
+                SELECT c AS cliente_id, ? AS clave, prod AS producto, ult AS ultima_compra, round(ciclo, 1) AS ciclo_dias, dias AS dias_sin_comprar,
+                       CASE WHEN dias > ciclo * 2 THEN 'Perdido' ELSE 'En riesgo' END AS estado, round(v12) AS venta_12m, n12 AS compras_12m, ca AS canal_ultima
+                FROM jd WHERE n >= ${minInt} AND n12 >= 2 AND dias > ciclo * ${riesgo} AND dias <= ciclo * ${inactivo} ORDER BY v12 DESC, c LIMIT 20000`,
+                args: [JSON.stringify(canales), clave, clave] })).filas;
+        });
+    },
+    async prioridad(env, b) {   // port de demanda_prioridad_calculo: ventas + negados por SKU, cuatro criterios y prioridad alta/media/baja
+        const w = ventanas(b), canales = canalesP(b.canales), num = (v, d, nombre) => { const x = v === undefined || v === null ? d : Number(v); if (!isFinite(x) || x < 0 || x > 1e9) throw new Err(400, 'Parámetro inválido: ' + nombre); return x; };
+        const pctNo = num(b.pct_no, 0.30, 'pct_no'), tend = num(b.tend, 1.5, 'tend'), tendMin = num(b.tend_min, 30, 'tend_min'), cons = num(b.cons, 0.75, 'cons'), vol = num(b.vol, 0.75, 'vol'), min = num(b.min, 10, 'min');
+        if (vol > 1) throw new Err(400, 'Parámetro inválido: vol');
+        const vIni = sumaDias(w.corte, -w.dias + 1), vSem = Math.max(1, Math.ceil(w.dias / 7)), minSem = Math.ceil(Number((cons * vSem).toFixed(9)));
+        return conCache(env, 'multi', 'prioridad', { ...w, canales, pctNo, tend, tendMin, cons, vol, min }, async () => {
+            const C = `'${w.corte}'`, I = `'${vIni}'`, PI = `'${w.pi}'`, PF = `'${w.pf}'`;
+            return (await uno(env, false, {
+                sql: `WITH ca AS (SELECT value AS c FROM json_each(?)),
+                v AS (SELECT sku, sum(unidades) u, sum(venta) m, substr(max(fecha || producto), 11) prod, substr(max(fecha || categoria), 11) cat FROM comercial_registros WHERE fecha BETWEEN ${I} AND ${C} AND canal IN (SELECT c FROM ca) GROUP BY sku),
+                n AS (SELECT sku, sum(piezas) pz, sum(monto) mo, sum(CASE WHEN monto IS NULL THEN piezas ELSE 0 END) pz_sin, substr(max(fecha || producto), 11) prod, substr(max(fecha || categoria), 11) cat FROM demanda_negados WHERE fecha BETWEEN ${I} AND ${C} GROUP BY sku),
+                vp AS (SELECT sku, sum(unidades) u FROM comercial_registros WHERE fecha BETWEEN ${PI} AND ${PF} AND canal IN (SELECT c FROM ca) GROUP BY sku),
+                np AS (SELECT sku, sum(piezas) pz FROM demanda_negados WHERE fecha BETWEEN ${PI} AND ${PF} GROUP BY sku),
+                sw AS (SELECT sku, count(DISTINCT wk) w FROM (SELECT sku, date(fecha, 'weekday 0', '-6 days') wk FROM comercial_registros WHERE fecha BETWEEN ${I} AND ${C} AND canal IN (SELECT c FROM ca)
+                       UNION ALL SELECT sku, date(fecha, 'weekday 0', '-6 days') FROM demanda_negados WHERE fecha BETWEEN ${I} AND ${C}) GROUP BY sku),
+                ks AS (SELECT sku FROM v UNION SELECT sku FROM n),
+                b AS (SELECT ks.sku sku, COALESCE(v.prod, n.prod) prod, COALESCE(v.cat, n.cat) cat, COALESCE(v.u, 0) uv, COALESCE(n.pz, 0) un, COALESCE(v.u, 0) + COALESCE(n.pz, 0) du,
+                      COALESCE(v.m, 0) + COALESCE(n.mo, 0) + COALESCE(n.pz_sin, 0) * CASE WHEN COALESCE(v.u, 0) > 0 THEN v.m / v.u ELSE 0 END dm,
+                      COALESCE(vp.u, 0) + COALESCE(np.pz, 0) prev, COALESCE(sw.w, 0) w
+                      FROM ks LEFT JOIN v ON v.sku = ks.sku LEFT JOIN n ON n.sku = ks.sku LEFT JOIN vp ON vp.sku = ks.sku LEFT JOIN np ON np.sku = ks.sku LEFT JOIN sw ON sw.sku = ks.sku),
+                ranked AS (SELECT dm, ROW_NUMBER() OVER (ORDER BY dm) - 1 rn FROM b WHERE du >= ${min}),
+                q AS (SELECT lo.dm + (x.pos - CAST(x.pos AS INTEGER)) * (COALESCE(hi.dm, lo.dm) - lo.dm) p FROM (SELECT ${vol} * MAX(rn) pos FROM ranked) x JOIN ranked lo ON lo.rn = CAST(x.pos AS INTEGER) LEFT JOIN ranked hi ON hi.rn = CAST(x.pos AS INTEGER) + 1),
+                c AS (SELECT b.*, (b.dm >= q.p) a1, (b.w >= ${minSem}) a2, (b.prev > 0 AND b.du / b.prev >= ${tend} AND b.du >= ${tendMin}) a3, (b.du > 0 AND b.un / b.du > ${pctNo}) a4 FROM b CROSS JOIN q WHERE b.du >= ${min})
+                SELECT sku, prod AS producto, cat AS categoria, uv AS un_vendidas, un AS un_negadas, du AS dem_u, dm AS dem_m, CASE WHEN du > 0 THEN un / du ELSE 0 END AS pct_no, w AS semanas, ${vSem} AS semanas_rango, prev AS dem_prev,
+                       CASE WHEN prev > 0 THEN du / prev - 1 END AS tend, a1 AS pt_vol, a2 AS pt_cons, a3 AS pt_tend, a4 AS pt_no, a1 + a2 + a3 + a4 AS puntos,
+                       CASE WHEN a1 + a2 + a3 + a4 >= 3 THEN 'alta' WHEN a1 + a2 + a3 + a4 = 2 THEN 'media' ELSE 'baja' END AS prioridad
+                FROM c ORDER BY a1 + a2 + a3 + a4 DESC, dm DESC, sku LIMIT 3000`,
+                args: [JSON.stringify(canales)] })).filas;
+        });
+    },
+    async fuentes(env, b) {
+        const w = ventanas(b);
+        return conCache(env, 'fuentes', 'fuentes', w, async () => {
+            const act = c => `COALESCE(SUM(CASE WHEN fecha > ? AND fecha <= ? THEN ${c} END), 0)`, prv = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN ? AND ? THEN ${c} END), 0)`, A = [w.ini, w.corte], P = [w.pi, w.pf];
+            return (await uno(env, false, {
+                sql: `SELECT fuente, CASE WHEN canal = 'Web' THEN 'Web' ELSE 'App' END AS canal, ${act('sesiones')} AS ses_act, ${prv('sesiones')} AS ses_prev, ${act('pedidos')} AS ped_act, ${prv('pedidos')} AS ped_prev
+                      FROM trafico_fuentes_dia WHERE (fecha > ? AND fecha <= ?) OR fecha BETWEEN ? AND ? GROUP BY fuente, 2`,
+                args: [...A, ...P, ...A, ...P, ...A, ...P] })).filas;
+        });
+    },
+    async 'ga4-cobertura'(env) {
+        return conCache(env, 'ga4', 'cobertura', {}, async () => {
+            const { filas } = await uno(env, false, { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas, count(DISTINCT sku) AS skus, count(DISTINCT fecha) AS dias FROM demanda_ga4_productos' });
+            return filas[0];
+        });
+    },
+    async 'ga4-semanas'(env, b) {
+        const corte = fechaP(b.corte, 'corte'), semanas = entero(b.semanas, 1, 60, 'semanas'), skus = Array.isArray(b.skus) ? b.skus.slice(0, 1500).map(String) : [];
+        if (!skus.length) return [];
+        return conCache(env, 'ga4', 'semanas', { corte, semanas, skus }, async () => (await uno(env, false, {
+            sql: `SELECT sku, (? - 1 - (CAST(julianday(?) - julianday(fecha) AS INTEGER) / 7)) AS sem, sum(vistas) AS vistas, sum(carritos) AS carritos FROM demanda_ga4_productos
+                  WHERE sku IN (SELECT value FROM json_each(?)) AND fecha > ? AND fecha <= ? GROUP BY sku, sem`,
+            args: [semanas, corte, JSON.stringify(skus), sumaDias(corte, -7 * semanas), corte] })).filas);
+    },
+    async 'ga4-ventana'(env, b) {
+        const w = ventanas(b);
+        return conCache(env, 'ga4', 'ventana', w, async () => {
+            const act = c => `COALESCE(SUM(CASE WHEN fecha > ? AND fecha <= ? THEN ${c} END), 0)`, prv = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN ? AND ? THEN ${c} END), 0)`;
+            const A = [w.ini, w.corte], P = [w.pi, w.pf];
+            return (await uno(env, false, {
+                sql: `SELECT sku, substr(max(CASE WHEN producto <> '' THEN fecha || producto END), 11) AS producto,
+                      ${act('vistas')} AS vis_act, ${prv('vistas')} AS vis_prev, ${act('carritos')} AS car_act, ${prv('carritos')} AS car_prev, ${act('compras')} AS comp_act, ${prv('compras')} AS comp_prev
+                      FROM demanda_ga4_productos WHERE (fecha > ? AND fecha <= ?) OR fecha BETWEEN ? AND ?
+                      GROUP BY sku HAVING sum(vistas) >= 30 ORDER BY sum(vistas) DESC, sku LIMIT 3000`,
+                args: [...A, ...P, ...A, ...P, ...A, ...P, ...A, ...P] })).filas;
+        });
+    }
+};
+
+
+const RUTAS = {
+    async estado_get(env) {
+        await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
+        const { filas } = await uno(env, false, { sql: "SELECT acciones, config, version FROM demanda_estado WHERE id = 'principal'" });
+        const d = filas[0]; return { acciones: JSON.parse(d.acciones), config: JSON.parse(d.config), version: d.version };
+    },
+    async estado_put(env, b) {
+        const v = Number(b.version); if (!Number.isInteger(v) || v < 1) throw new Err(400, 'Versión inválida.');
+        const acc = JSON.stringify(b.acciones ?? []), cfg = JSON.stringify(b.config ?? {});
+        if (acc.length + cfg.length > 2e6) throw new Err(413, 'Estado demasiado grande.');
+        const r = await uno(env, true, { sql: "UPDATE demanda_estado SET acciones = ?, config = ?, version = ?, actualizado_en = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 'principal' AND version = ?", args: [acc, cfg, v + 1, v] });
+        if (!r.afectadas) throw new Err(409, 'La versión cambió: otro dispositivo guardó antes.');
+        return { version: v + 1 };
+    },
+    async lote(env, b, tipo) {
+        const e = tipoDe(tipo), t0 = t0Ok(b.t0), reg = Array.isArray(b.registros) ? b.registros : null;
+        if (!reg || !reg.length || reg.length > MAX_FILAS_LOTE) throw new Err(400, 'Lote vacío o mayor a ' + MAX_FILAS_LOTE + ' filas.');
+        const ok = [], rechazadas = [];
+        reg.forEach(f => { try { ok.push(limpia(tipo, f, t0)); } catch (x) { rechazadas.push({ fila: f, motivo: x.message }); } });
+        if (ok.length) {
+            const cols = [...Object.keys(e.cols), 'actualizado_en'], ph = '(' + cols.map(() => '?').join(',') + ')';
+            const set = cols.filter(c => !e.pk.includes(c)).map(c => `${c} = excluded.${c}`).join(', ');
+            await uno(env, true, { sql: `INSERT INTO ${e.tabla} (${cols.join(',')}) VALUES ${ok.map(() => ph).join(',')} ON CONFLICT(${e.pk.join(',')}) DO UPDATE SET ${set}`, args: ok.flatMap(o => cols.map(c => o[c])) });
+            await invalidarCobertura(env, tipo);
+        }
+        return { escritas: ok.length, rechazadas };
+    },
+    async limpiar(env, b, tipo) {   // borra las filas viejas del rango que no se reescribieron en esta carga
+        const e = tipoDe(tipo); rangoOk(b.a, b.z); const t0 = t0Ok(b.t0);
+        let q = `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ? AND actualizado_en != ?`, args = [b.a, b.z, t0];
+        if (e.canal && Array.isArray(b.canales) && b.canales.length) { q += ' AND canal IN (SELECT value FROM json_each(?))'; args.push(JSON.stringify(b.canales.map(String))); }
+        const r = await uno(env, true, { sql: q, args }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
+    },
+    async cobertura(env, b, tipo) {
+        const e = tipoDe(tipo), c = await uno(env, false, { sql: 'SELECT datos FROM demanda_cache WHERE clave = ?', args: ['cobertura:' + tipo] });
+        if (c.filas[0]) return JSON.parse(c.filas[0].datos);
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS k, count(*) AS n, min(fecha) AS ini, max(fecha) AS fin, count(DISTINCT fecha) AS dias FROM ${e.tabla} GROUP BY k ORDER BY k` });
+        const meses = {}; filas.forEach(f => { meses[f.k] = { n: f.n, ini: f.ini, fin: f.fin, dias: f.dias }; });
+        const r = { filas: filas.reduce((s, f) => s + f.n, 0), desde: filas.length ? filas[0].ini : null, hasta: filas.length ? filas[filas.length - 1].fin : null, meses };
+        await uno(env, true, { sql: "INSERT OR REPLACE INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)", args: ['cobertura:' + tipo, JSON.stringify(r)] });
+        return r;
+    },
+    async contar(env, b, tipo) {
+        const e = tipoDe(tipo); rangoOk(b.a, b.z);
+        const { filas } = await uno(env, false, { sql: `SELECT count(*) AS n FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); return { n: filas[0].n };
+    },
+    async existentes(env, b, tipo) {   // de una lista de días, cuáles ya tienen datos
+        const e = tipoDe(tipo), dias = (Array.isArray(b.dias) ? b.dias : []).filter(d => FECHA.test(d)).slice(0, 400); if (!dias.length) return { dias: [] };
+        let q = `SELECT DISTINCT fecha FROM ${e.tabla} WHERE fecha IN (SELECT value FROM json_each(?))`, args = [JSON.stringify(dias)];
+        if (e.canal && Array.isArray(b.canales) && b.canales.length) { q += ' AND canal IN (SELECT value FROM json_each(?))'; args.push(JSON.stringify(b.canales.map(String))); }
+        const { filas } = await uno(env, false, { sql: q, args }); return { dias: filas.map(f => f.fecha) };
+    },
+    async filas(env, b, tipo) {   // para respaldos: páginas ordenadas por clave
+        const e = tipoDe(tipo); rangoOk(b.a, b.z); const desde = Math.max(0, Number(b.desde) || 0), lim = Math.min(1000, Math.max(1, Number(b.limite) || 1000));
+        const { filas } = await uno(env, false, { sql: `SELECT * FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ? ORDER BY ${e.pk.join(',')} LIMIT ? OFFSET ?`, args: [b.a, b.z, lim, desde] }); return { filas };
+    },
+    async borrar(env, b, tipo) {
+        const e = tipoDe(tipo); rangoOk(b.a, b.z);
+        const r = await uno(env, true, { sql: `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
+    },
+    async resumen(env, b, tipo) {   // conteo y sumas por mes, para verificar la migración contra Supabase (lee toda la tabla: usar con mesura)
+        const e = tipoDe(tipo), sumas = SUMAS[tipo].map(c => `sum(${c}) AS ${c}`).join(', ');
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS mes, count(*) AS n, ${sumas} FROM ${e.tabla} GROUP BY mes ORDER BY mes` }); return { meses: filas };
+    },
+    async conteos(env) {   // para comparar contra Supabase durante la migración
+        const out = {};
+        for (const [t, e] of Object.entries(TIPOS)) { const { filas } = await uno(env, false, { sql: `SELECT count(*) AS n, min(fecha) AS ini, max(fecha) AS fin FROM ${e.tabla}` }); out[t] = filas[0]; }
+        return out;
+    }
+};
+
+// ---------- Enrutador ----------
+function cabeceras(req, env) {
+    const lista = (env.ORIGENES || '*').split(',').map(s => s.trim()), o = req.headers.get('origin') || '';
+    const permitido = lista.includes('*') ? '*' : lista.includes(o) ? o : lista[0];
+    return { 'access-control-allow-origin': permitido, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-max-age': '86400', vary: 'origin', 'cache-control': 'no-store' };
+}
+const json = (d, estado, h) => new Response(JSON.stringify(d), { status: estado, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
+
+export default {
+    async fetch(req, env) {
+        const h = cabeceras(req, env);
+        if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+        const ruta = new URL(req.url).pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+        try {
+            if (ruta[0] === 'health') return json({ ok: true }, 200, h);
+            await autorizar(req, env);
+            let b = {}; if (req.method === 'POST' || req.method === 'PUT') { try { b = await req.json(); } catch (e) { throw new Err(400, 'Cuerpo inválido.'); } }
+            const [r0, r1] = ruta;
+            if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
+            if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
+            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
+            if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
+            if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
+            throw new Err(404, 'Ruta no encontrada.');
+        } catch (e) {
+            if (e instanceof Err) return json({ error: e.message }, e.estado, h);
+            console.error(e); return json({ error: 'Error interno.' }, 500, h);
+        }
+    }
+};

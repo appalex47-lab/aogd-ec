@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
+    <script src="demanda-turso.js"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -384,7 +385,7 @@ function calcAlza() { return listaProductos().filter(r => r.dv > 0 && (r.d === n
 // ---- GA4 por producto: interés (vistas y carritos) contra venta ----
 async function cargarGA4() {
     if (!NUBE.activo || S.demo || !S.corte) return;
-    try { const [w, c] = await Promise.all([NUBE.client.rpc('demanda_ga4_ventana', { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }), NUBE.client.rpc('demanda_ga4_cobertura')]); if (w.error) throw w.error; if (c.error) throw c.error;
+    try { const [w, c] = await Promise.all([(() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_ga4_ventana', a, () => NUBE.client.rpc('demanda_ga4_ventana', a)); })(), TURSO.calc('demanda_ga4_cobertura', {}, () => NUBE.client.rpc('demanda_ga4_cobertura', {}))]); if (w.error) throw w.error; if (c.error) throw c.error;
         S.ga4Win = (w.data || []).map(r => ({ sku: r.sku, n: r.producto, visAct: Number(r.vis_act), visPrev: Number(r.vis_prev), carAct: Number(r.car_act), carPrev: Number(r.car_prev), compAct: Number(r.comp_act), compPrev: Number(r.comp_prev) })); S.ga4Cob = c.data; }
     catch (e) { console.error(e); } if (S.vista === 'productos' || S.vista === 'config') renderTodo();
 }
@@ -438,7 +439,7 @@ async function cargarPrioridad() {
     if (!NUBE.activo || S.demo || !S.corte) return; const c = prioCfg(), canales = S.canal === 'Todos' ? CANALES : [S.canal], PP = periodoPrev();
     const key = [S.corte, S.ventana, S.mtd, canales.join(), JSON.stringify(c)].join('|'); if (S.prioKey === key && (S.prio || S.prioCargando)) return; S.prioKey = key; S.prioCargando = true; S.prioErr = false; if (S.vista === 'productos') renderTodo();
     try {
-        const { data, error } = await NUBE.client.rpc('demanda_prioridad', { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_pct_no: c.pctNo / 100, p_tend: 1 + c.tend / 100, p_tend_min: c.tendMin, p_const: c.cons / 100, p_vol: c.vol / 100, p_min: c.min, p_prev_ini: PP.ini, p_prev_fin: PP.fin }); if (error) throw error;
+        const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_pct_no: c.pctNo / 100, p_tend: 1 + c.tend / 100, p_tend_min: c.tendMin, p_const: c.cons / 100, p_vol: c.vol / 100, p_min: c.min, p_prev_ini: PP.ini, p_prev_fin: PP.fin }; return TURSO.calc('demanda_prioridad', a, () => NUBE.client.rpc('demanda_prioridad', a)); })(); if (error) throw error;
         if (S.prioKey !== key) return;
         S.prio = (data || []).map(r => ({ sku: r.sku, n: r.producto || r.sku, cat: r.categoria || '', uv: Number(r.un_vendidas), un: Number(r.un_negadas), du: Number(r.dem_u), dm: Number(r.dem_m), pctNo: Number(r.pct_no), sem: r.semanas, semR: r.semanas_rango, prev: Number(r.dem_prev), tend: r.tend === null ? null : Number(r.tend), pts: [r.pt_vol, r.pt_cons, r.pt_tend, r.pt_no], puntos: r.puntos, pri: { alta: 'a', media: 'm', baja: 'b' }[r.prioridad] }));
     } catch (e) { console.error(e); S.prio = null; S.prioErr = true; S.prioKey = ''; }
@@ -826,10 +827,10 @@ function pedidoSucursalCSV(i) {
 async function cargarVentasNegados() {
     if (!NUBE.activo || S.demo || !S.corte || !S.neg.length) return;
     try { const L = serieNegados().slice(0, 60), skus = L.map(o => o.sku); if (!skus.length) return;
-        const { data, error } = await NUBE.client.rpc('demanda_producto_semanas', { p_corte: S.corte, p_semanas: SEMANAS, p_skus: skus }); if (error) throw error;
+        const { data, error } = await (() => { const a = { p_corte: S.corte, p_semanas: SEMANAS, p_skus: skus }; return TURSO.calc('demanda_producto_semanas', a, () => NUBE.client.rpc('demanda_producto_semanas', a)); })(); if (error) throw error;
         const v = {}; data.forEach(r => { const a = v[r.sku] = v[r.sku] || Array(SEMANAS).fill(0); if (r.sem >= 0 && r.sem < SEMANAS) a[r.sem] = Number(r.unidades); }); S.ventasSem = v;
-        const g = await NUBE.client.rpc('demanda_ga4_semanas', { p_corte: S.corte, p_semanas: SEMANAS, p_skus: skus }); if (!g.error && g.data && g.data.length) { const m = {}; g.data.forEach(r => { const o = m[r.sku] = m[r.sku] || { vis: Array(SEMANAS).fill(0), car: Array(SEMANAS).fill(0) }; if (r.sem >= 0 && r.sem < SEMANAS) { o.vis[r.sem] = Number(r.vistas); o.car[r.sem] = Number(r.carritos); } }); S.ga4 = m; }
-        try { const g2 = await NUBE.client.rpc('demanda_ga4_semanas', { p_corte: S.corte, p_semanas: SEM_FICHA, p_skus: skus }); if (!g2.error && g2.data && g2.data.length) { const m2 = {}; g2.data.forEach(r => { const o = m2[r.sku] = m2[r.sku] || { vis: Array(SEM_FICHA).fill(0), car: Array(SEM_FICHA).fill(0) }; if (r.sem >= 0 && r.sem < SEM_FICHA) { o.vis[r.sem] = Number(r.vistas); o.car[r.sem] = Number(r.carritos); } }); S.ga4L = m2; } } catch (e) { console.error(e); }
+        const g = await (() => { const a = { p_corte: S.corte, p_semanas: SEMANAS, p_skus: skus }; return TURSO.calc('demanda_ga4_semanas', a, () => NUBE.client.rpc('demanda_ga4_semanas', a)); })(); if (!g.error && g.data && g.data.length) { const m = {}; g.data.forEach(r => { const o = m[r.sku] = m[r.sku] || { vis: Array(SEMANAS).fill(0), car: Array(SEMANAS).fill(0) }; if (r.sem >= 0 && r.sem < SEMANAS) { o.vis[r.sem] = Number(r.vistas); o.car[r.sem] = Number(r.carritos); } }); S.ga4 = m; }
+        try { const g2 = await (() => { const a = { p_corte: S.corte, p_semanas: SEM_FICHA, p_skus: skus }; return TURSO.calc('demanda_ga4_semanas', a, () => NUBE.client.rpc('demanda_ga4_semanas', a)); })(); if (!g2.error && g2.data && g2.data.length) { const m2 = {}; g2.data.forEach(r => { const o = m2[r.sku] = m2[r.sku] || { vis: Array(SEM_FICHA).fill(0), car: Array(SEM_FICHA).fill(0) }; if (r.sem >= 0 && r.sem < SEM_FICHA) { o.vis[r.sem] = Number(r.vistas); o.car[r.sem] = Number(r.carritos); } }); S.ga4L = m2; } } catch (e) { console.error(e); }
         if (S.vista === 'negados') renderTodo(); } catch (e) { console.error(e); }
 }
 
@@ -857,13 +858,13 @@ async function cargarRecurrencia(forzar) {
     if (!forzar && S.recKey === key && S.rec) return; S.recCargando = true; S.recError = null; S.recInicio = Date.now(); clearInterval(S._recT);
     S._recT = setInterval(() => { const sg = document.getElementById('rec-seg'), br = document.getElementById('rec-barra'), t = (Date.now() - S.recInicio) / 1000; if (sg) sg.textContent = Math.round(t); if (br) br.style.width = Math.min(95, Math.round(t / 14 * 100)) + '%'; }, 1000);
     if (S.vista === 'gente') renderTodo();
-    try { const c = recCfg(), { data, error } = await NUBE.client.rpc('demanda_recurrencia', { p_corte: S.corte, p_canales: canales, p_nivel: 'categoria', p_categoria: null, p_semanas: 16, p_riesgo: c.riesgo, p_perdido: c.perdido, p_min_base: c.minBase, p_min_int: 30, p_inactivo: c.inactivo });
+    try { const c = recCfg(), { data, error } = await (() => { const a = { p_corte: S.corte, p_canales: canales, p_nivel: 'categoria', p_categoria: null, p_semanas: 16, p_riesgo: c.riesgo, p_perdido: c.perdido, p_min_base: c.minBase, p_min_int: 30, p_inactivo: c.inactivo }; return TURSO.calc('demanda_recurrencia', a, () => NUBE.client.rpc('demanda_recurrencia', a)); })();
         if (error) throw error; S.rec = data; S.recKey = key; S.recProd = {}; const L = analisisRec(); if (!S.recSel || !L.find(x => x.k === S.recSel)) S.recSel = L[0] ? L[0].k : null; }
     catch (e) { console.error(e); S.recError = (e && (e.message || e.code)) || 'error'; } finally { S.recCargando = false; clearInterval(S._recT); renderTodo(); }
 }
 async function cargarRecProductos(cat) {
     if (!NUBE.activo || S.demo || S.recProd[cat] !== undefined || S.recProdCargando) return; S.recProdCargando = true; if (S.vista === 'gente') renderTodo();
-    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal], c = recCfg(); const { data, error } = await NUBE.client.rpc('demanda_recurrencia', { p_corte: S.corte, p_canales: canales, p_nivel: 'sku', p_categoria: cat, p_semanas: 16, p_riesgo: c.riesgo, p_perdido: c.perdido, p_min_base: 20, p_min_int: 15, p_inactivo: c.inactivo });
+    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal], c = recCfg(); const { data, error } = await (() => { const a = { p_corte: S.corte, p_canales: canales, p_nivel: 'sku', p_categoria: cat, p_semanas: 16, p_riesgo: c.riesgo, p_perdido: c.perdido, p_min_base: 20, p_min_int: 15, p_inactivo: c.inactivo }; return TURSO.calc('demanda_recurrencia', a, () => NUBE.client.rpc('demanda_recurrencia', a)); })();
         if (error) throw error; S.recProd[cat] = (data.filas || []).map(derivarRec).sort(ordenRec); } catch (e) { console.error(e); S.recProd[cat] = []; toast('❌ No se pudieron calcular los productos de la categoría.'); }
     finally { S.recProdCargando = false; if (S.vista === 'gente') renderTodo(); }
 }
@@ -962,7 +963,7 @@ function htmlDescargas() {
 async function clientesRiesgoCSV(nivel, clave) {
     if (!NUBE.activo || S.demo) { toast('La lista de clientes está disponible con los datos de la nube.'); return; }
     if (!confirm('Este archivo contiene identificadores de clientes (Cliente_ID). Úsalo solo para campañas o seguimiento internos; la descarga queda registrada. ¿Continuar?')) return; toast('Preparando la lista de clientes…');
-    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal], c = recCfg(); const { data, error } = await NUBE.client.rpc('demanda_clientes_riesgo', { p_corte: S.corte, p_canales: canales, p_nivel: nivel, p_clave: clave, p_riesgo: c.riesgo, p_min_int: nivel === 'sku' ? 15 : 30, p_inactivo: c.inactivo }); if (error) throw error;
+    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal], c = recCfg(); const { data, error } = await (() => { const a = { p_corte: S.corte, p_canales: canales, p_nivel: nivel, p_clave: clave, p_riesgo: c.riesgo, p_min_int: nivel === 'sku' ? 15 : 30, p_inactivo: c.inactivo }; return TURSO.calc('demanda_clientes_riesgo', a, () => NUBE.client.rpc('demanda_clientes_riesgo', a)); })(); if (error) throw error;
         if (!data.length) { toast('No hay clientes en riesgo con esos criterios.'); return; }
         bajarCSV(`Clientes_en_riesgo_${String(clave).replace(/[^a-z0-9]+/gi, '_').slice(0, 40)}_${S.corte}.csv`, [['Cliente_ID', nivel === 'sku' ? 'SKU' : 'Categoria', 'Ultimo_producto', 'Ultima_compra', 'Ciclo_dias', 'Dias_sin_comprar', 'Estado', 'Venta_12_meses', 'Compras_12_meses', 'Canal_ultima_compra'], ...data.map(r => [r.cliente_id, r.clave, r.producto, r.ultima_compra, r.ciclo_dias, r.dias_sin_comprar, r.estado, r.venta_12m, r.compras_12m, r.canal_ultima])]);
         registrarDescarga(`Clientes en riesgo · ${nivel === 'sku' ? 'producto' : 'categoría'} ${clave}`, data.length); toast(`📥 ${fmtN(data.length)} clientes en la lista.`); } catch (e) { console.error(e); toast('❌ No se pudo preparar la lista: ' + String((e && e.message) || e).slice(0, 100)); }
@@ -1195,7 +1196,7 @@ async function confirmarBorrar() {
     const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…';
     try {
         if (B.resp) await respaldoDatos(t, a, z);
-        if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; }
+        if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
         if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
@@ -1228,6 +1229,7 @@ async function confirmarImport() {
             for (let i = 0; i < I.registros.length; i += 1000) { await lote(I.registros.slice(i, i + 1000)); nubeEstado(`☁️ Subiendo ${Math.min(i + 1000, I.registros.length)} / ${I.registros.length}…`); }
             if (!I0.solo) { let q = NUBE.client.from(e.tabla).delete().gte('fecha', a).lte('fecha', z).neq('actualizado_en', t0); if (I.tipo === 'busquedas' || I.tipo === 'ga4') q = q.in('canal', [...new Set(I.registros.map(r => r.canal))]); const d = await q; if (d.error) throw d.error; }
             nubeEstado('☁️ Sincronizado', 'ok');
+            TURSO.espejoImport(I.tipo, I.registros, a, z, !!I0.solo);
             S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas por la base de datos', rech);
         }
         const dentro = r => !I0.solo && r.fecha >= a && r.fecha <= z; if (I.tipo === 'ga4') { S.ga4Rows = (S.ga4Rows || []).filter(r => !(dentro(r) && I.registros.some(x => x.canal === r.canal))).concat(I.registros); } else if (I.tipo === 'busquedas') { S.busq = S.busq.filter(r => !dentro(r)).concat(I.registros); } else { S.neg = S.neg.filter(r => !dentro(r)).concat(I.registros); }
@@ -1443,7 +1445,7 @@ async function guardarEstadoNube() {
     try {
         const { data, error } = await NUBE.client.from('demanda_estado').update({ acciones: S.acciones, config: S.config, version: NUBE.version + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', NUBE.version).select('version'); if (error) throw error;
         if (!data || !data.length) { await cargarEstadoNube(); renderTodo(); nubeEstado('⚠️ Otro usuario modificó los datos', 'error'); toast('⚠️ Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
-        else { NUBE.version = data[0].version; nubeEstado('☁️ Sincronizado', 'ok'); refrescarChipAcciones(); }
+        else { NUBE.version = data[0].version; nubeEstado('☁️ Sincronizado', 'ok'); refrescarChipAcciones(); TURSO.espejoEstado(S.acciones, S.config); }
     } catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
 }
 async function refrescarChipAcciones() {
@@ -1476,13 +1478,13 @@ async function cargarDatos(forzar) {
 async function cargarDerivados() { await Promise.all([cargarProductos(), cargarFuentes(), cargarVentasNegados(), cargarGA4(), cargarPrioridad()]); }
 async function cargarProductos() {
     if (!NUBE.activo || S.demo || !S.corte) return;
-    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal]; const { data, error } = await NUBE.client.rpc('demanda_productos', { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }); if (error) throw error;
+    try { const canales = S.canal === 'Todos' ? CANALES : [S.canal]; const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_productos', a, () => NUBE.client.rpc('demanda_productos', a)); })(); if (error) throw error;
         S.prod = data.map(r => ({ sku: r.sku, n: r.producto, cat: r.categoria, uAct: Number(r.un_act), uPrev: Number(r.un_prev), vAct: Number(r.v_act), vPrev: Number(r.v_prev) })); } catch (e) { console.error(e); }
     if (S.vista === 'productos' || S.vista === 'negados') renderTodo();
 }
 async function cargarFuentes() {
     if (!NUBE.activo || S.demo || !S.corte) return;
-    try { const { data, error } = await NUBE.client.rpc('demanda_fuentes', { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }); if (error) throw error; S.fuentes = data.map(r => ({ fuente: r.fuente, canal: r.canal, act: Number(r.ses_act), prev: Number(r.ses_prev) })); } catch (e) { console.error(e); }
+    try { const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_fuentes', a, () => NUBE.client.rpc('demanda_fuentes', a)); })(); if (error) throw error; S.fuentes = data.map(r => ({ fuente: r.fuente, canal: r.canal, act: Number(r.ses_act), prev: Number(r.ses_prev) })); } catch (e) { console.error(e); }
     if (S.vista === 'canales') renderTodo();
 }
 async function nubeEntrar() { NUBE.activo = true; nubeOverlay(false); await cargarEstadoNube(); await cargarDatos(true); renderTodo(); refrescarChipAcciones(); }
@@ -1490,6 +1492,7 @@ async function nubeArrancar() {
     if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
     try {
         NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+        TURSO.init(async () => { const { data: { session } } = await NUBE.client.auth.getSession(); return session ? session.access_token : null; });
         const { data: { session } } = await NUBE.client.auth.getSession(); if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
         const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut; if (!ok) { nubeOverlay(true); return; }
         await nubeEntrar();

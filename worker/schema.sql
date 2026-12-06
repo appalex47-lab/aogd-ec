@@ -1,0 +1,67 @@
+-- Esquema de Demanda en Turso (ver docs/turso_demanda_fase0.md, §5). Idempotente.
+CREATE TABLE IF NOT EXISTS demanda_ga4_productos (
+  fecha TEXT NOT NULL, canal TEXT NOT NULL DEFAULT 'Web', sku TEXT NOT NULL,
+  producto TEXT NOT NULL DEFAULT '', vistas INTEGER NOT NULL DEFAULT 0,
+  carritos INTEGER NOT NULL DEFAULT 0, checkouts INTEGER NOT NULL DEFAULT 0,
+  compras INTEGER NOT NULL DEFAULT 0, ingreso REAL,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (fecha, canal, sku)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_ga4_sku_fecha ON demanda_ga4_productos (sku, fecha);
+
+CREATE TABLE IF NOT EXISTS demanda_negados (
+  fecha TEXT NOT NULL, sucursal TEXT NOT NULL DEFAULT '', sku TEXT NOT NULL,
+  producto TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT 'Sin categoría',
+  veces INTEGER NOT NULL DEFAULT 0, piezas REAL NOT NULL DEFAULT 0,
+  monto REAL, sustancia TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (fecha, sucursal, sku)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_neg_sku_fecha ON demanda_negados (sku, fecha);
+
+CREATE TABLE IF NOT EXISTS demanda_busquedas (
+  fecha TEXT NOT NULL, canal TEXT NOT NULL DEFAULT 'Web', termino TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 0, sin_resultado INTEGER NOT NULL DEFAULT 0,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (fecha, canal, termino)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS demanda_estado (
+  id TEXT PRIMARY KEY CHECK (id = 'principal'),
+  acciones TEXT NOT NULL DEFAULT '[]', config TEXT NOT NULL DEFAULT '{}',
+  version INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE TABLE IF NOT EXISTS demanda_cache (
+  clave TEXT PRIMARY KEY, calculado TEXT NOT NULL, datos TEXT NOT NULL
+);
+
+-- Réplica de Comercial (opción A): mismas columnas que en Supabase.
+CREATE TABLE IF NOT EXISTS comercial_lineas (
+  id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, canal TEXT NOT NULL, pedido_id TEXT NOT NULL,
+  cliente_id TEXT NOT NULL DEFAULT '', sku TEXT NOT NULL, producto TEXT NOT NULL DEFAULT '',
+  categoria TEXT NOT NULL DEFAULT 'Sin categoría', unidades REAL NOT NULL, venta REAL NOT NULL,
+  actualizado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_lin_fecha ON comercial_lineas (fecha);
+CREATE INDEX IF NOT EXISTS ix_lin_sku_fecha ON comercial_lineas (sku, fecha);
+CREATE INDEX IF NOT EXISTS ix_lin_cli_fecha ON comercial_lineas (cliente_id, fecha);
+
+CREATE TABLE IF NOT EXISTS comercial_registros (
+  fecha TEXT NOT NULL, canal TEXT NOT NULL, sku TEXT NOT NULL, producto TEXT NOT NULL DEFAULT '',
+  categoria TEXT NOT NULL DEFAULT 'Sin categoría', unidades REAL NOT NULL DEFAULT 0,
+  venta REAL NOT NULL DEFAULT 0, pedidos INTEGER NOT NULL DEFAULT 0, actualizado_en TEXT,
+  PRIMARY KEY (fecha, canal, sku)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_reg_sku_fecha ON comercial_registros (sku, fecha);
+
+CREATE TABLE IF NOT EXISTS trafico_fuentes_dia (
+  fecha TEXT NOT NULL, canal TEXT NOT NULL, fuente TEXT NOT NULL, sesiones INTEGER NOT NULL DEFAULT 0, pedidos INTEGER NOT NULL DEFAULT 0, actualizado_en TEXT,
+  PRIMARY KEY (fecha, canal, fuente)
+) WITHOUT ROWID;
+
+-- Control de la sincronización y de la migración (conteos para verificar contra Supabase).
+CREATE TABLE IF NOT EXISTS sync_meta (
+  tabla TEXT PRIMARY KEY, filas INTEGER NOT NULL DEFAULT 0, fecha_max TEXT, sincronizado TEXT
+);
