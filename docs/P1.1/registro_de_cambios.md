@@ -636,3 +636,27 @@ Cada pestaña suma un bloque **«Qué hacer esta semana»** y una lista **agrupa
 - **CRM:** nivel 1 por canal de mensaje (correo, SMS, push, WhatsApp) y nivel 2 por campaña. Decisiones: ampliar solo con prueba de control («incrementalidad sin validar»), mantener, optimizar, reducir frecuencia o pausar. Conversión por debajo de su propia historia = posible fatiga (C4). Checklist y botón «Registrar prueba de control» (grupo de control sugerido 10 % por 2 semanas; por validar). Sin datos de respuesta, bajas ni quejas (Fase 2).
 - Todas las fichas traen hallazgo, hipótesis, qué revisar con responsable, plazo, validación y cierre, y guardan la línea base para el seguimiento antes y después.
 - Pruebas: 105/105 (nueva C105).
+
+---
+
+# Tráfico y Conversión: causa raíz, benchmark por día de la semana, cruce tipo de tráfico × dispositivo e ingresos en riesgo
+
+Fecha: 2026-12-06 · Rama `ccr-df3f4022-7hn55g`. Cambio de código solo en `herramientas/Trafico_y_Conversion.html` (herramienta protegida, autorizado por el propietario). Metodología: `docs/metodologia_calidad_trafico.md`, sección 15, y la skill `.claude/skills/ecommerce-cro-methodology/SKILL.md`.
+
+**Skills del repositorio (`.claude/skills/`)**
+- Quedan únicamente `cro`, `analytics`, `conversion-tracking` (de `coreyhaines31/marketingskills`, instaladas en `.agents/skills/` y enlazadas), `data-analyst` y `statistical-analyst` (de `borghei/Claude-Skills`; ese repositorio no tiene una skill llamada `data-analytics-skills`) y la propia `ecommerce-cro-methodology`. Las otras 48 skills de marketing se instalaron y se eliminaron para mantener ligero el repositorio; `skills-lock.json` quedó con las cinco que se conservan.
+- `ecommerce-cro-methodology` tiene seis reglas. La sexta es la regla base: toda mejora, cálculo o análisis debe funcionar solo con las columnas base (`Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`) sin exigir ni solicitar datos extra; las columnas opcionales solo enriquecen.
+
+**Cambios en la herramienta**
+- **Causa raíz (Pedidos = Sesiones × CR).** Cada alerta de fuente, campaña y dispositivo se clasifica contra su propio benchmark, con el umbral de alertas (10 % por defecto): *Crisis de tráfico* (las sesiones caen el umbral o más y el CR no), *Fuga de conversión* (el CR cae el umbral o más y las sesiones no) o *Doble impacto* (ambos). La pérdida se reparte exacta: por tráfico = (sesiones esperadas − sesiones reales) × CR normal; por conversión = (CR normal − CR real) × sesiones reales. **Alertas nuevas:** una caída de tráfico con CR estable ahora genera alerta (antes solo la generaba una caída de CR).
+- **Benchmark por día de la semana.** Cada día de la ventana se compara contra los mismos días de la semana de los 28 días previos (un lunes contra los últimos lunes). Las fechas de la base se ponderan para reproducir la mezcla de días de la ventana; con 7 días y 4 semanas completas el peso es 1 y el resultado es el de antes. Respaldo: si algún día de la semana de la ventana tiene menos de 2 fechas en la base, se usa el promedio simple y el texto de ayuda lo avisa. Se mantienen la exclusión de eventos y el mínimo de sesiones por día.
+- **Cruce tipo de tráfico × dispositivo.** Panel «Alertas por tipo de tráfico × dispositivo» en la pestaña Dispositivo (y en la lista del Resumen). Solo alerta si el problema está en un dispositivo y los demás dispositivos del mismo tipo de tráfico, evaluados en conjunto, siguen normales. Si el dispositivo ya tiene su alerta y el cruce no concentra la mitad de su pérdida, no se duplica. Consejos por patrón: móvil, escritorio, tablet, App y caída de tráfico (pauta, enlaces, UTM).
+- **Ingresos en riesgo.** Pedidos perdidos × ticket. Ticket: ingresos ÷ pedidos del benchmark del segmento; si no hay ingresos, el del total; si tampoco, el campo nuevo «Ticket promedio (AOV, $)» de ⚙️ Alertas. Sin ninguno de los dos, la alerta muestra pedidos perdidos y no dinero (sin error).
+- **Registrar acción desde una alerta.** El detalle trae el diagnóstico de causa raíz y el impacto; «Impacto estimado ($)» recibe los ingresos en riesgo. **Cambio de comportamiento:** en algunos flujos ese campo recibía antes pedidos perdidos; ahora recibe pesos. La métrica esperada depende de la causa («Sesiones por día», «CR sesión → pedido» o «Pedidos»).
+- **Machote y demostración.** El machote usa los encabezados `Agregar_al_carrito` e `Inicio_de_pago` (se siguen aceptando `Carritos`, `Checkouts` y `Inicio de pago`). La demostración trae una crisis de tráfico (google / organic), un doble impacto (Newsletter semanal) y un cruce (pagado en Web · Móvil).
+- Sin cambios: identidad visual, modo demostración, historial de 60 días, exportación a PDF, Excel y CSV, clave de acceso compartida.
+
+**Qué cambia para quien usa la herramienta:** la lista de alertas puede traer más alertas (en la demostración pasa de 11 a 14; el Resumen sigue mostrando las 3 de mayor impacto) y cada una indica de dónde viene la pérdida y cuánto dinero representa.
+
+**Pruebas:** ver `docs/P1.1/reporte_de_pruebas.md`, sección 7.
+

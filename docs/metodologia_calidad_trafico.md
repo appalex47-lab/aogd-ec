@@ -293,8 +293,52 @@ Los periodos se comparan con días equivalentes y considerando promociones, esta
 | 0 | Este documento: diccionario, fórmulas, referencias, bandas, reglas y catálogo | Hecho |
 | 1 | Pestaña «Calidad del tráfico» en Tráfico y Conversión: TQS parcial y CPS por plataforma y por campaña de pago, Web y App por separado, suficiencia, tracking, decisión sugerida, ficha con catálogo y acción registrable con seguimiento | Hecho (ver `docs/P1.1/registro_de_cambios.md`) |
 | 1.5 | Ingreso por sesión y ticket por campaña, checklist de validación económica y prueba de escala (modo sin CPA) | Hecho |
+| 1.6 | Alertas con causa raíz (tráfico o conversión), benchmark por día de la semana, cruce tipo de tráfico × dispositivo e ingresos en riesgo (ver sección 15). Funcionan solo con las columnas base | Hecho |
 | 2A | Score completo: engagement y sesiones por evento (columnas opcionales, como `Ingresos`); módulo App (activación y primera fuente). La parte de software se puede preparar sin esperar los datos: se activa cuando el export las traiga | Pendiente de datos del export |
 | 2B | Inversión: costo por fuente y campaña, CPA, ROAS y CPA objetivo. **Opcional:** mientras no exista, rige el modo sin CPA | Diferida (opcional) |
 | 3 | Calibración con 8–12 semanas, ponderaciones y bandas definitivas, y panel de control | Pendiente |
 
 Los tráficos que no se compran (orgánico, directo y CRM) tienen su propia metodología en `docs/metodologia_trafico_no_pago.md`.
+
+## 15. Causa raíz, benchmark por día de la semana y cruce por dispositivo (alertas de Tráfico y Conversión)
+
+Estas reglas viven en las alertas de la herramienta (no en el score de la sección 4). **Regla base:** todo se calcula con las columnas base del tablero (`Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`). Las demás columnas y ajustes (`Ingresos`, carritos, checkouts, ticket promedio configurable) solo enriquecen: si faltan, la función sigue y solo se omite lo que depende de ellas (los ingresos en riesgo).
+
+### 15.1 Causa raíz: Pedidos = Sesiones × CR
+Para cada segmento (fuente, campaña, dispositivo) se compara la ventana actual contra su benchmark, con el umbral de alertas *u* (10 % por defecto):
+- Cambio en sesiones: Δs = (sesiones − sesiones esperadas) ÷ sesiones esperadas, donde las esperadas son las sesiones por día del benchmark × días de la ventana.
+- Cambio en conversión: Δcr = (CR − CR del benchmark) ÷ CR del benchmark.
+
+| Clasificación | Condición |
+|---|---|
+| Crisis de tráfico | Δs ≤ −*u* y Δcr > −*u* |
+| Fuga de conversión | Δcr ≤ −*u* y Δs > −*u* |
+| Doble impacto | Δs ≤ −*u* y Δcr ≤ −*u* |
+
+Reparto exacto de la pérdida:
+- Pedidos perdidos por tráfico = (sesiones esperadas − sesiones reales) × CR del benchmark.
+- Pedidos perdidos por conversión = (CR del benchmark − CR real) × sesiones reales.
+- La suma de ambos es el total de la alerta (que ordena las alertas y define el nivel de impacto). Una caída de tráfico con CR estable genera alerta aunque el CR no baje; si el CR sube el umbral o más, no.
+
+### 15.2 Benchmark por día de la semana
+- Cada día de la ventana se compara contra los mismos días de la semana de los 28 días previos.
+- Ponderación: con *nV(d)* fechas del día de la semana *d* en la ventana, *nB(d)* en la base y *N* = total de fechas de la base de los días usados, cada fila de la base de ese día pesa *w(d) = (nV(d) ÷ nV) × N ÷ nB(d)*. Así la base reproduce la mezcla de la ventana y conserva el número de días. Con 7 días y 4 semanas completas, *w = 1* (idéntico al promedio simple).
+- Respaldo: si algún día de la semana de la ventana tiene menos de 2 fechas en la base, se usa el promedio simple de los 28 días y la herramienta lo indica.
+- Se conservan la exclusión de días de evento y el filtro de sesiones mínimas por día («Poco volumen» no genera alerta).
+
+### 15.3 Cruce tipo de tráfico × dispositivo
+- Tipos de tráfico: Pagado, Orgánico, Directo, Correo / CRM, Social, Referido y Otros (a partir de `Fuente / medio`). Dispositivos: los de la herramienta (Web móvil, escritorio, tablet; App iOS y Android, móvil y tablet).
+- Un cruce alerta solo si el dispositivo cae (conversión o sesiones, con el mismo umbral) y los demás dispositivos del mismo tipo de tráfico, evaluados en conjunto, siguen por encima de la mitad del umbral (estables).
+- Si el dispositivo ya tiene su propia alerta y el cruce concentra menos de la mitad de su pérdida, se deja solo la del dispositivo.
+- Qué revisar: móvil (velocidad de carga, experiencia móvil de ficha, carrito y checkout, pasarela de pago); escritorio (compatibilidad del checkout, errores de pasarela, cambios recientes); tablet (diseño adaptable y pago); App (versión, errores del checkout, pasarela); caída de tráfico (pauta o presupuesto, enlaces, redirecciones, deep links y etiquetas UTM).
+- Las caídas de tráfico de una fuente, campaña o dispositivo traen el mismo consejo de pauta, enlaces y UTM.
+
+### 15.4 Pedidos perdidos en dinero
+- Ingresos en riesgo = pedidos perdidos × ticket. Ticket del segmento: ingresos ÷ pedidos del benchmark; si no hay ingresos, el del total; si tampoco, el «Ticket promedio (AOV)» configurado en ⚙️ Alertas. Sin ninguno, la alerta muestra pedidos perdidos y no dinero.
+- «Registrar acción» desde una alerta pre-llena el detalle con la causa raíz y pasa los ingresos en riesgo al «Impacto estimado ($)».
+
+### 15.5 Pendientes de calibración
+- Los umbrales de «estable» (la mitad de *u*) y de duplicación del cruce (la mitad de la pérdida) son propuestos.
+- No se corrigen promociones del periodo base: hay que registrar los eventos para excluirlos.
+- Sin pruebas con exportaciones reales de GA4 hasta ahora; solo datos de demostración y sintéticos.
+

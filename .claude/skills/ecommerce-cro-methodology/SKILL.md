@@ -28,3 +28,9 @@ Al desarrollar o auditar herramientas de tráfico y conversión en este proyecto
 5. **Traducción a Dinero y Flujo de Acciones:**
    - Calcula `Pedidos Perdidos` e `Ingresos en Riesgo ($)` (usando la columna de ingresos si existe, o un campo configurable de Ticket Promedio / AOV en la sección de Alertas).
    - Al hacer clic en "Registrar acción" desde una alerta, pre-llena automáticamente el campo "Origen / detalle" con el diagnóstico de causa raíz y el "Impacto estimado ($)".
+
+6. **Cero insumos adicionales (regla base):**
+   - Toda mejora, cálculo o análisis debe funcionar al 100 % usando únicamente las columnas base actuales del tablero (`Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`).
+   - Nunca exijas ni solicites al usuario columnas, archivos o datos extra para que una función trabaje.
+   - Las columnas opcionales (`Ingresos`, `Agregar al carrito`, `Inicio de pago`, `Usuarios`, `Vistas de producto`) y los ajustes opcionales (ticket promedio configurable) solo enriquecen el resultado. Si faltan, la función se degrada sin error ni bloqueo: por ejemplo, las alertas muestran pedidos perdidos pero no ingresos en riesgo. Como máximo se muestra un aviso informativo.
+   - Al diseñar una regla nueva, verifica primero que se pueda calcular con Sesiones y Pedidos por fecha, canal, fuente, campaña y dispositivo. Si no se puede, la regla no entra.
