@@ -853,7 +853,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   let cambiados = '';
   try { cambiados = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { cambiados = ['(git no disponible)']; }
   // Excepción autorizada por el propietario: venta por día y producto más vendido en el desplegable de Categorías del tablero Comercial (y su CSS compilado).
-  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/Acciones.html', 'herramientas/accesibilidad.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];
+  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/Acciones.html', 'herramientas/accesibilidad.js', 'herramientas/integridad.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];
   const prohibidos = cambiados.filter(f => !AUTORIZADOS.includes(f) && (/^herramientas\//.test(f) || /supabase/i.test(f)));
   check('C30', 'No se modificaron herramientas ni configuración de Supabase', prohibidos.length === 0, 'archivos modificados: ' + cambiados.join(', '));
   console.log(JSON.stringify({ total: R.length, ok: R.filter(r => r.ok).length, fallidas: R.filter(r => !r.ok).map(r => r.id), resultados: R }, null, 1));

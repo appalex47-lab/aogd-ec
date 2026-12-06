@@ -95,6 +95,11 @@
         .text-indigo-600, .text-indigo-700, .text-purple-700 { color: #2540d9; }
         #toast-notification svg { margin-top: 1px; }
         #toast-notification[data-tipo="alerta"] svg { color: #fcd34d; } #toast-notification[data-tipo="error"] svg { color: #fca5a5; } #toast-notification[data-tipo="ok"] svg { color: #6ee7b7; }
+        /* ===== Etapa 1: acabado (metodología board-review-methodology) ===== */
+        .uppercase { text-transform: none !important; }
+        .tracking-wider, .tracking-wide, .tracking-widest { letter-spacing: normal !important; }
+        table td, table th, .num-tabular { font-variant-numeric: tabular-nums; }
+        svg.ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
         .num-tabular {
             font-variant-numeric: tabular-nums;
         }
@@ -382,7 +387,7 @@
                             <option value="ALL">Todos los estatus</option>
                             <option value="GREEN">▲ Cumple Venta (≥ 100%)</option>
                             <option value="RED">▼ Debajo de Meta (&lt; 100%)</option>
-                            <option value="PARTIAL">◐ Captura Parcial (Faltan canales/campos)</option>
+                            <option value="PARTIAL">Captura parcial (faltan canales o campos)</option>
                             <option value="GAP">Sin captura (≤ corte)</option>
                             <option value="FUTURE">Días posteriores al corte</option>
                         </select>
@@ -411,25 +416,25 @@
                                 <th onclick="ordenarTablaDiaria('venta')" class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 transition">
                                     <div class="inline-flex items-center justify-end gap-1">
                                         <span>Venta (Real vs Plan)</span>
-                                        <span id="sort-icon-venta" class="text-slate-400">↕</span>
+                                        <span id="sort-icon-venta" class="text-slate-400"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></span>
                                     </div>
                                 </th>
                                 <th onclick="ordenarTablaDiaria('pedidos')" class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 transition">
                                     <div class="inline-flex items-center justify-end gap-1">
                                         <span>Pedidos (Real vs Plan)</span>
-                                        <span id="sort-icon-pedidos" class="text-slate-400">↕</span>
+                                        <span id="sort-icon-pedidos" class="text-slate-400"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></span>
                                     </div>
                                 </th>
                                 <th onclick="ordenarTablaDiaria('sesiones')" class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 transition">
                                     <div class="inline-flex items-center justify-end gap-1">
                                         <span id="th-sesiones-label">Interacciones (Real vs Plan)</span>
-                                        <span id="sort-icon-sesiones" class="text-slate-400">↕</span>
+                                        <span id="sort-icon-sesiones" class="text-slate-400"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></span>
                                     </div>
                                 </th>
                                 <th onclick="ordenarTablaDiaria('cr')" class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 transition">
                                     <div class="inline-flex items-center justify-end gap-1">
                                         <span id="th-cr-label">CR (Real vs Plan)</span>
-                                        <span id="sort-icon-cr" class="text-slate-400">↕</span>
+                                        <span id="sort-icon-cr" class="text-slate-400"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></span>
                                     </div>
                                 </th>
                                 <th class="py-3.5 px-4 min-w-[240px]">Señal y Explicación Cuantitativa</th>
@@ -539,7 +544,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="block text-xs font-bold text-slate-700">Selecciona Canal (Captura Multi-Canal)</label>
-                        <span class="text-xs text-slate-500">✓ = Completo • ◐ = Parcial</span>
+                        <span class="text-xs text-slate-500 inline-flex items-center gap-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Completo · <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg> Parcial</span>
                     </div>
                     <div id="modal-channel-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     </div>
@@ -1208,6 +1213,17 @@
             }
             actualizarHrefMachoteCSV();
         }
+
+        // Iconos dibujados (misma familia, trazo 2) para estados y orden; sustituyen glifos de texto
+        const SVG_ICO = {
+            check: '<path d="m5 12 5 5 9-10"/>',
+            half: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',
+            x: '<path d="M6 6l12 12M18 6 6 18"/>',
+            sort: '<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',
+            up: '<path d="m6 15 6-6 6 6"/>',
+            down: '<path d="m6 9 6 6 6-6"/>'
+        };
+        function svgIco(n) { return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SVG_ICO[n]}</svg>`; }
 
         // Los avisos conservan el emoji inicial en el texto de cada llamada; aquí se cambia por un icono dibujado y se muestra sin él
         const ICONOS_AVISO = {
@@ -2264,7 +2280,7 @@
             const L = estadoCapturaCanales(), hayDatos = L.some(c => c.ultima); if (!hayDatos) { el.classList.add('hidden'); return; }
             const f = iso => iso.slice(8) + '/' + iso.slice(5, 7), ok = L.filter(c => c.pendientes.length === 0), pend = L.filter(c => c.pendientes.length > 0);
             const chip = c => c.pendientes.length === 0
-                ? `<span class="px-2 py-0.5 rounded-full border text-xs font-bold bg-emerald-50 border-emerald-200 text-emerald-800">✓ ${c.nombre} · al día${c.provisionales.length ? ` · ${c.provisionales.length} provisional${c.provisionales.length === 1 ? '' : 'es'}` : ''}</span>`
+                ? `<span class="px-2 py-0.5 rounded-full border text-xs font-bold bg-emerald-50 border-emerald-200 text-emerald-800">${svgIco('check')} ${c.nombre} · al día${c.provisionales.length ? ` · ${c.provisionales.length} provisional${c.provisionales.length === 1 ? '' : 'es'}` : ''}</span>`
                 : `<span class="px-2 py-0.5 rounded-full border text-xs font-bold bg-amber-50 border-amber-300 text-amber-800" title="Días sin venta: ${c.pendientes.map(f).join(', ')}">⏳ ${c.nombre} · ${c.ultima ? 'llega al ' + f(c.ultima) : 'sin captura'} · faltan ${c.pendientes.length} día${c.pendientes.length === 1 ? '' : 's'}${c.provisionales.length ? ` · ${c.provisionales.length} provisional${c.provisionales.length === 1 ? '' : 'es'}` : ''}</span>`;
             const resumen = pend.length ? `El consolidado usa <strong>${ok.map(c => c.nombre).join(' + ') || 'los canales con captura'}</strong>; ${pend.map(c => c.nombre).join(' y ')} se suma${pend.length === 1 ? '' : 'n'} cuando se capture${pend.length === 1 ? '' : 'n'}. Las comparaciones usan el plan de lo capturado.` : 'Los cuatro canales están capturados al corte.';
             el.classList.remove('hidden');
@@ -2990,7 +3006,7 @@
                 : (cumple
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200/90'
                     : 'bg-rose-50 text-rose-700 border-rose-200/90');
-            const arrow = esSubtotalParcial ? '◐' : (cumple ? '▲' : '▼');
+            const arrow = esSubtotalParcial ? svgIco('half') : (cumple ? '▲' : '▼');
 
             return `
                 <div class="flex flex-col items-end gap-0.5">
@@ -3081,7 +3097,7 @@
             const chipsData = [
                 { id: 'ALL', label: 'Todos los días', count: enriquecidos.length },
                 { id: 'BAJO_META', label: '▼ Bajo Meta', count: countBajoMeta },
-                { id: 'PARCIALES', label: '◐ Captura Parcial', count: countParciales },
+                { id: 'PARCIALES', label: 'Captura parcial', count: countParciales },
                 { id: 'BRECHAS', label: 'Sin captura (≤ corte)', count: countBrechas },
                 ...(!esConsolidado ? [
                     { id: 'TRAFICO', label: `Cayó ${etiquetaTrafico}`, count: countCayoTrafico },
@@ -3145,10 +3161,10 @@
                 const iconEl = document.getElementById(`sort-icon-${c}`);
                 if (!iconEl) return;
                 if (c === col) {
-                    iconEl.textContent = estadoApp.ordenDireccion === 'asc' ? '↑' : '↓';
+                    iconEl.innerHTML = svgIco(estadoApp.ordenDireccion === 'asc' ? 'up' : 'down');
                     iconEl.className = 'text-blue-600 font-bold';
                 } else {
-                    iconEl.textContent = '↕';
+                    iconEl.innerHTML = svgIco('sort');
                     iconEl.className = 'text-slate-400';
                 }
             });
@@ -3184,7 +3200,7 @@
                     const faltantesNombres = (r.integridad?.canalesFaltantes || []).map(c => CONFIG_CANALES[c]?.nombre || c).join(', ');
                     tagIntegridad = esConsolidado
                         ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900" title="Faltan: ${faltantesNombres}">◐ Parcial ${r.integridad.capturadosCount}/4 (${r.integridad.coberturaCanalesPct.toFixed(0)}%)</span>`
-                        : `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900">◐ Campos incompletos</span>`;
+                        : `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900">${svgIco('half')} Campos incompletos</span>`;
                 } else if (r.esBrechaCorte) {
                     tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">Sin captura (0/4)</span>`;
                 } else if (r.esFuturo) {
@@ -3719,9 +3735,9 @@
 
                 let estadoIcon = `<span class="w-1.5 h-1.5 rounded-full ${activo ? 'bg-blue-300' : 'bg-slate-300'}"></span>`;
                 if (ev.estado === 'COMPLETA') {
-                    estadoIcon = `<span class="text-xs ${activo ? 'text-blue-100' : 'text-emerald-600'}">✓</span>`;
+                    estadoIcon = `<span class="text-xs ${activo ? 'text-blue-100' : 'text-emerald-600'}">${svgIco('check')}</span>`;
                 } else if (ev.estado === 'INCOMPLETA') {
-                    estadoIcon = `<span class="text-xs ${activo ? 'text-amber-200' : 'text-amber-600'}">◐</span>`;
+                    estadoIcon = `<span class="text-xs ${activo ? 'text-amber-200' : 'text-amber-600'}">${svgIco('half')}</span>`;
                 }
 
                 return `
@@ -5170,7 +5186,7 @@
             const L = clasificarExcepcionesHoy(); if (!L.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
             const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
-            const hoy = `<div class="rounded-2xl border border-slate-200 bg-white p-4"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+            const hoy = `<div class="p-0"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
                 ${bloque(`1 · Decidir ahora: ${al.length} ${al.length === 1 ? 'excepción' : 'excepciones'}`, al.length ? `${nom(al)} ${al.length === 1 ? 'va' : 'van'} fuera de su pacing y el día de corte también quedó bajo su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal va fuera de su pacing con el día de corte también bajo su plan.')}
                 ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: fuera de su pacing, pero el día de corte ya vendió en plan. ` : ''}${si.length ? `${nom(si)}: sin venta del día de corte o sin plan.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
                 ${bloque(`3 · Seguimiento: ${vencidas} ${vencidas === 1 ? 'acción' : 'acciones'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
@@ -5181,7 +5197,7 @@
                 return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[7rem]">${x.nombre}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[16rem] whitespace-normal">${que}${x.por && x.por.length ? `<div class="mt-1 text-xs text-slate-600"><b class="text-slate-800">Por qué:</b> ${x.por.map(p => `${p[0]} ${p[1]}`).join(' · ')}${x.causa ? ` → <b class="text-slate-800">${x.causa}</b>` : ''}</div>` : ''}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${hacer}${x.pct !== undefined ? accSegHtml(accSeg('rd:' + x.c, { pct: Math.round(x.pct * 10) / 10 }, SEG_DH)) : ''}</td><td class="px-2 py-2 min-w-[7rem] whitespace-normal">${pri(x.g)}<div class="text-xs text-slate-500 mt-1">${por}</div></td><td class="px-2 py-2 whitespace-nowrap">${cif}</td><td class="px-2 py-2"><button type="button" onclick="accionDH('${x.c}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
             const grupos = ['alta', 'media', 'sin', 'ok'].map(g => { const its = por(g); if (!its.length) return ''; const ab = dhAbierto(g);
                 return `<tr class="cursor-pointer select-none" onclick="toggleGrupoDH('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${DH_GRUPOS[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${DH_GRUPOS[g][0]} · ${its.length} canal${its.length === 1 ? '' : 'es'} <span class="ml-2 text-xs font-semibold opacity-80">${DH_GRUPOS[g][2]}</span></td></tr>` + (ab ? its.map(fila).join('') : ''); }).join('');
-            el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Ordena las excepciones del control diario de 15–20 minutos; no lo reemplaza. El Analista detecta, valida y documenta; el Gerente decide. Regla: un canal entra en alerta cuando su venta acumulada (${dhVentana().nombre}) va por debajo del plan acumulado al corte (pacing); sin umbrales fijos. Es «Decidir ahora» si el día de corte también quedó bajo su plan, y «Vigilar» si el día ya vendió en plan.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+            el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Un canal es excepción cuando su venta acumulada (${dhVentana().nombre}) va por debajo de su plan al corte (pacing), sin umbrales fijos. «Decidir ahora» si el día de corte también quedó bajo su plan; «Vigilar» si ya vendió en plan.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
         }
         function renderizarTodo() {
             setTimeout(resumenFiltros, 0);
