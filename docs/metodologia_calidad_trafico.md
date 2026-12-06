@@ -305,7 +305,7 @@ Los tráficos que no se compran (orgánico, directo y CRM) tienen su propia meto
 Estas reglas viven en las alertas de la herramienta (no en el score de la sección 4). **Regla base:** todo se calcula con las columnas base del tablero (`Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`). Las demás columnas y ajustes (`Ingresos`, carritos, checkouts, ticket promedio configurable) solo enriquecen: si faltan, la función sigue y solo se omite lo que depende de ellas (los ingresos en riesgo).
 
 ### 15.1 Causa raíz: Pedidos = Sesiones × CR
-Para cada segmento (fuente, campaña, dispositivo) se compara la ventana actual contra su benchmark, con el umbral de alertas *u* (10 % por defecto):
+Para cada segmento (fuente, campaña, dispositivo) se compara la ventana actual contra su benchmark, con el umbral de alertas *u* (5 % por defecto, igual que Comercial; configurable en ⚙️ Alertas):
 - Cambio en sesiones: Δs = (sesiones − sesiones esperadas) ÷ sesiones esperadas, donde las esperadas son las sesiones por día del benchmark × días de la ventana.
 - Cambio en conversión: Δcr = (CR − CR del benchmark) ÷ CR del benchmark.
 
