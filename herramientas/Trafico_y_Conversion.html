@@ -78,6 +78,11 @@
                                 <input id="cfg-imedio" type="number" min="0.05" step="0.05" value="0.3" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
                                 <p class="text-xs text-slate-500 mt-1">Pedidos perdidos de la alerta ÷ pedidos del periodo a su ritmo normal. Debajo del Medio es impacto Bajo.</p>
                             </div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-600">Ticket promedio (AOV, $)</label>
+                                <input id="cfg-ticket" type="number" min="0" step="1" value="0" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
+                                <p class="text-xs text-slate-500 mt-1">Para calcular los ingresos en riesgo de cada alerta cuando el archivo no trae la columna Ingresos. Si trae Ingresos, se usa el ticket real del segmento.</p>
+                            </div>
                         </div>
                     </details>
                     </div>
@@ -238,7 +243,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const CACHE_KEY = 'trafico_cache_v2';
 
     const S = {
-        registros: [], acciones: [], config: { umbral: 10, minSesDia: 30, impactoAlto: 1, impactoMedio: 0.3 },
+        registros: [], acciones: [], config: { umbral: 10, minSesDia: 30, impactoAlto: 1, impactoMedio: 0.3, ticket: 0 },
         mes: null, corte: null, canal: 'Total', ventana: 7, vista: 'resumen',
         abiertos: {}, demo: false, rangoMin: null, rangoMax: null, chart: null, accionPrefill: null
     };
@@ -297,14 +302,37 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const diasConDatos = rows => new Set(rows.map(r => r.f)).size;
     const deltaRel = (act, base) => (act === null || base === null || base === 0) ? null : ((act - base) / base) * 100;
 
+    // Benchmark por día de la semana (DoW): la base reproduce la mezcla de días de la ventana (un lunes se compara contra los
+    // últimos lunes, no contra el promedio de todos los días). Cada día de la base se pondera para que su día de la semana pese
+    // igual que en la ventana actual; con una ventana de 7 días y 4 semanas completas el peso es 1 y el resultado es el mismo
+    // de siempre. Respaldo: si algún día de la semana de la ventana tiene menos de 2 fechas en la base, se usa el benchmark simple.
+    const dowDe = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+    const CAMPOS_SUMA = ['ses', 'usr', 'pdp', 'car', 'chk', 'ped', 'ing'];
+    function baseDiaSemana(rows, bRows) {
+        const fV = [...new Set(rows.map(r => r.f))], fB = [...new Set(bRows.map(r => r.f))];
+        const nV = [0, 0, 0, 0, 0, 0, 0], nB = [0, 0, 0, 0, 0, 0, 0];
+        fV.forEach(f => nV[dowDe(f)]++); fB.forEach(f => nB[dowDe(f)]++);
+        const usados = [0, 1, 2, 3, 4, 5, 6].filter(d => nV[d] > 0);
+        if (!fV.length || usados.some(d => nB[d] < 2)) return { bRows, dow: false };
+        const N = usados.reduce((s, d) => s + nB[d], 0);
+        const peso = d => nV[d] ? (nV[d] / fV.length) * N / nB[d] : 0;
+        const out = [];
+        bRows.forEach(r => {
+            const w = peso(dowDe(r.f)); if (!w) return;
+            if (Math.abs(w - 1) < 1e-9) { out.push(r); return; }
+            const c = { ...r }; CAMPOS_SUMA.forEach(k => { if (typeof r[k] === 'number') c[k] = r[k] * w; }); out.push(c);
+        });
+        return { bRows: out, dow: true };
+    }
     function ventanas() {
         const ini = S.ventana === 'mtd' ? `${S.mes}-01` : addDias(S.corte, -(S.ventana - 1));
         const fin = S.corte;
         const bFin = addDias(ini, -1), bIni = addDias(ini, -28);
         const okCanal = r => canalCoincide(r.c);
         const rows = S.registros.filter(r => r.f >= ini && r.f <= fin && okCanal(r));
-        const bRows = S.registros.filter(r => r.f >= bIni && r.f <= bFin && okCanal(r) && !Seguimiento.eventoEn(r.f));   // los días de eventos no entran al benchmark
-        return { ini, fin, bIni, bFin, rows, bRows, dias: Math.max(1, diasConDatos(rows)), bDias: Math.max(1, diasConDatos(bRows)) };
+        const bSimple = S.registros.filter(r => r.f >= bIni && r.f <= bFin && okCanal(r) && !Seguimiento.eventoEn(r.f));   // los días de eventos no entran al benchmark
+        const { bRows, dow } = baseDiaSemana(rows, bSimple);
+        return { ini, fin, bIni, bFin, rows, bRows, dow, dias: Math.max(1, diasConDatos(rows)), bDias: Math.max(1, diasConDatos(bRows)) };
     }
 
     function evaluarGrupo(rows, bRows, V) {
@@ -400,6 +428,58 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     }
     const perdidosDe = g => (g.diag && g.diag.perdidosCR > 0) ? g.diag.perdidosCR : 0;
 
+    // ---- Causa raíz: Pedidos = Sesiones × CR ----
+    // Toda caída se clasifica contra el benchmark del propio segmento (el mismo umbral de alertas):
+    //  Crisis de tráfico = las sesiones caen y el CR se mantiene · Fuga de conversión = el CR cae y las sesiones se mantienen o suben · Doble impacto = ambos caen.
+    // La pérdida se reparte exacto: por menos tráfico (sesiones que faltan × CR normal) y por menor CR (CR que falta × sesiones actuales).
+    const CAUSAS = { trafico: 'Crisis de tráfico', conversion: 'Fuga de conversión', doble: 'Doble impacto' };
+    function causaRaiz(g, V) {
+        if (!g || !g.volumenOk || !g.baseOk || g.cr === null || g.crB === null) return null;
+        const u = S.config.umbral, sesB = g.sesDiaB * V.dias, dSes = deltaRel(g.t.ses, sesB), dCR = g.delta;
+        if (dSes === null || dCR === null) return null;
+        const traf = dSes <= -u, conv = dCR <= -u;
+        if (!traf && !conv) return null;
+        const perdTraf = traf ? Math.max(0, (sesB - g.t.ses) * g.crB / 100) : 0;
+        const perdCR = conv ? Math.max(0, (g.crB - g.cr) / 100 * g.t.ses) : 0;
+        const tipo = traf && conv ? 'doble' : (traf ? 'trafico' : 'conversion');
+        return { tipo, nombre: CAUSAS[tipo], dSes, dCR, sesB, perdTraf, perdCR, perdidos: perdTraf + perdCR };
+    }
+    const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+    function textoCausa(cz) {
+        if (!cz) return '';
+        const ses = `las sesiones ${sgn(cz.dSes)} y el CR ${sgn(cz.dCR)} contra lo normal`;
+        if (cz.tipo === 'trafico') return `Causa raíz: Crisis de tráfico. Llegan menos sesiones (${sgn(cz.dSes)}) y la conversión se mantiene (${sgn(cz.dCR)}): ≈ ${fmtN(cz.perdTraf)} pedidos menos por menos tráfico.`;
+        if (cz.tipo === 'conversion') return `Causa raíz: Fuga de conversión. El tráfico se mantiene (${sgn(cz.dSes)}) pero el CR cae ${sgn(cz.dCR)}: ≈ ${fmtN(cz.perdCR)} pedidos menos por conversión.`;
+        return `Causa raíz: Doble impacto. Caen ${ses}: ≈ ${fmtN(cz.perdTraf)} pedidos menos por tráfico y ≈ ${fmtN(cz.perdCR)} por conversión.`;
+    }
+    // ---- Pedidos perdidos → dinero ----
+    // Ticket (AOV) = ingresos ÷ pedidos del benchmark del segmento; si no hay ingresos, el del total; si tampoco, el configurado en Alertas.
+    function ticketDe(g, total) {
+        const de = x => (x && x.hayIng && x.ped > 0) ? x.ing / x.ped : null;
+        const v = [de(g && g.b), de(g && g.t), de(total && total.b), de(total && total.t)].find(x => x !== null && x > 0);
+        if (v) return { v, src: 'ingresos' };
+        return S.config.ticket > 0 ? { v: S.config.ticket, src: 'config' } : null;
+    }
+    const $mx = v => '$' + fmtN(v);
+    function dineroDe(perdidos, g, total) {
+        if (!(perdidos >= 1)) return null;
+        const tk = ticketDe(g, total); if (!tk) return null;
+        const riesgo = perdidos * tk.v;
+        return { riesgo, ticket: tk.v, src: tk.src, linea: `Ingresos en riesgo: ≈ ${$mx(riesgo)} (≈ ${fmtN(perdidos)} pedidos × ticket ${$mx(tk.v)}${tk.src === 'config' ? ', ticket configurado' : ''}).` };
+    }
+    const CONSEJO_TRAFICO = {
+        Fuente: 'Revisa la pauta y el presupuesto de esa fuente, que los enlaces sigan activos y que el rastreo UTM no se haya roto.',
+        'Campaña': 'Revisa si la campaña sigue activa, su presupuesto y puja, que los enlaces funcionen y que las etiquetas UTM estén bien.',
+        Dispositivo: 'Revisa si hubo una versión nueva, enlaces rotos o redirecciones, y que el rastreo funcione en esa plataforma.'
+    };
+    const CONSEJO_CRUCE = {
+        Móvil: 'Revisa la velocidad de carga en móvil, la experiencia móvil de ficha, carrito y checkout, y la pasarela de pago en el celular.',
+        Escritorio: 'Revisa la compatibilidad del checkout en navegadores de escritorio, errores de la pasarela y cambios recientes en la página.',
+        Tablet: 'Revisa el diseño adaptable en tablet y que el pago funcione en ese tamaño de pantalla.',
+        App: 'Revisa la última versión de la app, los errores del checkout y la pasarela de pago de ese sistema operativo.'
+    };
+    const CONSEJO_CRUCE_TRAFICO = 'Revisa la pauta o el presupuesto de ese tipo de tráfico en ese dispositivo, y los enlaces, redirecciones, deep links y etiquetas UTM.';
+
     // ---- Perfil de un segmento: Peso en el tráfico × Eficiencia (CR del segmento ÷ CR promedio de sus pares) ----
     const PERFIL_COLOR = { emerald: 'bg-emerald-100 text-emerald-800', sky: 'bg-sky-100 text-sky-800', rose: 'bg-rose-100 text-rose-800', violet: 'bg-violet-100 text-violet-800', slate: 'bg-slate-100 text-slate-700', amber: 'bg-amber-100 text-amber-800' };
     const PERFILES = {
@@ -482,21 +562,34 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
 
     // Alerta = el segmento convierte menos que su benchmark. Aviso = convierte normal pero un paso se debilita.
     // Si convierte MUCHO MÁS que su benchmark no es una alerta (ver oportunidadDeGrupo), aunque un paso baje por un cambio en cómo navega la gente.
-    function alertaDeGrupo(dim, nombre, g) {
+    function alertaDeGrupo(dim, nombre, g, ctx) {
         const d = g.diag; if (!d || g.cr === null || g.crB === null || g.delta === null) return null;
         const u = S.config.umbral, crBajo = g.delta <= -u, crAlto = g.delta >= u;
+        const cz = ctx ? causaRaiz(g, ctx.V) : null;
         const peorConv = d.items.filter(x => !x.paso.razon && x.delta <= -u).sort((a, b) => b.perdidos - a.perdidos)[0] || null;
-        if (!crBajo && !(peorConv && !crAlto)) return null;
         const quien = { Fuente: 'Esta fuente', 'Campaña': 'Esta campaña', Dispositivo: 'Esta plataforma' }[dim] || 'Este segmento';
+        const conDinero = (a, perdidos) => {
+            const m = ctx ? dineroDe(perdidos, g, ctx.total) : null;
+            if (m) { a.lineas.push(m.linea); a.riesgo = m.riesgo; a.ticket = m.ticket; cerrarAlerta(a); }
+            return a;
+        };
+        // Crisis de tráfico: llegan menos sesiones y la conversión se mantiene (no es una alerta de CR, pero sí pedidos que no llegan)
+        if (!crBajo && !crAlto && cz && cz.tipo === 'trafico' && cz.perdTraf >= 1) {
+            return conDinero(cerrarAlerta({ tipo: dim, titulo: nombre, sev: cz.dSes <= -u * 2 ? 'alta' : 'alerta', perdidos: cz.perdidos, causa: cz, revisar: CONSEJO_TRAFICO[dim] || CONSEJO_TRAFICO.Fuente,
+                titular: `${quien} está trayendo menos tráfico de lo normal`,
+                lineas: [textoCausa(cz), `Sesiones por día: ${fmtN(g.sesDia)} hoy; lo normal eran ${fmtN(g.sesDiaB)}. El CR sigue en ${porMil(g.cr)} pedidos por cada 1,000 sesiones (lo normal: ${porMil(g.crB)}).`,
+                    `Impacto: ≈ ${fmtN(cz.perdidos)} pedidos menos que su ritmo normal.`] }), cz.perdidos);
+        }
+        if (!crBajo && !(peorConv && !crAlto)) return null;
         const paso = crBajo ? d.peor : peorConv;
-        const revisar = [paso ? CONSEJO_PASO[paso.paso.k] : '', CONSEJO_DIM[dim]].filter(Boolean).join(' ');
+        const revisar = [paso ? CONSEJO_PASO[paso.paso.k] : '', cz && cz.tipo === 'doble' ? CONSEJO_TRAFICO[dim] : '', CONSEJO_DIM[dim]].filter(Boolean).join(' ');
         if (crBajo) {
-            const perdidos = perdidosDe(g);
-            return cerrarAlerta({ tipo: dim, titulo: nombre, sev: g.delta <= -u * 2 ? 'alta' : 'alerta', perdidos, revisar,
+            const perdidos = cz ? cz.perdidos : perdidosDe(g);
+            return conDinero(cerrarAlerta({ tipo: dim, titulo: nombre, sev: g.delta <= -u * 2 ? 'alta' : 'alerta', perdidos, causa: cz, revisar,
                 titular: `${quien} convierte menos de lo normal`,
-                lineas: [`De cada 1,000 sesiones hoy salen ${porMil(g.cr)} pedidos; lo normal era ${porMil(g.crB)}.`,
+                lineas: [cz ? textoCausa(cz) : '', `De cada 1,000 sesiones hoy salen ${porMil(g.cr)} pedidos; lo normal era ${porMil(g.crB)}.`,
                     d.peor ? `Donde más se pierde: ${frasePaso(d.peor.paso, d.peor.act, d.peor.base)}.${textoReparto(d.dec)}` : 'La caída es pareja en todo el funnel: ningún paso destaca por sí solo.',
-                    perdidos >= 1 ? `Impacto: ≈ ${fmtN(perdidos)} pedidos menos que su ritmo normal, con ${fmtN(g.t.ses)} sesiones.` : `Impacto: ${fmtN(g.t.ses)} sesiones afectadas.`] });
+                    perdidos >= 1 ? `Impacto: ≈ ${fmtN(perdidos)} pedidos menos que su ritmo normal, con ${fmtN(g.t.ses)} sesiones.` : `Impacto: ${fmtN(g.t.ses)} sesiones afectadas.`].filter(Boolean) }), perdidos);
         }
         return cerrarAlerta({ tipo: dim, titulo: nombre, sev: 'aviso', perdidos: 0, revisar,
             titular: `${quien} aún convierte bien, pero un paso se está debilitando`,
@@ -515,6 +608,52 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             titular: `Rinde ${veces >= 2 ? veces.toFixed(1) + ' veces' : 'mucho'} por encima de lo normal`,
             lineas: [`De cada 1,000 sesiones salen ${porMil(g.cr)} pedidos; lo normal era ${porMil(g.crB)}.`, `Impacto: ≈ ${fmtN(extra)} pedidos más que su ritmo normal, con ${fmtN(g.t.ses)} sesiones.`],
             revisar: 'Revisa qué cambió (oferta, segmentación, página de destino) para replicarlo o escalarlo. Si el salto es muy grande, confirma que la medición no esté duplicando pedidos o atribuyendo de más.' });
+    }
+
+    // ---- Diagnóstico cruzado: tipo de tráfico (pagado, orgánico, directo…) × dispositivo ----
+    // Un cruce solo alerta si el problema está en ese dispositivo y sus hermanos del mismo tipo de tráfico siguen normales
+    // (la conversión o las sesiones no caen en los demás). Si el dispositivo ya tiene su propia alerta y el cruce no concentra
+    // al menos la mitad de la pérdida, se deja la alerta del dispositivo para no duplicar.
+    const _tipoFuente = new Map();
+    const tipoFuente = s => { let v = _tipoFuente.get(s); if (v === undefined) { v = grupoFuente(s); _tipoFuente.set(s, v); } return v; };
+    function alertasCruce(V, total, ctx, alertasDisp) {
+        const u = S.config.umbral, out = [], devs = gruposDispositivo().filter(x => !x.subtotal);
+        const tipos = [...new Set(V.rows.map(r => tipoFuente(r.s)))];
+        const base = new Map(alertasDisp.map(a => [a.titulo, a]));
+        tipos.forEach(tp => {
+            const rT = V.rows.filter(r => tipoFuente(r.s) === tp), bT = V.bRows.filter(r => tipoFuente(r.s) === tp);
+            const lista = devs.map(x => {
+                const g = evaluarGrupo(rT.filter(x.test), bT.filter(x.test), V);
+                return { etiqueta: x.etiqueta, test: x.test, g, cz: causaRaiz(g, V) };
+            }).filter(x => x.g.t.ses > 0 && x.g.volumenOk && x.g.baseOk && x.g.delta !== null);
+            if (lista.length < 2) return;
+            lista.forEach(x => {
+                if (!x.cz) return;
+                // Los dispositivos hermanos (mismo tipo de tráfico) se evalúan juntos: así el ruido de uno chico no tapa el patrón
+                const hs = lista.filter(h => h !== x), gH = evaluarGrupo(rT.filter(r => hs.some(h => h.test(r))), bT.filter(r => hs.some(h => h.test(r))), V);
+                if (!gH.volumenOk || !gH.baseOk || gH.delta === null) return;
+                const sesH = deltaRel(gH.t.ses, gH.sesDiaB * V.dias);
+                const crSolo = x.cz.dCR <= -u && gH.delta > -u / 2;
+                const sesSolo = x.cz.dSes <= -u && sesH !== null && sesH > -u / 2;
+                if (!crSolo && !sesSolo) return;
+                const perdidos = (sesSolo ? x.cz.perdTraf : 0) + (crSolo ? x.cz.perdCR : 0);
+                if (perdidos < 1) return;
+                const dev = base.get(x.etiqueta); if (dev && perdidos < 0.5 * dev.perdidos) return;
+                const clave = /^App/.test(x.etiqueta) ? 'App' : (/Escritorio/.test(x.etiqueta) ? 'Escritorio' : (/Tablet/.test(x.etiqueta) ? 'Tablet' : 'Móvil'));
+                const tipoCz = crSolo && sesSolo ? 'doble' : (sesSolo ? 'trafico' : 'conversion'), cz = { ...x.cz, tipo: tipoCz, nombre: CAUSAS[tipoCz], perdTraf: sesSolo ? x.cz.perdTraf : 0, perdCR: crSolo ? x.cz.perdCR : 0, perdidos };
+                const lineas = [textoCausa(cz),
+                    crSolo ? `Solo en ${x.etiqueta}: convierte ${porMil(x.g.cr)} pedidos por cada 1,000 sesiones (lo normal: ${porMil(x.g.crB)}); los demás dispositivos de ${tp} siguen normales.` : '',
+                    sesSolo ? `Solo en ${x.etiqueta}: sesiones por día ${fmtN(x.g.sesDia)} (lo normal: ${fmtN(x.g.sesDiaB)}); los demás dispositivos de ${tp} mantienen su tráfico.` : '',
+                    `Impacto: ≈ ${fmtN(perdidos)} pedidos menos que su ritmo normal.`].filter(Boolean);
+                const m = dineroDe(perdidos, x.g, total); if (m) lineas.push(m.linea);
+                const a = cerrarAlerta({ tipo: 'Cruce', titulo: `${tp} · ${x.etiqueta}`, sev: (crSolo && x.cz.dCR <= -u * 2) || (sesSolo && x.cz.dSes <= -u * 2) ? 'alta' : 'alerta', perdidos, causa: cz,
+                    titular: `${tp} pierde ${crSolo && sesSolo ? 'tráfico y conversión' : (crSolo ? 'conversión' : 'tráfico')} solo en ${x.etiqueta}`, lineas,
+                    revisar: [crSolo ? CONSEJO_CRUCE[clave] : '', sesSolo ? CONSEJO_CRUCE_TRAFICO : ''].filter(Boolean).join(' ') });
+                if (m) { a.riesgo = m.riesgo; a.ticket = m.ticket; }
+                out.push(a);
+            });
+        });
+        return out.sort((a, b) => b.perdidos - a.perdidos);
     }
 
     function analisis() {
@@ -595,22 +734,27 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         // Alertas por pestaña (cada una con su paso más débil y pedidos perdidos) y alertas del funnel con su segmento responsable
         const textoSeg = seg => ['Dispositivo', 'Fuente', 'Campaña'].filter(d => seg[d]).map(d => `${d}: ${seg[d].nombre} (${fmtP(seg[d].delta, 1)})`).join(' · ');
         const u0 = S.config.umbral, crTotalBajo = total.delta !== null && total.delta <= -u0, crTotalAlto = total.delta !== null && total.delta >= u0;
+        const ctx = { V, total };
         const alertasFunnel = matrizBrecha.filter(r => r.k !== 'cr' && r.delta !== null && r.delta <= -u0 && (r.paso.razon ? crTotalBajo : !crTotalAlto)).map(r => {
-            const seg = textoSeg(r.seg), bajo = crTotalBajo;
-            return cerrarAlerta({ tipo: 'Funnel', titulo: r.n, sev: bajo ? (r.delta <= -u0 * 2 ? 'alta' : 'alerta') : 'aviso', perdidos: bajo ? r.perdidos : 0, seg, fila: r,
+            const seg = textoSeg(r.seg), bajo = crTotalBajo, m = bajo ? dineroDe(r.perdidos, total, total) : null;
+            const a = cerrarAlerta({ tipo: 'Funnel', titulo: r.n, sev: bajo ? (r.delta <= -u0 * 2 ? 'alta' : 'alerta') : 'aviso', perdidos: bajo ? r.perdidos : 0, seg, fila: r,
                 revisar: CONSEJO_PASO[r.paso.k],
                 titular: bajo ? 'Este paso del funnel está por debajo de lo normal' : 'Este paso se está debilitando aunque la conversión total aún es normal',
                 lineas: [mayus(frasePaso(r.paso, r.act, r.base)) + '.',
                     bajo && r.perdidos >= 1 ? `Impacto: ≈ ${fmtN(r.perdidos)} pedidos menos que su ritmo normal.` : 'Todavía no se refleja en el total; conviene vigilarlo.',
+                    ...(m ? [m.linea] : []),
                     seg ? `Mayor brecha en → ${seg}.` : 'Ningún dispositivo, fuente o campaña concentra la caída: es general.'] });
+            if (m) { a.riesgo = m.riesgo; a.ticket = m.ticket; }
+            return a;
         });
-        const armar = (dim, grupos, nombreDe) => grupos.map(g => { const a = alertaDeGrupo(dim, nombreDe(g), g); if (a) a.fuenteDe = g.fuente; return a; }).filter(Boolean).sort((a, b) => b.perdidos - a.perdidos);
+        const armar = (dim, grupos, nombreDe) => grupos.map(g => { const a = alertaDeGrupo(dim, nombreDe(g), g, ctx); if (a) a.fuenteDe = g.fuente; return a; }).filter(Boolean).sort((a, b) => b.perdidos - a.perdidos);
         const alertasPorDim = {
             Fuente: armar('Fuente', porFuente, g => g.fuente),
             Campaña: armar('Campaña', porCampana, g => `${g.campana} (${g.fuente})`),
             Dispositivo: armar('Dispositivo', sinSub, g => g.dispositivo),
             Funnel: alertasFunnel.sort((a, b) => b.perdidos - a.perdidos)
         };
+        alertasPorDim.Cruce = alertasCruce(V, total, ctx, alertasPorDim.Dispositivo);
         const armarOp = (dim, grupos, nombreDe) => grupos.map(g => oportunidadDeGrupo(dim, nombreDe(g), g)).filter(Boolean).sort((a, b) => b.extra - a.extra);
         const oportunidadesPorDim = { Fuente: armarOp('Fuente', porFuente, g => g.fuente), 'Campaña': armarOp('Campaña', porCampana, g => `${g.campana} (${g.fuente})`), Dispositivo: armarOp('Dispositivo', sinSub, g => g.dispositivo) };
         // Nivel de impacto = pedidos perdidos ÷ pedidos del periodo a su ritmo normal. Los pedidos perdidos NO se suman entre dimensiones.
@@ -624,7 +768,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         // Mismo origen: si una campaña explica ≥ 80% de la pérdida de su fuente, es una sola causa
         alertasPorDim.Fuente.forEach(af => { const hijo = alertasPorDim['Campaña'].find(ac => ac.fuenteDe === af.fuenteDe && ac.perdidos >= 0.8 * af.perdidos && af.perdidos > 0); if (hijo) { af.raiz = hijo.titulo; hijo.cubreFuente = af.titulo; } });
         // Si una campaña explica casi toda la pérdida de su fuente, es una sola causa: se muestra una alerta (la campaña) y se indica qué fuente cubre
-        const alertas = [...alertasPorDim.Funnel, ...alertasPorDim.Fuente.filter(a => !a.raiz), ...alertasPorDim.Campaña, ...alertasPorDim.Dispositivo].sort((a, b) => b.perdidos - a.perdidos);
+        const alertas = [...alertasPorDim.Funnel, ...alertasPorDim.Fuente.filter(a => !a.raiz), ...alertasPorDim.Campaña, ...alertasPorDim.Dispositivo, ...alertasPorDim.Cruce].sort((a, b) => b.perdidos - a.perdidos);
         // Mayor fuga: el paso con más pedidos perdidos, ya sea a nivel total o concentrado en un segmento (dispositivo, fuente o campaña)
         const fuga = matrizBrecha.filter(r => r.k !== 'cr').map(r => {
             const bajoTotal = r.delta !== null && r.delta <= -S.config.umbral;
@@ -657,19 +801,23 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <div class="mt-1 flex flex-wrap max-md:flex-nowrap items-start justify-between gap-x-2 gap-y-1"><div class="max-w-full break-words ${largo ? 'text-base leading-snug' : 'text-xl sm:text-2xl'} font-extrabold text-slate-900 num-tabular">${valor}</div>${delta !== undefined ? `<div class="shrink-0">${chipDelta(delta)}</div>` : ''}</div>
             <div class="kpi-sub mt-1 text-xs text-slate-500 break-words max-md:line-clamp-2">${sub}</div>${extra}</div>`;
     }
-    function botonAccion(tipo, titulo, detalle) {
-        return `<button type="button" data-pdf-ocultar="true" onclick="abrirAccion(${esc(JSON.stringify(JSON.stringify({ titulo: `Revisar ${tipo.toLowerCase()}: ${titulo}`, detalle, metrica: 'CR sesión → pedido' })))})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">+ Acción</button>`;
+    // Registrar acción desde una alerta: el detalle ya trae el diagnóstico de causa raíz y el impacto estimado ($) va a su campo.
+    function botonAccion(tipo, titulo, detalle, extra) {
+        const e = extra || {}, metrica = e.causa ? (e.causa.tipo === 'trafico' ? 'Sesiones por día' : (e.causa.tipo === 'doble' ? 'Pedidos' : 'CR sesión → pedido')) : 'CR sesión → pedido';
+        const pre = { titulo: `Revisar ${tipo.toLowerCase()}: ${titulo}`, detalle, metrica };
+        if (e.impacto !== undefined && e.impacto !== null && e.impacto > 0) pre.impacto = e.impacto;
+        return `<button type="button" data-pdf-ocultar="true" onclick="abrirAccion(${esc(JSON.stringify(JSON.stringify(pre)))})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">+ Acción</button>`;
     }
     function itemAlerta(a) {
         const sv = SEVERIDAD[a.nivel || a.sev] || SEVERIDAD.alerta;
         return `<li class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3 rounded-xl border ${sv.clase}">
             <div class="min-w-0 flex-1">
-                <div class="text-xs"><span class="inline-block mr-1.5 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase ${sv.etiquetaClase}">${sv.etiqueta}</span><span class="text-xs uppercase text-slate-500 mr-1.5">${a.tipo}</span><strong class="text-slate-900 break-words">${esc(a.titulo)}</strong>${a.raiz ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold">Mismo origen: ${esc(a.raiz)}</span>` : ''}${a.cubreFuente ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold" title="Esta campaña explica casi toda la pérdida de la fuente">También explica la fuente ${esc(a.cubreFuente)}</span>` : ''}${a.pct !== null && a.pct !== undefined ? `<span class="ml-1.5 text-xs text-slate-500 whitespace-nowrap">${a.pct.toFixed(2)}% de los pedidos del periodo</span>` : ''}</div>
+                <div class="text-xs"><span class="inline-block mr-1.5 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase ${sv.etiquetaClase}">${sv.etiqueta}</span><span class="text-xs uppercase text-slate-500 mr-1.5">${a.tipo}</span><strong class="text-slate-900 break-words">${esc(a.titulo)}</strong>${a.raiz ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold">Mismo origen: ${esc(a.raiz)}</span>` : ''}${a.cubreFuente ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold" title="Esta campaña explica casi toda la pérdida de la fuente">También explica la fuente ${esc(a.cubreFuente)}</span>` : ''}${a.causa ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-xs font-bold" title="Pedidos = Sesiones × CR: de dónde viene la caída">${a.causa.nombre}</span>` : ''}${a.riesgo ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold num-tabular" title="Pedidos perdidos × ticket promedio">≈ ${$mx(a.riesgo)} en riesgo</span>` : ''}${a.pct !== null && a.pct !== undefined ? `<span class="ml-1.5 text-xs text-slate-500 whitespace-nowrap">${a.pct.toFixed(2)}% de los pedidos del periodo</span>` : ''}</div>
                 <div class="mt-1 text-xs font-extrabold text-slate-900">${esc(a.titular)}</div>
                 <ul class="mt-1 text-xs text-slate-600 space-y-0.5 list-disc pl-4">${a.lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
                 ${a.revisar ? `<div class="mt-1.5 text-xs text-slate-500"><strong class="text-slate-700">Qué revisar:</strong> ${esc(a.revisar)}</div>` : ''}
             </div>
-            <div class="shrink-0">${botonAccion(a.tipo, a.titulo, a.detalle)}</div></li>`;
+            <div class="shrink-0">${botonAccion(a.tipo, a.titulo, a.detalle, { impacto: a.riesgo, causa: a.causa })}</div></li>`;
     }
     const TOP_ALERTAS = 3;   // se muestran las 3 de mayor impacto; el resto queda plegado para evitar fatiga de alertas
     function panelAlertas(titulo, arr, vacio, max) {
@@ -691,10 +839,11 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return `<details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true">
             <summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿De dónde sale el benchmark?</summary>
             <div class="mt-2 space-y-1.5">
-                <p><strong>Es tu propio rendimiento reciente, no una meta ni un estándar externo.</strong> Para cada segmento (canal, fuente, campaña o dispositivo) se toman los <strong>28 días anteriores</strong> al inicio de la ventana que estás viendo.</p>
+                <p><strong>Es tu propio rendimiento reciente, no una meta ni un estándar externo.</strong> Para cada segmento (canal, fuente, campaña o dispositivo) se toman los <strong>28 días anteriores</strong> al inicio de la ventana que estás viendo.${V.dow ? ' <strong>Cada día se compara contra los mismos días de la semana</strong> de esas 4 semanas (un lunes contra los últimos lunes), para que el ciclo semanal no dispare falsas alarmas.' : ' Como hay poca historia para separar por día de la semana, se usa el promedio simple de esos días.'}</p>
                 <p>Con la ventana actual (${fechaCorta(V.ini)} – ${fechaCorta(V.fin)}), el benchmark usa <strong>${fechaCorta(V.bIni)} – ${fechaCorta(V.bFin)}</strong>. Se calcula con los mismos datos que cargas: total de pedidos ÷ total de sesiones (o de eventos, según el paso) de esos 28 días, es decir, un promedio ponderado y no un promedio de tasas diarias.</p>
-                <p><strong>Pedidos perdidos</strong> = lo que el segmento habría vendido de mantener su benchmark con el mismo tráfico actual. Sirve para ordenar las alertas por impacto y no solo por porcentaje.</p>
-                <p class="text-slate-500">Límites: no corrige estacionalidad ni promociones del periodo base (si hubo un Buen Fin en esos 28 días, el benchmark sale inflado), y necesita historia: sin 28 días previos con volumen suficiente verás "Sin base".</p>
+                <p><strong>Causa raíz (Pedidos = Sesiones × CR).</strong> <em>Crisis de tráfico</em>: las sesiones caen el umbral o más y el CR se mantiene. <em>Fuga de conversión</em>: el CR cae el umbral o más y las sesiones se mantienen o suben. <em>Doble impacto</em>: caen ambos. La pérdida se reparte exacta entre menos tráfico y menor conversión.</p>
+                <p><strong>Pedidos perdidos</strong> = lo que el segmento habría vendido de mantener su benchmark. Sirve para ordenar las alertas por impacto y no solo por porcentaje. <strong>Ingresos en riesgo</strong> = pedidos perdidos × ticket promedio del segmento (ingresos ÷ pedidos del benchmark); si el archivo no trae Ingresos, se usa el ticket que fijes en ⚙️ Alertas.</p>
+                <p class="text-slate-500">Límites: corrige el ciclo semanal, pero no promociones del periodo base (si hubo un Buen Fin en esos 28 días, el benchmark sale inflado; registra los eventos para excluirlos), y necesita historia: sin 28 días previos con volumen suficiente verás "Sin base".</p>
             </div></details>`;
     }
     function textoVentana(V) {
@@ -1474,6 +1623,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         document.getElementById('panel-dispositivo').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
             ${panelAlertas('Alertas por dispositivo / plataforma', A.alertasPorDim.Dispositivo, 'Ningún dispositivo ni plataforma convierte menos de lo normal.')}
+            ${panelAlertas('Alertas por tipo de tráfico × dispositivo', A.alertasPorDim.Cruce, 'Ningún tipo de tráfico pierde conversión o sesiones solo en un dispositivo.')}
             ${panelOportunidades(A.oportunidadesPorDim.Dispositivo)}
             ${tablaD}
             ${leyendaPerfiles()}`;
@@ -1513,6 +1663,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         document.getElementById('cfg-minses').value = S.config.minSesDia;
         document.getElementById('cfg-ialto').value = S.config.impactoAlto;
         document.getElementById('cfg-imedio').value = S.config.impactoMedio;
+        document.getElementById('cfg-ticket').value = S.config.ticket || 0;
     }
 
     function mesesDisponibles() {
@@ -1601,6 +1752,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (u >= 1 && u <= 90) S.config.umbral = u; if (m >= 1) S.config.minSesDia = m;
         const ia = Number(document.getElementById('cfg-ialto').value), im = Number(document.getElementById('cfg-imedio').value);
         if (ia > 0 && im > 0 && im < ia) { S.config.impactoAlto = ia; S.config.impactoMedio = im; }
+        const tk = Number(document.getElementById('cfg-ticket').value); S.config.ticket = tk > 0 ? tk : 0;
         persistirEstado(); renderTodo();
     }
 
@@ -1649,7 +1801,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const COLS = {
         fecha: ['fecha', 'date'], canal: ['canal', 'channel', 'plataforma'], fuente: ['fuente', 'source', 'origen'], campana: ['campana', 'campaign'], dispositivo: ['dispositivo', 'device'],
         ses: ['sesiones', 'sessions'], usr: ['usuarios', 'users'], pdp: ['pdp', 'producto', 'viewitem'], car: ['carrito', 'cart', 'addtocart'],
-        chk: ['checkout'], ped: ['pedidos', 'compras', 'purchases', 'transacciones'], ing: ['ingreso', 'revenue']
+        chk: ['checkout', 'iniciodepago', 'iniciopago'], ped: ['pedidos', 'compras', 'purchases', 'transacciones'], ing: ['ingreso', 'revenue']
     };
     // Canales: Web, iOS y Android. "App" sin sistema operativo es ambiguo y se rechaza para no mezclar plataformas.
     function normCanal(t) { const x = sinAcentos(t); if (!x) return null; if (/android/.test(x)) return 'Android'; if (/ios|iphone|ipad/.test(x)) return 'iOS'; if (/web|sitio|ecom|pagina/.test(x)) return 'Web'; return null; }
@@ -2060,7 +2212,10 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
 
     function descargarMachote() {
         const base = S.corte || hoyISO();
-        const filas = [['Fecha', 'Canal', 'Fuente_Medio', 'Campaña', 'Dispositivo', 'Sesiones', 'Usuarios', 'Vistas_PDP', 'Carritos', 'Checkouts', 'Pedidos'],
+        // Columnas obligatorias: Fecha, Fuente_Medio, Dispositivo, Sesiones y Pedidos. Opcionales de GA4: Ingresos, Agregar_al_carrito (add_to_carts)
+        // e Inicio_de_pago (begin_checkout); con ellas se calculan el ticket promedio (AOV), los ingresos en riesgo y las tasas de paso del funnel.
+        // Los nombres anteriores (Carritos, Checkouts) se siguen aceptando.
+        const filas = [['Fecha', 'Canal', 'Fuente_Medio', 'Campaña', 'Dispositivo', 'Sesiones', 'Usuarios', 'Vistas_PDP', 'Agregar_al_carrito', 'Inicio_de_pago', 'Pedidos'],
             [base, 'Web', 'google / organic', '(organic)', 'Móvil', 1200, 980, 1450, 190, 95, 38], [base, 'Web', 'google / cpc', 'Search | Marca', 'Móvil', 500, 430, 620, 90, 50, 20],
             [base, 'Web', 'google / cpc', 'Search | Generica', 'Móvil', 400, 360, 380, 40, 18, 5], [base, 'Web', 'google / cpc', 'Shopping | Catalogo', 'Escritorio', 350, 300, 520, 70, 35, 14],
             [base, 'Web', 'facebook / paid-social', 'Remarketing | Carrito', 'Móvil', 300, 270, 360, 80, 45, 18], [base, 'Web', 'facebook / paid-social', 'Prospeccion | Lookalike', 'Móvil', 600, 540, 560, 30, 12, 3],
@@ -2096,6 +2251,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 let cr = crBase * fd * (0.9 + rnd() * 0.2) * (canal === 'Web' ? 1 : 1.3);
                 if (i <= 3 && camp === 'Prospección | Lookalike') cr *= 0.6;           // caída reciente en una fuente
                 if (i <= 4 && d === 'Móvil' && canal === 'Web') cr *= 0.88;        // fuga reciente en móvil
+                if (i <= 4 && fu === 'google / organic') ses = Math.round(ses * 0.7);   // crisis de tráfico: llegan menos sesiones y el CR se mantiene
+                if (i <= 4 && camp === 'Newsletter semanal') { ses = Math.round(ses * 0.7); cr *= 0.8; }   // doble impacto: caen sesiones y CR
+                if (i <= 4 && fu === 'google / cpc' && d === 'Móvil' && canal === 'Web') cr *= 0.65;        // cruce: el pago pierde conversión solo en móvil
                 const ped0 = Math.round(ses * cr);
                 const ped = (i <= 5 && canal === 'Android') ? Math.round(ped0 * 0.7) : ped0;   // fuga reciente en Checkout → Pedido de Android
                 const chk = Math.round(ped0 / (0.42 + rnd() * 0.05)), car = Math.round(chk / (0.5 + rnd() * 0.05)), pdp = Math.max(car, Math.round(ses * (1.15 + rnd() * 0.25)));
