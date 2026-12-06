@@ -33,7 +33,7 @@ window.Integridad = (function () {
     function pintarChip(chip, modelo, ganchos) {
         if (!chip) return; const r = resumen(modelo, ganchos);
         chip.className = chip.className.replace(/\bbg-(emerald|amber|rose|slate)-\d+\b|\btext-(emerald|amber|rose|slate)-\d+\b|\bborder-(emerald|amber|rose|slate)-\d+\b/g, '').trim() + ' ' + (r.tono === 'bad' ? 'bg-rose-100 text-rose-700 border-rose-300' : r.tono === 'warn' ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-emerald-100 text-emerald-700 border-emerald-300');
-        chip.textContent = r.tono === 'ok' ? '🩺 Datos ✓' : `🩺 Datos: ${r.n} ${r.n === 1 ? 'aviso' : 'avisos'}`; chip.classList.remove('hidden');
+        chip.textContent = r.tono === 'ok' ? 'Datos al día' : `Datos: ${r.n} ${r.n === 1 ? 'aviso' : 'avisos'}`; chip.classList.remove('hidden');
     }
     function kpis(l) { return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${l.map(([e, n, s, t]) => `<div class="rounded-2xl bg-white border border-slate-200 p-4"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${E(e)}</div><div class="text-2xl font-extrabold text-slate-900 mt-0.5">${E(n)}</div><span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${CHIP[t || 'info']}">${E(s)}</span></div>`).join('')}</div>`; }
     function accion(a) { reg.push(a); const i = reg.length - 1;

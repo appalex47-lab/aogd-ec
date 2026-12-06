@@ -756,3 +756,14 @@ Fecha: 2026-12-06 · Rama `claude/revision-diaria-visual` (sobre la etapa 1, PR 
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; revisión en navegador a 1280 y 390 px sin errores ni desborde.
 - **Pendiente:** el chip «Datos: N avisos» sigue mostrando un emoji de estetoscopio porque lo genera `integridad.js`, que no se toca sin autorización. Etiquetas en mayúsculas con espaciado amplio y un diseño de tarjetas anidadas en la bitácora quedan para una segunda pasada si se aprueba.
 
+## Revisión Diaria: recorrido en 4 pasos, etapa 1 de 4 (acabado)
+
+Fecha: 2026-12-06 · Rama `claude/rd-etapa1-acabado`. Metodología: `.claude/skills/board-review-methodology/SKILL.md`. Cambio de código en `herramientas/Tablero_de_Control_-_Revision_Diaria.html` y, autorizado por el propietario, `herramientas/integridad.js` (chip de datos). Los verificadores P1.1 y P1.2 agregan `integridad.js` a su lista de archivos autorizados.
+
+- **Sin etiquetas en mayúsculas con espaciado amplio** (se neutralizan `uppercase` y `tracking-*` en la herramienta) y `tabular-nums` en toda tabla.
+- **Iconos dibujados en lugar de glifos:** orden de columnas (arriba, abajo, ambos), completo y parcial en la captura, leyenda y chips. Las opciones de filtro quedan en texto.
+- **Chip de datos sin emoji** (`integridad.js`): «Datos al día» o «Datos: N avisos». Lo comparten Comercial, Tráfico y Revisión Diaria.
+- **Menos cajas anidadas y menos texto:** «Qué decidir hoy» ya no va dentro de otra caja y la explicación de las excepciones pasó de cuatro frases a dos.
+- **Sin cambios:** lógica, ids, semáforo (▲ ▼), suite QA y respaldos v8.1.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22.
+
