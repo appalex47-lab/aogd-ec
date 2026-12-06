@@ -729,3 +729,16 @@ Cuatro funciones de análisis y comunicación. Todas operan con las columnas bas
 - **Efecto mezcla** (Inicio y Paso 1 · Fuentes). Descompone el cambio del CR total en mezcla (cambio de peso de cada tipo de tráfico, o de Web contra App en Consolidado) y tasa (cambio del CR dentro de cada grupo). Avisa solo si el CR total cae de forma significativa, la mezcla explica al menos la mitad de la caída, equivale a por lo menos la mitad del umbral y un grupo de menor conversión ganó 2 puntos o más de peso. El texto da los pedidos que cuesta la mezcla y aclara que no es una falla de conversión.
 
 **Pruebas:** P1.1 105 de 105, P1.2 54 de 54, sistema de diseño 22 de 22 (sin cambios en verificadores). Escenarios sintéticos verificados en navegador: mezcla (CR total −22.5 %, 100 % por mezcla, 438 pedidos), mismo CR sin mezcla (sin nota), bache de 2 días y mes con pocos datos. Vistas revisadas a 1280 y 390 px sin errores ni desborde. La skill `data-storytelling` quedó en `.claude/skills/` como guía de redacción del resumen.
+
+## Revisión Diaria: pacing de la meta en cinco métricas y metodología propia (etapa 1: lógica)
+
+Fecha: 2026-12-06 · Rama `claude/revision-diaria-pacing-metodologia`. Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html` (herramienta protegida, autorizado por el propietario). Metodología nueva: `docs/metodologia_revision_diaria.md` y skill `.claude/skills/revision-diaria-pacing/SKILL.md`.
+
+- **Tabla «Pacing de la meta»** (reemplaza las 4 tarjetas KPI; conserva el id `kpi-cards-container`): venta, pedidos, tráfico, CR y ticket (AOV), cada una con real al corte, plan al corte, avance con el semáforo existente, cierre proyectado, meta del mes y falta por día. Antes el CR y el ticket competían por la cuarta tarjeta y solo la venta tenía cierre proyectado.
+- **Cierre proyectado en pedidos y tráfico** con el mismo método del pronóstico de venta (la venta coincide con el pronóstico base existente, comprobado). CR y AOV salen del cociente de totales proyectados, nunca de promedios.
+- **Consolidado:** el CR se muestra por canal, cada uno con su denominador; el tráfico agregado se rotula «Interacciones (referencia)».
+- **Puente «Por qué falta venta»:** reparte la brecha de venta en tráfico, conversión y ticket con el método logarítmico; los efectos suman exactamente la brecha (comprobado con tolerancia 1e-6, en un canal y en consolidado). La parte sin captura y la parte sin base se muestran aparte. Incluye la causa (crisis de tráfico, fuga de conversión, doble impacto o pérdida de ticket) con materialidad del 1 %.
+- **«Copiar resumen»** incluye las cinco métricas, el CR por canal y el puente.
+- **Sin cambios:** motor de venta, semáforo (99.95 %), ids, pestañas, CSV, claves locales, Supabase, estructura de `pacingCanal` y `resumenHoy`.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; revisión en navegador a 1280 y 390 px sin errores ni desborde; casos sin captura y sin plan sin `NaN`.
+- **Pendiente (etapa 2):** acabado visual con el sistema de diseño (sombras, esquinas, emojis, color) y skill `impeccable`. Calibración de materialidad y mínimo de días en la metodología §10.
