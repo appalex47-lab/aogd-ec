@@ -660,3 +660,26 @@ Fecha: 2026-12-06 · Rama `ccr-df3f4022-7hn55g`. Cambio de código solo en `herr
 
 **Pruebas:** ver `docs/P1.1/reporte_de_pruebas.md`, sección 7.
 
+
+---
+
+# Tráfico y Conversión: avisos de datos, Resumen con 6 tarjetas y homologación de umbral y moneda
+
+Fecha: 2026-12-06. Cambio de código solo en `herramientas/Trafico_y_Conversion.html` (herramienta protegida, autorizado por el propietario). Regla base: todo funciona con `Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`; las columnas y ajustes opcionales solo enriquecen. Antecedentes: correcciones de la auditoría (#138) y significancia al 95 % con mínimo de 20 pedidos esperados (#139).
+
+**Avisos de calidad e integridad de datos (no bloquean)**
+- **Funnel sin columnas opcionales.** Si el archivo no trae Agregar al carrito ni Inicio de pago, la pestaña Funnel muestra un aviso informativo (el análisis llega hasta la conversión final, no hace falta cargar nada más) y la matriz «¿Dónde está la brecha?» solo con el CR. Antes decía «Ninguna etapa cae por debajo del umbral», un falso consuelo. La tarjeta «Mayor fuga» del Resumen se omite.
+- **Anomalías lógicas.** Filas con más Pedidos que Sesiones, o más Pedidos que Checkouts (solo si el archivo trae Checkouts): advertencia clara al inicio de la vista previa de importación y recuadro «Revisa la exportación de datos» en el Resumen y en el Funnel, con ejemplos. Las filas se importan tal cual y el análisis sigue. «Pedidos mayores que checkouts» dejó de contarse en el aviso suave de eventos fuera de orden.
+
+**Resumen: máximo 6 tarjetas, de resultado a diagnóstico**
+- Orden: Ingresos en riesgo → Pedidos (con pedidos perdidos contra lo normal) → CR sesión → pedido → Sesiones → Ticket promedio → Mayor fuga. Ingresos en riesgo y Pedidos usan el total neto (pedidos esperados − reales, un solo cálculo sin sumar alertas); si no hay ticket (ni Ingresos ni configurado) se omite Ingresos en riesgo, y sin Ingresos se omite Ticket.
+- Las alertas quedan justo debajo de las tarjetas. «Valor del tráfico», la gráfica diaria y el benchmark pasan después, como detalle. «Tráfico de baja intención» sale del Resumen (sigue en Fuentes de tráfico).
+
+**Homologación de configuración por defecto**
+- **Umbral de caída: 10 % → 5 %**, igual que Comercial (misma estructura de configuración: umbral, impacto alto 1 %, impacto medio 0.3 %). La alerta alta (2 veces el umbral) queda en 10 %, como el rojo de Revisión Diaria (menos de 90 % del plan). Demanda usa pisos propios por canal. Quien ya guardó su umbral lo conserva. Simulación con significancia: falsas alarmas de 5 a 10 % por segmento y ventana de 7 días (con 10 % eran de 3 a 4 %).
+- **Corte y canal por defecto:** sin cambio, ya coincidían (corte = ayer o el último día con datos del mes; canal Consolidado; ventana de 7 días).
+- **Moneda:** una sola función (`fmtM`) con «$», separador es-MX, sin decimales, 2 decimales bajo $100 (ingreso por sesión) y negativos como «−$». Antes había tres formatos (0, 1 y 2 decimales según el lugar).
+
+**Qué cambia para quien usa la herramienta:** con 5 % de umbral aparecen más alertas de tráfico y de conversión significativa; las caídas que pueden ser ruido siguen sin alertar. El Resumen se ve más corto arriba y deja las alertas a la vista.
+
+**Pendiente:** `docs/metodologia_calidad_trafico.md` §15 sigue diciendo «10 % por defecto»; actualizar cuando se autorice.
