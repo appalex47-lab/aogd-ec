@@ -83,6 +83,18 @@
             .pm-sub th { padding: 0 0 4px !important; }
             .pm-pb { grid-template-columns: minmax(0, 1fr) 100px; } .pm-pb .pm-pt { grid-column: 1 / -1; order: 3; }
         }
+
+        /* ===== Acabado visual: sistema de diseño (sin sombras en tarjetas, dos radios, un solo acento) ===== */
+        .shadow-2xs, .shadow-xs, .shadow-sm { box-shadow: none !important; }
+        .shadow-xl, .shadow-2xl { box-shadow: 0 12px 32px rgba(15, 20, 30, .16) !important; }
+        .rounded-2xl { border-radius: 8px; }
+        .rounded-xl, .rounded-lg, .rounded-md { border-radius: 6px; }
+        .backdrop-blur-md, .backdrop-blur-xs { -webkit-backdrop-filter: none; backdrop-filter: none; }
+        .bg-indigo-50, .bg-purple-50 { background-color: #eaeefc; }
+        .border-indigo-200, .border-purple-200 { border-color: #c9d3f6; }
+        .text-indigo-600, .text-indigo-700, .text-purple-700 { color: #2540d9; }
+        #toast-notification svg { margin-top: 1px; }
+        #toast-notification[data-tipo="alerta"] svg { color: #fcd34d; } #toast-notification[data-tipo="error"] svg { color: #fca5a5; } #toast-notification[data-tipo="ok"] svg { color: #6ee7b7; }
         .num-tabular {
             font-variant-numeric: tabular-nums;
         }
@@ -147,7 +159,7 @@
                     </div>
                 </div>
 
-                <div class="sm:hidden w-full flex items-center justify-between gap-2"><span id="hdr-resumen" class="flex flex-wrap gap-1.5 min-w-0"></span><button type="button" id="btn-filtros" onclick="alternarFiltros()" aria-expanded="false" aria-controls="hdr-filtros" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">⚙ Filtros <span id="btn-filtros-flecha" aria-hidden="true">▾</span></button></div>
+                <div class="sm:hidden w-full flex items-center justify-between gap-2"><span id="hdr-resumen" class="flex flex-wrap gap-1.5 min-w-0"></span><button type="button" id="btn-filtros" onclick="alternarFiltros()" aria-expanded="false" aria-controls="hdr-filtros" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5" aria-hidden="true"></i> Filtros <span id="btn-filtros-flecha" aria-hidden="true">▾</span></button></div>
 
                 <!-- Filtros, acciones y datos -->
                 <div class="flex flex-wrap items-center justify-end max-sm:justify-start gap-2 max-sm:w-full">
@@ -161,7 +173,7 @@
                     <select id="selector-canal-barra" aria-label="Canal" title="Canal" onchange="cambiarCanal(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 cursor-pointer"></select>
                     </div>
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
-                    <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true">✅</span><span id="chip-acciones-txt">Acciones</span></a>
+                    <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><i data-lucide="check-square" class="w-3.5 h-3.5" aria-hidden="true"></i><span id="chip-acciones-txt">Acciones</span></a>
 
                     <!-- Acción Primaria: Captura Rápida Manual -->
                     <button type="button" onclick="abrirModalCaptura()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/25 transition cursor-pointer">
@@ -183,7 +195,7 @@
                                 <div><div class="font-semibold text-slate-800" id="btn-descargar-pdf-label">Descargar PDF</div><div class="text-xs text-slate-500">Captura de toda la pantalla</div></div>
                             </button>
                             <a href="Acciones.html" target="_blank" rel="noopener" class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition">
-                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">✅</div>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="check-square" class="w-4 h-4" aria-hidden="true"></i></div>
                                 <div><div class="font-semibold text-slate-800">Ver todas las acciones ↗</div><div class="text-xs text-slate-500">Registro unificado de las tres herramientas</div></div>
                             </a>
                             <div class="my-1 border-t border-slate-100"></div>
@@ -277,7 +289,7 @@
                     <span>Acciones y Seguimiento</span>
                     <span id="badge-acciones-count" class="px-1.5 py-0.2 rounded-full text-xs bg-slate-200 text-slate-700 num-tabular">0</span>
                 </button>
-                <button type="button" onclick="cambiarVista('config')" id="tab-vista-config" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900">⚙ Configuración</button>
+                <button type="button" onclick="cambiarVista('config')" id="tab-vista-config" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900"><i data-lucide="settings" class="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true"></i> Configuración</button>
             </nav>
         </div>
     </header>
@@ -371,8 +383,8 @@
                             <option value="GREEN">▲ Cumple Venta (≥ 100%)</option>
                             <option value="RED">▼ Debajo de Meta (&lt; 100%)</option>
                             <option value="PARTIAL">◐ Captura Parcial (Faltan canales/campos)</option>
-                            <option value="GAP">⚠️ Sin Captura (≤ corte)</option>
-                            <option value="FUTURE">🗓️ Días posteriores al corte</option>
+                            <option value="GAP">Sin captura (≤ corte)</option>
+                            <option value="FUTURE">Días posteriores al corte</option>
                         </select>
                     </div>
                 </div>
@@ -836,7 +848,7 @@
     </div>
 
     <!-- Toast de Notificación -->
-    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 pointer-events-none hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 pointer-events-none hidden max-w-sm flex items-start gap-2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
 
     <script>
         // =====================================================================
@@ -1197,10 +1209,28 @@
             actualizarHrefMachoteCSV();
         }
 
+        // Los avisos conservan el emoji inicial en el texto de cada llamada; aquí se cambia por un icono dibujado y se muestra sin él
+        const ICONOS_AVISO = {
+            ok: '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
+            alerta: '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+            error: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'
+        };
+        function tipoAviso(mensaje) {
+            if (/^\s*(\u26A0|\u2757)/u.test(mensaje)) return 'alerta';
+            if (/^\s*(\u274C|\u{1F6AB})/u.test(mensaje)) return 'error';
+            return 'ok';
+        }
+        function limpiarEmojiInicial(t) {
+            return String(t).replace(/^[\s\u200d\ufe0f\u26A0\u2757\u274C\u2705\u2601\u{1F300}-\u{1FAFF}]+/u, '');
+        }
         function mostrarNotificacion(mensaje) {
             const toast = document.getElementById('toast-notification');
             if (!toast) return;
-            toast.textContent = mensaje;
+            const tipo = tipoAviso(String(mensaje));
+            toast.textContent = '';
+            toast.insertAdjacentHTML('beforeend', `<svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_AVISO[tipo]}</svg>`);
+            const tx = document.createElement('span'); tx.textContent = limpiarEmojiInicial(mensaje); toast.appendChild(tx);
+            toast.setAttribute('data-tipo', tipo);
             toast.classList.remove('hidden');
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => {
@@ -1827,10 +1857,10 @@
             let rachaTipo = 'NONE';
             if (tipo === 'DOWN' && rachaDias >= 2) {
                 rachaTipo = 'DOWN';
-                textoRacha = `⚠️ Racha: ${rachaDias} días seguidos bajo meta`;
+                textoRacha = `Racha: ${rachaDias} días seguidos bajo meta`;
             } else if (tipo === 'UP' && rachaDias >= 3) {
                 rachaTipo = 'UP';
-                textoRacha = `🔥 Racha: ${rachaDias} días al alza`;
+                textoRacha = `Racha: ${rachaDias} días al alza`;
             }
 
             const ultimos7 = diasConReal.slice(-7);
@@ -2467,7 +2497,7 @@
                        </span>`;
 
                 const badgeProvisional = (esConsolidado && mtd.esConsolidadoParcial && mtd.diasCapturadosCount > 0)
-                    ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">⚠️ Provisional: captura parcial (${mtd.coberturaPlanCapturaPct.toFixed(1)}%)</span>`
+                    ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">Provisional: captura parcial (${mtd.coberturaPlanCapturaPct.toFixed(1)}%)</span>`
                     : '';
 
                 let accionOperativaTexto = 'Información insuficiente: no hay datos reales capturados hasta la fecha de corte seleccionada.';
@@ -3052,7 +3082,7 @@
                 { id: 'ALL', label: 'Todos los días', count: enriquecidos.length },
                 { id: 'BAJO_META', label: '▼ Bajo Meta', count: countBajoMeta },
                 { id: 'PARCIALES', label: '◐ Captura Parcial', count: countParciales },
-                { id: 'BRECHAS', label: '⚠️ Sin captura (≤ corte)', count: countBrechas },
+                { id: 'BRECHAS', label: 'Sin captura (≤ corte)', count: countBrechas },
                 ...(!esConsolidado ? [
                     { id: 'TRAFICO', label: `Cayó ${etiquetaTrafico}`, count: countCayoTrafico },
                     { id: 'CR', label: 'Cayó CR', count: countCayoCR },
@@ -3156,11 +3186,11 @@
                         ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900" title="Faltan: ${faltantesNombres}">◐ Parcial ${r.integridad.capturadosCount}/4 (${r.integridad.coberturaCanalesPct.toFixed(0)}%)</span>`
                         : `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900">◐ Campos incompletos</span>`;
                 } else if (r.esBrechaCorte) {
-                    tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">⚠️ Sin captura (0/4)</span>`;
+                    tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">Sin captura (0/4)</span>`;
                 } else if (r.esFuturo) {
                     tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-medium bg-slate-100 text-slate-500">Día futuro (&gt; corte)</span>`;
                 } else if (r.fecha === fechaMejor) {
-                    tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">★ Mejor día</span>`;
+                    tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">Mejor día</span>`;
                 } else if (r.fecha === fechaPeor) {
                     tagIntegridad = `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-xs font-bold bg-rose-100 text-rose-800">! Mayor brecha</span>`;
                 }
@@ -4325,7 +4355,7 @@
             }
 
             const esConsolidado = estadoApp.canal === 'consolidado';
-            const semaforo = mtd.cumplimientoVentaMTD >= 100 ? '🟢' : '🔴';
+            const semaforo = mtd.cumplimientoVentaMTD >= 100 ? '[En ritmo]' : '[Bajo ritmo]';
             const tituloVista = esConsolidado
                 ? (mtd.esConsolidadoParcial ? `CONSOLIDADO OMNICANAL (PARCIAL ${mtd.coberturaPlanCapturaPct.toFixed(0)}%)` : 'CONSOLIDADO OMNICANAL (4/4)')
                 : CONFIG_CANALES[estadoApp.canal].nombre.toUpperCase();
@@ -4360,14 +4390,14 @@
             }
 
             const narr = generarResumenNarrativo(mtd, analizarRachaYVelocidad(mtd.capturadosAlCorte), esConsolidado);
-            const lineasNarr = narr ? ['', '🧭 *Qué está pasando*', ...narr.titulares, ...(narr.canalesTitulo ? [narr.canalesTitulo] : []), ...narr.canales.map(c => `• ${c}`), [narr.resta, narr.suma].filter(Boolean).join(' ')].filter(x => x !== undefined) : [];
+            const lineasNarr = narr ? ['', '*Qué está pasando*', ...narr.titulares, ...(narr.canalesTitulo ? [narr.canalesTitulo] : []), ...narr.canales.map(c => `• ${c}`), [narr.resta, narr.suma].filter(Boolean).join(' ')].filter(x => x !== undefined) : [];
             const texto = [
-                `📊 *REVISIÓN DIARIA - ${tituloVista} (${formatearEtiquetaMes(estadoApp.mesActivo)})*`,
-                `📅 Corte calendario: ${estadoApp.fechaCorte} (Día ${mtd.diasTranscurridosCalendario}/${mtd.totalDiasMes} • ${mtd.diasCapturadosCount} días con captura)`,
+                `*REVISIÓN DIARIA - ${tituloVista} (${formatearEtiquetaMes(estadoApp.mesActivo)})*`,
+                `Corte calendario: ${estadoApp.fechaCorte} (Día ${mtd.diasTranscurridosCalendario}/${mtd.totalDiasMes} • ${mtd.diasCapturadosCount} días con captura)`,
                 ``,
                 `${semaforo} *Observado MTD:* ${fmtMoneda(mtd.ventaRealObservada)} vs Plan Corte ${fmtMoneda(mtd.planVentaMTD)} (*${mtd.cumplimientoVentaMTD.toFixed(1)}%*)`,
-                `📈 *Pacing Mes:* ${mtd.pacingRealMesPct.toFixed(1)}% (Esperado: ${mtd.pacingEsperadoMesPct.toFixed(1)}%) | *Pronóstico Cierre:* ${fmtMoneda(mtd.pronosticoCierreBase)}`,
-                `🎯 *Recuperación Req. (${mtd.diasRestantesCalendario}d):* ${mtd.diasRestantesCalendario > 0 ? fmtMoneda(mtd.cuotaDiariaRequerida) + '/día' : 'Periodo cerrado'}`,
+                `*Pacing mes:* ${mtd.pacingRealMesPct.toFixed(1)}% (Esperado: ${mtd.pacingEsperadoMesPct.toFixed(1)}%) | *Pronóstico Cierre:* ${fmtMoneda(mtd.pronosticoCierreBase)}`,
+                `*Recuperación req. (${mtd.diasRestantesCalendario}d):* ${mtd.diasRestantesCalendario > 0 ? fmtMoneda(mtd.cuotaDiariaRequerida) + '/día' : 'Periodo cerrado'}`,
                 ``,
                 ...lineasMetas,
                 ...lineasNarr
@@ -5140,7 +5170,7 @@
             const L = clasificarExcepcionesHoy(); if (!L.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
             const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
-            const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+            const hoy = `<div class="rounded-2xl border border-slate-200 bg-white p-4"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
                 ${bloque(`1 · Decidir ahora: ${al.length} ${al.length === 1 ? 'excepción' : 'excepciones'}`, al.length ? `${nom(al)} ${al.length === 1 ? 'va' : 'van'} fuera de su pacing y el día de corte también quedó bajo su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal va fuera de su pacing con el día de corte también bajo su plan.')}
                 ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: fuera de su pacing, pero el día de corte ya vendió en plan. ` : ''}${si.length ? `${nom(si)}: sin venta del día de corte o sin plan.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
                 ${bloque(`3 · Seguimiento: ${vencidas} ${vencidas === 1 ? 'acción' : 'acciones'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
@@ -5247,7 +5277,7 @@
         function nubeEstado(texto, tono) {
             const el = document.getElementById('nube-estado');
             if (!el) return;
-            el.textContent = texto;
+            el.textContent = String(texto).replace(/^[\s\ufe0f\u26A0\u2601\u{1F300}-\u{1FAFF}]+/u, '');
             el.className = 'fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 px-2.5 py-1 rounded-lg bg-white/90 border text-xs font-semibold shadow-sm '
                 + (tono === 'error' ? 'border-rose-300 text-rose-700' : tono === 'ok' ? 'border-emerald-300 text-emerald-700 max-sm:hidden' : 'border-slate-200 text-slate-600');
         }
