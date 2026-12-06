@@ -5,6 +5,8 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
 const raiz = path.resolve(__dirname, '../..');
 const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'));
+// Fecha fija (miércoles) para las revisiones de «Hoy»: dependen del día de la semana y del mes en curso, y fallaban según el día en que se corrían.
+const FECHA_FIJA = new Date('2026-11-18T10:00:00');
 (async () => {
   const b = await chromium.launch();
   const R = [];
@@ -643,7 +645,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pPrev.close();
   check('C98', 'Demanda: con «Mes a la fecha» las comparaciones (Productos, Fuentes, Búsquedas y GA4) van contra el mismo periodo del mes anterior (mes completo si fue más corto, enero contra diciembre), los textos lo dicen y las demás ventanas conservan la ventana anterior', Object.values(prv).every(Boolean), JSON.stringify(prv));
-  const pH2 = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pH2.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pH2.goto(URL); await pH2.waitForTimeout(600);
+  const pH2 = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pH2.clock.setFixedTime(FECHA_FIJA); await pH2.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pH2.goto(URL); await pH2.waitForTimeout(600);
   const h2 = await pH2.evaluate(async () => { const o = {}; const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const hoy = new Date();
     const mesAnt = iso(new Date(hoy.getFullYear(), hoy.getMonth(), 0)), ayer = iso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1));
     hoyAcc.estado = 'ok'; hoyAcc.res = { rd: { actualizado: new Date().toISOString(), filtro: 'Consolidado', items: [{ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: 'Decidir ahora: App fuera de su pacing', x: 'Va en 90 %', por: [], causa: '', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html' }] } };
@@ -658,7 +660,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pH2.close();
   check('C99', 'Hoy: «Lo más importante esta semana» avisa hasta qué fecha llegan los datos y que lo mostrado es del mes anterior si aún no hay venta del mes en curso; los títulos de las actividades y las tareas que pueden ocurrir hoy abren su ficha; la tarjeta conserva sus cajas; y B4 habla de banners y campañas on-site (sin pauta)', Object.values(h2).every(Boolean), JSON.stringify(h2));
-  const pRg = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pRg.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pRg.goto(URL); await pRg.waitForTimeout(600);
+  const pRg = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pRg.clock.setFixedTime(FECHA_FIJA); await pRg.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pRg.goto(URL); await pRg.waitForTimeout(600);
   const rg = await pRg.evaluate(async () => { const o = {};
     hoyAcc.estado = 'ok'; hoyAcc.ult = {}; hoyAcc.res = { rd: { actualizado: new Date().toISOString(), filtro: 'Consolidado', items: [{ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: 'Decidir ahora: App fuera de su pacing', x: 'Va en 90 %', por: [], causa: '', href: 'herramientas/Tablero_de_Control_-_Revision_Diaria.html' }] } };
     hoyNombre = 'Ana'; switchRoleView('hoy'); await new Promise(r => setTimeout(r, 300)); renderHoy();
@@ -667,7 +669,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     o.origenes = hoyOrigenDeBloques(['B4']) === 'tc' && hoyOrigenDeBloques(['B7']) === 'co' && hoyOrigenDeBloques(['B18']) === 'de' && hoyOrigenDeBloques(['A1']) === 'rd' && hoyOrigenDeBloques(['B11']) === 'rd';
     return o; });
   await pRg.close();
-  const pAc = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pAc.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pAc.goto('file://' + path.join(raiz, 'herramientas', 'Acciones.html') + '#nueva=1&titulo=' + encodeURIComponent('B4 · Evaluación de banners') + '&detalle=' + encodeURIComponent('Registrada desde Hoy') + '&resp=Ana&ref=B4&o=tc'); await pAc.waitForTimeout(600);
+  const pAc = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pAc.clock.setFixedTime(FECHA_FIJA); await pAc.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pAc.goto('file://' + path.join(raiz, 'herramientas', 'Acciones.html') + '#nueva=1&titulo=' + encodeURIComponent('B4 · Evaluación de banners') + '&detalle=' + encodeURIComponent('Registrada desde Hoy') + '&resp=Ana&ref=B4&o=tc'); await pAc.waitForTimeout(600);
   const acc100 = await pAc.evaluate(async () => { const o = {}, calls = [];
     S.raw = { rd: [], tc: [{ id: 'x1', titulo: 'previa', estatus: 'Pendiente' }], co: [], de: [] }; S.version = { rd: 1, tc: 3, co: 0, de: 0 };
     NUBE.activo = true; NUBE.client = { from: t => ({ update: row => ({ eq: () => ({ eq: () => ({ select: async () => { calls.push([t, row]); return { data: [{ version: row.version }], error: null }; } }) }) }) }) };
@@ -681,7 +683,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pAc.close();
   check('C100', 'Hoy → «Registrar acción» en cada actividad del Analista y del Gerente y en cada renglón del resumen: abre Acciones con la tarea ya escrita; Acciones registra la acción en la herramienta elegida con su formato, respeta la versión y avisa si otra persona guardó antes', Object.values(rg).every(Boolean) && Object.values(acc100).every(Boolean), JSON.stringify({ rg, acc100 }));
-  const pVj = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pVj.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pVj.goto(URL); await pVj.waitForTimeout(600);
+  const pVj = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pVj.clock.setFixedTime(FECHA_FIJA); await pVj.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pVj.goto(URL); await pVj.waitForTimeout(600);
   const vj = await pVj.evaluate(async () => { const o = {}; const hoy = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const prev = iso(new Date(hoy.getFullYear(), hoy.getMonth(), 0)), ayer = iso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1));
     const it = (t, tipo) => ({ tipo: tipo || 'decidir', pri: 'alta', rol: ['g', 'a'], t, x: 'detalle', por: [], causa: '', href: 'herramientas/Comercial.html' }), base = { actualizado: new Date().toISOString(), filtro: 'Consolidado' };
@@ -698,7 +700,7 @@ const URL = 'file://' + (process.env.P11_INDEX || path.join(raiz, 'index.html'))
     return o; });
   await pVj.close();
   check('C101', 'Hoy: si una fuente no tiene datos del mes en curso, sus resúmenes pasan a «Cierre del mes anterior (solo referencia)», cerrado, sin contar en «Decidir hoy» ni en el Gerente, y el panel dice «Aún no hay datos»; las fuentes al día se muestran normal', Object.values(vj).every(Boolean), JSON.stringify(vj));
-  const pRn = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pRn.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pRn.goto('file://' + path.join(raiz, 'herramientas', 'Demanda.html')); await pRn.waitForTimeout(600);
+  const pRn = await b.newPage({ viewport: { width: 1300, height: 900 } }); await pRn.clock.setFixedTime(FECHA_FIJA); await pRn.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await pRn.goto('file://' + path.join(raiz, 'herramientas', 'Demanda.html')); await pRn.waitForTimeout(600);
   const rn = await pRn.evaluate(async () => { const o = {}; entrarDemo(); await new Promise(r => setTimeout(r, 300)); const hoy = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; S.corte = iso(hoy);
     o.opcion = [...document.querySelectorAll('#sel-ventana option')].some(x => x.value === 'rango'); await cambiarVentana('rango'); o.abre = !document.getElementById('modal-rango').classList.contains('hidden'); rangoAtajo('3m'); o.resumen = /90 días \(13 semanas\)/.test(document.getElementById('rg-resumen').textContent);
     await aplicarRango(); const pp = periodoPrev(); o.aplica = S.rango && !S.mtd && S.ventana === 90 && SEMANAS === 13 && S.config.ventana === 90 && /^Rango /.test(nombreVentana()) && document.getElementById('sel-ventana').value === 'rango' && diasEntre(pp.ini, pp.fin) === 90 && pp.fin === addDias(S.corte, -90);
