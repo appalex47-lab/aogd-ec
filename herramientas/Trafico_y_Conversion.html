@@ -287,8 +287,8 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     // 2. CÁLCULOS (puros)
     // =====================================================================
     function sumar(rows) {
-        const t = { ses: 0, usr: 0, pdp: 0, car: 0, chk: 0, ped: 0, ing: 0, hayIng: false };
-        for (const r of rows) { t.ses += r.ses; t.usr += r.usr || 0; t.pdp += r.pdp; t.car += r.car; t.chk += r.chk; t.ped += r.ped; if (r.ing !== null && r.ing !== undefined) { t.ing += r.ing; t.hayIng = true; } }
+        const t = { ses: 0, usr: 0, pdp: 0, car: 0, chk: 0, ped: 0, ing: 0, pedIng: 0, hayIng: false };
+        for (const r of rows) { t.ses += r.ses; t.usr += r.usr || 0; t.pdp += r.pdp; t.car += r.car; t.chk += r.chk; t.ped += r.ped; if (r.ing !== null && r.ing !== undefined) { t.ing += r.ing; t.pedIng += r.ped; t.hayIng = true; } }
         return t;
     }
     const crDe = t => div(t.ped, t.ses);
@@ -440,23 +440,26 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (dSes === null || dCR === null) return null;
         const traf = dSes <= -u, conv = dCR <= -u;
         if (!traf && !conv) return null;
-        const perdTraf = traf ? Math.max(0, (sesB - g.t.ses) * g.crB / 100) : 0;
-        const perdCR = conv ? Math.max(0, (g.crB - g.cr) / 100 * g.t.ses) : 0;
+        // Reparto exacto con signo: perdTraf + perdCR = pedidos esperados − pedidos reales (aunque un componente quede bajo el umbral).
+        // Un componente negativo es una ganancia que compensa al otro; la pérdida de la alerta es el neto (nunca negativo).
+        const perdTraf = (sesB - g.t.ses) * g.crB / 100;
+        const perdCR = (g.crB - g.cr) / 100 * g.t.ses;
         const tipo = traf && conv ? 'doble' : (traf ? 'trafico' : 'conversion');
-        return { tipo, nombre: CAUSAS[tipo], dSes, dCR, sesB, perdTraf, perdCR, perdidos: perdTraf + perdCR };
+        return { tipo, nombre: CAUSAS[tipo], dSes, dCR, sesB, perdTraf, perdCR, perdidos: Math.max(0, perdTraf + perdCR) };
     }
     const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
     function textoCausa(cz) {
         if (!cz) return '';
         const ses = `las sesiones ${sgn(cz.dSes)} y el CR ${sgn(cz.dCR)} contra lo normal`;
         if (cz.tipo === 'trafico') return `Causa raíz: Crisis de tráfico. Llegan menos sesiones (${sgn(cz.dSes)}) y la conversión se mantiene (${sgn(cz.dCR)}): ≈ ${fmtN(cz.perdTraf)} pedidos menos por menos tráfico.`;
-        if (cz.tipo === 'conversion') return `Causa raíz: Fuga de conversión. El tráfico se mantiene (${sgn(cz.dSes)}) pero el CR cae ${sgn(cz.dCR)}: ≈ ${fmtN(cz.perdCR)} pedidos menos por conversión.`;
+        if (cz.tipo === 'conversion') return `Causa raíz: Fuga de conversión. El tráfico se mantiene (${sgn(cz.dSes)}) pero el CR cae ${sgn(cz.dCR)}: ≈ ${fmtN(cz.perdCR)} pedidos menos por conversión.`
+            + (cz.perdTraf <= -1 ? ` Las sesiones adicionales compensan ≈ ${fmtN(-cz.perdTraf)} pedidos${cz.perdidos >= 1 ? ` (neto: ≈ ${fmtN(cz.perdidos)} menos).` : ': en total no se pierden pedidos.'}` : '');
         return `Causa raíz: Doble impacto. Caen ${ses}: ≈ ${fmtN(cz.perdTraf)} pedidos menos por tráfico y ≈ ${fmtN(cz.perdCR)} por conversión.`;
     }
     // ---- Pedidos perdidos → dinero ----
     // Ticket (AOV) = ingresos ÷ pedidos del benchmark del segmento; si no hay ingresos, el del total; si tampoco, el configurado en Alertas.
     function ticketDe(g, total) {
-        const de = x => (x && x.hayIng && x.ped > 0) ? x.ing / x.ped : null;
+        const de = x => (x && x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null;   // solo los pedidos de las filas que traen Ingresos (con ingresos parciales, ingresos ÷ todos los pedidos subestimaría el ticket)
         const v = [de(g && g.b), de(g && g.t), de(total && total.b), de(total && total.t)].find(x => x !== null && x > 0);
         if (v) return { v, src: 'ingresos' };
         return S.config.ticket > 0 ? { v: S.config.ticket, src: 'config' } : null;
@@ -575,7 +578,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             return a;
         };
         // Crisis de tráfico: llegan menos sesiones y la conversión se mantiene (no es una alerta de CR, pero sí pedidos que no llegan)
-        if (!crBajo && !crAlto && cz && cz.tipo === 'trafico' && cz.perdTraf >= 1) {
+        if (!crBajo && !crAlto && cz && cz.tipo === 'trafico' && cz.perdidos >= 1) {
             return conDinero(cerrarAlerta({ tipo: dim, titulo: nombre, sev: cz.dSes <= -u * 2 ? 'alta' : 'alerta', perdidos: cz.perdidos, causa: cz, revisar: CONSEJO_TRAFICO[dim] || CONSEJO_TRAFICO.Fuente,
                 titular: `${quien} está trayendo menos tráfico de lo normal`,
                 lineas: [textoCausa(cz), `Sesiones por día: ${fmtN(g.sesDia)} hoy; lo normal eran ${fmtN(g.sesDiaB)}. El CR sigue en ${porMil(g.cr)} pedidos por cada 1,000 sesiones (lo normal: ${porMil(g.crB)}).`,
@@ -637,7 +640,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 const crSolo = x.cz.dCR <= -u && gH.delta > -u / 2;
                 const sesSolo = x.cz.dSes <= -u && sesH !== null && sesH > -u / 2;
                 if (!crSolo && !sesSolo) return;
-                const perdidos = (sesSolo ? x.cz.perdTraf : 0) + (crSolo ? x.cz.perdCR : 0);
+                const perdidos = x.cz.perdidos;
                 if (perdidos < 1) return;
                 const dev = base.get(x.etiqueta); if (dev && perdidos < 0.5 * dev.perdidos) return;
                 const clave = /^App/.test(x.etiqueta) ? 'App' : (/Escritorio/.test(x.etiqueta) ? 'Escritorio' : (/Tablet/.test(x.etiqueta) ? 'Tablet' : 'Móvil'));
@@ -759,7 +762,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const armarOp = (dim, grupos, nombreDe) => grupos.map(g => oportunidadDeGrupo(dim, nombreDe(g), g)).filter(Boolean).sort((a, b) => b.extra - a.extra);
         const oportunidadesPorDim = { Fuente: armarOp('Fuente', porFuente, g => g.fuente), 'Campaña': armarOp('Campaña', porCampana, g => `${g.campana} (${g.fuente})`), Dispositivo: armarOp('Dispositivo', sinSub, g => g.dispositivo) };
         // Nivel de impacto = pedidos perdidos ÷ pedidos del periodo a su ritmo normal. Los pedidos perdidos NO se suman entre dimensiones.
-        const pedBench = (total.crB !== null && total.t.ses) ? total.crB / 100 * total.t.ses : 0;
+        const pedBench = (total.crB !== null && total.t.ses) ? total.crB / 100 * (total.sesDiaB * V.dias) : 0;   // pedidos esperados a su ritmo normal (sesiones esperadas × CR normal)
         const asignarNivel = a => {
             if (a.sev === 'aviso' || a.sev === 'oportunidad') return;
             a.pct = pedBench > 0 ? a.perdidos / pedBench * 100 : null;
@@ -813,7 +816,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const sv = SEVERIDAD[a.nivel || a.sev] || SEVERIDAD.alerta;
         return `<li class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3 rounded-xl border ${sv.clase}">
             <div class="min-w-0 flex-1">
-                <div class="text-xs"><span class="inline-block mr-1.5 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase ${sv.etiquetaClase}">${sv.etiqueta}</span><span class="text-xs uppercase text-slate-500 mr-1.5">${a.tipo}</span><strong class="text-slate-900 break-words">${esc(a.titulo)}</strong>${a.raiz ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold">Mismo origen: ${esc(a.raiz)}</span>` : ''}${a.cubreFuente ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold" title="Esta campaña explica casi toda la pérdida de la fuente">También explica la fuente ${esc(a.cubreFuente)}</span>` : ''}${a.causa ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-xs font-bold" title="Pedidos = Sesiones × CR: de dónde viene la caída">${a.causa.nombre}</span>` : ''}${a.riesgo ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold num-tabular" title="Pedidos perdidos × ticket promedio">≈ ${$mx(a.riesgo)} en riesgo</span>` : ''}${a.pct !== null && a.pct !== undefined ? `<span class="ml-1.5 text-xs text-slate-500 whitespace-nowrap">${a.pct.toFixed(2)}% de los pedidos del periodo</span>` : ''}</div>
+                <div class="text-xs"><span class="inline-block mr-1.5 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase ${sv.etiquetaClase}">${sv.etiqueta}</span><span class="text-xs uppercase text-slate-500 mr-1.5">${a.tipo}</span><strong class="text-slate-900 break-words">${esc(a.titulo)}</strong>${a.raiz ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold">Mismo origen: ${esc(a.raiz)}</span>` : ''}${a.cubreFuente ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold" title="Esta campaña explica casi toda la pérdida de la fuente">También explica la fuente ${esc(a.cubreFuente)}</span>` : ''}${a.causa ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-xs font-bold" title="Pedidos = Sesiones × CR: de dónde viene la caída">${a.causa.nombre}</span>` : ''}${a.riesgo ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold num-tabular" title="Pedidos perdidos × ticket promedio">≈ ${$mx(a.riesgo)} en riesgo</span>` : ''}${a.pct !== null && a.pct !== undefined && a.perdidos >= 1 ? `<span class="ml-1.5 text-xs text-slate-500 whitespace-nowrap">${a.pct.toFixed(2)}% de los pedidos del periodo</span>` : ''}</div>
                 <div class="mt-1 text-xs font-extrabold text-slate-900">${esc(a.titular)}</div>
                 <ul class="mt-1 text-xs text-slate-600 space-y-0.5 list-disc pl-4">${a.lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
                 ${a.revisar ? `<div class="mt-1.5 text-xs text-slate-500"><strong class="text-slate-700">Qué revisar:</strong> ${esc(a.revisar)}</div>` : ''}
@@ -892,7 +895,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             D.nr.filter(x => cs.includes(x.canal) && en(x.fecha, a, b)).forEach(x => { o.pn += x.ped_nuevos; o.pr += x.ped_rec; o.vn += x.venta_nueva; o.vr += x.venta_rec; });
             return o; };
         const act = suma(V.ini, V.fin), bas = suma(V.bIni, V.bFin);
-        const sesA = V.rows.reduce((t, r) => t + r.ses, 0), sesB = V.bRows.reduce((t, r) => t + r.ses, 0);
+        const sesA = V.rows.reduce((t, r) => t + r.ses, 0), sesB = S.registros.filter(r => r.f >= V.bIni && r.f <= V.bFin && canalCoincide(r.c)).reduce((t, r) => t + r.ses, 0);   // mismas fechas y canal que la venta de Comercial (sin ponderar ni excluir eventos)
         if (!act.venta || !sesA) { el.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-xs text-slate-500"><strong class="text-slate-700">Valor del tráfico.</strong> Aún no hay venta de Comercial para esta ventana: carga las ventas de Comercial para ver ingreso por sesión y clientes recurrentes.</div>'; return; }
         const m = (o, ses) => ({ rps: ses ? o.venta / ses : null, ticket: o.ped ? o.venta / o.ped : null, pps: ses ? o.ped / ses : null, rec: (o.pn + o.pr) ? o.pr / (o.pn + o.pr) * 100 : null, vrec: (o.vn + o.vr) ? o.vr / (o.vn + o.vr) * 100 : null });
         const a = m(act, sesA), b = sesB && bas.venta ? m(bas, sesB) : { rps: null, ticket: null, pps: null, rec: null, vrec: null };
