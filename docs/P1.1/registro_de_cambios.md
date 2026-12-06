@@ -803,3 +803,15 @@ Fecha: 2026-12-06 · Rama `claude/rd-etapa4-cierre` (sobre la etapa 3). Cambio d
 - Los selectores de ventana y canal salían a todo el ancho en escritorio porque `filtros-movil.js` les fija `width:100%` en línea. Se corrige en la página (`#hdr-filtros select{width:auto}` desde 640 px) sin tocar el script compartido.
 - Encabezado: marca y acciones en la primera línea; corte, ventana y canal en una segunda línea.
 - En móvil, el menú Utilidades se ancla al ancho del encabezado en vez de salirse por la izquierda.
+
+## Revisión Diaria: paso «Hoy» fusionado (veredicto, drivers por canal)
+
+Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html`; sin cambios de cálculo.
+
+- **«¿Cumplo la meta del mes?»:** franja con cierre proyectado, avance al corte, falta por día y últimos 7 días, más una línea de lectura (qué palanca explica la brecha). Sustituye al diagnóstico largo y a las tarjetas KPI en «Hoy» (el diagnóstico sigue calculándose y su texto vive en el paso «Cierre»).
+- **Pacing de la meta con dos vistas en consolidado:** «Resultado» (venta, pedidos y ticket) y «Drivers por canal» (sesiones de Ecommerce y App, llamadas y mensajes, cada uno con su unidad y sin sumarse; CR y ticket por canal). Los encabezados distinguen «Plan al corte» (mide el avance) y «Meta del mes» (mide el cierre). En un canal solo se mantiene la tabla única.
+- **Puente de brecha** junto a la tabla en escritorio.
+- **Cierre, recuperación requerida y simulador What-If** quedan en un plegable («Cómo se compone el cierre…»); la nota de «Cómo se calcula» explica por qué la barra del mes no coincide con el avance.
+- **Tarjetas por canal:** muestran la cadena tráfico × CR × ticket = venta (avance contra el plan al corte) y el botón «Capturar» cuando falta la venta del día de corte.
+- **«Qué decidir hoy»** solo aparece si hay excepciones «Alta» o «Media» o acciones vencidas.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; comprobado en navegador a 1280 y 390 px.
