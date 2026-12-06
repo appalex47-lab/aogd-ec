@@ -35,6 +35,13 @@
       "source": "theultimate-dev/skills",
       "sourceType": "github"
     },
+    "impeccable": {
+      "commit": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
     "statistical-analyst": {
       "commit": "8af464db1719d78007b18bb60079f805ab857739",
       "computedHash": "a055e2b8475236eff9fa7d5b981ed7c0e13e971a4e19c257c5b00cc80fe345c7",

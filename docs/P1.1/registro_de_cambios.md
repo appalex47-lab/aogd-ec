@@ -702,3 +702,19 @@ Solo reorganiza dónde está cada cosa. No cambia ningún cálculo (análisis, c
 - Sin cambios en `docs/P1.1/verificar_p1_1.js`: no hizo falta ajustar ningún selector (105 de 105 pruebas en verde; P1.2 54 de 54; sistema de diseño 22 de 22).
 
 **Qué no se movió y por qué:** «¿Dónde está la brecha?» (matriz por dispositivo, fuente y campaña) se queda en Embudo porque también cubre fuentes y campañas. El seguimiento antes/después de las fichas de Calidad se queda en cada ficha (Paso 1 · Calidad); el Paso 3 enlaza a él pero no lo duplica.
+
+## Tráfico y Conversión: pulido visual y de acabado
+
+Solo cambia la forma. No cambia ningún cálculo, id, función ni dato requerido; sigue funcionando con las columnas base y sin dependencias remotas nuevas.
+
+- **Íconos:** los emojis de la interfaz (marca, encabezado, menú ⋯, estado vacío, borrar, avisos, estado de la nube, exportar) pasan a íconos de línea de una sola familia, en un sprite SVG en línea (`ico('nombre')`, menos de 3 KB). Los mensajes de aviso usan marcadores `{ok}`, `{x}`, `{alert}`… que se dibujan como ícono. Las casillas del checklist de Calidad son un cuadro CSS.
+- **Acabado:** dos radios (8 px tarjetas, 6 px controles) y la píldora; sin sombras (salvo menús desplegables); sin degradados; el azul es el único acento y sky, índigo y violeta pasan a neutros. Verde, rojo y ámbar quedan solo para estados.
+- **Menos cajas dentro de cajas:** los paneles de alertas y oportunidades ya no llevan caja propia (cada alerta conserva la suya); «Qué hacer esta semana» usa tres columnas con una línea lateral en vez de tres cajas; «Valor del tráfico» pierde su tarjeta interior y su título repetido. Cajas anidadas medidas en la demo: 33 → 1 (la restante es del panel de Ajustes y datos, módulo compartido).
+- **Tipografía:** `tabular-nums` en todo `main` y el encabezado; panel 16 px, cuerpo 13 px, etiquetas y chips 12 px, KPI 24 px; negritas 800 → 700 y 700 → 600.
+- **Alertas:** el titular dice el hecho («El CR cae 17.7 % contra lo normal», «PDP → Carrito cae 11.6 %») y el encabezado trae los pedidos y el dinero; se quitan de la lista las líneas «Impacto» e «Ingresos en riesgo», que repetían el encabezado. El texto completo sigue en el detalle de la acción registrada.
+- **Micro-copy:** recortados siete textos largos (Campañas por acción, reparto del funnel, nota del Plan de Acción, brecha, cruce, Valor del tráfico, subtítulo de Ingresos en riesgo). Los textos que validan las pruebas no se tocaron.
+- **Estado de la nube:** la píldora «Modo local» ya no flota sobre el contenido: es una barra de estado al pie, solo con CSS de esta página.
+
+**No se tocó:** `integridad.js` ni `accesibilidad.js` (compartidos con otras herramientas). Por eso el chip «Datos» conserva su 🩺, el panel de Ajustes y datos conserva su tamaño de 11 px, y el botón «?» sigue donde está.
+
+**Pruebas:** P1.1 105 de 105, P1.2 54 de 54, sistema de diseño 22 de 22 (sin cambios en verificadores); navegador a 1280 y 390 px sin errores de consola ni desborde horizontal.
