@@ -540,6 +540,7 @@
                 <div id="acciones-list-container" class="space-y-3">
                 </div>
             </div>
+            <div id="cierre-resumen" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs"></div>
         </section>
 
     </main>
@@ -3643,6 +3644,13 @@
         }
 
         function renderizarVistaAcciones() {
+            const cr = document.getElementById('cierre-resumen');
+            if (cr) {
+                const t = construirTextoResumenEjecutivo();
+                cr.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h3 class="text-base font-extrabold text-slate-900">Resumen ejecutivo del corte</h3><p class="text-xs text-slate-500">Texto listo para enviar, con las mismas cifras de «Hoy». Registra primero las acciones y luego cópialo.</p></div><button type="button" onclick="copiarResumenEjecutivo()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Copiar resumen</button></div>` +
+                    (t === null ? '<p class="text-sm text-slate-600">Aún no hay datos reales capturados hasta la fecha de corte.</p>' : `<pre class="whitespace-pre-wrap break-words text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3 num-tabular max-h-96 overflow-auto"></pre>`);
+                const pre = cr.querySelector('pre'); if (pre) pre.textContent = t.replace(/\*/g, '');
+            }
             const summaryBar = document.getElementById('acciones-summary-bar');
             const listContainer = document.getElementById('acciones-list-container');
             if (!summaryBar || !listContainer) return;
@@ -4409,13 +4417,11 @@
             mostrarNotificacion('📊 Reporte Excel exportado con las 4 pestañas e integridad.');
         }
 
-        function copiarResumenEjecutivo() {
+        // Arma el texto del resumen ejecutivo (null si no hay datos reales al corte). Lo usan el botón «Copiar» y el paso Cierre.
+        function construirTextoResumenEjecutivo() {
             const registros = obtenerRegistrosCanalActivo();
             const mtd = calcularMetricasCalendarioMTD(registros, estadoApp.fechaCorte);
-            if (mtd.diasCapturadosCount === 0) {
-                mostrarNotificacion('⚠️ Aún no hay datos reales capturados hasta la fecha de corte.');
-                return;
-            }
+            if (mtd.diasCapturadosCount === 0) return null;
 
             const esConsolidado = estadoApp.canal === 'consolidado';
             const semaforo = mtd.cumplimientoVentaMTD >= 100 ? '[En ritmo]' : '[Bajo ritmo]';
@@ -4465,6 +4471,15 @@
                 ...lineasMetas,
                 ...lineasNarr
             ].join('\n');
+            return texto;
+        }
+
+        function copiarResumenEjecutivo() {
+            const texto = construirTextoResumenEjecutivo();
+            if (texto === null) {
+                mostrarNotificacion('⚠️ Aún no hay datos reales capturados hasta la fecha de corte.');
+                return;
+            }
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(texto).then(() => {
