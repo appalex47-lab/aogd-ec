@@ -821,3 +821,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - **Un solo canal con días sin captura:** el avance, el cierre y la brecha se miden contra el plan de los días capturados (igual que el consolidado parcial y que la tarjeta del canal). Antes se comparaba contra el plan de todo el mes corrido y daba, por ejemplo, 75.8 % en lugar de 102.8 %. El texto copiado del resumen usa la misma base. Se añade un aviso con los días por capturar.
 - **Distribución:** con la vista «Drivers por canal» la tabla ocupa todo el ancho y el puente baja a su propia fila; en «Resultado» ambas tarjetas comparten la fila con la misma altura. Ya no queda columna vacía a la derecha.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22.
+
+## Hoy: «Señales por canal» y «Cifras del mes» (sin pestañas Resultado/Drivers)
+
+- Se eliminan las pestañas Resultado/Drivers, la tabla de pacing y las tarjetas por canal. Hoy queda: veredicto «¿Cumplo la meta del mes?», matriz «Señales por canal» (venta, tráfico, conversión y ticket en su unidad, con «Qué revisar» ordenado por venta en riesgo y botón Capturar), puente full width y «Cifras del mes».
+- «Cifras del mes» usa el selector de periodo existente. Desplegable 1: acumulado, **Plan del periodo**, delta y delta % por driver y canal. Desplegable 2: cierre proyectado y meta del mes de tráfico, pedidos y venta; sin filas de cierre de CR y ticket (son iguales al real por álgebra).
+- El panel de ventana separado deja de mostrarse (lo cubre «Cifras del mes»). Sin insumos nuevos ni cambios de esquema; los cálculos reutilizan `calcularPacingMetas` y `repartirBrechaVenta`.
