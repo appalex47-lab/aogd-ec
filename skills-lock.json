@@ -28,11 +28,25 @@
       "source": "borghei/Claude-Skills",
       "sourceType": "github"
     },
+    "designing-ux-flows": {
+      "commit": "efa0a52e44ad7fb8a50628a4437da66a2c0af786",
+      "computedHash": "99f73a1b5f6a5c8908e532a1d6c0a895916493abcabd2c6ccdff9ca0a7ae82c9",
+      "skillPath": "skills/product-design/designing-ux-flows/SKILL.md",
+      "source": "theultimate-dev/skills",
+      "sourceType": "github"
+    },
     "statistical-analyst": {
       "commit": "8af464db1719d78007b18bb60079f805ab857739",
       "computedHash": "a055e2b8475236eff9fa7d5b981ed7c0e13e971a4e19c257c5b00cc80fe345c7",
       "skillPath": "data-analytics/statistical-analyst/SKILL.md",
       "source": "borghei/Claude-Skills",
+      "sourceType": "github"
+    },
+    "userflow": {
+      "commit": "fc7f4a4b913dc5b1a2029af16fb8ec363331c821",
+      "computedHash": "8af8230873e9533afb287d787661981604ca951b0e8de074ed87c177303bb719",
+      "skillPath": "skills/userflow/SKILL.md",
+      "source": "jpoindexter/ux-flow-skills",
       "sourceType": "github"
     }
   },

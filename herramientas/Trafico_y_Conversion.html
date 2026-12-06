@@ -29,6 +29,7 @@
         .pdf-modo [data-pdf-ocultar], .pdf-modo #nube-estado, .pdf-modo #toast { display: none !important; }
         .pdf-modo .panel-vista { display: block !important; margin-bottom: 1.5rem; }
         .pdf-modo .panel-acciones { display: none !important; }
+        details:has(> #valor-trafico:empty) { display: none; }
         .pdf-modo .overflow-x-auto { overflow: visible !important; }
         .pdf-modo header { position: static !important; }
         .pdf-modo * { animation: none !important; transition: none !important; }
@@ -58,7 +59,7 @@
                     <label class="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500">Ventana <select id="sel-ventana" onchange="cambiarVentana(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold normal-case text-slate-800 cursor-pointer">
                         <option value="1">Día de corte</option><option value="7" selected>Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="mtd">Mes a la fecha</option></select></label>
                     <details class="relative">
-                        <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">⚙️ Alertas</summary>
+                        <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700" title="Umbrales de alerta, ticket y estado de los datos">⚙ Ajustes y datos</summary>
                         <div class="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-xl p-4 z-40 space-y-3">
                             <div>
                                 <label class="text-xs font-bold text-slate-600">Caída que dispara alerta (%)</label>
@@ -84,11 +85,12 @@
                                 <input id="cfg-ticket" type="number" min="0" step="1" value="0" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
                                 <p class="text-xs text-slate-500 mt-1">Para calcular los ingresos en riesgo de cada alerta cuando el archivo no trae la columna Ingresos. Si trae Ingresos, se usa el ticket real del segmento.</p>
                             </div>
+                            <button type="button" onclick="this.closest('details').removeAttribute('open'); cambiarVista('config')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700">🩺 Estado de los datos y cobertura →</button>
                         </div>
                     </details>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
-                    <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
+                    <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Ajustes y datos" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
                     <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true">✅</span><span id="chip-acciones-txt">Acciones</span></a>
                     <label for="file-upload" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                         <span aria-hidden="true">⬆️</span><span class="max-sm:sr-only">Cargar CSV</span>
@@ -128,14 +130,17 @@
             </div>
         </div>
 
+        <div id="subnav-vista" data-pdf-ocultar="true"></div>
         <section id="panel-resumen" class="panel-vista space-y-5"></section>
         <section id="panel-fuentes" class="panel-vista hidden space-y-5"></section>
         <section id="panel-campanas" class="panel-vista hidden space-y-5"></section>
         <section id="panel-calidad" class="panel-vista hidden space-y-5"></section>
         <section id="panel-funnel" class="panel-vista hidden space-y-5"></section>
         <section id="panel-dispositivo" class="panel-vista hidden space-y-5"></section>
+        <section id="panel-cruce" class="panel-vista hidden space-y-5"></section>
         <section id="panel-acciones" class="panel-vista panel-acciones hidden space-y-5"></section>
         <section id="panel-config" class="panel-vista panel-config hidden space-y-5"></section>
+        <div id="ayuda-paso"></div>
     </main>
 
     <!-- MODAL: VISTA PREVIA DE IMPORTACIÓN -->
@@ -239,8 +244,19 @@ const esApp = c => c === 'iOS' || c === 'Android';
 const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c) : c === S.canal);
     const VISTAS = [
         { id: 'resumen', n: 'Resumen' }, { id: 'fuentes', n: 'Fuentes de tráfico' }, { id: 'campanas', n: 'Campañas' }, { id: 'calidad', n: 'Calidad del tráfico' }, { id: 'funnel', n: 'Funnel' },
-        { id: 'dispositivo', n: 'Dispositivo' }, { id: 'acciones', n: 'Alertas y acciones' }, { id: 'config', n: '⚙ Configuración' }
+        { id: 'dispositivo', n: 'Dispositivo' }, { id: 'cruce', n: 'Tipo de tráfico × Dispositivo' }, { id: 'acciones', n: 'Plan de Acción' }, { id: 'config', n: 'Ajustes y datos' }
     ];
+    // Navegación por pasos: 4 vistas secuenciales. Los ids internos de VISTAS (y sus #panel-<id>) se conservan: cada paso agrupa sub-vistas.
+    // Inicio responde ¿qué pasa?; Paso 1 ¿entra tráfico?; Paso 2 ¿convierte, en qué etapa y dónde?; Paso 3 ¿qué hago y funcionó?
+    const PASOS_UI = [
+        { id: 'inicio', n: 'Inicio · Overview', c: 'Inicio', vistas: ['resumen'] },
+        { id: 'paso1', n: 'Paso 1 · Adquisición', c: '1 · Adquisición', vistas: ['fuentes', 'campanas', 'calidad'], subs: { fuentes: 'Fuentes / medio', campanas: 'Campañas', calidad: 'Calidad del tráfico' } },
+        { id: 'paso2', n: 'Paso 2 · Conversión y Dispositivo', c: '2 · Conversión', vistas: ['funnel', 'dispositivo', 'cruce'], subs: { funnel: 'Embudo', dispositivo: 'Dispositivo', cruce: 'Tipo de tráfico × Dispositivo' } },
+        { id: 'paso3', n: 'Paso 3 · Plan de Acción', c: '3 · Plan', vistas: ['acciones'] }
+    ];
+    const pasoDe = v => PASOS_UI.find(p => p.vistas.includes(v)) || null;
+    // Enlaces entrantes: #vista=<id interno> (fuentes, campanas, funnel…) o #vista=inicio|paso1|paso2|paso3|ajustes
+    const ALIAS_VISTA = { inicio: 'resumen', paso1: 'fuentes', paso2: 'funnel', paso3: 'acciones', ajustes: 'config' };
     const CACHE_KEY = 'trafico_cache_v2';
 
     const S = {
@@ -248,6 +264,14 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         mes: null, corte: null, canal: 'Total', ventana: 7, vista: 'resumen',
         abiertos: {}, demo: false, rangoMin: null, rangoMax: null, chart: null, accionPrefill: null
     };
+
+    function vistaDeHash() {
+        const m = /[#&]vista=([a-z0-9_-]+)/i.exec(location.hash || ''); if (!m) return null;
+        const id = ALIAS_VISTA[m[1].toLowerCase()] || m[1].toLowerCase();
+        return VISTAS.some(v => v.id === id) ? id : null;
+    }
+    { const v0 = vistaDeHash(); if (v0) S.vista = v0; }
+    window.addEventListener('hashchange', () => { const v = vistaDeHash(); if (v && v !== S.vista) { S.vista = v; renderTodo(); } });
 
     const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
     const fmtP = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v.toFixed(d)}%`;
@@ -851,7 +875,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (e.impacto !== undefined && e.impacto !== null && e.impacto > 0) pre.impacto = e.impacto;
         return `<button type="button" data-pdf-ocultar="true" onclick="abrirAccion(${esc(JSON.stringify(JSON.stringify(pre)))})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">+ Acción</button>`;
     }
-    function itemAlerta(a) {
+    function itemAlerta(a, inv) {
         const sv = SEVERIDAD[a.nivel || a.sev] || SEVERIDAD.alerta;
         return `<li class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3 rounded-xl border ${sv.clase}">
             <div class="min-w-0 flex-1">
@@ -860,7 +884,40 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <ul class="mt-1 text-xs text-slate-600 space-y-0.5 list-disc pl-4">${a.lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
                 ${a.revisar ? `<div class="mt-1.5 text-xs text-slate-500"><strong class="text-slate-700">Qué revisar:</strong> ${esc(a.revisar)}</div>` : ''}
             </div>
-            <div class="shrink-0">${botonAccion(a.tipo, a.titulo, a.detalle, { impacto: a.riesgo, causa: a.causa })}</div></li>`;
+            <div class="shrink-0 flex flex-wrap items-center gap-1.5">${inv === true ? `<button type="button" data-pdf-ocultar="true" onclick="cambiarVista('${destinoAlerta(a)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Investigar →</button>` : ''}${botonAccion(a.tipo, a.titulo, a.detalle, { impacto: a.riesgo, causa: a.causa })}</div></li>`;
+    }
+    // «Investigar →» lleva a donde está la causa: tráfico → Paso 1; conversión → Paso 2; doble impacto → Paso 1 primero (sin tráfico no hay qué convertir).
+    function destinoAlerta(a) {
+        const vista = { Fuente: 'fuentes', 'Campaña': 'campanas', Funnel: 'funnel', Dispositivo: 'dispositivo', Cruce: 'cruce' }[a.tipo], c = a.causa && a.causa.tipo, enP1 = a.tipo === 'Fuente' || a.tipo === 'Campaña';
+        if (c === 'trafico' || c === 'doble') return enP1 ? vista : 'fuentes';
+        if (c === 'conversion') return enP1 ? 'funnel' : (vista || 'funnel');
+        return vista || 'fuentes';
+    }
+    function panelTopAlertas(arr, vacio) {
+        const top = arr.slice(0, TOP_ALERTAS);
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Top ${TOP_ALERTAS} alertas · por pedidos perdidos <span class="text-slate-500 font-semibold">(${arr.length} en total)</span></h3>
+            <ul class="space-y-2">${top.length ? top.map(a => itemAlerta(a, true)).join('') : `<li class="p-4 text-xs text-slate-500 rounded-xl bg-emerald-50 border border-emerald-200">${vacio}</li>`}</ul>
+            ${arr.length > TOP_ALERTAS ? `<button type="button" data-pdf-ocultar="true" onclick="cambiarVista('acciones')" class="mt-3 text-xs font-bold text-blue-700 hover:underline">Ver las ${arr.length} alertas en el Plan de Acción →</button>` : ''}</div>`;
+    }
+    // Salud del negocio en una línea: Pedidos = Sesiones × CR. Un semáforo para el tráfico y otro para la conversión, con las alertas de cada causa.
+    function panelSalud(A) {
+        const { total, alertas } = A, ok = a => a.sev !== 'aviso' && a.causa;
+        const traf = alertas.filter(a => ok(a) && (a.causa.tipo === 'trafico' || a.causa.tipo === 'doble')), conv = alertas.filter(a => ok(a) && (a.causa.tipo === 'conversion' || a.causa.tipo === 'doble'));
+        const tono = (arr, base) => !base ? ['border-slate-200 bg-white', 'text-slate-600'] : arr.some(a => (a.nivel || a.sev) === 'alta') ? ['border-rose-200 bg-rose-50', 'text-rose-700'] : arr.length ? ['border-amber-300 bg-amber-50', 'text-amber-800'] : ['border-emerald-200 bg-emerald-50', 'text-emerald-700'];
+        const caja = (titulo, estado, arr, linea, delta, dest, paso) => { const [c, t] = tono(arr, total.baseOk);
+            return `<div class="rounded-2xl border ${c} p-4 shadow-sm min-w-0"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase text-slate-500">${titulo}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div>
+                <div class="mt-1 text-lg font-extrabold ${t} break-words">${total.baseOk ? estado : 'Sin base suficiente'}</div><div class="mt-0.5 text-xs text-slate-600 break-words">${linea}</div>
+                ${total.baseOk && arr.length ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="mt-2 text-xs font-bold text-blue-700 hover:underline">Investigar en ${dest} →</button>` : ''}</div>`; };
+        const n = arr => `${arr.length} alerta${arr.length === 1 ? '' : 's'}`;
+        return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${caja('Tráfico · Sesiones', traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', traf, `${fmtN(total.sesDia)} sesiones por día; lo normal: ${fmtN(total.sesDiaB)}.`, total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1')}
+            ${caja('Conversión · CR', conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', conv, `CR ${fmtP(total.cr)}; lo normal: ${fmtP(total.crB)}.`, total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2')}</div>`;
+    }
+    // Plegable que recuerda si el usuario lo abrió (S.abiertos) y que el PDF abre siempre (clase det-pdf).
+    function plegable(id, titulo, cuerpo, sub) {
+        return `<details id="${id}" class="det-pdf rounded-2xl bg-white border border-slate-200 shadow-sm" ${S.abiertos[id] ? 'open' : ''} ontoggle="S.abiertos['${id}'] = this.open; if (this.open && S.chart) S.chart.resize()">
+            <summary class="cursor-pointer px-4 sm:px-5 py-3 text-sm font-extrabold text-slate-900">${titulo}${sub ? ` <span class="text-slate-500 font-semibold">${sub}</span>` : ''}</summary>${cuerpo}</details>`;
     }
     const TOP_ALERTAS = 3;   // se muestran las 3 de mayor impacto; el resto queda plegado para evitar fatiga de alertas
     function panelAlertas(titulo, arr, vacio, max) {
@@ -869,7 +926,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">${titulo} <span class="text-slate-500 font-semibold">(${arr.length})</span></h3>
             <ul class="space-y-2">${lista.length ? lista.slice(0, max ? TOP_ALERTAS : lista.length).map(itemAlerta).join('') : `<li class="p-4 text-xs text-slate-500 rounded-xl bg-emerald-50 border border-emerald-200">${vacio}</li>`}</ul>
             ${max && lista.length > TOP_ALERTAS ? `<details class="mt-2" data-pdf-ocultar="true"><summary class="cursor-pointer text-xs font-bold text-slate-600">Ver ${lista.length - TOP_ALERTAS} alerta(s) más</summary><ul class="space-y-2 mt-2">${lista.slice(TOP_ALERTAS).map(itemAlerta).join('')}</ul></details>` : ''}
-            ${max && arr.length > max ? `<p class="text-xs text-slate-500 mt-2">Se muestran las ${max} con más pedidos perdidos. Todas están en la pestaña Alertas y acciones.</p>` : ''}</div>`;
+            ${max && arr.length > max ? `<p class="text-xs text-slate-500 mt-2">Se muestran las ${max} con más pedidos perdidos. Todas están en el Paso 3 · Plan de Acción.</p>` : ''}</div>`;
     }
     function panelOportunidades(arr) {
         if (!arr.length) return '';
@@ -989,15 +1046,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const cards = tarjetas.join('');
         document.getElementById('panel-resumen').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${Seguimiento.aviso(V.ini, V.fin, V.bIni, V.bFin)}${avisoDatos(V)}
+            ${panelSalud(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 gap-3 items-start max-md:items-stretch max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
-            ${panelAlertas('Alertas activas · ordenadas por pedidos perdidos', alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.', 8)}
+            ${panelTopAlertas(alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.')}
             ${panelOportunidades([...A.oportunidadesPorDim.Fuente, ...A.oportunidadesPorDim['Campaña'], ...A.oportunidadesPorDim.Dispositivo].sort((a, b) => b.extra - a.extra))}
-            <div id="valor-trafico"></div>
-            <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
-                <h3 class="text-sm font-extrabold text-slate-900">Comportamiento diario del mes</h3>
-                <p class="text-xs text-slate-500 mb-3">Sesiones (barras) y CR sesión → pedido (línea) hasta el corte</p>
-                <div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div>
-            </div>
+            ${plegable('det-valor', 'Valor del tráfico', '<div id="valor-trafico"></div>', '· cruce con Comercial')}
+            ${plegable('det-grafico', 'Comportamiento diario del mes', `<div class="px-4 sm:px-5 pb-4 sm:pb-5"><p class="text-xs text-slate-500 mb-3">Sesiones (barras) y CR sesión → pedido (línea) hasta el corte</p><div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div></div>`)}
             ${textoBenchmark(V)}`;
         dibujarGraficoDiario();
         pintarValor(A);
@@ -1105,8 +1159,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">${tarjetasG}</div>
             ${panelAlertas('Alertas por fuente de tráfico', A.alertasPorDim.Fuente, 'Ninguna fuente convierte menos de lo normal.')}
             ${panelOportunidades(A.oportunidadesPorDim.Fuente)}
-            ${tablaF}
-            ${leyendaPerfiles()}`;
+            ${tablaF}`;
     }
 
     function chipEfic(v) {
@@ -1223,7 +1276,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         D: { resp: 'Desarrollo + UX + Ecommerce', titulo: 'Checkout', hallazgo: 'Agrega al carrito, pero no inicia o no completa la compra', hipotesis: 'Costos de envío, formularios, métodos de pago o errores del carrito frenan el avance hacia el pago.', plazo: 5,
             acciones: [['Carrito', 'Revisar errores y disponibilidad de productos.', 'Desarrollo'], ['Envío', 'Verificar costos y tiempos comunicados.', 'Ecommerce / Operaciones'], ['Métodos de pago', 'Validar disponibilidad y funcionamiento.', 'Desarrollo / Finanzas'], ['Formularios', 'Reducir fricción y errores de captura.', 'UX / Desarrollo'], ['Pasarela', 'Revisar errores, rechazos técnicos y abandono.', 'Desarrollo / Proveedor'], ['Checkout móvil', 'Ejecutar pruebas completas desde distintos dispositivos.', 'QA / Desarrollo']], cierre: 'Recupera la tasa de avance y finalización del checkout.' },
         E: { resp: 'Desarrollo + Analista', titulo: 'Conversión final', hallazgo: 'Tiene intención, pero no genera suficientes compras', hipotesis: 'Errores de pago, eventos de compra mal registrados o cancelaciones que no se reflejan en los pedidos.', plazo: 5,
-            acciones: [['Evento de compra', 'Comprobar que purchase se registra bien, sin duplicados ni eventos perdidos.', 'Desarrollo / Analítica'], ['Conciliación', 'Conciliar las compras de GA4 contra los pedidos reales (Configuración → Tráfico vs. Comercial).', 'Analista'], ['Pagos', 'Identificar errores de pago, cancelaciones y pedidos no confirmados.', 'Desarrollo / Finanzas'], ['Segmentos', 'Comparar la conversión por fuente, dispositivo y plataforma, y separar compras nuevas y recurrentes.', 'Analista']], cierre: 'Recupera la conversión y coinciden las compras registradas con los pedidos válidos.' }
+            acciones: [['Evento de compra', 'Comprobar que purchase se registra bien, sin duplicados ni eventos perdidos.', 'Desarrollo / Analítica'], ['Conciliación', 'Conciliar las compras de GA4 contra los pedidos reales (Ajustes y datos → Tráfico vs. Comercial).', 'Analista'], ['Pagos', 'Identificar errores de pago, cancelaciones y pedidos no confirmados.', 'Desarrollo / Finanzas'], ['Segmentos', 'Comparar la conversión por fuente, dispositivo y plataforma, y separar compras nuevas y recurrentes.', 'Analista']], cierre: 'Recupera la conversión y coinciden las compras registradas con los pedidos válidos.' }
     };
     const CAL_CAT_ORG = {
         S1: { resp: 'SEO + Desarrollo', titulo: 'Caída de visibilidad', hallazgo: 'Las sesiones orgánicas están por debajo de su referencia', hipotesis: 'Un cambio técnico (indexación, robots, migración, velocidad), una canibalización entre páginas o un cambio en el buscador redujo la visibilidad.', plazo: 5,
@@ -1449,7 +1502,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const ev = x.ev, tipo = ev.tipo || 'pago', T = CAL_TIPOS[tipo], dec = calDecision(ev, glob), d = ev.debil, sd = CAL_SIN_DATO[tipo];
         const filasDim = (sd ? [`<tr class="border-t border-slate-100 text-slate-500"><td class="px-3 py-1.5">${sd[0]}</td><td class="px-2 py-1.5 text-right" colspan="4">${sd[1]}</td><td class="px-2 py-1.5 text-right">0 de ${sd[2]}</td></tr>`] : []).concat(ev.dims.map(m => `<tr class="border-t border-slate-100 ${d && d.k === m.k ? 'bg-rose-50' : ''}"><td class="px-3 py-1.5">${m.n} · ${m.ind} <span class="text-slate-400">(${m.score.toUpperCase()})</span></td><td class="px-2 py-1.5 text-right num-tabular">${m.res === null ? '—' : m.fmt(m.res)}</td><td class="px-2 py-1.5 text-right num-tabular">${m.ref === null ? '—' : m.fmt(m.ref)}</td><td class="px-2 py-1.5 text-right num-tabular ${m.valida && m.razon < CAL.razonDebil ? 'font-bold text-rose-700' : ''}">${m.valida ? Math.round(m.razon * 100) + ' %' : '—'}</td><td class="px-2 py-1.5 text-right text-slate-500">${m.valida ? '' : 'muestra insuficiente'}</td><td class="px-2 py-1.5 text-right num-tabular">${m.valida ? m.puntos.toFixed(1) : '—'} de ${m.peso}</td></tr>`)).join('');
         let diag;
-        if (dec.k === 'susp') diag = `<div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"><b>Diagnóstico suspendido.</b> ${esc(dec.why)} Corrige el tracking antes de decidir (Configuración → Verificaciones).</div>`;
+        if (dec.k === 'susp') diag = `<div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"><b>Diagnóstico suspendido.</b> ${esc(dec.why)} Corrige el tracking antes de decidir (Ajustes y datos → Verificaciones).</div>`;
         else if (dec.k === 'sin') diag = `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"><b>${esc(dec.t)}.</b> ${esc(dec.why)}</div>`;
         else if (d) {
             const c = calCat(ev, d.cat), i = S._calLista.indexOf(x), resp = c.resp;
@@ -1536,7 +1589,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         S._calLista = [];
         const selector = `<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Tipo de tráfico" data-pdf-ocultar="true"><span class="text-xs font-bold uppercase text-slate-500">Tipo de tráfico</span>${Object.entries(CAL_TIPOS).map(([k, v]) => `<button type="button" onclick="calCambiarTipo('${k}')" aria-pressed="${tipo === k}" class="px-3 py-1.5 rounded-lg border text-xs font-bold min-h-[2rem] ${tipo === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'}">${v.n}</button>`).join('')}</div>`;
         const avisos = [
-            glob.length ? `<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><b>Diagnóstico suspendido:</b> los datos tienen inconsistencias de tracking (${glob.map(esc).join('; ')}). Revisa Configuración → Verificaciones antes de decidir.</div>` : '',
+            glob.length ? `<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><b>Diagnóstico suspendido:</b> los datos tienen inconsistencias de tracking (${glob.map(esc).join('; ')}). Revisa Ajustes y datos → Verificaciones antes de decidir.</div>` : '',
             nDias < CAL.ventanaDecision ? `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><b>Ventana de ${nDias} día${nDias === 1 ? '' : 's'}:</b> la metodología decide con ${CAL.ventanaDecision} días. Usa «Mes a la fecha» o una ventana más larga para decidir; con esta ventana, tómalo como una lectura de desviaciones.</div>` : ''].join('');
         const ayuda = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4 text-xs text-slate-800 space-y-1" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué responde esta vista</h3><p>${CAL_AYUDA[tipo].responde} <b>Haz clic en una fila</b> para ver sus indicadores contra la referencia, el diagnóstico, las acciones y el responsable sugerido, y registrar la acción con seguimiento.</p>
             <p class="text-slate-600"><span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1">Fase 1</span> ${CAL_AYUDA[tipo].fase} Ecommerce diagnostica; ${T.dueno === 'Marketing y Analítica' ? 'Marketing y Analítica deciden' : T.dueno + ' decide'} y ejecuta.</p></div>`;
@@ -1597,8 +1650,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             ${panelOportunidades(A.oportunidadesPorDim['Campaña'])}
             ${bloque('Por tipo de campaña', 'Tipo según el medio de GA4 (búsqueda de pago, social de pago, display y video, shopping, correo/CRM…). Eficiencia = % de pedidos ÷ % de sesiones: arriba de 1 x convierte más de lo que pesa.', 'Tipo', A.porTipo)}
             ${bloque('Por intención de la campaña', 'Etiqueta detectada por palabras del nombre: Marca, Genérica, Remarketing, Promoción, Prospección. "Sin etiqueta" = el nombre no contiene ninguna de esas palabras.', 'Intención', A.porEtiqueta)}
-            ${tablaC}
-            ${leyendaPerfiles()}`;
+            ${tablaC}`;
     }
 
     const fmtPed = v => Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : fmtN(Math.abs(v));
@@ -1682,10 +1734,15 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         document.getElementById('panel-dispositivo').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
             ${panelAlertas('Alertas por dispositivo / plataforma', A.alertasPorDim.Dispositivo, 'Ningún dispositivo ni plataforma convierte menos de lo normal.')}
-            ${panelAlertas('Alertas por tipo de tráfico × dispositivo', A.alertasPorDim.Cruce, 'Ningún tipo de tráfico pierde conversión o sesiones solo en un dispositivo.')}
             ${panelOportunidades(A.oportunidadesPorDim.Dispositivo)}
-            ${tablaD}
-            ${leyendaPerfiles()}`;
+            ${tablaD}`;
+    }
+    // Sub-vista «Tipo de tráfico × Dispositivo» del Paso 2: dónde pierde una fuente solo en un dispositivo (antes vivía dentro de Dispositivo).
+    function renderCruce(A) {
+        document.getElementById('panel-cruce').innerHTML = `
+            <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
+            <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 text-xs text-sky-900" role="note">Cruza cada tipo de tráfico (búsqueda, social, directo, CRM…) con el dispositivo. Sirve para distinguir una falla general de una que ocurre solo en una combinación, por ejemplo «solo el tráfico de pago en móvil convierte menos». Sale de las mismas columnas del archivo; no necesitas cargar nada más.</div>
+            ${panelAlertas('Alertas por tipo de tráfico × dispositivo', A.alertasPorDim.Cruce, 'Ningún tipo de tráfico pierde conversión o sesiones solo en un dispositivo.')}`;
     }
 
     function renderAcciones(A) {
@@ -1702,7 +1759,13 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                     <button type="button" onclick="editarAccion('${a.id}')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Editar</button>
                     <button type="button" onclick="eliminarAccion('${a.id}')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs text-slate-500 hover:bg-slate-50" title="Eliminar">🗑</button>
                 </div></li>`).join('');
-        document.getElementById('panel-acciones').innerHTML = `
+        const hoy = hoyISO(), abiertas = S.acciones.filter(a => a.estatus !== 'Completada'), vencidas = abiertas.filter(a => a.fechaCompromiso && a.fechaCompromiso < hoy), hechas = S.acciones.filter(a => a.estatus === 'Completada');
+        const conRes = hechas.filter(a => a.resultado).length;
+        const chip = (n, t, c) => `<div class="rounded-2xl border ${c} px-4 py-3 shadow-sm"><div class="text-xl font-extrabold num-tabular">${n}</div><div class="text-xs text-slate-600">${t}</div></div>`;
+        const seguimiento = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            ${chip((A.alertas || []).length, 'alertas por atender', 'border-slate-200 bg-white')}${chip(abiertas.length, 'acciones abiertas', 'border-slate-200 bg-white')}${chip(vencidas.length, 'vencidas (pasó su fecha compromiso)', vencidas.length ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white')}${chip(`${conRes} / ${hechas.length}`, 'completadas con resultado anotado', 'border-slate-200 bg-white')}</div>
+            <p class="text-xs text-slate-500">Flujo: una alerta se convierte en acción con «+ Acción»; al completarla anota el <strong>resultado</strong> y revisa si la alerta salió de la lista. El seguimiento antes/después de las fichas de Calidad se abre desde Paso 1 · Calidad del tráfico.</p>`;
+        document.getElementById('panel-acciones').innerHTML = `${seguimiento}
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div class="space-y-3">${panelAlertas('Alertas activas · por pedidos perdidos', A.alertas, 'Sin alertas activas.')}</div>
                 <div class="space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Acciones registradas (${S.acciones.length}) <a href="Acciones.html" target="_blank" rel="noopener" class="ml-2 text-xs font-bold text-blue-700 hover:underline">Ver todas las acciones ↗</a></h3>
@@ -1716,7 +1779,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         setTimeout(resumenFiltros, 0);
         document.getElementById('sel-canal').innerHTML = CANALES.map(c => `<option value="${c}" ${S.canal === c ? 'selected' : ''}>${ETIQ_CANAL[c]}</option>`).join('');
         const pend = S.acciones.filter(a => a.estatus !== 'Completada').length;
-        document.getElementById('tabs-vista').innerHTML = VISTAS.map(v => `<button type="button" onclick="cambiarVista('${v.id}')" class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${S.vista === v.id ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${v.n}${v.id === 'acciones' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-md bg-white/90 text-blue-700 text-xs">${pend}</span>` : ''}</button>`).join('');
+        const pasoAct = pasoDe(S.vista);
+        document.getElementById('tabs-vista').innerHTML = PASOS_UI.map(v => `<button type="button" onclick="irAPaso('${v.id}')" ${pasoAct && pasoAct.id === v.id ? 'aria-current="page"' : ''} title="${v.n}" class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${pasoAct && pasoAct.id === v.id ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}"><span class="sm:hidden">${v.c}</span><span class="max-sm:hidden">${v.n}</span>${v.id === 'paso3' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-md bg-white/90 text-blue-700 text-xs">${pend}</span>` : ''}</button>`).join('');
+        pintarSubnav();
         document.getElementById('sel-ventana').value = String(S.ventana);
         document.getElementById('cfg-umbral').value = S.config.umbral;
         document.getElementById('cfg-minses').value = S.config.minSesDia;
@@ -1751,12 +1816,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             document.getElementById('sel-corte').value = S.corte;
             document.getElementById('sel-corte').min = `${S.mes}-01`; document.getElementById('sel-corte').max = finMes(S.mes);
         }
-        renderTabsYFiltros(); avisoCorte();
+        renderTabsYFiltros(); avisoCorte(); pintarAyudaPaso();
         document.querySelectorAll('.panel-vista').forEach(p => p.classList.add('hidden'));
         if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); pintarPanelDatosT(); }
         if (!hayDatos) { if (S.vista === 'config') return; if (S.vista === 'acciones') { document.getElementById('panel-acciones').classList.remove('hidden'); renderAcciones({ alertas: [] }); } return; }
         const A = analisis();
-        renderResumen(A); renderFuentes(A); renderCampanas(A); if (S.vista === 'calidad') renderCalidad(); renderFunnel(A); renderDispositivo(A); renderAcciones(A);
+        renderResumen(A); renderFuentes(A); renderCampanas(A); if (S.vista === 'calidad') renderCalidad(); renderFunnel(A); renderDispositivo(A); renderCruce(A); renderAcciones(A);
         document.getElementById('panel-' + S.vista).classList.remove('hidden');
         if (!IG.raw && !IG.cargando) refrescarIntegridad();
     }
@@ -1766,7 +1831,27 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const falta = !S.demo && S.corte && ult && S.corte > ult && S.corte <= addDias(hoyISO(), -1) && S.registros.length > 0;
         el.classList.toggle('hidden', !falta); if (falta) el.innerHTML = `<strong>Falta el tráfico del ${fechaCorta(S.corte)}.</strong> <span class="max-sm:hidden">El corte es ${fechaCorta(S.corte)} (la información llega a día vencido) y lo último cargado es del ${fechaCorta(ult)}. Carga el archivo para completar el corte.</span><span class="sm:hidden">Lo último cargado es del ${fechaCorta(ult)}.</span>`;
     }
-    function cambiarVista(v) { S.vista = v; renderTodo(); }
+    function cambiarVista(v) {
+        if (!VISTAS.some(x => x.id === v)) return;
+        if (v === 'config' && S.vista !== 'config') S.vistaPrev = S.vista;
+        S.vista = v; renderTodo();
+        try { history.replaceState(null, '', '#vista=' + v); } catch (e) { /* file:// o iframe: no pasa nada */ }
+    }
+    function irAPaso(id) {
+        const p = PASOS_UI.find(x => x.id === id); if (!p) return;
+        const ult = S.subPaso && S.subPaso[id]; cambiarVista(ult && p.vistas.includes(ult) ? ult : p.vistas[0]);
+    }
+    // Navegación interna del paso (segmentada). Ajustes y datos no es un paso: ofrece volver a donde estaba el usuario.
+    function pintarSubnav() {
+        const el = document.getElementById('subnav-vista'); if (!el) return;
+        if (S.vista === 'config') { el.innerHTML = `<div class="flex items-center gap-3"><button type="button" onclick="cambiarVista(S.vistaPrev && S.vistaPrev !== 'config' ? S.vistaPrev : 'resumen')" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">← Volver</button><span class="text-sm font-extrabold text-slate-900">⚙ Ajustes y datos</span></div>`; return; }
+        const p = pasoDe(S.vista);
+        if (p) { S.subPaso = S.subPaso || {}; S.subPaso[p.id] = S.vista; }
+        if (!p || !p.subs) { el.innerHTML = ''; return; }
+        el.innerHTML = `<div role="tablist" aria-label="${p.n}" class="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200 w-fit max-w-full">${p.vistas.map(id => `<button type="button" role="tab" aria-selected="${S.vista === id}" onclick="cambiarVista('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${S.vista === id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${p.subs[id]}</button>`).join('')}</div>`;
+    }
+    // La leyenda del Perfil se muestra una sola vez por paso, al pie de las vistas que usan Perfil (antes se repetía en 3 pestañas).
+    function pintarAyudaPaso() { const el = document.getElementById('ayuda-paso'); if (el) el.innerHTML = ['fuentes', 'campanas', 'dispositivo'].includes(S.vista) && S.registros.length ? leyendaPerfiles() : ''; }
     function cambiarCanal(c) { S.canal = c; S.abiertos = {}; renderTodo(); }
     function cambiarVentana(v) { S.ventana = v === 'mtd' ? 'mtd' : Number(v); S.abiertos = {}; renderTodo(); }
     function cambiarCorte(f) { if (!f) return; S.corte = f; S.abiertos = {}; renderTodo(); }
@@ -1914,7 +1999,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (rep.length) advertencias.push(`${rep.length} combinación(es) de fecha, canal, fuente, campaña y dispositivo aparecían más de una vez; sus valores se sumaron (p. ej. campañas distintas de la misma fuente).`);
         if (tvReasignadas) advertencias.push(`${fmtN(tvReasignadas)} fila(s) de Smart TV venían con canal App y se asignaron a Web (Smart TV pertenece siempre a Web).`);
         if (fueraDeOrden) advertencias.push(`${fmtN(fueraDeOrden)} fila(s) tienen un evento mayor que el anterior (p. ej. más checkouts que carritos o carritos que vistas de producto). Es normal con eventos de GA4 (un usuario puede entrar al checkout sin pasar por el carrito, o repetir eventos); se importan tal cual.`);
-        if (!tieneIng) advertencias.push('El archivo no trae la columna Ingresos (ingresos por compras de GA4): la pestaña Calidad del tráfico no podrá calcular el ingreso por sesión ni el ticket por campaña.');
+        if (!tieneIng) advertencias.push('El archivo no trae la columna Ingresos (ingresos por compras de GA4): la vista Calidad del tráfico (Paso 1) no podrá calcular el ingreso por sesión ni el ticket por campaña.');
         if (!tieneCampana) advertencias.push('El archivo no trae columna Campaña: la sección Campañas solo podrá clasificar por tipo de medio.');
         if (sinFunnel) advertencias.push('El archivo no trae todas las columnas del funnel (PDP, Carrito, Checkout): esas etapas quedarán en 0.');
         return { registros: [...mapa.values()].map(({ repetidas, ...r }) => r), advertencias, omitidas, filasTotales };
@@ -2534,6 +2619,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         try {
             window.scrollTo(0, 0);
             const css = await obtenerCSSFuentesPDF(); if (document.fonts && document.fonts.ready) await document.fonts.ready;
+            const cerrados = [...document.querySelectorAll('details.det-pdf:not([open])')]; cerrados.forEach(d => { d.open = true; }); window._pdfCerrados = cerrados;
             document.body.classList.add('pdf-modo'); if (S.chart) S.chart.resize();
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             const el = document.body, ancho = Math.max(el.scrollWidth, document.documentElement.clientWidth), alto = el.scrollHeight;
@@ -2545,7 +2631,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, ancho, altoFinal);
             pdf.save(`Trafico_y_Conversion_${S.mes}_corte_${S.corte}.pdf`); toast('📄 PDF descargado.');
         } catch (e) { console.error(e); toast('❌ No se pudo generar el PDF.'); }
-        finally { document.body.classList.remove('pdf-modo'); if (S.chart) S.chart.resize(); btn.disabled = false; label.textContent = 'Descargar PDF'; }
+        finally { document.body.classList.remove('pdf-modo'); (window._pdfCerrados || []).forEach(d => { d.open = false; }); window._pdfCerrados = null; if (S.chart) S.chart.resize(); btn.disabled = false; label.textContent = 'Descargar PDF'; }
     }
 
     // =====================================================================

@@ -683,3 +683,22 @@ Fecha: 2026-12-06. Cambio de código solo en `herramientas/Trafico_y_Conversion.
 **Qué cambia para quien usa la herramienta:** con 5 % de umbral aparecen más alertas de tráfico y de conversión significativa; las caídas que pueden ser ruido siguen sin alertar. El Resumen se ve más corto arriba y deja las alertas a la vista.
 
 **Pendiente:** `docs/metodologia_calidad_trafico.md` §15 sigue diciendo «10 % por defecto»; actualizar cuando se autorice.
+
+## Tráfico y Conversión: navegación por pasos (4 vistas + Ajustes y datos)
+
+Solo reorganiza dónde está cada cosa. No cambia ningún cálculo (análisis, causa raíz, significancia, ticket, benchmark) ni pide datos nuevos: sigue funcionando con las columnas base.
+
+**Antes → Después**
+- Las 8 pestañas pasan a 4 vistas secuenciales: **Inicio · Overview** (¿qué pasa?), **Paso 1 · Adquisición** (¿entra tráfico?), **Paso 2 · Conversión y Dispositivo** (¿convierte, en qué etapa y dónde?) y **Paso 3 · Plan de Acción** (¿qué hago y funcionó?).
+- Paso 1 tiene navegación interna `Fuentes / medio | Campañas | Calidad del tráfico`; Paso 2 tiene `Embudo | Dispositivo | Tipo de tráfico × Dispositivo`. En celular las etiquetas se acortan y la navegación interna cabe a 390 px.
+- **Inicio:** dos semáforos (Tráfico: «Crisis de tráfico» · Conversión: «Fuga de conversión») con sus alertas y el acceso al paso donde investigar; las mismas 6 tarjetas; **Top 3 alertas** con «Investigar →» (tráfico → Paso 1, conversión → Paso 2, doble impacto → Paso 1 primero); oportunidades. «Valor del tráfico» y «Comportamiento diario del mes» quedan en plegables cerrados al final (el PDF los abre siempre).
+- «Tipo de tráfico × Dispositivo» pasa de ser un bloque dentro de Dispositivo a su propia sub-vista (`panel-cruce`).
+- «Alertas y acciones» pasa a **Paso 3 · Plan de Acción**: cola completa de alertas, acciones registradas y un resumen de seguimiento (alertas por atender, acciones abiertas, vencidas y completadas con resultado).
+- La leyenda «¿Cómo se calcula el Perfil?» se muestra una sola vez al pie (antes se repetía en Fuentes, Campañas y Dispositivo).
+- **⚙ Ajustes y datos** reemplaza a la pestaña Configuración y al desplegable «⚙️ Alertas»: el mismo desplegable (umbral, sesiones mínimas, impacto, ticket) más un botón al estado de los datos. El chip 🩺 Datos abre el mismo panel, con «← Volver» a donde estaba el usuario.
+
+**Compatibilidad**
+- Los ids internos (`resumen, fuentes, campanas, calidad, funnel, dispositivo, acciones, config` y sus `#panel-<id>`) se conservan; `S.vista` sigue usando esos ids, así que las pruebas y los enlaces de `index.html` (`#vista=fuentes|funnel|campanas`) siguen válidos. Ahora la herramienta sí lee `#vista=` al abrir y al cambiar el hash, y también acepta `#vista=inicio|paso1|paso2|paso3|ajustes`; al cambiar de vista actualiza el hash.
+- Sin cambios en `docs/P1.1/verificar_p1_1.js`: no hizo falta ajustar ningún selector (105 de 105 pruebas en verde; P1.2 54 de 54; sistema de diseño 22 de 22).
+
+**Qué no se movió y por qué:** «¿Dónde está la brecha?» (matriz por dispositivo, fuente y campaña) se queda en Embudo porque también cubre fuentes y campañas. El seguimiento antes/después de las fichas de Calidad se queda en cada ficha (Paso 1 · Calidad); el Paso 3 enlaza a él pero no lo duplica.
