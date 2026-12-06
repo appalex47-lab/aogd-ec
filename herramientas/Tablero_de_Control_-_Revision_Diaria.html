@@ -85,6 +85,38 @@
         .pm-pv { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
         .pm-tot { display: flex; justify-content: space-between; border-top: 1px solid #e1e4ea; padding-top: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
         .pm-causa { margin: 0; font-size: 13px; color: #3a4250; }
+        [hidden] { display: none !important; }
+        .pm-ver .pm-vg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 4px; }
+        .pm-k { border: 1px solid #e1e4ea; border-radius: 8px; padding: 12px; background: #fff; min-width: 0; }
+        .pm-k-main { background: #14181f; border-color: #14181f; color: #fff; }
+        .pm-kl { font-size: 12px; font-weight: 600; color: #5d6573; } .pm-k-main .pm-kl, .pm-k-main .pm-kc { color: #c9ced8; }
+        .pm-kv { font-size: 24px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .pm-kc { font-size: 12px; color: #5d6573; } .pm-k-main .pm-pos { color: #7be0b0; } .pm-k-main .pm-neg { color: #ffb4b4; }
+        .pm-lect { margin: 0; padding: 10px 16px 14px; font-size: 13px; color: #3a4250; line-height: 1.5; }
+        .pm-tabsb { display: inline-flex; border: 1px solid #cbd2dc; border-radius: 999px; padding: 2px; margin: 12px 16px 4px; }
+        .pm-tabsb button { border: 0; background: none; font: 600 12px/1 inherit; padding: 6px 14px; border-radius: 999px; color: #3a4250; cursor: pointer; }
+        .pm-tabsb button[aria-pressed="true"] { background: #2540d9; color: #fff; }
+        .pm-gh { background: #fafbfc; font-size: 12px !important; font-weight: 700; color: #3a4250 !important; text-align: left !important; }
+        .pm-cad { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 8px; font-size: 12px; }
+        .pm-cad span { border-radius: 6px; padding: 1px 6px; background: #f1f3f6; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .pm-cad .ok { background: #e3f4ec; color: #0f6b43; } .pm-cad .mal { background: #fbe9e9; color: #a82020; } .pm-cad i { font-style: normal; color: #8b93a1; }
+        .pm-capt { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f3f6; font-size: 12px; color: #5d6573; }
+        .pm-capt button { border: 1px solid #cbd2dc; background: #fff; border-radius: 6px; padding: 3px 10px; font-weight: 700; font-size: 12px; cursor: pointer; }
+        .pm-comp { border: 1px solid #e1e4ea; border-radius: 8px; background: #fff; }
+        .pm-comp > summary { cursor: pointer; font-weight: 700; font-size: 13px; color: #2540d9; padding: 12px 16px; }
+        .pm-comp-body { padding: 0 16px 16px; }
+        body.paso-hoy #mtd-diagnostic-banner { display: none !important; }
+        @media (min-width: 1024px) {
+            #kpi-cards-container { display: grid !important; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+            #kpi-cards-container > * { margin-top: 0 !important; }
+            #kpi-cards-container > .pm-ver, #kpi-cards-container > .pm-ancho { grid-column: 1 / -1; }
+        }
+        #pm-t-res, #pm-t-drv { overflow-x: auto; }
+        #kpi-cards-container .pm-tabla thead th, #kpi-cards-container .pm-tabla td { padding-left: 8px; padding-right: 8px; }
+        #kpi-cards-container .pm-tabla tbody th { padding-left: 12px; padding-right: 8px; }
+        @media (min-width: 1024px) { #kpi-cards-container { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) !important; } #kpi-cards-container .pm-bar { width: 40px; } }
+        @media (max-width: 900px) { .pm-ver .pm-vg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 520px) { .pm-ver .pm-vg { grid-template-columns: minmax(0, 1fr); } .pm-kv { font-size: 22px; } }
         .pm-como { border-top: 1px solid #e1e4ea; padding: 8px 16px; font-size: 12px; color: #3a4250; }
         .pm-como summary { cursor: pointer; font-weight: 600; color: #2540d9; }
         .pm-como p { margin: 8px 0 0; line-height: 1.5; }
@@ -349,7 +381,7 @@
         </section>
 
         <!-- Módulo de Pacing Operativo + Pronóstico en 4 Componentes vs Simulador What-If -->
-        <section id="pacing-operational-card" class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+        <section id="pacing-operational-card">
         </section>
 
         <!-- Matriz Rápida de los 4 Canales con Cobertura, Pacing Individual, CR Oficial y Rachas (Solo en Consolidado) -->
@@ -2151,6 +2183,14 @@
         // =====================================================================
         // 8. SIMULADOR WHAT-IF MULTI-ESCENARIO SIN DOBLE CONTEO
         // =====================================================================
+        function cambiarTabPacing(t) {
+            estadoApp.pmTab = t;
+            const r = document.getElementById('pm-t-res'), d = document.getElementById('pm-t-drv');
+            if (r) r.hidden = t !== 'res'; if (d) d.hidden = t !== 'drv';
+            const br = document.getElementById('pm-tb-res'), bd = document.getElementById('pm-tb-drv');
+            if (br) br.setAttribute('aria-pressed', String(t === 'res')); if (bd) bd.setAttribute('aria-pressed', String(t === 'drv'));
+        }
+
         function toggleSimuladorWhatIf() {
             estadoApp.simuladorAbierto = !estadoApp.simuladorAbierto;
             renderizarTarjetasMTD();
@@ -2469,17 +2509,18 @@
             };
             const pp = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const filas = [];
-            const filaVol = (nom, sub, M, f) => `<tr class="pm-fila">
+            const filaVol = (nom, sub, M, f, sd = sinDatosPM) => `<tr class="pm-fila">
                 <th scope="row" data-l="">${nom}<small>${sub}</small></th>
-                <td data-l="Real MTD"><strong>${sinDatosPM ? '—' : f(M.real)}</strong></td>
+                <td data-l="Real MTD"><strong>${sd ? '—' : f(M.real)}</strong></td>
                 <td data-l="${parcial ? 'Plan de lo capturado' : 'Plan al corte'}">${f(M.plan)}</td>
-                <td data-l="Avance"><span class="pm-av">${obtenerSemaforoHTML(M.avance, sinDatosPM)}<span class="pm-bar"><i class="${sinDatosPM || M.avance === null ? '' : (M.avance >= PACING_OK ? 'ok' : 'mal')}" style="width:${sinDatosPM || M.avance === null ? 0 : Math.min(M.avance, 100)}%"></i></span></span></td>
+                <td data-l="Avance"><span class="pm-av">${obtenerSemaforoHTML(M.avance, sd)}<span class="pm-bar"><i class="${sd || M.avance === null ? '' : (M.avance >= PACING_OK ? 'ok' : 'mal')}" style="width:${sd || M.avance === null ? 0 : Math.min(M.avance, 100)}%"></i></span></span></td>
                 <td data-l="Cierre proyectado">${cierreVol(M, f)}</td>
                 <td data-l="Meta del mes">${f(M.mes)}</td>
                 <td data-l="Falta por día">${faltaVol(M, f)}</td></tr>`;
             filas.push(filaVol('Venta', 'Meta en dinero', PM.venta, fmtMoneda));
             filas.push(filaVol('Pedidos', 'Sin deduplicar entre canales', PM.pedidos, fmtNumero));
-            filas.push(filaVol(nomTrafico, subTrafico, PM.sesiones, fmtNumero));
+            if (!esConsolidado) filas.push(filaVol(nomTrafico, subTrafico, PM.sesiones, fmtNumero));
+            const filasDrv = [];
 
             const filaTasa = (nom, sub, T, f, dif, etqBrecha) => {
                 const sd = sinDatosPM || T.real === null;
@@ -2494,16 +2535,28 @@
                 <td data-l="Falta por día">${sd || T.plan === null ? '—' : etqBrecha(T.real - T.plan)}</td></tr>`;
             };
             if (esConsolidado) {
-                // El CR no se suma entre canales: cada uno conserva su denominador (sesiones, llamadas o mensajes)
-                filas.push(`<tr class="pm-fila"><th scope="row" data-l="">Conversión (CR)<small>Por canal, cada uno con su denominador</small></th><td data-l="Real MTD" colspan="6" class="pm-mut">Ver el desglose por canal</td></tr>`);
-                Object.keys(CONFIG_CANALES).forEach(cKey => {
-                    const Pc = calcularPacingMetas(estadoApp.datos[cKey] || [], estadoApp.fechaCorte, false);
-                    if (!Pc.hay || Pc.cr.real === null) return;
-                    const c = Pc.cr, dif = c.real - c.plan;
-                    filas.push(`<tr class="pm-sub"><th scope="row" data-l="">${CONFIG_CANALES[cKey].nombre}<small>${CONFIG_CANALES[cKey].etiquetaTrafico}</small></th>
+                // Cada canal conserva su propio denominador (sesiones, llamadas o mensajes): no se suman entre sí.
+                const porCanal = Object.keys(CONFIG_CANALES).map(k => ({ k, cfg: CONFIG_CANALES[k], Pc: calcularPacingMetas(estadoApp.datos[k] || [], estadoApp.fechaCorte, false) }));
+                const gh = t => `<tr class="pm-sub"><td colspan="7" class="pm-gh">${t}</td></tr>`;
+                const unidades = [...new Set(porCanal.map(x => x.cfg.etiquetaTrafico))];
+                unidades.forEach(u => {
+                    const del = porCanal.filter(x => x.cfg.etiquetaTrafico === u);
+                    filasDrv.push(gh(`${u} · ${del.map(x => x.cfg.nombre).join(' y ')}`));
+                    del.forEach(x => filasDrv.push(filaVol(x.cfg.nombre, `Denominador: ${x.cfg.denominadorDesc}`, x.Pc.sesiones, fmtNumero, !x.Pc.hay)));
+                });
+                filasDrv.push(gh('Conversión (CR) por canal · pedidos ÷ su propio tráfico'));
+                porCanal.forEach(x => {
+                    const c = x.Pc.cr; if (!x.Pc.hay || c.real === null) return;
+                    const dif = c.real - c.plan;
+                    filasDrv.push(`<tr class="pm-sub"><th scope="row" data-l="">${x.cfg.nombre}<small>${x.cfg.etiquetaTrafico}</small></th>
                         <td data-l="Real MTD">${fmtCR(c.real)}</td><td data-l="Plan al corte">${c.plan === null ? '—' : fmtCR(c.plan)}</td>
                         <td data-l="Avance">${c.plan === null ? '—' : `<span class="pm-chip ${dif >= 0 ? 'ok' : 'mal'}">${pp(dif)}</span>`}</td>
                         <td data-l="Cierre proyectado">${c.cierre === null ? '—' : fmtCR(c.cierre)}</td><td data-l="Meta del mes">${c.mes === null ? '—' : fmtCR(c.mes)}</td><td data-l="Falta por día"></td></tr>`);
+                });
+                filasDrv.push(gh('Ticket promedio por canal · venta ÷ pedidos'));
+                porCanal.forEach(x => {
+                    if (!x.Pc.hay || x.Pc.aov.real === null) return;
+                    filasDrv.push(filaTasa(x.cfg.nombre, 'Venta ÷ pedidos', x.Pc.aov, fmtMoneda, d => (d >= 0 ? '+' : '−') + fmtMoneda(Math.abs(d)), d => ''));
                 });
             } else {
                 filas.push(filaTasa('Conversión (CR)', `Pedidos ÷ ${etiquetaTrafico.toLowerCase()}`, PM.cr, fmtCR, d => pp(d), d => 'Brecha ' + pp(d)));
@@ -2533,15 +2586,50 @@
             }
             const avisoPocos = PM.pocosDias ? `<p class="pm-aviso">Solo ${mtd.diasCapturadosCount} día(s) con captura: el cierre proyectado es indicativo.</p>` : '';
 
+            // Franja de veredicto: ¿cumplo la meta del mes? (cierre, avance, ritmo requerido y tendencia)
+            const Vn = PM.venta, kpiV = (l, v, c, main) => `<div class="pm-k${main ? ' pm-k-main' : ''}"><div class="pm-kl">${l}</div><div class="pm-kv">${v}</div><div class="pm-kc">${c}</div></div>`;
+            const clsV = v => v === null ? '' : (v >= PACING_OK ? 'pm-pos' : 'pm-neg');
+            let veredictoHTML;
+            if (sinDatosPM) {
+                veredictoHTML = `<section class="pm-card pm-ver" aria-label="¿Cumplo la meta del mes?"><div class="pm-ch"><h3>¿Cumplo la meta del mes?</h3></div><p class="pm-lect">Aún no hay venta real capturada hasta el corte. Captura al menos un día para ver el avance y el cierre proyectado.</p></section>`;
+            } else {
+                const dif = Vn.real - Vn.plan;
+                let faltaV, faltaC;
+                if (mtd.diasRestantesCalendario === 0) { faltaV = 'Cerrado'; faltaC = 'El periodo ya terminó'; }
+                else if (Vn.cumplida) { faltaV = 'Meta cumplida'; faltaC = 'Lo que se venda de aquí al cierre es excedente'; }
+                else { faltaV = fmtMoneda(Vn.faltaDia) + '/día'; faltaC = `${mtd.diasRestantesCalendario} días restantes · ${mtd.exigenciaCuotaPct >= 0 ? '+' : '−'}${Math.abs(mtd.exigenciaCuotaPct).toFixed(1)} % vs su plan diario`; }
+                const v7 = rachaInfo.pct7d;
+                let lectura;
+                if (puente) {
+                    const ef = [['tráfico', puente.trafico], ['conversión', puente.conversion], ['ticket', puente.ticket]].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
+                    lectura = `La venta va <strong>${Vn.avance === null ? '—' : Math.abs(Vn.avance - 100).toFixed(1) + ' % ' + (Vn.avance >= 100 ? 'arriba' : 'abajo')}</strong> del plan al corte, sobre todo por <strong>${ef[0]}</strong> (${ef[1] >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(ef[1]))}).${causa ? ' ' + causa.texto : ''}`;
+                } else lectura = diagMTD.senal;
+                veredictoHTML = `<section class="pm-card pm-ver" aria-label="¿Cumplo la meta del mes?">
+                    <div class="pm-ch"><h3>¿Cumplo la meta del mes?</h3><span class="pm-mut">Venta ${esConsolidado ? 'consolidada' : 'del canal'}, contra el plan al corte y contra la meta del mes</span></div>
+                    <div class="pm-vg">
+                        ${kpiV('Cierre proyectado', Vn.cierre === null ? '—' : fmtMoneda(Vn.cierre), Vn.cierrePct === null ? 'Información insuficiente' : `<span class="${clsV(Vn.cierrePct)}">${Vn.cierrePct.toFixed(1)} % de la meta de ${fmtMoneda(Vn.mes)}</span>`, true)}
+                        ${kpiV('Avance al corte', Vn.avance === null ? '—' : Vn.avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan ${parcial ? 'de lo capturado' : 'al corte'}`)}
+                        ${kpiV('Falta por día', faltaV, faltaC)}
+                        ${kpiV('Últimos 7 días', v7 === null ? '—' : v7.toFixed(1) + ' %', v7 === null ? 'Sin datos suficientes' : `${v7 >= (Vn.avance || 0) ? '▲ acelerando' : '▼ frenando'}${rachaInfo.textoRacha ? ' · ' + rachaInfo.textoRacha : ''}`)}
+                    </div>
+                    <p class="pm-lect"><strong>Lectura:</strong> ${lectura}</p></section>`;
+            }
+            const cabPM = `<thead><tr><th scope="col">${'$ESC$'}</th><th scope="col">Real MTD</th><th scope="col">${parcial ? 'Plan de lo capturado' : 'Plan al corte'}</th><th scope="col">Avance</th><th scope="col">Cierre proyectado</th><th scope="col">Meta del mes</th>${'$FALTA$'}</tr></thead>`;
+            const tablaRes = `<table class="pm-tabla num-tabular">${cabPM.replace('$ESC$', 'Métrica').replace('$FALTA$', '<th scope="col">Falta por día</th>')}<tbody>${filas.join('')}</tbody></table>`;
+            const tablaDrv = filasDrv.length ? `<table class="pm-tabla num-tabular">${cabPM.replace('$ESC$', 'Driver · canal').replace('$FALTA$', '<th scope="col">Falta por día</th>')}<tbody>${filasDrv.join('')}</tbody></table>` : '';
+            const tabPM = estadoApp.pmTab === 'drv' && tablaDrv ? 'drv' : 'res';
+            const tabsPM = tablaDrv ? `<div class="pm-tabsb" role="group" aria-label="Vista del pacing"><button type="button" id="pm-tb-res" aria-pressed="${tabPM === 'res'}" onclick="cambiarTabPacing('res')">Resultado</button><button type="button" id="pm-tb-drv" aria-pressed="${tabPM === 'drv'}" onclick="cambiarTabPacing('drv')">Drivers por canal</button></div>` : '';
             const kpiContainer = document.getElementById('kpi-cards-container');
-            kpiContainer.innerHTML = `<section class="pm-card" aria-label="Pacing de la meta">
-                    <div class="pm-ch"><h3>Pacing de la meta</h3><span class="pm-mut">Real al corte, plan al corte y cierre proyectado al ritmo observado${parcial ? ' · solo canales capturados' : ''}</span></div>
+            kpiContainer.innerHTML = `${veredictoHTML}<section class="pm-card${puenteHTML ? '' : ' pm-ancho'}" aria-label="Pacing de la meta">
+                    <div class="pm-ch"><h3>Pacing de la meta</h3><span class="pm-mut"><strong>Plan al corte</strong>: plan de los días capturados (mide el avance). <strong>Meta del mes</strong>: plan del mes completo (mide el cierre).${parcial ? ' Solo canales capturados.' : ''}</span></div>
                     ${avisoPocos}
-                    <table class="pm-tabla num-tabular"><thead><tr><th scope="col">Métrica</th><th scope="col">Real MTD</th><th scope="col">${parcial ? 'Plan de lo capturado' : 'Plan al corte'}</th><th scope="col">Avance</th><th scope="col">Cierre proyectado</th><th scope="col">Meta del mes</th><th scope="col">Falta por día</th></tr></thead><tbody>${filas.join('')}</tbody></table>
+                    ${tabsPM}
+                    <div id="pm-t-res"${tabPM === 'res' ? '' : ' hidden'}>${tablaRes}</div>
+                    ${tablaDrv ? `<div id="pm-t-drv"${tabPM === 'drv' ? '' : ' hidden'}><p class="pm-aviso" style="background:#f1f3f6;color:#3a4250">El tráfico de cada canal se mide en su propia unidad y no se suma: sesiones (Ecommerce y App), llamadas o mensajes.</p>${tablaDrv}</div>` : ''}
                     ${parcial && pendNombres.length ? `<p class="pm-aviso">Plan total al corte ${fmtMoneda(mtd.planVentaMTD)} · pendientes: ${pendNombres.join(', ')}</p>` : ''}
                     <details class="pm-como"><summary>Cómo se calcula</summary><div>
-                        <p><strong>Avance</strong> = real ÷ plan al corte (con captura parcial, contra el plan de lo capturado). <strong>Cierre proyectado</strong> = real + (real ÷ plan de lo capturado) × (plan no capturado + plan restante); es el mismo método del pronóstico de venta aplicado a pedidos y tráfico.</p>
-                        <p><strong>CR</strong> = pedidos ÷ tráfico y <strong>AOV</strong> = venta ÷ pedidos, siempre con totales (nunca promedios de tasas); su cierre sale de los totales proyectados. En consolidado el CR se muestra por canal porque cada canal tiene su propio denominador.</p>
+                        <p><strong>Avance</strong> = real ÷ plan al corte (con captura parcial, contra el plan de lo capturado). <strong>Cierre proyectado</strong> = real + (real ÷ plan de lo capturado) × (plan no capturado + plan restante); es el mismo método del pronóstico de venta aplicado a pedidos y tráfico. La barra de «Observado sobre presupuesto del mes» usa el mes completo como base, por eso no coincide con el avance.</p>
+                        <p><strong>CR</strong> = pedidos ÷ tráfico y <strong>AOV</strong> = venta ÷ pedidos, siempre con totales (nunca promedios de tasas); su cierre sale de los totales proyectados. En consolidado el tráfico y el CR se muestran por canal porque cada canal tiene su propio denominador.</p>
                         <p><strong>Puente</strong>: Venta = Tráfico × CR × Ticket, repartido con logaritmos para que los tres efectos sumen exactamente la brecha. Un efecto cuenta como pérdida si supera el ${PACING_METAS.materialidadPct} % del plan. Documento completo: <code>docs/metodologia_revision_diaria.md</code>.</p>
                     </div></details>
                 </section>${puenteHTML}`;
@@ -2727,6 +2815,7 @@
                         </div>
                     ` : ''}
                 `;
+                pacingCardEl.innerHTML = `<details class="pm-comp"${estadoApp.compAbierto || estadoApp.simuladorAbierto ? ' open' : ''} ontoggle="estadoApp.compAbierto = this.open"><summary>Cómo se compone el cierre, la recuperación requerida y el simulador What-If</summary><div class="pm-comp-body">${pacingCardEl.innerHTML}</div></details>`;
             }
 
             // 5. Matriz de los 4 Canales en Vista Consolidada
@@ -2746,6 +2835,11 @@
                     const cumpC = parcC ? (mCanal.ventaRealObservada / mCanal.planEquivalenteObservado) * 100 : mCanal.cumplimientoVentaMTD;
                     const planMostrarC = parcC ? mCanal.planEquivalenteObservado : mCanal.planVentaMTD;
                     const marcaEspC = parcC ? mCanal.pacingEsperadoEqPct : mCanal.pacingEsperadoMesPct;
+                    const Pcc = calcularPacingMetas(estadoApp.datos[cKey] || [], estadoApp.fechaCorte, false);
+                    const chip = (n, v) => v === null ? '' : `<span class="${v >= PACING_OK ? 'ok' : 'mal'}">${n} ${v.toFixed(1)} %</span>`;
+                    const cadena = !Pcc.hay ? '' : [[chip(cfg.etiquetaTrafico, Pcc.sesiones.avance), chip('CR', Pcc.cr.avance), chip('Ticket', Pcc.aov.avance)].filter(Boolean).join('<i>×</i>'), chip('Venta', Pcc.venta.avance)].filter(Boolean).join('<i>=</i>');
+                    const regCorte = (estadoApp.datos[cKey] || []).find(r => r.fecha === estadoApp.fechaCorte);
+                    const sinCorte = !regCorte || !esNumeroValidoNoNegativo(regCorte.ventaReal);
                     const crCanalReal = calcularCR(mCanal.realPedidosMTD, mCanal.realSesionesMTD);
                     const crCanalPlan = calcularCR(mCanal.planPedidosMTD, mCanal.planSesionesMTD);
 
@@ -2786,6 +2880,7 @@
                                 <div class="text-xs text-slate-600 mb-2 num-tabular">
                                     CR (${cfg.etiquetaTrafico}): <strong>${mCanal.diasCapturadosCount > 0 ? fmtCR(crCanalReal) : '—'}</strong> <span class="text-slate-500">(Plan ${fmtCR(crCanalPlan)})</span>
                                 </div>
+                                ${cadena ? `<div class="pm-cad" title="Avance contra el plan al corte de cada eslabón: tráfico × conversión × ticket = venta">${cadena}</div>` : ''}
 
                                 <!-- Mini Barra de Pacing del Canal con Marca Esperada al Corte -->
                                 <div class="relative w-full h-1.5 bg-slate-100 rounded-full mb-2.5">
@@ -2804,6 +2899,7 @@
                                     <span>Recup. req. (${mCanal.diasRestantesCalendario}d):</span>
                                     <strong class="text-slate-800">${mCanal.diasRestantesCalendario > 0 ? fmtMoneda(mCanal.cuotaDiariaRequerida) + '/día' : 'Cerrado'}</strong>
                                 </div>
+                                ${sinCorte ? `<div class="pm-capt"><span>Sin venta del ${estadoApp.fechaCorte}</span><button type="button" onclick="event.stopPropagation(); abrirModalCaptura('${estadoApp.fechaCorte}'); seleccionarCanalEnModal('${cKey}');">Capturar</button></div>` : ''}
                             </div>
                         </div>
                     `;
@@ -5259,7 +5355,7 @@
         }
         function renderizarDecidirHoy() {
             const el = document.getElementById('decidir-hoy'); if (!el) return; if (estadoApp.vista !== 'mtd') { el.classList.add('hidden'); el.innerHTML = ''; return; }
-            const L = clasificarExcepcionesHoy(); if (!L.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            const L = clasificarExcepcionesHoy(), venc0 = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length; if (!L.length || (!L.some(x => x.g === 'alta' || x.g === 'media') && !venc0)) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
             const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
             const hoy = `<div class="p-0"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span> <button type="button" onclick="cambiarVista('detalle')" class="ml-2 text-xs font-bold text-blue-600 hover:underline cursor-pointer">Ver detalle diario →</button></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
