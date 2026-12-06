@@ -336,6 +336,18 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return { ini, fin, bIni, bFin, rows, bRows, dow, dias: Math.max(1, diasConDatos(rows)), bDias: Math.max(1, diasConDatos(bRows)) };
     }
 
+    // Significancia de la caída del CR (prueba de dos proporciones, 95 % de confianza, dos colas): una caída solo cuenta como alerta si z ≤ −1.96
+    // (la baja no se explica por ruido de muestreo) y el segmento esperaba al menos 20 pedidos a su ritmo normal.
+    // Usa solo Sesiones y Pedidos. Sin esto, una caída de 10 % en un segmento chico dispara falsas alarmas (documento §7).
+    const Z_CONF = 1.96, PED_ESP_MIN = 20;
+    function pruebaCR(t, b) {
+        const nA = t.ses, nB = b.ses; if (!(nA > 0) || !(nB > 0)) return { z: null, pedEsp: 0, sigCR: false };
+        const pA = t.ped / nA, pB = b.ped / nB, p = (t.ped + b.ped) / (nA + nB), se = Math.sqrt(p * (1 - p) * (1 / nA + 1 / nB));
+        const z = se > 0 ? (pA - pB) / se : null, pedEsp = pB * nA;
+        return { z, pedEsp, sigCR: z !== null && z <= -Z_CONF && pedEsp >= PED_ESP_MIN };
+    }
+    function estadoGrupo(g) { return (g.delta !== null && g.delta <= -S.config.umbral && !g.sigCR) ? 'ok' : estadoDelta(g.delta); }   // una caída que puede ser ruido no pinta alerta
+
     function evaluarGrupo(rows, bRows, V) {
         const t = sumar(rows), b = sumar(bRows);
         const cr = crDe(t), crB = crDe(b);
@@ -344,7 +356,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const volumenOk = t.ses >= minAct;
         const baseOk = b.ses >= minBase;
         const delta = (volumenOk && baseOk) ? deltaRel(cr, crB) : null;
-        return { t, b, cr, crB, delta, volumenOk, baseOk, sesDia: t.ses / V.dias, sesDiaB: b.ses / V.bDias };
+        return { t, b, cr, crB, delta, volumenOk, baseOk, ...pruebaCR(t, b), sesDia: t.ses / V.dias, sesDiaB: b.ses / V.bDias };
     }
     function estadoDelta(delta) {
         if (delta === null) return 'sin';
@@ -438,7 +450,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (!g || !g.volumenOk || !g.baseOk || g.cr === null || g.crB === null) return null;
         const u = S.config.umbral, sesB = g.sesDiaB * V.dias, dSes = deltaRel(g.t.ses, sesB), dCR = g.delta;
         if (dSes === null || dCR === null) return null;
-        const traf = dSes <= -u, conv = dCR <= -u;
+        const traf = dSes <= -u, conv = dCR <= -u && g.sigCR;
         if (!traf && !conv) return null;
         // Reparto exacto con signo: perdTraf + perdCR = pedidos esperados − pedidos reales (aunque un componente quede bajo el umbral).
         // Un componente negativo es una ganancia que compensa al otro; la pérdida de la alerta es el neto (nunca negativo).
@@ -568,7 +580,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     // Si convierte MUCHO MÁS que su benchmark no es una alerta (ver oportunidadDeGrupo), aunque un paso baje por un cambio en cómo navega la gente.
     function alertaDeGrupo(dim, nombre, g, ctx) {
         const d = g.diag; if (!d || g.cr === null || g.crB === null || g.delta === null) return null;
-        const u = S.config.umbral, crBajo = g.delta <= -u, crAlto = g.delta >= u;
+        const u = S.config.umbral, crBajo = g.delta <= -u && g.sigCR, crAlto = g.delta >= u;
         const cz = ctx ? causaRaiz(g, ctx.V) : null;
         const peorConv = d.items.filter(x => !x.paso.razon && x.delta <= -u).sort((a, b) => b.perdidos - a.perdidos)[0] || null;
         const quien = { Fuente: 'Esta fuente', 'Campaña': 'Esta campaña', Dispositivo: 'Esta plataforma' }[dim] || 'Este segmento';
@@ -584,6 +596,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 lineas: [textoCausa(cz), `Sesiones por día: ${fmtN(g.sesDia)} hoy; lo normal eran ${fmtN(g.sesDiaB)}. El CR sigue en ${porMil(g.cr)} pedidos por cada 1,000 sesiones (lo normal: ${porMil(g.crB)}).`,
                     `Impacto: ≈ ${fmtN(cz.perdidos)} pedidos menos que su ritmo normal.`] }), cz.perdidos);
         }
+        if (g.delta <= -u && !g.sigCR) return null;   // el CR bajó pero puede ser ruido de muestreo: ni alerta ni aviso
         if (!crBajo && !(peorConv && !crAlto)) return null;
         const paso = crBajo ? d.peor : peorConv;
         const revisar = [paso ? CONSEJO_PASO[paso.paso.k] : '', cz && cz.tipo === 'doble' ? CONSEJO_TRAFICO[dim] : '', CONSEJO_DIM[dim]].filter(Boolean).join(' ');
@@ -637,7 +650,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 const hs = lista.filter(h => h !== x), gH = evaluarGrupo(rT.filter(r => hs.some(h => h.test(r))), bT.filter(r => hs.some(h => h.test(r))), V);
                 if (!gH.volumenOk || !gH.baseOk || gH.delta === null) return;
                 const sesH = deltaRel(gH.t.ses, gH.sesDiaB * V.dias);
-                const crSolo = x.cz.dCR <= -u && gH.delta > -u / 2;
+                const crSolo = x.cz.dCR <= -u && x.g.sigCR && gH.delta > -u / 2;
                 const sesSolo = x.cz.dSes <= -u && sesH !== null && sesH > -u / 2;
                 if (!crSolo && !sesSolo) return;
                 const perdidos = x.cz.perdidos;
@@ -669,19 +682,19 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             const ratio = (g.cr !== null && total.cr) ? g.cr / total.cr : null;
             let clase = 'Poco volumen';
             if (g.volumenOk && ratio !== null) clase = ratio >= 1 ? 'Calidad' : (ratio >= 0.5 ? 'Regular' : 'Baja intención');
-            return { fuente, grupo: grupoFuente(fuente), ...g, mix: div(g.t.ses, total.t.ses), ratio, clase, estado: estadoDelta(g.delta) };
+            return { fuente, grupo: grupoFuente(fuente), ...g, mix: div(g.t.ses, total.t.ses), ratio, clase, estado: estadoGrupo(g) };
         }).sort((a, b) => b.t.ses - a.t.ses);
         // Dispositivos: Web = móvil / escritorio / tablet; App = sistema operativo (iOS / Android) y móvil / tablet
         const porDisp = gruposDispositivo().map(gr => {
             const g = evaluarGrupo(V.rows.filter(gr.test), V.bRows.filter(gr.test), V);
-            return { dispositivo: gr.etiqueta, subtotal: gr.subtotal, ...g, mix: div(g.t.ses, total.t.ses), pasos: tasasPaso(g.t), pasosB: tasasPaso(g.b), estado: estadoDelta(g.delta) };
+            return { dispositivo: gr.etiqueta, subtotal: gr.subtotal, ...g, mix: div(g.t.ses, total.t.ses), pasos: tasasPaso(g.t), pasosB: tasasPaso(g.b), estado: estadoGrupo(g) };
         }).filter(x => x.t.ses > 0);
         // Campañas (tráfico de pago, correo/CRM y filas con nombre de campaña)
         const filasC = V.rows.filter(r => infoCamp(r)), bFilasC = V.bRows.filter(r => infoCamp(r));
         const totalC = evaluarGrupo(filasC, bFilasC, V);
         const enriquecer = (g, extra) => {
             const mixSes = div(g.t.ses, totalC.t.ses), mixPed = div(g.t.ped, totalC.t.ped);
-            return { ...extra, ...g, mixSes, mixPed, efic: (mixSes && mixPed !== null) ? mixPed / mixSes : null, estado: estadoDelta(g.delta) };
+            return { ...extra, ...g, mixSes, mixPed, efic: (mixSes && mixPed !== null) ? mixPed / mixSes : null, estado: estadoGrupo(g) };
         };
         const porCampana = [...agrupar(filasC, r => r.s + '|' + r.k)].map(([, rows]) => {
             const r0 = rows[0], inf = infoCamp(r0);
@@ -718,7 +731,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             const out = {};
             dimensiones.forEach(({ dim, grupos }) => {
                 const cand = grupos.map(({ nombre, g }) => {
-                    if (k === 'cr') return (g.delta !== null && g.delta <= -S.config.umbral && g.diag.perdidosCR > 0) ? { nombre, delta: g.delta, perdidos: g.diag.perdidosCR } : null;
+                    if (k === 'cr') return (g.delta !== null && g.delta <= -S.config.umbral && g.sigCR && g.diag.perdidosCR > 0) ? { nombre, delta: g.delta, perdidos: g.diag.perdidosCR } : null;
                     const it = g.diag.items.find(x => x.paso.k === k);
                     const u = S.config.umbral;
                     if (!it || g.delta === null || it.delta > -u || it.perdidos <= 0) return null;
@@ -737,7 +750,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const revisarCampana = porCampana.filter(x => x.volumenOk && x.efic !== null && x.efic < 0.6).sort((a, b) => b.t.ses - a.t.ses)[0] || null;
         // Alertas por pestaña (cada una con su paso más débil y pedidos perdidos) y alertas del funnel con su segmento responsable
         const textoSeg = seg => ['Dispositivo', 'Fuente', 'Campaña'].filter(d => seg[d]).map(d => `${d}: ${seg[d].nombre} (${fmtP(seg[d].delta, 1)})`).join(' · ');
-        const u0 = S.config.umbral, crTotalBajo = total.delta !== null && total.delta <= -u0, crTotalAlto = total.delta !== null && total.delta >= u0;
+        const u0 = S.config.umbral, crTotalBajo = total.delta !== null && total.delta <= -u0 && total.sigCR, crTotalAlto = total.delta !== null && total.delta >= u0;
         const ctx = { V, total };
         const alertasFunnel = matrizBrecha.filter(r => r.k !== 'cr' && r.delta !== null && r.delta <= -u0 && (r.paso.razon ? crTotalBajo : !crTotalAlto)).map(r => {
             const seg = textoSeg(r.seg), bajo = crTotalBajo, m = bajo ? dineroDe(r.perdidos, total, total) : null;
@@ -846,6 +859,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <p><strong>Es tu propio rendimiento reciente, no una meta ni un estándar externo.</strong> Para cada segmento (canal, fuente, campaña o dispositivo) se toman los <strong>28 días anteriores</strong> al inicio de la ventana que estás viendo.${V.dow ? ' <strong>Cada día se compara contra los mismos días de la semana</strong> de esas 4 semanas (un lunes contra los últimos lunes), para que el ciclo semanal no dispare falsas alarmas.' : ' Como hay poca historia para separar por día de la semana, se usa el promedio simple de esos días.'}</p>
                 <p>Con la ventana actual (${fechaCorta(V.ini)} – ${fechaCorta(V.fin)}), el benchmark usa <strong>${fechaCorta(V.bIni)} – ${fechaCorta(V.bFin)}</strong>. Se calcula con los mismos datos que cargas: total de pedidos ÷ total de sesiones (o de eventos, según el paso) de esos 28 días, es decir, un promedio ponderado y no un promedio de tasas diarias.</p>
                 <p><strong>Causa raíz (Pedidos = Sesiones × CR).</strong> <em>Crisis de tráfico</em>: las sesiones caen el umbral o más y el CR se mantiene. <em>Fuga de conversión</em>: el CR cae el umbral o más y las sesiones se mantienen o suben. <em>Doble impacto</em>: caen ambos. La pérdida se reparte exacta entre menos tráfico y menor conversión.</p>
+                <p><strong>Evitar falsas alarmas.</strong> Una caída del CR solo genera alerta si es estadísticamente significativa (prueba de dos proporciones con Sesiones y Pedidos, 95 % de confianza) y el segmento esperaba al menos ${PED_ESP_MIN} pedidos a su ritmo normal en la ventana. Un segmento chico puede caer más que el umbral solo por azar: en ese caso no se alerta.</p>
                 <p><strong>Pedidos perdidos</strong> = lo que el segmento habría vendido de mantener su benchmark. Sirve para ordenar las alertas por impacto y no solo por porcentaje. <strong>Ingresos en riesgo</strong> = pedidos perdidos × ticket promedio del segmento (ingresos ÷ pedidos del benchmark); si el archivo no trae Ingresos, se usa el ticket que fijes en ⚙️ Alertas.</p>
                 <p class="text-slate-500">Límites: corrige el ciclo semanal, pero no promociones del periodo base (si hubo un Buen Fin en esos 28 días, el benchmark sale inflado; registra los eventos para excluirlos), y necesita historia: sin 28 días previos con volumen suficiente verás "Sin base".</p>
             </div></details>`;
@@ -2256,8 +2270,8 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 if (i <= 3 && camp === 'Prospección | Lookalike') cr *= 0.6;           // caída reciente en una fuente
                 if (i <= 4 && d === 'Móvil' && canal === 'Web') cr *= 0.88;        // fuga reciente en móvil
                 if (i <= 4 && fu === 'google / organic') ses = Math.round(ses * 0.7);   // crisis de tráfico: llegan menos sesiones y el CR se mantiene
-                if (i <= 4 && camp === 'Newsletter semanal') { ses = Math.round(ses * 0.7); cr *= 0.8; }   // doble impacto: caen sesiones y CR
-                if (i <= 4 && fu === 'google / cpc' && d === 'Móvil' && canal === 'Web') cr *= 0.65;        // cruce: el pago pierde conversión solo en móvil
+                if (i <= 6 && camp === 'Newsletter semanal') { ses = Math.round(ses * 0.7); cr *= 0.6; }   // doble impacto: caen sesiones y CR
+                if (i <= 6 && fu === 'google / cpc' && d === 'Móvil' && canal === 'Web') cr *= 0.5;        // cruce: el pago pierde conversión solo en móvil
                 const ped0 = Math.round(ses * cr);
                 const ped = (i <= 5 && canal === 'Android') ? Math.round(ped0 * 0.7) : ped0;   // fuga reciente en Checkout → Pedido de Android
                 const chk = Math.round(ped0 / (0.42 + rnd() * 0.05)), car = Math.round(chk / (0.5 + rnd() * 0.05)), pdp = Math.max(car, Math.round(ses * (1.15 + rnd() * 0.25)));

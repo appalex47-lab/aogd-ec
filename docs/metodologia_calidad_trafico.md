@@ -315,10 +315,12 @@ Para cada segmento (fuente, campaña, dispositivo) se compara la ventana actual 
 | Fuga de conversión | Δcr ≤ −*u* y Δs > −*u* |
 | Doble impacto | Δs ≤ −*u* y Δcr ≤ −*u* |
 
-Reparto exacto de la pérdida:
+Significancia: una caída del CR solo cuenta como «conversión» si es estadísticamente significativa y el segmento tiene muestra mínima. Se usa la prueba de dos proporciones con Sesiones y Pedidos de la ventana contra su benchmark (z ≤ −1.96, 95 % de confianza) y se exige que el segmento esperara al menos 20 pedidos a su ritmo normal en la ventana. Una caída que puede ser ruido no genera alerta ni aviso. La caída de sesiones se evalúa solo por el umbral.
+
+Reparto exacto de la pérdida (con signo; un componente negativo es una ganancia que compensa al otro):
 - Pedidos perdidos por tráfico = (sesiones esperadas − sesiones reales) × CR del benchmark.
 - Pedidos perdidos por conversión = (CR del benchmark − CR real) × sesiones reales.
-- La suma de ambos es el total de la alerta (que ordena las alertas y define el nivel de impacto). Una caída de tráfico con CR estable genera alerta aunque el CR no baje; si el CR sube el umbral o más, no.
+- La suma de ambos es el total de la alerta (pedidos esperados − pedidos reales; nunca negativo) (que ordena las alertas y define el nivel de impacto). Una caída de tráfico con CR estable genera alerta aunque el CR no baje; si el CR sube el umbral o más, no.
 
 ### 15.2 Benchmark por día de la semana
 - Cada día de la ventana se compara contra los mismos días de la semana de los 28 días previos.
@@ -338,6 +340,7 @@ Reparto exacto de la pérdida:
 - «Registrar acción» desde una alerta pre-llena el detalle con la causa raíz y pasa los ingresos en riesgo al «Impacto estimado ($)».
 
 ### 15.5 Pendientes de calibración
+- El nivel de confianza (95 %) y el mínimo de 20 pedidos esperados son propuestos. Con una ventana de 7 días y 200 sesiones por día se detecta cerca de la mitad de las caídas reales de 30 %; para segmentos chicos conviene ampliar la ventana.
 - Los umbrales de «estable» (la mitad de *u*) y de duplicación del cruce (la mitad de la pérdida) son propuestos.
 - No se corrigen promociones del periodo base: hay que registrar los eventos para excluirlos.
 - Sin pruebas con exportaciones reales de GA4 hasta ahora; solo datos de demostración y sintéticos.
