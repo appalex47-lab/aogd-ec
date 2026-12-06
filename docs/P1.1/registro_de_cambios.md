@@ -777,3 +777,14 @@ Fecha: 2026-12-06 · Rama `claude/rd-etapa2-utilidades-captura` (sobre la etapa 
 - **Sin cambios:** ids, funciones, textos de los verificadores, suite QA y respaldos v8.1.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; comprobado en navegador el orden de canales, el plegado de metas y el acceso a Configuración.
 
+
+## Revisión Diaria: recorrido en 4 pasos, etapa 3 de 4 (navegación)
+
+Fecha: 2026-12-06 · Rama `claude/rd-etapa3-pasos` (sobre la etapa 2). Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html`.
+
+- **Cuatro pasos:** «1 · Hoy» (captura, qué decidir, KPIs, pacing y matriz de canales), «2 · Detalle» (gráfica y bitácora diaria), «3 · Patrones» y «4 · Cierre» (acciones).
+- **Patrones fusiona «Por tipo de día» y «Semanas»** con un conmutador «Perfil de día | Semanas».
+- **Alias heredados:** `cambiarVista` acepta `mtd`, `tipodia`, `semanal`, `acciones`, `config` y los nombres nuevos; los enlaces `#vista=…` siguen funcionando. `estadoApp.vista` conserva los valores heredados y `estadoApp.paso` guarda el paso.
+- **Desde las excepciones:** botón «Ver detalle diario →».
+- **Sin cambios:** cálculos, ids de secciones, suite QA y respaldos v8.1.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; navegación comprobada a 1280 y 390 px.

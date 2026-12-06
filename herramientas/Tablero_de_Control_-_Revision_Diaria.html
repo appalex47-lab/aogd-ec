@@ -26,6 +26,11 @@
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
     <style>
+        body.paso-hoy #view-mtd, body.paso-patrones #view-mtd { display: none !important; }
+        body:not(.paso-hoy) #mtd-diagnostic-banner, body:not(.paso-hoy) #kpi-cards-container, body:not(.paso-hoy) #pacing-operational-card, body:not(.paso-hoy) #consolidated-channels-matrix, body:not(.paso-hoy) #decidir-hoy, body.paso-detalle #capture-gap-alert, body.paso-detalle #ventana-panel { display: none !important; }
+        .pat-switch { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 2px; background: #fff; }
+        .pat-switch button { font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 9999px; color: #475569; cursor: pointer; }
+        .pat-switch button[aria-pressed="true"] { background: #2563eb; color: #fff; }
         body.vista-config #capture-gap-alert, body.vista-config #mtd-diagnostic-banner, body.vista-config #ventana-panel, body.vista-config #kpi-cards-container, body.vista-config #pacing-operational-card, body.vista-config #consolidated-channels-matrix { display: none !important; }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -138,7 +143,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+<body class="paso-hoy min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
 
     <!-- ===================================================================== -->
     <!-- ENCABEZADO EJECUTIVO COMPACTO (MES + FECHA DE CORTE + DATOS + QA)     -->
@@ -292,11 +297,12 @@
 
             <!-- Pestañas de vistas analíticas (el canal ahora está en la barra superior) -->
             <nav class="flex items-center gap-0.5 overflow-x-auto no-scrollbar -mb-px">
-                <button type="button" onclick="cambiarVista('mtd')" id="tab-vista-mtd" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-blue-600 border-blue-600">Acumulado MTD &amp; Diario</button>
-                <button type="button" onclick="cambiarVista('tipodia')" id="tab-vista-tipodia" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900">Por Tipo de Día</button>
-                <button type="button" onclick="cambiarVista('semanal')" id="tab-vista-semanal" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900 flex items-center gap-1.5">Semanas (L-V)</button>
-                <button type="button" onclick="cambiarVista('acciones')" id="tab-vista-acciones" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900 flex items-center gap-1.5">
-                    <span>Acciones y Seguimiento</span>
+                <button type="button" onclick="cambiarVista('hoy')" id="tab-vista-mtd" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-blue-600 border-blue-600">1 · Hoy</button>
+                <button type="button" onclick="cambiarVista('detalle')" id="tab-vista-detalle" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900">2 · Detalle</button>
+                <button type="button" onclick="cambiarVista('patrones')" id="tab-vista-tipodia" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900">3 · Patrones</button>
+                <button type="button" onclick="cambiarVista('semanal')" id="tab-vista-semanal" style="display:none" aria-hidden="true" tabindex="-1" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900 flex items-center gap-1.5">Semanas (L-V)</button>
+                <button type="button" onclick="cambiarVista('cierre')" id="tab-vista-acciones" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900 flex items-center gap-1.5">
+                    <span>4 · Cierre</span>
                     <span id="badge-acciones-count" class="px-1.5 py-0.2 rounded-full text-xs bg-slate-200 text-slate-700 num-tabular">0</span>
                 </button>
                 <button type="button" onclick="cambiarVista('config')" id="tab-vista-config" style="display:none" aria-hidden="true" tabindex="-1" class="px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900"><i data-lucide="settings" class="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true"></i> Configuración</button>
@@ -457,6 +463,10 @@
         <!-- VISTA 2: DESGLOSE POR TIPO DE DÍA (L-V, SÁBADO, DOMINGO, FESTIVO) -->
         <!-- ================================================================= -->
         <section id="view-tipodia" class="hidden space-y-6">
+            <div class="pat-switch" role="group" aria-label="Tipo de patrón">
+                <button type="button" onclick="cambiarVista('tipodia')" aria-pressed="true">Perfil de día</button>
+                <button type="button" onclick="cambiarVista('semanal')" aria-pressed="false">Semanas</button>
+            </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
                 <div class="mb-4">
                     <h3 class="text-base font-extrabold text-slate-900">Desempeño por Perfil de Día (Evaluado hasta la Fecha de Corte)</h3>
@@ -471,6 +481,10 @@
         <!-- VISTA 3: COMPARATIVAS SEMANALES (EXCLUSIVO LUNES A VIERNES)       -->
         <!-- ================================================================= -->
         <section id="view-semanal" class="hidden space-y-6">
+            <div class="pat-switch" role="group" aria-label="Tipo de patrón">
+                <button type="button" onclick="cambiarVista('tipodia')" aria-pressed="false">Perfil de día</button>
+                <button type="button" onclick="cambiarVista('semanal')" aria-pressed="true">Semanas</button>
+            </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
                 <div class="mb-4">
                     <h3 class="text-base font-extrabold text-slate-900">Comparativa Semanal (Bloques Hábiles Lunes a Viernes)</h3>
@@ -1139,6 +1153,7 @@
             canal: 'consolidado',
             ventana: (() => { try { const v = localStorage.getItem('tablero_ventana_v1'); return ['mtd', '1', '7', '14'].includes(v) ? v : 'mtd'; } catch (e) { return 'mtd'; } })(),
             vista: 'mtd',
+            paso: 'hoy',
             modoGraficoPrincipal: 'diario',
             filtroDiagnostico: 'ALL',
             ordenColumna: 'fecha',
@@ -2068,20 +2083,28 @@
 
 
         
+        // Navegación en 4 pasos (Hoy · Detalle · Patrones · Cierre). Los valores heredados
+        // ('mtd', 'tipodia', 'semanal', 'acciones', 'config') siguen siendo válidos como alias.
+        const ALIAS_VISTA = { hoy: ['mtd', 'hoy'], mtd: ['mtd', 'hoy'], detalle: ['mtd', 'detalle'], patrones: ['tipodia', 'patrones'], tipodia: ['tipodia', 'patrones'], semanal: ['semanal', 'patrones'], cierre: ['acciones', 'cierre'], acciones: ['acciones', 'cierre'], config: ['config', 'config'] };
         function cambiarVista(nuevaVista) {
-            estadoApp.vista = nuevaVista;
-            document.body.classList.toggle('vista-config', nuevaVista === 'config');
+            const par = ALIAS_VISTA[nuevaVista] || ALIAS_VISTA.hoy;
+            const vista = par[0], paso = par[1];
+            estadoApp.vista = vista;
+            estadoApp.paso = paso;
+            document.body.classList.toggle('vista-config', vista === 'config');
+            ['hoy', 'detalle', 'patrones', 'cierre', 'config'].forEach(p => document.body.classList.toggle('paso-' + p, p === paso));
+            const tabDePaso = { hoy: 'mtd', detalle: 'detalle', patrones: 'tipodia', cierre: 'acciones', config: 'config' };
+            const base = 'px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 ';
+            ['mtd', 'detalle', 'tipodia', 'acciones', 'config'].forEach(t => {
+                const btn = document.getElementById(`tab-vista-${t}`);
+                if (!btn) return;
+                const activo = tabDePaso[paso] === t;
+                btn.className = base + (activo ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900') + (t === 'acciones' ? ' flex items-center gap-1.5' : '');
+                if (activo) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+            });
             ['mtd', 'tipodia', 'semanal', 'acciones', 'config'].forEach(v => {
-                const btn = document.getElementById(`tab-vista-${v}`);
                 const sec = document.getElementById(`view-${v}`);
-                if (!btn || !sec) return;
-                if (v === nuevaVista) {
-                    btn.className = 'px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-blue-600 border-blue-600' + (v === 'acciones' || v === 'semanal' ? ' flex items-center gap-1.5' : '');
-                    sec.classList.remove('hidden');
-                } else {
-                    btn.className = 'px-3.5 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer border-b-2 text-slate-500 border-transparent hover:text-slate-900' + (v === 'acciones' || v === 'semanal' ? ' flex items-center gap-1.5' : '');
-                    sec.classList.add('hidden');
-                }
+                if (sec) sec.classList.toggle('hidden', v !== vista);
             });
             renderizarTodo();
         }
@@ -5210,10 +5233,10 @@
             const L = clasificarExcepcionesHoy(); if (!L.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
             el.classList.remove('hidden'); const por = g => L.filter(x => x.g === g), al = por('alta'), me = por('media'), si = por('sin'), ok = por('ok'), nom = a => a.map(x => x.nombre).join(', '), vencidas = (estadoApp.acciones || []).filter(a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso <= estadoApp.fechaCorte).length;
             const bloque = (t, c, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${c}</div></div>`;
-            const hoy = `<div class="p-0"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+            const hoy = `<div class="p-0"><h3 class="text-sm font-extrabold text-slate-900">Qué decidir hoy (antes de las 10:00) <span class="text-xs font-semibold text-slate-500">· corte ${estadoApp.fechaCorte}</span> <button type="button" onclick="cambiarVista('detalle')" class="ml-2 text-xs font-bold text-blue-600 hover:underline cursor-pointer">Ver detalle diario →</button></h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
                 ${bloque(`1 · Decidir ahora: ${al.length} ${al.length === 1 ? 'excepción' : 'excepciones'}`, al.length ? `${nom(al)} ${al.length === 1 ? 'va' : 'van'} fuera de su pacing y el día de corte también quedó bajo su plan. El Gerente decide si requiere acción hoy.` : 'Ningún canal va fuera de su pacing con el día de corte también bajo su plan.')}
                 ${bloque(`2 · Vigilar o completar: ${me.length + si.length}`, `${me.length ? `${nom(me)}: fuera de su pacing, pero el día de corte ya vendió en plan. ` : ''}${si.length ? `${nom(si)}: sin venta del día de corte o sin plan.` : ''}${!me.length && !si.length ? 'Nada por vigilar ni por capturar.' : ''}`)}
-                ${bloque(`3 · Seguimiento: ${vencidas} ${vencidas === 1 ? 'acción' : 'acciones'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa la pestaña «Acciones» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
+                ${bloque(`3 · Seguimiento: ${vencidas} ${vencidas === 1 ? 'acción' : 'acciones'} vence${vencidas === 1 ? '' : 'n'} o ya venció`, vencidas ? 'Revisa el paso «4 · Cierre» y actualiza su estado, responsable y fecha.' : 'No hay acciones vencidas al corte.', true)}</div></div>`;
             const pri = g => g === 'alta' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : g === 'media' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>' : g === 'sin' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Captura</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">En plan</span>';
             const fila = x => { let que, hacer, cif = '—', por = '';
                 if (x.g === 'sin') { que = x.sinPlan ? `Hay venta capturada pero <b>no hay plan</b> para el día ${x.hoy.fecha}.` : `<b>No hay venta capturada</b> de ${x.hoy.fecha} para ${x.nombre}.`; hacer = x.sinPlan ? '<b>Cargar el plan</b> del mes (CSV o captura manual) para habilitar la comparación.' : '<b>Capturar la jornada</b> o pedir el dato al responsable del canal.'; por = 'Sin dato'; }
