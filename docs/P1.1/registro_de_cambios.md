@@ -742,3 +742,17 @@ Fecha: 2026-12-06 · Rama `claude/revision-diaria-pacing-metodologia`. Cambio de
 - **Sin cambios:** motor de venta, semáforo (99.95 %), ids, pestañas, CSV, claves locales, Supabase, estructura de `pacingCanal` y `resumenHoy`.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; revisión en navegador a 1280 y 390 px sin errores ni desborde; casos sin captura y sin plan sin `NaN`.
 - **Pendiente (etapa 2):** acabado visual con el sistema de diseño (sombras, esquinas, emojis, color) y skill `impeccable`. Calibración de materialidad y mínimo de días en la metodología §10.
+
+## Revisión Diaria: acabado visual con el sistema de diseño (etapa 2)
+
+Fecha: 2026-12-06 · Rama `claude/revision-diaria-visual` (sobre la etapa 1, PR #144). Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html` (herramienta protegida, autorizado por el propietario). Skill `impeccable` (pasada «polish»).
+
+- **Sin sombras en tarjetas y controles; una sola capa flotante** (modales, menú de datos y aviso) con la sombra del sistema de diseño.
+- **Dos radios:** tarjetas y modales a 8 px; botones, campos y chips a 6 px; las píldoras se conservan.
+- **Sin desenfoque decorativo** en el encabezado, la tabla ni los fondos de los modales.
+- **Un solo acento:** el degradado índigo de «Qué decidir hoy» pasó a tarjeta lisa; índigo y morado se normalizan al acento azul del sistema.
+- **Sin emojis como icono:** encabezado, menú de datos, pestaña Configuración, filtros móviles, opciones de filtro, etiquetas de racha, de captura parcial y de «Sin captura» usan iconos dibujados (lucide) o texto. Los avisos (toast) muestran un icono dibujado de éxito, alerta o error en lugar del emoji inicial, sin cambiar el texto de cada llamada. El estado de sincronización en la nube ya no lleva emoji. El texto de «Copiar resumen» ya no lleva emojis (se usa «[En ritmo]» o «[Bajo ritmo]»).
+- **Sin cambios:** lógica, ids, textos que usan los verificadores, semáforo (▲ ▼) y `integridad.js`/`accesibilidad.js`.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; revisión en navegador a 1280 y 390 px sin errores ni desborde.
+- **Pendiente:** el chip «Datos: N avisos» sigue mostrando un emoji de estetoscopio porque lo genera `integridad.js`, que no se toca sin autorización. Etiquetas en mayúsculas con espaciado amplio y un diseño de tarjetas anidadas en la bitácora quedan para una segunda pasada si se aprueba.
+
