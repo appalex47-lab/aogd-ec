@@ -26,6 +26,20 @@
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
     <style>
+        /* Encabezado en escritorio: marca a la izquierda, acciones a la derecha y filtros en su propia línea */
+        @media (min-width: 640px) { #hdr-filtros select { width: auto !important; } }
+        @media (max-width: 639px) {
+            header { position: relative; }
+            #data-menu-wrapper { position: static; }
+            #data-dropdown-menu { left: 16px; right: 16px; top: 100%; width: auto; max-height: 70vh; overflow-y: auto; }
+        }
+        @media (min-width: 640px) {
+            .hdr-fila { flex-wrap: wrap !important; }
+            .hdr-der { display: contents; }
+            .hdr-fila > :first-child { order: 1; margin-right: auto; }
+            .hdr-der > :not(#hdr-filtros) { order: 2; }
+            .hdr-der > #hdr-filtros { order: 3; flex: 0 0 100%; justify-content: flex-start; padding-top: 6px; border-top: 1px solid #f1f5f9; }
+        }
         body.paso-hoy #view-mtd, body.paso-patrones #view-mtd { display: none !important; }
         body:not(.paso-hoy) #mtd-diagnostic-banner, body:not(.paso-hoy) #kpi-cards-container, body:not(.paso-hoy) #pacing-operational-card, body:not(.paso-hoy) #consolidated-channels-matrix, body:not(.paso-hoy) #decidir-hoy, body.paso-detalle #capture-gap-alert, body.paso-detalle #ventana-panel { display: none !important; }
         .pat-switch { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 2px; background: #fff; }
@@ -151,7 +165,7 @@
     <header class="sm:sticky sm:top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <!-- Fila 1: Marca, Selector de Mes, Fecha de Corte Explícita y Acciones -->
-            <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 py-2">
+            <div class="hdr-fila flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 py-2">
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs shrink-0">
                         <i data-lucide="bar-chart-3" class="w-5 h-5 text-blue-400"></i>
@@ -172,7 +186,7 @@
                 <div class="sm:hidden w-full flex items-center justify-between gap-2"><span id="hdr-resumen" class="flex flex-wrap gap-1.5 min-w-0"></span><button type="button" id="btn-filtros" onclick="alternarFiltros()" aria-expanded="false" aria-controls="hdr-filtros" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5" aria-hidden="true"></i> Filtros <span id="btn-filtros-flecha" aria-hidden="true">▾</span></button></div>
 
                 <!-- Filtros, acciones y datos -->
-                <div class="flex flex-wrap items-center justify-end max-sm:justify-start gap-2 max-sm:w-full">
+                <div class="hdr-der flex flex-wrap items-center justify-end max-sm:justify-start gap-2 max-sm:w-full">
                     <div id="hdr-filtros" class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full">
                     <!-- Selector Explícito de Fecha de Corte Calendario -->
                             <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2 py-0.5" title="Fecha calendario de corte para el cálculo MTD">
@@ -540,6 +554,7 @@
                 <div id="acciones-list-container" class="space-y-3">
                 </div>
             </div>
+            <div id="cierre-resumen" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs"></div>
         </section>
 
     </main>
@@ -3643,6 +3658,13 @@
         }
 
         function renderizarVistaAcciones() {
+            const cr = document.getElementById('cierre-resumen');
+            if (cr) {
+                const t = construirTextoResumenEjecutivo();
+                cr.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h3 class="text-base font-extrabold text-slate-900">Resumen ejecutivo del corte</h3><p class="text-xs text-slate-500">Texto listo para enviar, con las mismas cifras de «Hoy». Registra primero las acciones y luego cópialo.</p></div><button type="button" onclick="copiarResumenEjecutivo()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Copiar resumen</button></div>` +
+                    (t === null ? '<p class="text-sm text-slate-600">Aún no hay datos reales capturados hasta la fecha de corte.</p>' : `<pre class="whitespace-pre-wrap break-words text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3 num-tabular max-h-96 overflow-auto"></pre>`);
+                const pre = cr.querySelector('pre'); if (pre) pre.textContent = t.replace(/\*/g, '');
+            }
             const summaryBar = document.getElementById('acciones-summary-bar');
             const listContainer = document.getElementById('acciones-list-container');
             if (!summaryBar || !listContainer) return;
@@ -4409,13 +4431,11 @@
             mostrarNotificacion('📊 Reporte Excel exportado con las 4 pestañas e integridad.');
         }
 
-        function copiarResumenEjecutivo() {
+        // Arma el texto del resumen ejecutivo (null si no hay datos reales al corte). Lo usan el botón «Copiar» y el paso Cierre.
+        function construirTextoResumenEjecutivo() {
             const registros = obtenerRegistrosCanalActivo();
             const mtd = calcularMetricasCalendarioMTD(registros, estadoApp.fechaCorte);
-            if (mtd.diasCapturadosCount === 0) {
-                mostrarNotificacion('⚠️ Aún no hay datos reales capturados hasta la fecha de corte.');
-                return;
-            }
+            if (mtd.diasCapturadosCount === 0) return null;
 
             const esConsolidado = estadoApp.canal === 'consolidado';
             const semaforo = mtd.cumplimientoVentaMTD >= 100 ? '[En ritmo]' : '[Bajo ritmo]';
@@ -4465,6 +4485,15 @@
                 ...lineasMetas,
                 ...lineasNarr
             ].join('\n');
+            return texto;
+        }
+
+        function copiarResumenEjecutivo() {
+            const texto = construirTextoResumenEjecutivo();
+            if (texto === null) {
+                mostrarNotificacion('⚠️ Aún no hay datos reales capturados hasta la fecha de corte.');
+                return;
+            }
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(texto).then(() => {

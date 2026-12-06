@@ -788,3 +788,18 @@ Fecha: 2026-12-06 · Rama `claude/rd-etapa3-pasos` (sobre la etapa 2). Cambio de
 - **Desde las excepciones:** botón «Ver detalle diario →».
 - **Sin cambios:** cálculos, ids de secciones, suite QA y respaldos v8.1.
 - **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; navegación comprobada a 1280 y 390 px.
+
+## Revisión Diaria: recorrido en 4 pasos, etapa 4 de 4 (cierre)
+
+Fecha: 2026-12-06 · Rama `claude/rd-etapa4-cierre` (sobre la etapa 3). Cambio de código solo en `herramientas/Tablero_de_Control_-_Revision_Diaria.html`.
+
+- **Cierre: acciones primero y resumen después.** El paso «4 · Cierre» muestra la bitácora de acciones y debajo la tarjeta «Resumen ejecutivo del corte» con el texto listo y el botón «Copiar resumen».
+- **Un solo constructor del texto:** `construirTextoResumenEjecutivo()` (devuelve `null` sin datos reales al corte); `copiarResumenEjecutivo()` lo reutiliza, así el texto copiado desde «Hoy» y desde «Cierre» es idéntico.
+- **Sin cambios:** cálculos, suite QA y respaldos v8.1.
+- **Pruebas:** P1.1 105/105, P1.2 54/54, Sistema de Diseño 22/22; comprobado en navegador a 1280 y 390 px.
+
+### Ajuste del encabezado en escritorio (etapa 4)
+
+- Los selectores de ventana y canal salían a todo el ancho en escritorio porque `filtros-movil.js` les fija `width:100%` en línea. Se corrige en la página (`#hdr-filtros select{width:auto}` desde 640 px) sin tocar el script compartido.
+- Encabezado: marca y acciones en la primera línea; corte, ventana y canal en una segunda línea.
+- En móvil, el menú Utilidades se ancla al ancho del encabezado en vez de salirse por la izquierda.
