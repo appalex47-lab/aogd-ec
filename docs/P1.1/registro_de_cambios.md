@@ -928,3 +928,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Con un periodo distinto de mes a la fecha, el bloque pasa a «¿Cumplo la meta del periodo?»: avance contra el plan del periodo, venta real del periodo (con su % del presupuesto del mes y días con datos), plan del periodo y comparación contra el periodo anterior de igual largo; la barra es «Observado sobre plan del periodo».
 - Cierre proyectado y falta por día se muestran en una línea de «Contexto del mes», porque dependen de la meta mensual. Si hay días sin captura, el avance se calcula solo sobre los capturados y se avisa.
 - Mes a la fecha queda igual. «Cifras del mes» y las excepciones también respetan el rango elegido. Sin cambios de cálculo de pacing.
+
+### Hoy → «Plan del periodo» con el plan completo de las fechas, y corte oculto en «Personalizado»
+
+- Corrección: la tarjeta «Plan del periodo» sumaba solo el plan de los días capturados, por lo que con canales pendientes quedaba por debajo del plan real de las fechas. Ahora muestra el plan completo del periodo (todos los días y canales) y, si faltan capturas, indica «de lo capturado: $X».
+- Con días sin captura, el avance y la barra se rotulan «contra el plan de lo capturado» (comparan venta real contra el plan de los mismos días capturados, sin asumir cero en los pendientes) y la barra indica además el plan completo del periodo.
+- En «Personalizado» se oculta el selector de corte (el periodo lo definen «Desde» y «Hasta»); el contexto del mes sigue usando el corte vigente. Sin cambios de cálculo de pacing.
