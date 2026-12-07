@@ -833,3 +833,11 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Tercera opción del conmutador de Patrones (Perfil de día · Semanas · Tendencia vs año anterior). Una columna por canal, ordenadas de la venta más débil a la más fuerte; cada una con cuatro paneles (tráfico en su unidad, conversión, ticket y venta) acumulados día por día contra el mismo mes del año anterior.
 - Comparación alineada por día de la semana y solo con días que tienen venta capturada en ambos años. Conversión y ticket salen de totales acumulados. Menos de 7 días comparables se marca «indicativo»; sin mes del año anterior muestra «Sin historial». Incluye «Lectura» generada y tabla alternativa.
 - Sin insumos nuevos ni cambios de esquema: usa el histórico multi-mes que el tablero ya guarda.
+
+## Pedidos de pacientes nuevos (opcional), tablas compactas en móvil y escala de Tendencia
+
+- Esquema **v8.2**: campo opcional `pedidosNuevos` por día y canal (los pedidos de ese día que fueron de pacientes nuevos). Los archivos v7, v8 y v8.1 siguen siendo válidos y las llaves de almacenamiento no cambian.
+- Captura rápida: campo «De ellos, pacientes nuevos» (vacío = no se captura; no puede superar los pedidos reales). Importar CSV/XLSX acepta la columna `Pedidos_Nuevos` (si el archivo no la trae se conserva lo capturado); el machote CSV y la exportación XLSX la incluyen.
+- «Cifras del mes»: fila «De ellos, pacientes nuevos» con el acumulado y su % de los pedidos (solo de los días que tienen el dato). No es un driver del puente ni tiene plan, porque las sesiones no se separan en nuevas y recurrentes.
+- Móvil: las tablas de «Cifras del mes» se quedan como tabla compacta (la pantalla pasa de ~8,500 a ~4,600 px de alto) y se oculta la columna Delta %.
+- Tendencia vs año anterior: en conversión y ticket la escala cubre al menos ±10 % del valor, para no exagerar diferencias pequeñas.
