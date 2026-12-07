@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 105 de 105 verificaciones aprobadas.** Verificaciones fallidas: ninguna.
+**Resultado: 108 de 108 verificaciones aprobadas (ejecución del 2026-12-07).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -113,6 +113,9 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C103 | Tráfico y Conversión → Calidad del tráfico: puntuaciones, referencias por canal, reglas de decisión, ficha, acción y seguimiento | ✅ Aprobada | 11 comprobaciones |
 | C104 | Ingresos del export, ingreso por sesión y ticket por campaña, regla de ticket bajo, checklist de validación económica y prueba de escala | ✅ Aprobada | 11 comprobaciones |
 | C105 | Calidad del tráfico para orgánico, directo y CRM: selector de tipo, referencia propia, alerta de visibilidad, chequeos de directo, fatiga y prueba de control, acciones | ✅ Aprobada | 7 comprobaciones |
+| C106 | Revisión Diaria → Hoy sin pestañas: veredicto, «Señales por canal», puente, «Cifras del mes» con «Plan del periodo», cierre sin conversión ni ticket y simulador | ✅ Aprobada | 9 comprobaciones |
+| C107 | Revisión Diaria → Patrones → «Tendencia vs año anterior»: columnas por canal, orden, deltas exactos, lectura, tabla, canal único y «Sin historial» | ✅ Aprobada | 9 comprobaciones |
+| C108 | Pacientes nuevos opcionales (esquema v8.2): captura con validación, columna del machote CSV, respaldos v8.1/v8.2 y fila en «Cifras del mes» | ✅ Aprobada | 5 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -182,3 +185,8 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 - El benchmark por día de la semana corrige el ciclo semanal, pero no promociones del periodo base: hay que registrar los eventos para excluirlos.
 - El umbral de «estable» (la mitad del umbral de alertas) y el de duplicación del cruce (la mitad de la pérdida del dispositivo) son propuestos y quedan por calibrar con datos reales.
 
+
+## Nota del 2026-12-07
+
+- C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
+- Se agregan C106 a C108 para lo nuevo de la Revisión Diaria.
