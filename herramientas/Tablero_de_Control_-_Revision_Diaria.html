@@ -5360,16 +5360,20 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         function veredictoPeriodoHTML(Vn, mtd) {
             const faltaV = mtd.diasRestantesCalendario === 0 ? 'Cerrado' : (Vn.cumplida ? 'meta cumplida' : fmtMoneda(Vn.faltaDia) + '/día');
             const V = dhVentana(), keys = estadoApp.canal === 'consolidado' ? Object.keys(CONFIG_CANALES) : [estadoApp.canal], cons = keys.length > 1;
-            const dias = Math.round((new Date(V.fin + 'T12:00:00') - new Date(V.ini + 'T12:00:00')) / 864e5) + 1;
-            const pFin = igSuma(V.ini, -1), pIni = igSuma(pFin, -(dias - 1));
-            const cur = agregarVentanaRD(keys, V.ini, V.fin), prev = agregarVentanaRD(keys, pIni, pFin);
-            const aria = 'aria-label="¿Cumplo la meta del periodo?"', tag = `<span class="pm-tag">${V.ini} al ${V.fin} · ${dias} día(s)</span>`;
+            const corte = estadoApp.fechaCorte, finEf = V.fin > corte ? corte : V.fin;   // el periodo se acota al corte: los días por llegar no cuentan como falta de captura
+            const nDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5) + 1;
+            const dias = Math.max(0, nDias(V.ini, finEf)), porLlegar = V.fin > finEf ? nDias(finEf, V.fin) - 1 : 0;
+            const pFin = igSuma(V.ini, -1), pIni = igSuma(pFin, -(Math.max(dias, 1) - 1));
+            const cur = dias > 0 ? agregarVentanaRD(keys, V.ini, finEf) : { cap: 0 }, prev = agregarVentanaRD(keys, pIni, pFin);
+            const aria = 'aria-label="¿Cumplo la meta del periodo?"', tag = `<span class="pm-tag">${V.ini} al ${dias > 0 ? finEf : V.fin} · ${dias} día(s)${porLlegar ? ` · ${porLlegar} por llegar` : ''}</span>`;
             if (cur.cap === 0) return `<section class="pm-card pm-ver" ${aria}><div class="pm-ch"><h3>¿Cumplo la meta del periodo? ${tag}</h3></div><p class="pm-lect">Aún no hay venta capturada en esas fechas.</p></section>`;
             const avance = cur.planV > 0 ? cur.venta / cur.planV * 100 : null, dif = cur.venta - cur.planV, ok = avance !== null && avance >= PACING_OK;
-            const pctMes = Vn.mes > 0 ? cur.venta / Vn.mes * 100 : null, pctMesPlan = Vn.mes > 0 ? cur.planVTotal / Vn.mes * 100 : null;
+            const enMes = V.ini.slice(0, 7) === corte.slice(0, 7) && finEf.slice(0, 7) === corte.slice(0, 7);   // el presupuesto del mes solo aplica a fechas de ese mes
+            const pctMes = enMes && Vn.mes > 0 ? cur.venta / Vn.mes * 100 : null, pctMesPlan = enMes && Vn.mes > 0 ? cur.planVTotal / Vn.mes * 100 : null;
             let antV, antC;
-            if (prev.cap === 0 || prev.venta <= 0) { antV = '—'; antC = `Sin captura en ${pIni} al ${pFin}`; }
-            else { const igual = prev.cap === cur.cap, d = igual ? (cur.venta / prev.venta - 1) * 100 : ((cur.venta / cur.cap) / (prev.venta / prev.cap) - 1) * 100; antV = `<span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} %</span>`; antC = `vs ${pIni} al ${pFin} (${fmtMoneda(prev.venta)})${igual ? '' : ' · por día capturado'}`; }
+            const avPrev = prev.cap > 0 && prev.planV > 0 ? prev.venta / prev.planV * 100 : null;
+            if (avance === null || avPrev === null) { antV = '—'; antC = `Sin captura o sin plan en ${pIni} al ${pFin}`; }
+            else { const d = avance - avPrev; antV = `<span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} pp</span>`; antC = `cumplimiento ${avance.toFixed(1)} % vs ${avPrev.toFixed(1)} % de ${pIni} al ${pFin}${dias === 1 ? ' · día contra día, sin ajuste por día de la semana' : ''}`; }
             const kpi = (l, v, c, cls) => `<div class="pm-k${cls || ''}"><div class="pm-kl">${l}</div><div class="pm-kv">${v}</div><div class="pm-kc">${c}</div></div>`;
             const w = avance === null ? 0 : Math.max(0, Math.min(100, avance));
             const unidad = cons ? 'día-canal' : 'día(s)';
@@ -5380,7 +5384,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     ${kpi(cur.cap < cur.dias ? 'Avance contra el plan de lo capturado' : 'Avance contra el plan del periodo', avance === null ? '—' : avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan del periodo`, ' pm-k-main')}
                     ${kpi('Venta real del periodo', fmtMoneda(cur.venta), `${pctMes === null ? '' : pctMes.toFixed(1) + ' % del presupuesto del mes · '}${cur.cap} de ${cur.dias} ${unidad} con datos`, ' pm-k-obs')}
                     ${kpi('Plan del periodo', fmtMoneda(cur.planVTotal), `${pctMesPlan === null ? '' : pctMesPlan.toFixed(1) + ' % del presupuesto del mes'}${cur.cap < cur.dias ? ` · de lo capturado: ${fmtMoneda(cur.planV)}` : ''}`)}
-                    ${kpi('Contra el periodo anterior', antV, antC)}
+                    ${kpi('Cumplimiento vs periodo anterior', antV, antC)}
                 </div>
                 <div class="pm-pace"><div class="pm-pace-h"><span><strong>${cur.cap < cur.dias ? 'Observado sobre plan de lo capturado' : 'Observado sobre plan del periodo'}: <span class="${ok ? 'pm-pos' : 'pm-neg'}">${avance === null ? '—' : avance.toFixed(1) + ' %'}</span></strong> (${fmtMoneda(cur.venta)} de ${fmtMoneda(cur.planV)})</span><span>${cur.cap < cur.dias ? 'Plan de lo capturado' : 'Plan del periodo'}: <strong>100 %</strong></span></div>
                     <div class="pm-pt" role="img" aria-label="Observado ${avance === null ? 'sin plan' : avance.toFixed(1) + ' % del plan del periodo'}" style="margin:4px 0"><i class="${ok ? 'ok' : 'mal'}" style="left:0;width:${w.toFixed(2)}%"></i><span aria-hidden="true" style="position:absolute;right:0;top:-4px;bottom:-4px;width:2px;background:#14181f"></span></div>

@@ -990,11 +990,14 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     cambiarVentana('custom'); RANGO_VENT.ini = '2026-11-01'; RANGO_VENT.fin = '2026-11-07'; renderizarTodo();
     const t = ver().innerText, fx = document.getElementById('ventana-fechas');
     r.fechasVisibles = !!fx && !fx.classList.contains('hidden') && document.getElementById('vent-ini').value === '2026-11-01' && document.getElementById('vent-fin').value === '2026-11-07';
-    r.periodo = /¿Cumplo la meta del periodo\?/.test(t) && /2026-11-01 al 2026-11-07 · 7 día/.test(t) && /Observado sobre plan del periodo/.test(t) && /Contra el periodo anterior/.test(t) && /Contexto del mes/.test(t);
+    r.periodo = /¿Cumplo la meta del periodo\?/.test(t) && /2026-11-01 al 2026-11-07 · 7 día/.test(t) && /Observado sobre plan del periodo/.test(t) && /Cumplimiento vs periodo anterior/.test(t) && /Contexto del mes/.test(t);
     const reg = estadoApp.datos; const keys = Object.keys(CONFIG_CANALES); const ag = agregarVentanaRD(keys, '2026-11-01', '2026-11-07');
     r.cifraExacta = t.includes(fmtMoneda(ag.venta)) && t.includes(fmtMoneda(ag.planV));
     r.corteOculto = document.getElementById('corte-wrap').classList.contains('hidden');
     RANGO_VENT.ini = '2026-11-01'; RANGO_VENT.fin = '2026-11-30'; renderizarTodo(); { const a2 = agregarVentanaRD(keys, '2026-11-01', '2026-11-30'), t2 = ver().innerText; r.planCompleto = t2.includes(fmtMoneda(a2.planVTotal)) && (a2.cap >= a2.dias || (a2.planVTotal > a2.planV && /plan completo del periodo/.test(t2) && /Avance contra el plan de lo capturado/.test(t2))); }
+    RANGO_VENT.ini = '2026-10-20'; RANGO_VENT.fin = '2026-11-10'; renderizarTodo(); r.sinPctOtroMes = !/del presupuesto del mes/.test(ver().innerText);
+    RANGO_VENT.ini = '2026-11-25'; RANGO_VENT.fin = '2026-12-10'; renderizarTodo(); r.acotaAlCorte = /por llegar/.test(ver().innerText) && !/2026-12-10 · /.test(ver().innerText);
+    RANGO_VENT.ini = '2026-11-15'; RANGO_VENT.fin = '2026-11-15'; renderizarTodo(); r.compraCumplimientoPp = /[+−][\d.]+ pp/.test(ver().innerText) && /cumplimiento [\d.]+ % vs [\d.]+ %/.test(ver().innerText);
     semanaActualVentana(); r.semana = RANGO_VENT.ini <= estadoApp.fechaCorte && RANGO_VENT.fin >= estadoApp.fechaCorte && new Date(RANGO_VENT.ini + 'T12:00:00').getDay() === 1 && new Date(RANGO_VENT.fin + 'T12:00:00').getDay() === 0;
     RANGO_VENT.ini = RANGO_VENT.fin = null; cambiarVentana('mtd'); r.corteVisible = !document.getElementById('corte-wrap').classList.contains('hidden'); r.mesIgual = /¿Cumplo la meta del mes\?/.test(ver().innerText) && ver().querySelectorAll('.pm-vg .pm-k').length === 5;
     return r;
