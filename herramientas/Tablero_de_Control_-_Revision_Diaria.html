@@ -2663,7 +2663,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const dlt = (r, p) => (r !== null && p !== null && p > 0) ? (r / p - 1) * 100 : null;
             const celDelta = (d, f, dp, neg) => d === null ? '<td data-l="Delta">—</td><td data-l="Delta %">—</td>' : `<td data-l="Delta" class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${f(d)}</td><td data-l="Delta %" class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${dp === null ? '—' : sgn(dp) + Math.abs(dp).toFixed(1) + ' %'}</td>`;
             // Pedidos y clientes nuevos / recurrentes: salen de las líneas de pedido que ya carga Comercial (cliente_id); sin nube no se muestran
-            estadoApp.cifOpen = estadoApp.cifOpen || { d1: true };   // el acumulado por driver (con pedidos) se ve abierto de inicio
+            estadoApp.cifOpen = estadoApp.cifOpen || {};   // el detalle por driver y canal va cerrado de inicio; pedidos, ticket y venta se ven siempre arriba
             const ghC = (t, n) => `<tr class="pm-sub"><td colspan="${n}" class="pm-gh">${t}</td></tr>`;
             // Clientes nuevos y recurrentes: se ven dentro de la tarjeta del puente («Por qué…»), a continuación de los drivers (líneas de pedido que ya carga Comercial)
             cargarNuevosRec(iniCif, estadoApp.fechaCorte);
@@ -2701,8 +2701,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 out.push(filaCif('Venta', v, hay ? aggr.planV : null, fmtMoneda, 'mon'));
                 return out.join('');
             };
-            const cuerpoD1 = (esConsolidado ? bloqueCif('Consolidado · solo pedidos, ticket y venta (el tráfico no se suma)', agregarVentanaRD(keysC, iniCif, estadoApp.fechaCorte), null) : '')
-                + keysC.map(k => bloqueCif(CONFIG_CANALES[k].nombre, agregarVentanaRD([k], iniCif, estadoApp.fechaCorte), CONFIG_CANALES[k])).join('');
+            const cuerpoVis = bloqueCif(esConsolidado ? 'Consolidado' : CONFIG_CANALES[keysC[0]].nombre, agregarVentanaRD(keysC, iniCif, estadoApp.fechaCorte), null).replace(/^<tr class="pm-sub"><td colspan="5" class="pm-gh">[^<]*<\/td><\/tr>/, '');
+            const cuerpoD1 = keysC.map(k => bloqueCif(CONFIG_CANALES[k].nombre, agregarVentanaRD([k], iniCif, estadoApp.fechaCorte), CONFIG_CANALES[k])).join('');
             const capTot = agregarVentanaRD(keysC, iniCif, estadoApp.fechaCorte);
             const filaCie = (nom, M, f) => {
                 const sd = M.cierre === null;
@@ -2716,6 +2716,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             estadoApp.cifOpen = estadoApp.cifOpen || {};
             const cifrasHTML = `<section class="pm-card" aria-label="Cifras del mes">
                     <div class="pm-ch"><h3>Cifras del mes</h3><label class="pm-mut">Periodo <select class="pm-sel" onchange="cambiarVentana(this.value)" aria-label="Periodo de las cifras">${optVent}</select></label></div>
+                    <div class="pm-sen" style="padding:0 16px"><table class="pm-tabla pm-cif d1 num-tabular" aria-label="Pedidos, ticket y venta del periodo"><thead><tr><th scope="col">Driver · ${esConsolidado ? 'Consolidado' : CONFIG_CANALES[keysC[0]].nombre}</th><th scope="col">Acumulado</th><th scope="col">Plan del periodo</th><th scope="col">Delta</th><th scope="col">Delta %</th></tr></thead><tbody>${cuerpoVis}</tbody></table></div>
                     <details class="pm-como"${estadoApp.cifOpen.d1 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d1 = this.open"><summary>Acumulado, delta y plan por driver · ${VZ.nombre}</summary>
                         <p class="pm-mut">Plan del periodo = plan de los días con captura de ese periodo (tráfico, pedidos y venta de cada canal en su unidad).${capTot.dias && capTot.cap < capTot.dias ? ` Captura: ${capTot.cap} de ${capTot.dias} día-canal.` : ''}</p>
                         <div class="pm-sen"><table class="pm-tabla pm-cif d1 num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Acumulado</th><th scope="col">Plan del periodo</th><th scope="col">Delta</th><th scope="col">Delta %</th></tr></thead><tbody>${cuerpoD1}</tbody></table></div></details>

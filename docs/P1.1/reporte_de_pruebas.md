@@ -191,5 +191,5 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 ## Nota del 2026-12-07
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
-- C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos aparezca abierto de inicio.
+- C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos, Ticket y Venta estén visibles con el detalle por driver cerrado.
 - Se agregan C106 a C110 para lo nuevo de la Revisión Diaria.
