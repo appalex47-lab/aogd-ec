@@ -120,6 +120,16 @@
         .pm-clic { cursor: pointer; } .pm-clic:hover { background: #f6f8ff; }
         .pm-rev, .pm-sen thead th:last-child.pm-th-rev { text-align: left !important; } .pm-rev { min-width: 220px; }
         .pm-rev strong { display: block; }
+        @media (max-width: 720px) {
+            .pm-tabla.pm-cif { display: table; min-width: 0; width: 100%; }
+            .pm-tabla.pm-cif thead { display: table-header-group; } .pm-tabla.pm-cif tbody { display: table-row-group; }
+            .pm-tabla.pm-cif tr { display: table-row; padding: 0; } .pm-tabla.pm-cif th, .pm-tabla.pm-cif td { display: table-cell; padding: 6px 4px; font-size: 12px; text-align: right; vertical-align: top; }
+            .pm-tabla.pm-cif tbody th { padding: 6px 4px; font-size: 12px; text-align: left; } .pm-tabla.pm-cif thead th { padding: 6px 4px; font-size: 11px; }
+            .pm-tabla.pm-cif td::before { content: none; } .pm-tabla.pm-cif td strong { font-size: 12px; display: block; }
+            .pm-tabla.pm-cif .pm-sub th { padding: 6px 4px !important; } .pm-tabla.pm-cif td[colspan] { display: table-cell; }
+            .pm-tabla.pm-cif.d1 th:nth-child(5), .pm-tabla.pm-cif.d1 td:nth-child(5) { display: none; }
+            .pm-tabla.pm-cif td[colspan] { display: table-cell !important; }
+        }
         .pm-sel { border: 1px solid #cbd2dc; border-radius: 6px; padding: 3px 8px; font-size: 12px; background: #fff; width: auto !important; margin-left: 6px; }
         .pm-como > p.pm-mut { margin: 4px 0 8px; }
         .pm-sub td strong { font-size: 13px; }
@@ -310,7 +320,7 @@
                                 </div>
                                 <div>
                                     <div class="font-semibold text-slate-800">Guardar Respaldo (.json)</div>
-                                    <div class="text-xs text-slate-500">Exporta histórico, cortes y acciones (esquema v8.1)</div>
+                                    <div class="text-xs text-slate-500">Exporta histórico, cortes y acciones (esquema v8.2)</div>
                                 </div>
                             </button>
 
@@ -670,6 +680,10 @@
                             <input type="number" step="1" min="0" id="input-pedidos-real" placeholder="Vacío = sin captura" oninput="actualizarPreviewCR()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">De ellos, pacientes nuevos (#, opcional)</label>
+                            <input type="number" step="1" min="0" id="input-pedidos-nuevos" placeholder="Vacío = no se captura" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
                             <label id="label-input-sesiones-real" class="block text-xs font-semibold text-slate-700 mb-1">Sesiones Reales (#)</label>
                             <input type="number" step="1" min="0" id="input-sesiones-real" placeholder="Vacío = sin captura" oninput="actualizarPreviewCR()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
@@ -951,7 +965,7 @@
         // =====================================================================
         // 1. CONFIGURACIÓN METODOLÓGICA DE CANALES Y ESQUEMA v8.1
         // =====================================================================
-        const SCHEMA_VERSION = 'v8.1';
+        const SCHEMA_VERSION = 'v8.2';
         const STORAGE_KEY_HISTORICO = 'tablero_revision_multimes_v8_1';
         const STORAGE_KEY_MES_ACTIVO = 'tablero_mes_activo_v8_1';
         const STORAGE_KEY_CORTES = 'tablero_cortes_por_mes_v8_1';
@@ -1759,8 +1773,8 @@
             if (!data || typeof data !== 'object') {
                 return { valido: false, error: 'El archivo no contiene un objeto JSON válido.' };
             }
-            if (data.schemaVersion && !['v7', 'v8', 'v8.1'].includes(data.schemaVersion)) {
-                return { valido: false, error: `Versión de esquema incompatible (${data.schemaVersion}). Se esperaba v7, v8 o v8.1.` };
+            if (data.schemaVersion && !['v7', 'v8', 'v8.1', 'v8.2'].includes(data.schemaVersion)) {
+                return { valido: false, error: `Versión de esquema incompatible (${data.schemaVersion}). Se esperaba v7, v8, v8.1 o v8.2.` };
             }
             if (!data.historico || typeof data.historico !== 'object' || Array.isArray(data.historico)) {
                 return { valido: false, error: 'Falta el nodo obligatorio "historico" o tiene estructura inválida.' };
@@ -2630,6 +2644,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const out = [ghC(nom, 5)];
                 if (cfg) out.push(filaCif(cfg.etiquetaTrafico, ses, hay ? aggr.planS : null, fmtNumero, 'n'));
                 out.push(filaCif('Pedidos', p, hay ? aggr.planP : null, fmtNumero, 'n'));
+                if (hay && aggr.diasNuevos > 0) out.push(`<tr class="pm-sub"><th scope="row" data-l="">De ellos, pacientes nuevos</th><td data-l="Acumulado"><strong>${fmtNumero(aggr.nuevos)}</strong><small>${aggr.pedConNuevos > 0 ? (aggr.nuevos / aggr.pedConNuevos * 100).toFixed(1) + ' % de los pedidos' : ''}${aggr.diasNuevos < aggr.cap ? ` · ${aggr.diasNuevos}/${aggr.cap} días` : ''}</small></td><td data-l="Plan del periodo">—</td><td data-l="Delta">—</td><td data-l="Delta %">—</td></tr>`);
                 if (cfg) out.push(filaCif('Conversión (CR)', crR, crP, v2 => v2.toFixed(2) + ' %', 'pp'));
                 out.push(filaCif('Ticket promedio', tkR, tkP, fmtMoneda, 'mon'));
                 out.push(filaCif('Venta', v, hay ? aggr.planV : null, fmtMoneda, 'mon'));
@@ -2652,11 +2667,11 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     <div class="pm-ch"><h3>Cifras del mes</h3><label class="pm-mut">Periodo <select class="pm-sel" onchange="cambiarVentana(this.value)" aria-label="Periodo de las cifras">${optVent}</select></label></div>
                     <details class="pm-como"${estadoApp.cifOpen.d1 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d1 = this.open"><summary>Acumulado, delta y plan por driver · ${VZ.nombre}</summary>
                         <p class="pm-mut">Plan del periodo = plan de los días con captura de ese periodo (tráfico, pedidos y venta de cada canal en su unidad).${capTot.dias && capTot.cap < capTot.dias ? ` Captura: ${capTot.cap} de ${capTot.dias} día-canal.` : ''}</p>
-                        <div class="pm-sen"><table class="pm-tabla num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Acumulado</th><th scope="col">Plan del periodo</th><th scope="col">Delta</th><th scope="col">Delta %</th></tr></thead><tbody>${cuerpoD1}</tbody></table></div></details>
+                        <div class="pm-sen"><table class="pm-tabla pm-cif d1 num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Acumulado</th><th scope="col">Plan del periodo</th><th scope="col">Delta</th><th scope="col">Delta %</th></tr></thead><tbody>${cuerpoD1}</tbody></table></div></details>
                     <details class="pm-como"${estadoApp.cifOpen.d2 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d2 = this.open"><summary>Cierre proyectado y simulador What-If</summary>
                         ${avisoPocos}
                         <p class="pm-mut">Cierre = real + (real ÷ plan de lo capturado) × (plan no capturado + plan restante), sobre el mes completo. La conversión y el ticket no llevan cierre propio: salen de los totales de pedidos, tráfico y venta.</p>
-                        <div class="pm-sen"><table class="pm-tabla num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Real</th><th scope="col">Cierre proyectado</th><th scope="col">Meta del mes</th><th scope="col">Delta del cierre</th><th scope="col">Falta por día</th></tr></thead><tbody>${cuerpoD2}</tbody></table></div></details>
+                        <div class="pm-sen"><table class="pm-tabla pm-cif num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Real</th><th scope="col">Cierre proyectado</th><th scope="col">Meta del mes</th><th scope="col">Delta del cierre</th><th scope="col">Falta por día</th></tr></thead><tbody>${cuerpoD2}</tbody></table></div></details>
                     <details class="pm-como"><summary>Cómo se calcula</summary><div>
                         <p><strong>Avance</strong> = real ÷ plan al corte (con captura parcial, contra el plan de lo capturado). <strong>CR</strong> = pedidos ÷ tráfico y <strong>ticket</strong> = venta ÷ pedidos, siempre con totales (nunca promedios de tasas).</p>
                         <p><strong>Puente</strong>: Venta = Tráfico × CR × Ticket, repartido con logaritmos para que los tres efectos sumen exactamente la brecha. Un efecto cuenta como pérdida si supera el ${PACING_METAS.materialidadPct} % del plan. Documento completo: <code>docs/metodologia_revision_diaria.md</code>.</p>
@@ -3873,6 +3888,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 document.getElementById('input-venta-real').value = esNumeroValidoNoNegativo(existente.ventaReal) ? existente.ventaReal : '';
                 document.getElementById('input-pedidos-real').value = esNumeroValidoNoNegativo(existente.pedidosReal) ? existente.pedidosReal : '';
                 document.getElementById('input-sesiones-real').value = esNumeroValidoNoNegativo(existente.sesionesReal) ? existente.sesionesReal : '';
+                document.getElementById('input-pedidos-nuevos').value = esNumeroValidoNoNegativo(existente.pedidosNuevos) ? existente.pedidosNuevos : '';
                 document.getElementById('input-venta-plan').value = existente.ventaPlan || '';
                 document.getElementById('input-pedidos-plan').value = existente.pedidosPlan || '';
                 document.getElementById('input-sesiones-plan').value = existente.sesionesPlan || '';
@@ -3881,6 +3897,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 document.getElementById('input-venta-real').value = '';
                 document.getElementById('input-pedidos-real').value = '';
                 document.getElementById('input-sesiones-real').value = '';
+                document.getElementById('input-pedidos-nuevos').value = '';
                 document.getElementById('input-venta-plan').value = '';
                 document.getElementById('input-pedidos-plan').value = '';
                 document.getElementById('input-sesiones-plan').value = '';
@@ -3951,6 +3968,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const ventaReal = vRealRaw === '' ? null : parseFloat(vRealRaw);
             const pedidosReal = pRealRaw === '' ? null : parseInt(pRealRaw, 10);
             const sesionesReal = sRealRaw === '' ? null : parseInt(sRealRaw, 10);
+            const nuevosRaw = document.getElementById('input-pedidos-nuevos').value.trim();
+            const pedidosNuevos = nuevosRaw === '' ? null : parseInt(nuevosRaw, 10);
 
             const ventaPlan = parseFloat(document.getElementById('input-venta-plan').value);
             const pedidosPlan = parseFloat(document.getElementById('input-pedidos-plan').value);
@@ -3969,6 +3988,11 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const tieneAlgunReal = false, tieneTodosReales = true;   // venta y pedidos vienen de Comercial: ya no hay captura parcial
             if (tieneAlgunReal && !tieneTodosReales) {
                 errBox.textContent = 'Captura incompleta: completa Venta, Pedidos e Interacciones (usa 0 si hubo cero actividad explícita, o déjalos todos vacíos si aún no cierra).';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (pedidosNuevos !== null && (isNaN(pedidosNuevos) || pedidosNuevos < 0 || (pedidosReal !== null && pedidosNuevos > pedidosReal))) {
+                errBox.textContent = 'Los pedidos de pacientes nuevos deben ser un número válido y no pueden superar los pedidos reales.';
                 errBox.classList.remove('hidden');
                 return;
             }
@@ -4001,6 +4025,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 sesionesReal,
                 sesionesPlan: isNaN(sesionesPlan) ? 0 : sesionesPlan
             };
+            if (pedidosNuevos !== null) nuevoRegistro.pedidosNuevos = pedidosNuevos;
             if (canalModal === 'whatsapp' || canalModal === 'llamadas') {   // venta y pedidos provisionales hasta que Comercial los tenga
                 const previo = idx >= 0 ? registros[idx] : null;
                 nuevoRegistro.ventaManual = ventaReal !== null ? ventaReal : null; nuevoRegistro.pedidosManual = pedidosReal !== null ? pedidosReal : null;
@@ -4079,7 +4104,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 'Interacciones_Real',
                 'Interacciones_Plan',
                 'Venta_Real',
-                'Pedidos_Real'
+                'Pedidos_Real',
+                'Pedidos_Nuevos'
             ];
 
             const lineas = [encabezados.join(',')];
@@ -4097,7 +4123,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                         esNumeroValidoNoNegativo(r.sesionesReal) ? r.sesionesReal : '',
                         r.sesionesPlan || 0,
                         (cKey === 'whatsapp' || cKey === 'llamadas') && esNumeroValidoNoNegativo(r.ventaManual) ? r.ventaManual : '',
-                        (cKey === 'whatsapp' || cKey === 'llamadas') && esNumeroValidoNoNegativo(r.pedidosManual) ? r.pedidosManual : ''
+                        (cKey === 'whatsapp' || cKey === 'llamadas') && esNumeroValidoNoNegativo(r.pedidosManual) ? r.pedidosManual : '',
+                        esNumeroValidoNoNegativo(r.pedidosNuevos) ? r.pedidosNuevos : ''
                     ].join(','));
                 });
             });
@@ -4269,6 +4296,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     const ventaPlan = limpiarNumero(getCol(['venta plan', 'venta_plan', 'plan venta', 'meta venta']));
                     const pedidosReal = limpiarNumero(getCol(['pedidos real', 'pedidos_real', 'real pedidos']));
                     const pedidosPlan = limpiarNumero(getCol(['pedidos plan', 'pedidos_plan', 'plan pedidos']));
+                    const pedidosNuevos = limpiarNumero(getCol(['pedidos nuevos', 'pedidos_nuevos', 'pacientes nuevos', 'pacientes_nuevos']));
                     const sesionesReal = limpiarNumero(getCol(['sesiones real', 'llamadas real', 'mensajes real', 'interacciones real', 'interacciones_real', 'trafico real']));
                     const sesionesPlan = limpiarNumero(getCol(['sesiones plan', 'llamadas plan', 'mensajes plan', 'interacciones plan', 'interacciones_plan', 'trafico plan']));
 
@@ -4307,7 +4335,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                         pedidosReal,
                         pedidosPlan: pedidosPlan !== null ? pedidosPlan : 0,
                         sesionesReal,
-                        sesionesPlan: sesionesPlan !== null ? sesionesPlan : 0
+                        sesionesPlan: sesionesPlan !== null ? sesionesPlan : 0,
+                        pedidosNuevos: esNumeroValidoNoNegativo(pedidosNuevos) && (!esNumeroValidoNoNegativo(pedidosReal) || pedidosNuevos <= pedidosReal) ? pedidosNuevos : null
                     });
                 });
             });
@@ -4426,6 +4455,9 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     sesionesReal: (FUENTE.activa && (item.canal === 'ecommerce' || item.canal === 'app')) ? null : item.sesionesReal,   // Web y App: sesiones de Tráfico
                     sesionesPlan: item.sesionesPlan
                 };
+                const previoNuevos = idx >= 0 ? lista[idx].pedidosNuevos : undefined;
+                const nuevosVal = esNumeroValidoNoNegativo(item.pedidosNuevos) ? item.pedidosNuevos : (esNumeroValidoNoNegativo(previoNuevos) ? previoNuevos : null);
+                if (nuevosVal !== null) obj.pedidosNuevos = nuevosVal;   // opcional: si el archivo no trae la columna se conserva lo capturado
                 if (idx >= 0) lista[idx] = obj;
                 else lista.push(obj);
             });
@@ -4459,6 +4491,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                         Venta_Plan: r.ventaPlan,
                         Pedidos_Real: esNumeroValidoNoNegativo(r.pedidosReal) ? r.pedidosReal : '',
                         Pedidos_Plan: r.pedidosPlan,
+                        Pedidos_Nuevos: esNumeroValidoNoNegativo(r.pedidosNuevos) ? r.pedidosNuevos : '',
                         [`${cfg.etiquetaTrafico}_Real`]: esNumeroValidoNoNegativo(r.sesionesReal) ? r.sesionesReal : '',
                         [`${cfg.etiquetaTrafico}_Plan`]: r.sesionesPlan,
                         CR_Real_Pct: ev.camposCompletos ? Number(calcularCR(r.pedidosReal, r.sesionesReal).toFixed(2)) : '',
@@ -5213,11 +5246,12 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             el.innerHTML = VENTANAS_RD.map(([k, n]) => `<option value="${k}" ${estadoApp.ventana === k ? 'selected' : ''}>${n}</option>`).join('');
         }
         function agregarVentanaRD(cKeys, desde, hasta) {
-            const a = { venta: 0, pedidos: 0, ses: 0, planV: 0, planP: 0, planS: 0, planVTotal: 0, dias: 0, cap: 0 };
+            const a = { venta: 0, pedidos: 0, ses: 0, planV: 0, planP: 0, planS: 0, planVTotal: 0, dias: 0, cap: 0, nuevos: 0, pedConNuevos: 0, diasNuevos: 0 };
             cKeys.forEach(k => Object.values(estadoApp.historico).forEach(mes => (mes[k] || []).forEach(r => {
                 if (r.fecha < desde || r.fecha > hasta) return; a.dias++; a.planVTotal += Number(r.ventaPlan || 0);
                 if (!esNumeroValidoNoNegativo(r.ventaReal)) return; a.cap++;
                 a.venta += Number(r.ventaReal); a.pedidos += Number(r.pedidosReal || 0); a.ses += Number(r.sesionesReal || 0);
+                if (esNumeroValidoNoNegativo(r.pedidosNuevos)) { a.nuevos += Number(r.pedidosNuevos); a.pedConNuevos += Number(r.pedidosReal || 0); a.diasNuevos++; }
                 a.planV += Number(r.ventaPlan || 0); a.planP += Number(r.pedidosPlan || 0); a.planS += Number(r.sesionesPlan || 0);
             })));
             return a;
@@ -5347,8 +5381,10 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const lin = (v, lo, hi, dash, col) => { const n = v.length, pts = v.map((x, i) => [PX + (W - 2 * PX) * (n < 2 ? 1 : i / (n - 1)), H - PY - (H - 2 * PY) * (hi > lo ? (x - lo) / (hi - lo) : .5)]); return { d: `<path d="M${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L')}" fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`, fin: pts[pts.length - 1] }; };
             const dpct = (a, b) => b > 0 ? (a / b - 1) * 100 : null;
             const chipD = d => d === null ? '<b>—</b>' : `<b class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)} %</b>`;
-            const panel = (nom, a, b, fmt) => {
-                const ra = a[a.length - 1], rb = b[b.length - 1], lo = Math.min(...a, ...b) * .97, hi = Math.max(...a, ...b) * 1.03, A = lin(a, lo, hi, false, '#2540d9'), B = lin(b, lo, hi, true, '#8b93a1');
+            const panel = (nom, a, b, fmt, razon) => {
+                const ra = a[a.length - 1], rb = b[b.length - 1], mx = Math.max(...a, ...b), mn = Math.min(...a, ...b), med = (ra + rb) / 2;
+                // Conversión y ticket: la escala cubre al menos ±10 % del valor, para que una diferencia pequeña no parezca grande
+                const lo = razon ? Math.min(mn, med * .9) : mn * .97, hi = razon ? Math.max(mx, med * 1.1) : mx * 1.03, A = lin(a, lo, hi, false, '#2540d9'), B = lin(b, lo, hi, true, '#8b93a1');
                 return `<div class="tn-pn"><div class="tn-pnh"><span>${nom}</span>${chipD(dpct(ra, rb))}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nom}: este año ${fmt(ra)}, año anterior ${fmt(rb)}"><line x1="${PX}" x2="${W - PX}" y1="${H - PY}" y2="${H - PY}" stroke="#e1e4ea"/>${B.d}${A.d}<circle cx="${A.fin[0].toFixed(1)}" cy="${A.fin[1].toFixed(1)}" r="4" fill="#2540d9" stroke="#fff" stroke-width="2"/></svg><div class="tn-pnv"><span><i class="tn-k"></i>${fmt(ra)}</span><span class="m"><i class="tn-k b"></i>${fmt(rb)}</span></div></div>`;
             };
             const pctF = v => v.toFixed(2) + ' %', rows = [], cols = [];
@@ -5359,7 +5395,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const crA = ratio(T.a.p, T.a.s).map(v => v * 100), crB = ratio(T.b.p, T.b.s).map(v => v * 100), tkA = ratio(T.a.v, T.a.p), tkB = ratio(T.b.v, T.b.p);
                 const dr = { trafico: dpct(L(T.a.s), L(T.b.s)), cr: dpct(L(crA), L(crB)), ticket: dpct(L(tkA), L(tkB)), venta: dpct(L(T.a.v), L(T.b.v)) };
                 [[cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero], ['Conversión', crA, crB, pctF], ['Ticket', tkA, tkB, fmtMoneda], ['Venta', T.a.v, T.b.v, fmtMoneda]].forEach(([n, a, b, f]) => rows.push(`<tr><td>${cfg.nombre}</td><td>${n}</td><td>${f(L(a))}</td><td>${f(L(b))}</td><td class="${dpct(L(a), L(b)) >= 0 ? 'pm-pos' : 'pm-neg'}">${dpct(L(a), L(b)) === null ? '—' : (dpct(L(a), L(b)) >= 0 ? '▲ ' : '▼ ') + Math.abs(dpct(L(a), L(b))).toFixed(1) + ' %'}</td></tr>`));
-                cols.push({ k, d: dr.venta, dr, n: T.n, cfg, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Venta ${chipD(dr.venta)} vs año anterior · ${T.n} días comparables</div>${panel(cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero)}${panel('Conversión', crA, crB, pctF)}${panel('Ticket', tkA, tkB, fmtMoneda)}${panel('Venta', T.a.v, T.b.v, fmtMoneda)}</div>` });
+                cols.push({ k, d: dr.venta, dr, n: T.n, cfg, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Venta ${chipD(dr.venta)} vs año anterior · ${T.n} días comparables</div>${panel(cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero)}${panel('Conversión', crA, crB, pctF, true)}${panel('Ticket', tkA, tkB, fmtMoneda, true)}${panel('Venta', T.a.v, T.b.v, fmtMoneda)}</div>` });
             });
             const con = cols.filter(c => c.d !== null).sort((x, y) => x.d - y.d), sin = cols.filter(c => c.d === null);
             const cab = `<div class="tn-bar"><div><h3>${cap(nomMes)} ${yy}, contra ${cap(nomMes)} ${Number(yy) - 1}</h3><div class="pm-mut">Acumulado del mes, comparado por día de la semana (lunes con lunes), solo días con venta capturada en ambos años</div></div><div class="tn-lg"><span><i class="tn-k"></i>Este año</span><span><i class="tn-k b"></i>Año anterior</span></div></div>`;
@@ -5371,7 +5407,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             el.innerHTML = `${cab}${indic ? `<div class="tn-bar" style="border:0;padding-bottom:0">${indic}</div>` : ''}<div class="tn-grid" style="--n:${con.length + sin.length}">${[...con, ...sin].map(c => c.html).join('')}</div>
                 ${esCons || con.length ? `<p class="tn-lect"><strong>Lectura:</strong> ${lect}</p>` : ''}
                 <details class="pm-como"><summary>Ver como tabla</summary><div class="pm-sen"><table class="tn-tab num-tabular" style="width:100%;border-collapse:collapse"><thead><tr><th>Canal</th><th>Driver</th><th>Este año</th><th>Año anterior</th><th>Δ %</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>
-                <div class="tn-note">Cada línea acumula el mes día por día. Conversión y ticket son cocientes de totales acumulados (pedidos ÷ tráfico, venta ÷ pedidos), nunca promedios de tasas diarias. Cada panel ajusta su propia escala. Con menos de 7 días comparables se marca «indicativo».</div>`;
+                <div class="tn-note">Cada línea acumula el mes día por día. Conversión y ticket son cocientes de totales acumulados (pedidos ÷ tráfico, venta ÷ pedidos), nunca promedios de tasas diarias. En conversión y ticket la escala cubre al menos ±10 % del valor; en tráfico y venta empieza cerca de cero. Con menos de 7 días comparables se marca «indicativo».</div>`;
         }
 
         function renderizarTodo() {
