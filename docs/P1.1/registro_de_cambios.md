@@ -895,6 +895,14 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - **Configuración:** botón discreto «Configuración» en el encabezado, junto a Acciones. La barra de pasos queda solo con 1 · Hoy → 2 · Detalle → 3 · Patrones → 4 · Cierre. Sigue la entrada «Configuración e integridad» en Utilidades y el chip de datos.
 - Sin cambios en cálculos, en la Suite QA de la página (28 de 28 casos, igual que antes) ni en el esquema JSON v8.1.
 
+### Tráfico y Conversión · 1 · Adquisición sin tablas duplicadas
+
+- **Campañas:** se quitan «Detalle por campaña», «Alertas por campaña», las cuatro tarjetas (campañas activas, mejor tipo, mejor campaña, campaña a revisar) y las dos tablas «Por tipo» y «Por intención». En su lugar: una línea de resumen (campañas, % de sesiones y % de pedidos), «Qué hacer esta semana», una sola tabla «Campañas por acción» y una tabla «Campañas agrupadas por» con selector Tipo | Intención.
+- **Campañas por acción:** cada fila suma CR contra su normal, tendencia y eficiencia, una marca con el nivel de la alerta si la tiene y, al hacer clic, su alerta (causa raíz, dinero en riesgo, qué revisar, «+ Acción» con causa e impacto pre-llenados), la lectura del perfil, el funnel por paso y los dos números de pedidos. «Expandir todo» y «Contraer todo» disponibles. Las campañas con poco volumen se listan en un plegable en lugar de perderse.
+- **Fuentes de tráfico:** las alertas y oportunidades pasan al detalle de la fila de su fuente. Una alerta sin fila en la tabla se muestra aparte, nunca se pierde.
+- **Eficiencia:** el texto de ayuda deja de decir «de las campañas» (aparecía también en Fuentes y Dispositivo); ahora dice «del grupo que se compara». Sin cambio de cálculo.
+- **Móvil:** el título y la nota de cada tabla ya no se aprietan a un renglón de ~100 px (ancho mínimo de 14 rem).
+- Sin cambios en cálculos, reglas de alerta, perfiles, columnas del CSV ni exportaciones.
 ### Clientes contra el mes pasado y el año pasado; barra de Pedidos con meta
 
 - **Clientes:** el bloque «Y los clientes» suma una tabla con clientes nuevos, recurrentes y en total: este periodo, mes pasado y año pasado, cada uno con su cambio en %. El mes pasado usa las mismas fechas un mes atrás (con el día ajustado si el mes tiene menos días) y la misma regla de 180 días. Si no hay datos del mes pasado, esa columna muestra «—» y un aviso, sin afectar lo demás. En celular cada cifra lleva su etiqueta.

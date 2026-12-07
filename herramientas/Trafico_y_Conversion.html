@@ -1281,7 +1281,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (!peor && p < 1) return '<span class="text-slate-400">—</span>';
         return `${peor ? `<div class="text-xs font-bold text-slate-800 break-words">${peor}</div>` : ''}${p >= 1 ? `<div class="text-xs font-bold text-rose-700 num-tabular whitespace-nowrap">≈ ${fmtN(p)} ped. menos</div>` : ''}`;
     };
-    function detalleCompacto(g, uni, extra, tipoAccion, tituloAccion) {
+    function detalleCompacto(g, uni, extra, tipoAccion, tituloAccion, sinBoton) {
         const dec = g.diag && g.diag.dec, pf = g.perfil;
         const pasos = dec ? dec.pasos.map(p => { const pr = deltaRel(p.act, p.base), c = p.contrib;
             return `<tr><td class="py-1 pr-2 text-slate-700">${p.paso.n}</td><td class="py-1 text-right num-tabular whitespace-nowrap">${fmtPaso(p.paso, p.act)}</td><td class="py-1 text-right num-tabular text-slate-500 whitespace-nowrap">${fmtPaso(p.paso, p.base)}</td>
@@ -1299,7 +1299,20 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <div class="min-w-0 space-y-2"><div class="text-xs font-extrabold uppercase text-slate-500">Dos números, dos preguntas</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente a su propio normal:</span> ${p >= 1 ? `<strong class="text-rose-700">≈ ${fmtN(p)} pedidos menos</strong>${(g.delta !== null && g.delta > -S.config.umbral) ? ' <span class="text-slate-500">(dentro del margen de alerta)</span>' : ''}` : '<strong>sin pérdida</strong>'}</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares:</span> ${gap >= 1 ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : '<strong>en línea o por encima</strong>'}</div>
-                <div>${botonAccion(tipoAccion, tituloAccion, plano)}</div></div></div>`;
+                ${sinBoton ? '' : `<div>${botonAccion(tipoAccion, tituloAccion, plano)}</div>`}</div></div>`;
+    }
+    // Las alertas y oportunidades de una fila viven dentro de su detalle (antes eran un panel aparte que repetía las mismas filas).
+    function alertasDe(arr, op, titulo) { return [...arr.filter(a => a.titulo === titulo), ...op.filter(a => a.titulo === titulo).map(a => Object.assign({}, a, { oportunidad: true }))]; }
+    function chipAlertaFila(alertas) {
+        const a = (alertas || [])[0]; if (!a) return '';
+        const sv = SEVERIDAD[a.nivel || a.sev] || SEVERIDAD.alerta;
+        return `<div class="mt-1"><span class="inline-block px-1.5 py-0.5 rounded-md text-xs font-extrabold ${a.oportunidad ? 'bg-emerald-100 text-emerald-800' : sv.etiquetaClase}">${a.oportunidad ? 'Rinde sobre su normal' : sv.etiqueta}</span></div>`;
+    }
+    function listaAlertasFila(alertas) { return alertas && alertas.length ? `<ul class="space-y-2 p-4 pb-0">${alertas.map(a => itemAlerta(a)).join('')}</ul>` : ''; }
+    // Alertas cuya fila no está en la tabla (poco volumen o fuera del tope de filas): se muestran aparte para no perderlas.
+    function alertasHuerfanas(arr, op, titulosEnTabla, vacio) {
+        const f = arr.filter(a => !titulosEnTabla.has(a.titulo)), o = op.filter(a => !titulosEnTabla.has(a.titulo));
+        return (f.length || o.length) ? `<div class="space-y-3">${f.length ? panelAlertas('Otras alertas (sin fila en la tabla)', f, vacio) : ''}${o.length ? panelOportunidades(o) : ''}</div>` : '';
     }
     function tablaCompacta(c) {
         const filas = c.items.map((g, i) => {
@@ -1307,7 +1320,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             const clave = `${c.id}|${m.clave}`;
             const abierto = m.sinDetalle ? false : (clave in S.abiertos ? S.abiertos[clave] : false);
             const fila = `<tr id="fila-${c.id}-${i}" data-clave="${esc(m.clave)}" ${m.sinDetalle ? '' : `onclick="alternarDetalle('${c.id}', ${i})" aria-expanded="${abierto}"`} class="align-middle ${m.sinDetalle ? 'bg-slate-50' : 'cursor-pointer hover:bg-slate-50'}">
-                <td class="px-3 py-2.5 ${m.sangria ? 'pl-6' : ''} ${m.alerta ? 'border-l-4 border-l-rose-300' : ''}" ${m.alerta ? 'title="Tiene una alerta activa"' : ''}><div class="${m.sinDetalle ? 'font-extrabold' : 'font-bold'} text-xs sm:text-sm text-slate-900 break-words max-w-[240px]">${esc(m.nombre)}</div>${m.sub ? `<div class="text-xs text-slate-500 break-words max-w-[240px]">${esc(m.sub)}</div>` : ''}</td>
+                <td class="px-3 py-2.5 ${m.sangria ? 'pl-6' : ''} ${m.alerta ? 'border-l-4 border-l-rose-300' : ''}" ${m.alerta ? 'title="Tiene una alerta activa"' : ''}><div class="${m.sinDetalle ? 'font-extrabold' : 'font-bold'} text-xs sm:text-sm text-slate-900 break-words max-w-[240px]">${esc(m.nombre)}</div>${m.sub ? `<div class="text-xs text-slate-500 break-words max-w-[240px]">${esc(m.sub)}</div>` : ''}${chipAlertaFila(m.alertas)}</td>
                 <td class="px-3 py-2.5 text-right num-tabular"><div class="text-sm">${fmtN(g.t.ses)}</div><div class="text-xs text-slate-500 whitespace-nowrap">${fmtP(m.mix, 1)} del total</div></td>
                 <td class="px-3 py-2.5 text-right num-tabular"><div class="text-sm font-bold">${fmtP(g.cr)}</div><div class="text-xs text-slate-500 whitespace-nowrap">normal ${fmtP(g.crB)}</div></td>
                 <td class="px-3 py-2.5 text-right">${chipTend(g.delta)}</td>
@@ -1315,12 +1328,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <td class="px-3 py-2.5">${g.perfil ? chipPerfil(g.perfil) : '<span class="text-slate-400">—</span>'}</td>
                 <td class="px-3 py-2.5 text-right">${celdaImpacto(g)}</td>
                 <td class="px-2 text-slate-500 text-center w-6">${m.sinDetalle ? '' : `<span id="chev-${c.id}-${i}" class="inline-block transition-transform ${abierto ? 'rotate-180' : ''}">▾</span>`}</td></tr>`;
-            const det = m.sinDetalle ? '' : `<tr id="det-${c.id}-${i}" class="${abierto ? '' : 'hidden'}"><td colspan="8" class="p-0 border-b border-slate-200">${detalleCompacto(g, c.uni, m.extra, c.tipoAccion, m.tituloAccion)}</td></tr>`;
+            const det = m.sinDetalle ? '' : `<tr id="det-${c.id}-${i}" class="${abierto ? '' : 'hidden'}"><td colspan="8" class="p-0 border-b border-slate-200">${listaAlertasFila(m.alertas)}${detalleCompacto(g, c.uni, m.extra, c.tipoAccion, m.tituloAccion, (m.alertas || []).length > 0)}</td></tr>`;
             return fila + det;
         }).join('');
         return `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
             <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0 flex-1"><h3 class="text-sm font-extrabold text-slate-900">${c.titulo}</h3><p class="text-xs text-slate-500">${c.nota}</p>${c.derecha ? `<p class="mt-1 text-xs font-bold ${c.derechaClase || 'text-slate-600'}">${c.derecha}</p>` : ''}</div>
+                <div class="min-w-[14rem] flex-1"><h3 class="text-sm font-extrabold text-slate-900">${c.titulo}</h3><p class="text-xs text-slate-500">${c.nota}</p>${c.derecha ? `<p class="mt-1 text-xs font-bold ${c.derechaClase || 'text-slate-600'}">${c.derecha}</p>` : ''}</div>
                 <div class="shrink-0 flex items-center gap-1.5" data-pdf-ocultar="true">
                     <button type="button" onclick="expandirTodo('${c.id}', true)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Expandir todo</button>
                     <button type="button" onclick="expandirTodo('${c.id}', false)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Contraer todo</button></div>
@@ -1343,24 +1356,23 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function renderFuentes(A) {
         const grupos = [...agrupar(A.V.rows, r => grupoFuente(r.s))].map(([g, rows]) => ({ g, t: sumar(rows) })).sort((a, b) => b.t.ses - a.t.ses);
         const tarjetasG = grupos.map(x => `<div class="rounded-2xl bg-white border border-slate-200 p-3"><div class="text-xs font-bold uppercase text-slate-500">${x.g}</div><div class="text-lg font-extrabold num-tabular">${fmtN(x.t.ses)}</div><div class="text-xs text-slate-500">${fmtP(div(x.t.ses, A.total.t.ses), 1)} del tráfico · CR ${fmtP(crDe(x.t))}</div></div>`).join('');
-        const alertasF = new Set(A.alertasPorDim.Fuente.filter(x => x.sev !== 'aviso').map(x => x.titulo));
+        const alertasF = new Set(A.alertasPorDim.Fuente.filter(x => x.sev !== 'aviso').map(x => x.titulo)), enTablaF = new Set(A.porFuente.map(f => f.fuente));
         const tablaF = tablaCompacta({ id: 'fuentes', titulo: 'Perfil de las fuentes de tráfico', col1: 'Fuente / medio', items: A.porFuente, uni: { crU: A.total.cr }, tipoAccion: 'Fuente',
-            nota: 'El Perfil combina cuánto pesa la fuente en el tráfico con su Eficiencia (CR de la fuente ÷ CR promedio de las fuentes) y dice qué hacer. Clic en una fila para ver su detalle; la marca roja de la izquierda indica que tiene una alerta.',
+            nota: 'El Perfil combina cuánto pesa la fuente en el tráfico con su Eficiencia (CR de la fuente ÷ CR promedio de las fuentes) y dice qué hacer. Clic en una fila para ver su detalle y, si la tiene, su alerta con la causa raíz y qué revisar; la marca roja de la izquierda indica que tiene una alerta.',
             derecha: `${fmtP(A.pctBaja, 1)} de las sesiones vienen de fuentes que convierten menos de la mitad que el promedio`, derechaClase: A.pctBaja > 20 ? 'text-rose-700' : 'text-slate-600',
-            filaDe: f => ({ nombre: f.fuente, sub: f.grupo, clave: f.fuente, mix: f.mix, alerta: alertasF.has(f.fuente), tituloAccion: f.fuente }) });
+            filaDe: f => ({ nombre: f.fuente, sub: f.grupo, clave: f.fuente, mix: f.mix, alerta: alertasF.has(f.fuente), alertas: alertasDe(A.alertasPorDim.Fuente, A.oportunidadesPorDim.Fuente, f.fuente), tituloAccion: f.fuente }) });
         document.getElementById('panel-fuentes').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
             ${notaMezcla(A)}
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">${tarjetasG}</div>
-            ${panelAlertas('Alertas por fuente de tráfico', A.alertasPorDim.Fuente, 'Ninguna fuente convierte menos de lo normal.')}
-            ${panelOportunidades(A.oportunidadesPorDim.Fuente)}
-            ${tablaF}`;
+            ${tablaF}
+            ${alertasHuerfanas(A.alertasPorDim.Fuente, A.oportunidadesPorDim.Fuente, enTablaF, '')}`;
     }
 
     function chipEfic(v) {
         if (v === null) return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">—</span>';
         const cls = v >= 1.2 ? 'bg-emerald-100 text-emerald-800' : v >= 0.8 ? 'bg-slate-100 text-slate-700' : v >= 0.5 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-        return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold num-tabular ${cls}" title="% de pedidos ÷ % de sesiones de las campañas">${v.toFixed(2)} x</span>`;
+        return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold num-tabular ${cls}" title="% de pedidos ÷ % de sesiones del grupo que se compara (CR del segmento ÷ CR del conjunto)">${v.toFixed(2)} x</span>`;
     }
     function filaGrupoCamp(g, etiqueta) {
         return `<tr class="hover:bg-slate-50/70"><td class="px-3 py-2.5 font-bold text-xs sm:text-sm">${esc(etiqueta)}</td>
@@ -1415,10 +1427,14 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             ${bloque(`2 · Escalar: ${e.length} campaña${e.length === 1 ? '' : 's'}`, e.length ? `${nom(e)}. Convierten arriba de su normal: más volumen, cuidando el inventario.` : 'Ninguna cumple aún las condiciones para escalarse.', true)}
             ${bloque(`3 · Mantener: ${m.length} campaña${m.length === 1 ? '' : 's'}`, 'En línea con sus pares: sin cambios. No hay gasto publicitario en los datos: «escalar» se sugiere por conversión y calidad, no por costo.')}</div></div>`;
         const pri = x => x.gr === 'a' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'e' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Escalar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Mantener</span>';
-        const fila = x => { const t = textoCamp(x); return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem]">${esc(x.g.campana)}<div class="text-xs text-slate-500 font-normal">${esc(x.g.fuente)}</div></td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('camp:' + x.g.fuente + '|' + x.g.campana, { cr: x.g.cr, delta: x.g.delta }, SEG_CAMP))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri(x)}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtN(x.g.t.ses)}</b> ses.<div class="text-xs text-slate-500">CR ${fmtP(x.g.cr, 1)}</div></td><td class="px-2 py-2"><button type="button" onclick="accionCamp(${S._campLista.indexOf(x)})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
+        const fila = x => { const t = textoCamp(x), i = S._campLista.indexOf(x), clave = `${x.g.campana} (${x.g.fuente})`, k = `camp|${clave}`, ab = S.abiertos[k] === true;
+            const als = alertasDe(A.alertasPorDim['Campaña'], A.oportunidadesPorDim['Campaña'], clave);
+            const fp = `<tr id="fila-camp-${i}" data-clave="${esc(clave)}" onclick="alternarDetalle('camp', ${i})" aria-expanded="${ab}" class="border-t border-slate-100 align-top cursor-pointer hover:bg-slate-50"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem] ${als.some(z => !z.oportunidad && z.sev !== 'aviso') ? 'border-l-4 border-l-rose-300' : ''}">${esc(x.g.campana)}<div class="text-xs text-slate-500 font-normal">${esc(x.g.fuente)}</div>${chipAlertaFila(als)}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('camp:' + x.g.fuente + '|' + x.g.campana, { cr: x.g.cr, delta: x.g.delta }, SEG_CAMP))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri(x)}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtN(x.g.t.ses)}</b> ses.<div class="text-xs text-slate-500">CR ${fmtP(x.g.cr, 1)} · normal ${fmtP(x.g.crB, 1)}</div><div class="mt-1">${chipTend(x.g.delta)} ${x.g.efic !== null && x.g.efic !== undefined ? chipEfic(x.g.efic) : ''}</div></td><td class="px-2 py-2 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); accionCamp(${i})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button> <span id="chev-camp-${i}" class="inline-block transition-transform text-slate-500 ${ab ? 'rotate-180' : ''}" aria-hidden="true">▾</span></td></tr>`;
+            const dt = `<tr id="det-camp-${i}" class="${ab ? '' : 'hidden'}"><td colspan="6" class="p-0 border-b border-slate-200">${listaAlertasFila(als)}${detalleCompacto(x.g, { crU: A.totalC.cr }, `Tipo: <strong>${esc(x.g.tipo)}</strong> · Intención: <strong>${esc(x.g.etiqueta)}</strong>`, 'Campaña', clave, true)}</td></tr>`;
+            return fp + dt; };
         const grupos = ['a', 'e', 'm'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoCampAbierto(g);
             return `<tr class="cursor-pointer select-none" onclick="alternarGrupoCamp('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_CAMP[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_CAMP[g][0]} · ${its.length} campaña${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_CAMP[g][2]}</span></td></tr>` + (ab ? its.sort((p, q) => q.perd - p.perd || q.g.t.ses - p.g.t.ses).slice(0, 40).map(fila).join('') : ''); }).join('');
-        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Campañas por acción</h3><p class="text-xs text-slate-500">Perfil = peso × eficiencia, cambio de conversión contra sus 28 días previos y racha semanal. Umbrales por validar.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Campaña</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos || '<tr><td colspan="5" class="px-3 py-4 text-slate-500">Ninguna campaña llega al volumen mínimo para clasificarse.</td></tr>'}</tbody></table></div></div>`;
+        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-[14rem] flex-1"><h3 class="text-sm font-extrabold text-slate-900">Campañas por acción</h3><p class="text-xs text-slate-500">Perfil = peso × eficiencia, cambio de conversión contra sus 28 días previos y racha semanal. Eficiencia = % de pedidos ÷ % de sesiones de las campañas. Clic en una campaña para ver su alerta, su funnel por paso y su impacto. Umbrales por validar.</p></div><div class="shrink-0 flex items-center gap-1.5"><button type="button" onclick="expandirTodo('camp', true)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Expandir todo</button><button type="button" onclick="expandirTodo('camp', false)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Contraer todo</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Campaña</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos || '<tr><td colspan="5" class="px-3 py-4 text-slate-500">Ninguna campaña llega al volumen mínimo para clasificarse.</td></tr>'}</tbody></table></div></div>`;
     }
     function planFunnel(A) {
         const U = S.config.umbral, disp = (S._dispLista = A.porDisp.filter(d => !d.subtotal && d.diag && d.diag.peor && d.diag.perdidosCR > 0).map(d => ({ d, rc: rachaCR(r => gruposDispositivo().find(gr => gr.etiqueta === d.dispositivo)?.test(r)), peor: d.diag.peor })).sort((a, b) => b.d.diag.perdidosCR - a.d.diag.perdidosCR));
@@ -1820,32 +1836,26 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">No hay campañas en esta ventana. Esta sección analiza tráfico de pago, correo/CRM y cualquier fila con nombre de campaña. Revisa que tu CSV traiga la columna <strong>Campaña</strong>.</div>`;
             return;
         }
-        const sub = (g, texto) => g ? `<div class="mt-1 text-xs text-slate-500">${texto}</div>` : '';
-        const peso = g => `Aporta ${fmtP(g.mixPed, 1)} de los pedidos de campañas con solo ${fmtP(g.mixSes, 1)} de las sesiones (convierte ${g.efic.toFixed(1)} veces lo que pesa).`;
-        const cards = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            ${tarjeta('Campañas activas', fmtN(A.porCampana.length), `Traen ${fmtP(div(A.totalC.t.ses, A.total.t.ses), 1)} de las sesiones y generan ${fmtP(div(A.totalC.t.ped, A.total.t.ped), 1)} de los pedidos del canal.`)}
-            ${tarjeta('Mejor tipo de campaña', A.mejorTipo ? esc(A.mejorTipo.nombre) : '—', A.mejorTipo ? peso(A.mejorTipo) : 'Sin volumen suficiente para compararlos.')}
-            ${tarjeta('Mejor campaña', A.mejorCampana ? esc(A.mejorCampana.campana) : '—', A.mejorCampana ? `${esc(A.mejorCampana.fuente)}. ${peso(A.mejorCampana)}` : 'Sin volumen suficiente para compararlas.')}
-            ${tarjeta('Campaña a revisar', A.revisarCampana ? esc(A.revisarCampana.campana) : 'Ninguna', A.revisarCampana ? `${esc(A.revisarCampana.fuente)}. Trae ${fmtP(A.revisarCampana.mixSes, 1)} de las sesiones de campañas pero solo ${fmtP(A.revisarCampana.mixPed, 1)} de los pedidos: convierte mucho menos de lo que pesa.` : 'Ninguna campaña con volumen convierte muy por debajo de lo que pesa.')}
-        </div>`;
-        const cabeceraGrupo = nombre => `<thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-2">${nombre}</th><th class="px-3 py-2 text-right">Sesiones</th><th class="px-3 py-2 text-right">% sesiones</th><th class="px-3 py-2 text-right">Pedidos</th><th class="px-3 py-2 text-right">% pedidos</th><th class="px-3 py-2 text-right">CR</th><th class="px-3 py-2 text-right">CR bench</th><th class="px-3 py-2 text-right">Tendencia vs benchmark</th><th class="px-3 py-2 text-right" title="% de pedidos ÷ % de sesiones">Eficiencia</th><th class="px-3 py-2">Perfil</th></tr></thead>`;
-        const bloque = (titulo, nota, nombreCol, grupos) => `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
-            <div class="px-4 sm:px-5 py-3 border-b border-slate-200"><h3 class="text-sm font-extrabold text-slate-900">${titulo}</h3><p class="text-xs text-slate-500">${nota}</p></div>
-            <div class="overflow-x-auto"><table class="w-full text-left text-xs sm:text-sm">${cabeceraGrupo(nombreCol)}<tbody class="divide-y divide-slate-100">${grupos.map(g => filaGrupoCamp(g, g.nombre)).join('')}</tbody></table></div></div>`;
-        const maxFilas = 40;
-        const alertasC = new Set(A.alertasPorDim['Campaña'].filter(x => x.sev !== 'aviso').map(x => x.titulo));
-        const tablaC = tablaCompacta({ id: 'campanas', titulo: 'Detalle por campaña', col1: 'Campaña', items: A.porCampana.slice(0, maxFilas), uni: { crU: A.totalC.cr }, tipoAccion: 'Campaña',
-            nota: `Eficiencia = % de pedidos ÷ % de sesiones de las campañas; el Perfil la combina con el peso de la campaña y dice qué hacer. La Tendencia compara contra sus propios 28 días previos; una campaña nueva aparece "Sin base". Clic en una fila para ver su detalle; la marca roja de la izquierda indica que tiene una alerta.${A.porCampana.length > maxFilas ? ` Se muestran las ${maxFilas} con más sesiones de ${A.porCampana.length}.` : ''}`,
-            filaDe: c => { const t = `${c.campana} (${c.fuente})`; return { nombre: c.campana, sub: c.fuente, clave: t, mix: c.mixSes, alerta: alertasC.has(t), tituloAccion: t, extra: `Tipo: <strong>${esc(c.tipo)}</strong> · Intención: <strong>${esc(c.etiqueta)}</strong>` }; } });
+        const resumen = `<p class="text-sm text-slate-800"><strong>${fmtN(A.porCampana.length)} campaña${A.porCampana.length === 1 ? '' : 's'}</strong> traen <strong>${fmtP(div(A.totalC.t.ses, A.total.t.ses), 1)}</strong> de las sesiones y generan <strong>${fmtP(div(A.totalC.t.ped, A.total.t.ped), 1)}</strong> de los pedidos del canal.</p>`;
+        const cabeceraGrupo = nombre => `<thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-2">${nombre}</th><th class="px-3 py-2 text-right">Sesiones</th><th class="px-3 py-2 text-right">% sesiones</th><th class="px-3 py-2 text-right">Pedidos</th><th class="px-3 py-2 text-right">% pedidos</th><th class="px-3 py-2 text-right">CR</th><th class="px-3 py-2 text-right">CR bench</th><th class="px-3 py-2 text-right">Tendencia vs benchmark</th><th class="px-3 py-2 text-right" title="% de pedidos ÷ % de sesiones del grupo: arriba de 1 x convierte más de lo que pesa">Eficiencia</th><th class="px-3 py-2">Perfil</th></tr></thead>`;
+        const agr = S.campAgr === 'intencion' ? 'intencion' : 'tipo';
+        const bt = (k, t) => `<button type="button" onclick="S.campAgr='${k}'; renderTodo()" aria-pressed="${agr === k}" class="px-3 py-1 rounded-lg text-xs font-bold ${agr === k ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'}">${t}</button>`;
+        const bloqueAgr = `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden" data-pdf-ocultar="true">
+            <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-start justify-between gap-3"><div class="min-w-[14rem] flex-1"><h3 class="text-sm font-extrabold text-slate-900">Campañas agrupadas por ${agr === 'tipo' ? 'tipo' : 'intención'}</h3><p class="text-xs text-slate-500">${agr === 'tipo' ? 'Tipo según el medio de GA4 (búsqueda de pago, social de pago, display y video, shopping, correo/CRM…).' : 'Etiqueta detectada por palabras del nombre: Marca, Genérica, Remarketing, Promoción, Prospección. «Sin etiqueta» = el nombre no contiene ninguna de esas palabras.'} Eficiencia = % de pedidos ÷ % de sesiones: arriba de 1 x convierte más de lo que pesa.</p></div>
+                <div class="shrink-0 flex items-center gap-1.5" role="group" aria-label="Agrupar campañas por"><span class="text-xs font-bold uppercase text-slate-500 mr-1">Agrupar por</span>${bt('tipo', 'Tipo')}${bt('intencion', 'Intención')}</div></div>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs sm:text-sm">${cabeceraGrupo(agr === 'tipo' ? 'Tipo' : 'Intención')}<tbody class="divide-y divide-slate-100">${(agr === 'tipo' ? A.porTipo : A.porEtiqueta).map(g => filaGrupoCamp(g, g.nombre)).join('')}</tbody></table></div></div>`;
+        // Alertas: viven dentro de la fila de su campaña; solo las que no tienen fila (poco volumen) se muestran aparte
+        const clasif = clasificarCampanas(A), enTabla = new Set(clasif.map(x => `${x.g.campana} (${x.g.fuente})`));
+        const huerf = alertasHuerfanas(A.alertasPorDim['Campaña'], A.oportunidadesPorDim['Campaña'], enTabla, '');
+        const sinClasif = A.porCampana.filter(g => !(g.volumenOk && g.cr !== null));
+        const nota = sinClasif.length ? `<details class="rounded-2xl bg-white border border-slate-200 p-4 text-xs text-slate-600" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">${sinClasif.length} campaña${sinClasif.length === 1 ? '' : 's'} con poco volumen: no se clasifican</summary><ul class="mt-2 space-y-0.5">${sinClasif.slice(0, 40).map(g => `<li>${esc(g.campana)} <span class="text-slate-500">(${esc(g.fuente)})</span> · ${fmtN(g.t.ses)} sesiones</li>`).join('')}</ul></details>` : '';
         el.innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong> · Campañas = tráfico de pago, correo/CRM y filas con nombre de campaña (orgánico y directo se ven en Fuentes de tráfico).</p>
+            ${resumen}
             ${planCampanas(A)}
-            ${cards}
-            ${panelAlertas('Alertas por campaña', A.alertasPorDim.Campaña, 'Ninguna campaña convierte menos de lo normal.', 10)}
-            ${panelOportunidades(A.oportunidadesPorDim['Campaña'])}
-            ${bloque('Por tipo de campaña', 'Tipo según el medio de GA4 (búsqueda de pago, social de pago, display y video, shopping, correo/CRM…). Eficiencia = % de pedidos ÷ % de sesiones: arriba de 1 x convierte más de lo que pesa.', 'Tipo', A.porTipo)}
-            ${bloque('Por intención de la campaña', 'Etiqueta detectada por palabras del nombre: Marca, Genérica, Remarketing, Promoción, Prospección. "Sin etiqueta" = el nombre no contiene ninguna de esas palabras.', 'Intención', A.porEtiqueta)}
-            ${tablaC}`;
+            ${huerf}
+            ${nota}
+            ${bloqueAgr}`;
     }
 
     const fmtPed = v => Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : fmtN(Math.abs(v));
