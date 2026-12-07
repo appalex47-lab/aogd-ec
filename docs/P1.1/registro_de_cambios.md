@@ -874,9 +874,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «Acumulado, delta y plan por driver» (donde están los Pedidos) se abre de inicio. El cierre proyectado sigue en desplegable.
 - C108 ahora comprueba que el bloque se vea sin abrir nada y que los pedidos queden abiertos de inicio.
 
-### «Del driver al cliente»: por qué voy bien o mal
+### Clientes dentro del puente: «Y los clientes: ¿de dónde viene la venta?»
 
-- Bloque nuevo en Hoy, entre el puente y «Cifras del mes». Paso 1: el driver más débil contra el plan (puente). Paso 2: la venta de clientes nuevos y recurrentes contra el mismo periodo del año anterior. Termina en una frase con hipótesis y qué revisar primero.
-- Reglas (desplegable «Cómo se lee»): tráfico con nuevos a la baja = falta adquisición; tráfico con recurrentes = se enfría la base; conversión con nuevos = llegan pero no compran; conversión con recurrentes = los que conocen la marca compran menos; ticket = compran menos por pedido; arriba del plan con nuevos al alza y recurrentes a la baja = crecimiento frágil.
+- Se retira el desplegable de clientes nuevos y recurrentes de «Cifras del mes» y el bloque aparte. Ahora todo vive en la tarjeta del puente («Por qué falta venta» / «Qué explica el excedente»), sin desplegables y a continuación de los drivers.
+- Paso 1: tres barras de driver contra el plan (sin cambios). Paso 2: dos barras, clientes nuevos y recurrentes, con venta de este periodo contra el año anterior, número de clientes y el cambio total. Cierra con una frase en negritas con hipótesis y qué revisar primero.
+- La frase cruza el driver más débil con el tipo de cliente que cae: tráfico con nuevos = falta adquisición; tráfico con recurrentes = se enfría la base; conversión con nuevos = llegan pero no compran; conversión con recurrentes = los que conocen la marca compran menos; ticket = compran menos por pedido; arriba del plan con nuevos al alza y recurrentes a la baja = crecimiento frágil. Las reglas quedan documentadas en «Cómo se calcula».
 - Un cambio de clientes cuenta solo si es de al menos 1 % de la venta del año anterior; si no, dice «sin señal clara» y aclara que el hueco es contra el plan, no contra el año pasado.
-- Solo en el consolidado y en mes a la fecha (el puente y los clientes deben cubrir el mismo periodo). Sin nube o «Sin base suficiente», no aparece. Sin insumos nuevos.
+- Funciona en consolidado y por canal, solo en mes a la fecha (puente y clientes deben cubrir el mismo periodo). Sin nube no aparece; sin historial dice «Sin base suficiente». Sin insumos nuevos.
