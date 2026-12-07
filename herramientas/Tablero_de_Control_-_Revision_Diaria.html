@@ -21,6 +21,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <!-- SheetJS para lectura y exportación de Excel / CSV -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Sin conexión a los CDN: el tablero se pinta igual (sin iconos ni gráficas) en vez de quedarse a medias -->
+    <script>
+        if (!window.lucide) window.lucide = { createIcons: function () {} };
+        if (!window.Chart) { window.Chart = function () { this.update = function () {}; this.destroy = function () {}; }; window.Chart.register = function () {}; }
+    </script>
     <script src="integridad.js"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
@@ -5460,7 +5465,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         (function () { const o = renderizarTodo; renderizarTodo = function () { const x = o.apply(this, arguments); programarResumenHoy(); return x; }; })();
 
         window.onload = function() {
-            ejecutarSuitePruebasQA();
+            // La suite QA usa la librería XLSX (CDN): si no carga, el tablero debe pintarse igual
+            try { ejecutarSuitePruebasQA(); } catch (e) { console.error('Suite QA interrumpida:', e.message); }
             renderizarTodo();
             if (typeof nubeArrancar === 'function') nubeArrancar();
         };

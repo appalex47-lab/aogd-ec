@@ -841,3 +841,8 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «Cifras del mes»: fila «De ellos, pacientes nuevos» con el acumulado y su % de los pedidos (solo de los días que tienen el dato). No es un driver del puente ni tiene plan, porque las sesiones no se separan en nuevas y recurrentes.
 - Móvil: las tablas de «Cifras del mes» se quedan como tabla compacta (la pantalla pasa de ~8,500 a ~4,600 px de alto) y se oculta la columna Delta %.
 - Tendencia vs año anterior: en conversión y ticket la escala cubre al menos ±10 % del valor, para no exagerar diferencias pequeñas.
+
+## Pruebas: C85 estable y cobertura de lo nuevo
+
+- El tablero ya no se queda a medias si no cargan las librerías externas: la suite QA del arranque está protegida y hay sustitutos vacíos de iconos y gráficas (con conexión normal no cambia nada).
+- Verificador P1.1 (autorizado): C85 usa «hace unos segundos» en lugar de «hace 2 horas» (fallaba de 00:00 a 02:00) y se agregan C106 a C108 (Hoy sin pestañas, Tendencia vs año anterior, pacientes nuevos). Total: 108 de 108.

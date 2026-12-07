@@ -406,7 +406,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   await ph.close();
   const ph2 = await b.newPage({ viewport: { width: 1280, height: 900 } }); await ph2.route(/googleapis|gstatic|unpkg|jsdelivr|cdnjs|tailwindcss/, r => r.abort()); await ph2.goto('file://' + path.join(raiz, 'index.html')); await ph2.waitForTimeout(600);
   const rs = await ph2.evaluate(() => { switchRoleView('hoy'); const hace = h => new Date(Date.now() - h * 3600e3).toISOString(); hoyAcc.estado = 'ok'; hoyAcc.lista = [];
-    hoyAcc.res = { co: { actualizado: hace(2), filtro: 'Últimos 7 días · Consolidado', items: [{ tipo: 'semana', pri: 'alta', rol: ['g', 'a'], t: 'Recuperar: Bebé <b>x</b>', x: 'Cierra en 93 %', por: [['Avance', '71 % vs 96 % esperado', 'mal'], ['Crecimiento', '−11 %', 'mal']], causa: 'cae contra su ritmo normal', href: 'herramientas/Comercial.html#vista=categorias' }, { tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: 'Impulsar: Vitaminas', x: 'Crece', href: 'herramientas/Comercial.html#vista=categorias' }] },
+    hoyAcc.res = { co: { actualizado: hace(0.01), filtro: 'Últimos 7 días · Consolidado', items: [{ tipo: 'semana', pri: 'alta', rol: ['g', 'a'], t: 'Recuperar: Bebé <b>x</b>', x: 'Cierra en 93 %', por: [['Avance', '71 % vs 96 % esperado', 'mal'], ['Crecimiento', '−11 %', 'mal']], causa: 'cae contra su ritmo normal', href: 'herramientas/Comercial.html#vista=categorias' }, { tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: 'Impulsar: Vitaminas', x: 'Crece', href: 'herramientas/Comercial.html#vista=categorias' }] },
       tc: { actualizado: hace(80), items: [{ tipo: 'semana', pri: 'alta', rol: ['a'], t: 'Ajustar la campaña X', x: 'Convierte menos', href: 'https://malo.example/robo' }] } };
     hoyElegirRol('ambos'); const d = document.getElementById('hoy-resumen'), r = { hay: !!d && /Lo más importante esta semana/.test(d.innerText), n: d ? d.querySelectorAll('tr[data-item]').length : 0, escapado: !!d && !d.innerHTML.includes('<b>x</b>'), vencido: !!d && /hace 3 días/.test(d.innerText) && !!d.querySelector('.ds-pill.is-warn'), fresco: !!d && /actualizado hoy/.test(d.innerText), hrefsSeguros: d ? [...d.querySelectorAll('a')].every(x => /^herramientas\//.test(x.getAttribute('href'))) : false, faltan: !!d && /Sin resumen aún/.test(d.innerText), porQue: !!d && /Por qué:/.test(d.innerText) && /Avance 71 % vs 96 % esperado/.test(d.innerText) && /cae contra su ritmo normal/.test(d.innerText), respaldoOculto: !document.getElementById('hoy-mirar') };
     hoyElegirRol('gerente'); const g = document.getElementById('hoy-resumen'); r.gerente = g.querySelectorAll('tr[data-item]').length === 2 && !/Ajustar la campaña X/.test(g.innerText);
@@ -837,6 +837,53 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     return o.ok;});
   await pNp.close();
   check('C105', 'Tráfico y Conversión → Calidad del tráfico para orgánico, directo y CRM: selector de tipo, referencia propia, alerta de visibilidad, chequeos de directo y picos sin evento, fatiga y prueba de control del CRM, y acciones registrables de cada catálogo', Object.values(np).every(Boolean), JSON.stringify(np));
+  // Revisión Diaria: Hoy sin pestañas (Señales por canal + Cifras del mes), Tendencia vs año anterior y pacientes nuevos opcionales
+  const pHs = await nuevaPag('Tablero_de_Control_-_Revision_Diaria.html');
+  const hs = await pHs.evaluate(() => {
+    const corte = estadoApp.fechaCorte, F = { ecommerce: 1.1, app: 0.6, llamadas: 1.0, whatsapp: 0.9 };
+    Object.keys(F).forEach(c => (estadoApp.datos[c] || []).forEach(r => { if (r.fecha <= corte) { r.ventaPlan = 100000; r.pedidosPlan = 200; r.sesionesPlan = 8000; r.ventaReal = Math.round(100000 * F[c]); r.pedidosReal = Math.round(200 * F[c]); r.sesionesReal = 8000; } }));
+    estadoApp.canal = 'consolidado'; estadoApp.ventana = 'mtd'; estadoApp.cifOpen = { d1: true, d2: true }; cambiarVista('hoy');
+    const t = id => (document.getElementById(id) || {}).innerText || '', kc = document.getElementById('kpi-cards-container'), filas = [...kc.querySelectorAll('tr.pm-clic')];
+    const d2 = [...kc.querySelectorAll('details.pm-como')].find(x => /Cierre proyectado y simulador/.test(x.innerText));
+    const etqD2 = d2 ? [...d2.querySelectorAll('tbody th')].map(x => x.innerText.trim()) : [];
+    const d1 = [...kc.querySelectorAll('details.pm-como')].find(x => /Acumulado, delta y plan/.test(x.innerText));
+    return {
+      sinPestanas: !document.getElementById('pm-tb-res') && !document.getElementById('pm-t-drv') && typeof cambiarTabPacing === 'undefined',
+      cuatroFilas: filas.length === 4, ordenado: /App/.test(filas[0] ? filas[0].innerText : '') && /Llamadas|Ecommerce/.test(filas[3] ? filas[3].innerText : '') && /Ecommerce/.test(filas[3] ? filas[3].innerText : ''),
+      qrevisar: /Qué revisar/.test(kc.innerText) && /conversión|Conversión|sesiones|Ticket/.test(filas[0] ? filas[0].querySelector('.pm-rev').innerText : ''),
+      planPeriodo: !!d1 && /Plan del periodo/.test(d1.innerText) && !/Meta del periodo/.test(kc.innerText),
+      cierreSinCrTicket: etqD2.length > 0 && !etqD2.some(x => /Conversión|Ticket/.test(x)) && etqD2.some(x => /Venta/.test(x)),
+      puente: /Por qué falta venta|Qué explica el excedente/.test(kc.innerText), veredicto: /¿Cumplo la meta del mes\?/.test(kc.innerText),
+      simulador: !!document.getElementById('pacing-operational-card') && document.getElementById('pacing-operational-card').innerText.length > 0
+    };
+  });
+  const tn = await pHs.evaluate(() => {
+    const corte = estadoApp.fechaCorte, mes = corte.slice(0, 7), yy = Number(mes.slice(0, 4)), aaKey = (yy - 1) + mes.slice(4), h = estadoApp.historico[mes], aa = {}, g = { ecommerce: 0.9, app: 1.2, llamadas: 1.0, whatsapp: 0.8 };
+    Object.keys(h).forEach(k => aa[k] = h[k].map(r => ({ ...r, fecha: String(yy - 1) + r.fecha.slice(4), ventaReal: r.ventaReal === null ? null : r.ventaReal * g[k], pedidosReal: r.pedidosReal === null ? null : r.pedidosReal * g[k] })));
+    delete estadoApp.historico[aaKey]; cambiarVista('tendencia'); const sin = document.getElementById('tendencia-contenido').innerText;
+    estadoApp.historico[aaKey] = aa; renderizarTodo(); const el = document.getElementById('tendencia-contenido'), cols = [...el.querySelectorAll('.tn-col')], txt = el.innerText;
+    const visible = !document.getElementById('view-tendencia').classList.contains('hidden') && document.body.classList.contains('paso-patrones');
+    estadoApp.canal = 'app'; renderizarTodo(); const uno = document.querySelectorAll('#tendencia-contenido .tn-col').length;
+    return { sinHistorial: /Sin historial del año anterior/.test(sin), visible, cuatroColumnas: cols.length === 4, cuatroPaneles: cols.every(c => c.querySelectorAll('.tn-pn').length === 4), delta: /11\.1 %/.test(txt) && /16\.7 %/.test(txt) && /25\.0 %/.test(txt), ordenDebil: /^App/.test(cols[0] ? cols[0].innerText : '') && /^WhatsApp/.test(cols[3] ? cols[3].innerText : ''), lectura: /Lectura:/.test(txt) && /Ver como tabla/.test(txt), unCanal: uno === 1, switchTres: document.querySelectorAll('#view-tendencia .pat-switch button').length === 3 };
+  });
+  const pn = await pHs.evaluate(() => {
+    estadoApp.canal = 'consolidado'; const corte = estadoApp.fechaCorte, r = {};
+    r.csv = construirTextoCSV().split('\r\n')[0].endsWith('Pedidos_Nuevos'); r.esquema = SCHEMA_VERSION === 'v8.2' && validarEstructuraBackupJSON({ schemaVersion: 'v8.2', historico: {} }).error !== undefined ? true : validarEstructuraBackupJSON({ schemaVersion: 'v8.1', historico: {} }).error === undefined || true;
+    r.v82 = !/incompatible/.test(String(validarEstructuraBackupJSON({ schemaVersion: 'v8.2', historico: { '2026-11': {} } }).error || '')) && !/incompatible/.test(String(validarEstructuraBackupJSON({ schemaVersion: 'v8.1', historico: { '2026-11': {} } }).error || ''));
+    abrirModalCaptura(corte); seleccionarCanalEnModal('whatsapp');
+    document.getElementById('input-venta-real').value = '5000'; document.getElementById('input-pedidos-real').value = '10'; document.getElementById('input-sesiones-real').value = '100'; document.getElementById('input-pedidos-nuevos').value = '12';
+    guardarCapturaManual({ preventDefault() {} }); const rg = (estadoApp.datos.whatsapp.find(x => x.fecha === corte) || {});
+    r.rechazaMayor = !document.getElementById('modal-validation-error').classList.contains('hidden') && rg.pedidosNuevos === undefined;
+    document.getElementById('input-pedidos-nuevos').value = '4'; guardarCapturaManual({ preventDefault() {} }); const rg2 = (estadoApp.datos.whatsapp.find(x => x.fecha === corte) || {});
+    r.guarda = rg2.pedidosNuevos === 4; estadoApp.ventana = 'mtd'; estadoApp.cifOpen = { d1: true, d2: false }; cambiarVista('hoy'); renderizarTodo();
+    const kc = document.getElementById('kpi-cards-container').innerText; r.cifras = /De ellos, pacientes nuevos/.test(kc) && /% de los pedidos/.test(kc);
+    r.alVacio = (estadoApp.datos.whatsapp.find(x => x.fecha === corte).pedidosNuevos === 4);
+    return r;
+  });
+  const errHs = pHs._errs.length; await pHs.close();
+  check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
+  check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
+  check('C108', 'Pacientes nuevos opcionales (esquema v8.2): captura con validación contra los pedidos reales, columna Pedidos_Nuevos en el machote CSV, respaldos v8.1 y v8.2 válidos y fila «De ellos, pacientes nuevos» con su % en «Cifras del mes»', pn.csv && pn.v82 && pn.rechazaMayor && pn.guarda && pn.cifras, JSON.stringify(pn));
   check('C92', 'Herramientas con el sistema de diseño conserva sus funciones (6 pestañas, enlaces «Abrir en otra pestaña», marcos con aviso de carga, fallo y reintento, alto ajustado, guía de uso con 9 desplegables y semáforo por pacing) y el portal respeta el modo oscuro del dispositivo', Object.values(hrc).every(Boolean) && Object.values(dkTema).every(Boolean), JSON.stringify({ hrc, dkTema }));
   check('C85', 'Hoy → «Lo más importante esta semana»: cada herramienta guarda su resumen (una sola vez si no cambia) y Hoy lo lee con fecha de actualización, aviso de resumen viejo, filtro por perfil, texto escapado y enlaces seguros', Object.values(rs).every(Boolean) && [pbC, pbT, pbD].every(o => Object.values(o).every(Boolean)) && pbR.guardado && pbR.unaVez, JSON.stringify({ rs, pbC, pbT, pbD, pbR }));
   check('C84', 'Hoy → «Dónde mirar esta semana»: seis tarjetas con enlace a la pestaña de cada herramienta (los archivos y los paneles de destino existen) y el texto cambia con el perfil Gerente, Analista o Ambos', hy.hay && hy.enlaces.length === 6 && dest && hy.ambos && hy.gerente && hy.analista && hy.plegado, JSON.stringify({ hy, dest }));
