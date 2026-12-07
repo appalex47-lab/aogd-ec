@@ -827,3 +827,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Se eliminan las pestañas Resultado/Drivers, la tabla de pacing y las tarjetas por canal. Hoy queda: veredicto «¿Cumplo la meta del mes?», matriz «Señales por canal» (venta, tráfico, conversión y ticket en su unidad, con «Qué revisar» ordenado por venta en riesgo y botón Capturar), puente full width y «Cifras del mes».
 - «Cifras del mes» usa el selector de periodo existente. Desplegable 1: acumulado, **Plan del periodo**, delta y delta % por driver y canal. Desplegable 2: cierre proyectado y meta del mes de tráfico, pedidos y venta; sin filas de cierre de CR y ticket (son iguales al real por álgebra).
 - El panel de ventana separado deja de mostrarse (lo cubre «Cifras del mes»). Sin insumos nuevos ni cambios de esquema; los cálculos reutilizan `calcularPacingMetas` y `repartirBrechaVenta`.
+
+## Patrones: «Tendencia vs año anterior»
+
+- Tercera opción del conmutador de Patrones (Perfil de día · Semanas · Tendencia vs año anterior). Una columna por canal, ordenadas de la venta más débil a la más fuerte; cada una con cuatro paneles (tráfico en su unidad, conversión, ticket y venta) acumulados día por día contra el mismo mes del año anterior.
+- Comparación alineada por día de la semana y solo con días que tienen venta capturada en ambos años. Conversión y ticket salen de totales acumulados. Menos de 7 días comparables se marca «indicativo»; sin mes del año anterior muestra «Sin historial». Incluye «Lectura» generada y tabla alternativa.
+- Sin insumos nuevos ni cambios de esquema: usa el histórico multi-mes que el tablero ya guarda.
