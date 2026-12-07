@@ -993,8 +993,10 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     r.periodo = /¿Cumplo la meta del periodo\?/.test(t) && /2026-11-01 al 2026-11-07 · 7 día/.test(t) && /Observado sobre plan del periodo/.test(t) && /Contra el periodo anterior/.test(t) && /Contexto del mes/.test(t);
     const reg = estadoApp.datos; const keys = Object.keys(CONFIG_CANALES); const ag = agregarVentanaRD(keys, '2026-11-01', '2026-11-07');
     r.cifraExacta = t.includes(fmtMoneda(ag.venta)) && t.includes(fmtMoneda(ag.planV));
+    r.corteOculto = document.getElementById('corte-wrap').classList.contains('hidden');
+    RANGO_VENT.ini = '2026-11-01'; RANGO_VENT.fin = '2026-11-30'; renderizarTodo(); { const a2 = agregarVentanaRD(keys, '2026-11-01', '2026-11-30'), t2 = ver().innerText; r.planCompleto = t2.includes(fmtMoneda(a2.planVTotal)) && (a2.cap >= a2.dias || (a2.planVTotal > a2.planV && /plan completo del periodo/.test(t2) && /Avance contra el plan de lo capturado/.test(t2))); }
     semanaActualVentana(); r.semana = RANGO_VENT.ini <= estadoApp.fechaCorte && RANGO_VENT.fin >= estadoApp.fechaCorte && new Date(RANGO_VENT.ini + 'T12:00:00').getDay() === 1 && new Date(RANGO_VENT.fin + 'T12:00:00').getDay() === 0;
-    RANGO_VENT.ini = RANGO_VENT.fin = null; cambiarVentana('mtd'); r.mesIgual = /¿Cumplo la meta del mes\?/.test(ver().innerText) && ver().querySelectorAll('.pm-vg .pm-k').length === 5;
+    RANGO_VENT.ini = RANGO_VENT.fin = null; cambiarVentana('mtd'); r.corteVisible = !document.getElementById('corte-wrap').classList.contains('hidden'); r.mesIgual = /¿Cumplo la meta del mes\?/.test(ver().innerText) && ver().querySelectorAll('.pm-vg .pm-k').length === 5;
     return r;
   });
   check('C115', 'Revisión Diaria → Hoy: opción «Personalizado» con fechas desde/hasta y atajo de semana lunes–domingo; el veredicto sigue al periodo elegido (avance, venta real y plan de esas fechas, barra contra el plan del periodo, comparación con el periodo anterior y contexto del mes); mes a la fecha queda igual', Object.values(pp).every(Boolean), JSON.stringify(pp));

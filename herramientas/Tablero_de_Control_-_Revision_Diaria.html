@@ -258,7 +258,7 @@
                 <div class="hdr-der flex flex-wrap items-center justify-end max-sm:justify-start gap-2 max-sm:w-full">
                     <div id="hdr-filtros" class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full">
                     <!-- Selector Explícito de Fecha de Corte Calendario -->
-                            <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2 py-0.5" title="Fecha calendario de corte para el cálculo MTD">
+                            <div id="corte-wrap" class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2 py-0.5" title="Fecha calendario de corte para el cálculo MTD">
                                 <span class="text-xs font-bold uppercase text-slate-500">Corte:</span>
                                 <input type="date" id="selector-fecha-corte" onchange="cambiarFechaCorte(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer num-tabular">
                             </div>
@@ -5292,8 +5292,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         function renderizarSelectorVentana() {
             const el = document.getElementById('selector-ventana-barra'); if (!el) return;
             el.innerHTML = VENTANAS_RD.map(([k, n]) => `<option value="${k}" ${estadoApp.ventana === k ? 'selected' : ''}>${n}</option>`).join('');
-            const fx = document.getElementById('ventana-fechas'); if (!fx) return;
-            const cu = estadoApp.ventana === 'custom'; fx.classList.toggle('hidden', !cu); fx.classList.toggle('inline-flex', cu);
+            const cu = estadoApp.ventana === 'custom', cw = document.getElementById('corte-wrap'); if (cw) { cw.classList.toggle('hidden', cu); cw.classList.toggle('inline-flex', !cu); }
+            const fx = document.getElementById('ventana-fechas'); if (!fx) return; fx.classList.toggle('hidden', !cu); fx.classList.toggle('inline-flex', cu);
             if (cu) { const R = rangoPersonalizado(); document.getElementById('vent-ini').value = R.ini; document.getElementById('vent-fin').value = R.fin; }
         }
         function agregarVentanaRD(cKeys, desde, hasta) {
@@ -5366,25 +5366,25 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const aria = 'aria-label="¿Cumplo la meta del periodo?"', tag = `<span class="pm-tag">${V.ini} al ${V.fin} · ${dias} día(s)</span>`;
             if (cur.cap === 0) return `<section class="pm-card pm-ver" ${aria}><div class="pm-ch"><h3>¿Cumplo la meta del periodo? ${tag}</h3></div><p class="pm-lect">Aún no hay venta capturada en esas fechas.</p></section>`;
             const avance = cur.planV > 0 ? cur.venta / cur.planV * 100 : null, dif = cur.venta - cur.planV, ok = avance !== null && avance >= PACING_OK;
-            const pctMes = Vn.mes > 0 ? cur.venta / Vn.mes * 100 : null, pctMesPlan = Vn.mes > 0 ? cur.planV / Vn.mes * 100 : null;
+            const pctMes = Vn.mes > 0 ? cur.venta / Vn.mes * 100 : null, pctMesPlan = Vn.mes > 0 ? cur.planVTotal / Vn.mes * 100 : null;
             let antV, antC;
             if (prev.cap === 0 || prev.venta <= 0) { antV = '—'; antC = `Sin captura en ${pIni} al ${pFin}`; }
             else { const igual = prev.cap === cur.cap, d = igual ? (cur.venta / prev.venta - 1) * 100 : ((cur.venta / cur.cap) / (prev.venta / prev.cap) - 1) * 100; antV = `<span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} %</span>`; antC = `vs ${pIni} al ${pFin} (${fmtMoneda(prev.venta)})${igual ? '' : ' · por día capturado'}`; }
             const kpi = (l, v, c, cls) => `<div class="pm-k${cls || ''}"><div class="pm-kl">${l}</div><div class="pm-kv">${v}</div><div class="pm-kc">${c}</div></div>`;
             const w = avance === null ? 0 : Math.max(0, Math.min(100, avance));
             const unidad = cons ? 'día-canal' : 'día(s)';
-            const lect = avance === null ? 'Sin plan capturado en esas fechas.' : `En esas fechas la venta quedó <strong>${Math.abs(avance - 100).toFixed(1)} % ${avance >= 100 ? 'arriba' : 'abajo'}</strong> del plan del periodo.`;
+            const lect = avance === null ? 'Sin plan capturado en esas fechas.' : `En esas fechas la venta quedó <strong>${Math.abs(avance - 100).toFixed(1)} % ${avance >= 100 ? 'arriba' : 'abajo'}</strong> del plan ${cur.cap < cur.dias ? 'de lo capturado' : 'del periodo'}.`;
             return `<section class="pm-card pm-ver" ${aria}>
                 <div class="pm-ch"><h3>¿Cumplo la meta del periodo? ${tag}</h3><span class="pm-mut">Venta ${cons ? 'consolidada' : 'del canal'}, contra el plan de esas mismas fechas</span></div>
                 <div class="pm-vg" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-                    ${kpi('Avance contra el plan del periodo', avance === null ? '—' : avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan del periodo`, ' pm-k-main')}
+                    ${kpi(cur.cap < cur.dias ? 'Avance contra el plan de lo capturado' : 'Avance contra el plan del periodo', avance === null ? '—' : avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan del periodo`, ' pm-k-main')}
                     ${kpi('Venta real del periodo', fmtMoneda(cur.venta), `${pctMes === null ? '' : pctMes.toFixed(1) + ' % del presupuesto del mes · '}${cur.cap} de ${cur.dias} ${unidad} con datos`, ' pm-k-obs')}
-                    ${kpi('Plan del periodo', fmtMoneda(cur.planV), `${pctMesPlan === null ? '' : pctMesPlan.toFixed(1) + ' % del presupuesto del mes'}${cur.cap < cur.dias ? ' · solo días capturados' : ''}`)}
+                    ${kpi('Plan del periodo', fmtMoneda(cur.planVTotal), `${pctMesPlan === null ? '' : pctMesPlan.toFixed(1) + ' % del presupuesto del mes'}${cur.cap < cur.dias ? ` · de lo capturado: ${fmtMoneda(cur.planV)}` : ''}`)}
                     ${kpi('Contra el periodo anterior', antV, antC)}
                 </div>
-                <div class="pm-pace"><div class="pm-pace-h"><span><strong>Observado sobre plan del periodo: <span class="${ok ? 'pm-pos' : 'pm-neg'}">${avance === null ? '—' : avance.toFixed(1) + ' %'}</span></strong> (${fmtMoneda(cur.venta)} de ${fmtMoneda(cur.planV)})</span><span>Plan del periodo: <strong>100 %</strong></span></div>
+                <div class="pm-pace"><div class="pm-pace-h"><span><strong>${cur.cap < cur.dias ? 'Observado sobre plan de lo capturado' : 'Observado sobre plan del periodo'}: <span class="${ok ? 'pm-pos' : 'pm-neg'}">${avance === null ? '—' : avance.toFixed(1) + ' %'}</span></strong> (${fmtMoneda(cur.venta)} de ${fmtMoneda(cur.planV)})</span><span>${cur.cap < cur.dias ? 'Plan de lo capturado' : 'Plan del periodo'}: <strong>100 %</strong></span></div>
                     <div class="pm-pt" role="img" aria-label="Observado ${avance === null ? 'sin plan' : avance.toFixed(1) + ' % del plan del periodo'}" style="margin:4px 0"><i class="${ok ? 'ok' : 'mal'}" style="left:0;width:${w.toFixed(2)}%"></i><span aria-hidden="true" style="position:absolute;right:0;top:-4px;bottom:-4px;width:2px;background:#14181f"></span></div>
-                    <div class="pm-pace-t"><span>0</span><span>Plan del periodo ${fmtMoneda(cur.planV)}</span></div></div>
+                    <div class="pm-pace-t"><span>0</span><span>${cur.cap < cur.dias ? `Plan de lo capturado ${fmtMoneda(cur.planV)} · plan completo del periodo ${fmtMoneda(cur.planVTotal)}` : `Plan del periodo ${fmtMoneda(cur.planV)}`}</span></div></div>
                 <div class="pm-ctx"><strong>Contexto del mes:</strong> ${Vn.avance === null ? 'sin avance' : `va ${Vn.avance.toFixed(1)} % del plan al corte`} · cierre proyectado ${Vn.cierre === null ? '—' : fmtMoneda(Vn.cierre)}${Vn.cierrePct === null ? '' : ` (${Vn.cierrePct.toFixed(1)} % de la meta)`} · falta por día: ${faltaV}. <span class="pm-mut">No se filtra por periodo porque la meta es mensual.</span></div>
                 ${cur.cap < cur.dias ? `<p class="pm-aviso">Faltan días por capturar en el periodo (${cur.cap} de ${cur.dias} ${unidad}): el avance se calcula solo sobre los capturados.</p>` : ''}
                 <p class="pm-lect"><strong>Lectura:</strong> ${lect}</p></section>`;
