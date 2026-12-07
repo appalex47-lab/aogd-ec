@@ -881,3 +881,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - La frase cruza el driver más débil con el tipo de cliente que cae: tráfico con nuevos = falta adquisición; tráfico con recurrentes = se enfría la base; conversión con nuevos = llegan pero no compran; conversión con recurrentes = los que conocen la marca compran menos; ticket = compran menos por pedido; arriba del plan con nuevos al alza y recurrentes a la baja = crecimiento frágil. Las reglas quedan documentadas en «Cómo se calcula».
 - Un cambio de clientes cuenta solo si es de al menos 1 % de la venta del año anterior; si no, dice «sin señal clara» y aclara que el hueco es contra el plan, no contra el año pasado.
 - Funciona en consolidado y por canal, solo en mes a la fecha (puente y clientes deben cubrir el mismo periodo). Sin nube no aparece; sin historial dice «Sin base suficiente». Sin insumos nuevos.
+
+### Pedidos visibles en Hoy; el detalle por driver va cerrado
+
+- «Cifras del mes» muestra siempre, sin abrir nada, una tabla con Pedidos, Ticket promedio y Venta del periodo (acumulado, plan, delta y delta %), del consolidado o del canal elegido.
+- El desplegable «Acumulado, delta y plan por driver» (sesiones, conversión y el detalle por canal) queda cerrado de inicio. Se quita de ahí el bloque consolidado, que ahora está arriba.
+- C108 comprueba que Pedidos esté visible fuera de cualquier desplegable y que el detalle esté cerrado.
