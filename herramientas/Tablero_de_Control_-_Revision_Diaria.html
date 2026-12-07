@@ -102,6 +102,11 @@
         .pm-pv { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
         .pm-tot { display: flex; justify-content: space-between; border-top: 1px solid #e1e4ea; padding-top: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
         .pm-causa { margin: 0; font-size: 13px; color: #3a4250; }
+        .pm-sepc { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid #e1e4ea; font-size: 13px; }
+        .pm-causa.dc-mal { border-left: 3px solid #a82020; padding-left: 10px; }
+        .pm-causa.dc-ok { border-left: 3px solid #0f6b43; padding-left: 10px; }
+        .pm-causa.dc-warn { border-left: 3px solid #b7791f; padding-left: 10px; }
+        .pm-causa.dc-neutro { border-left: 3px solid #8b93a1; padding-left: 10px; }
         [hidden] { display: none !important; }
         .pm-ver .pm-vg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 4px; }
         .pm-k { border: 1px solid #e1e4ea; border-radius: 8px; padding: 12px; background: #fff; min-width: 0; }
@@ -1939,6 +1944,32 @@
             return ef;
         }
 
+
+        // Lectura «del driver al cliente»: el driver débil contra el plan (puente) se confirma con la venta de clientes nuevos y recurrentes contra el año anterior.
+        // Hipótesis, no certeza: solo cuenta un cambio material (≥ 1 % de la venta del año anterior); si no hay señal clara lo dice.
+        function lecturaDriverCliente(puente, planBase, total, totalP) {
+            if (!puente || !total || !totalP || !(totalP.venta > 0)) return null;
+            const matC = totalP.venta * PACING_METAS.materialidadPct / 100, dn = total.vn - totalP.vn, dr = total.vr - totalP.vr, tot = total.venta - totalP.venta;
+            const nuevosBaja = dn < -matC, recBaja = dr < -matC, M = v => fmtMoneda(Math.abs(v));
+            const quien = nuevosBaja && recBaja ? 'ambos' : (nuevosBaja ? 'nuevos' : (recBaja ? 'recurrentes' : null));
+            const pesoPeor = (nuevosBaja && recBaja) ? (dn <= dr ? 'nuevos' : 'recurrentes') : quien;
+            if (puente.total >= 0) {
+                const nuevosSube = dn > matC, recSube = dr > matC;
+                if (nuevosSube && recBaja) return { tipo: 'comprado', tono: 'warn', texto: `Va arriba del plan, pero el crecimiento es de clientes nuevos (+${M(dn)}) mientras los recurrentes bajan (−${M(dr)}): crecimiento frágil. Revisa la retención de los nuevos.` };
+                if (tot > 0 && Math.abs(tot) >= matC) { const pn = dn / tot * 100; return { tipo: 'sano', tono: 'ok', texto: `Va arriba del plan. Contra el año anterior la venta ${tot >= 0 ? 'sube' : 'cae'} ${M(tot)}: ${Math.round(pn)} % de clientes nuevos y ${Math.round(100 - pn)} % de recurrentes.` }; }
+                return { tipo: 'sano', tono: 'ok', texto: 'Va arriba del plan y la venta de clientes nuevos y recurrentes está parecida al año anterior.' };
+            }
+            const c = clasificarCausaBrecha(puente, planBase), pal = c && c.palanca;
+            if (!pal || !quien) return { tipo: 'sin-senal', tono: 'neutro', texto: pal ? `El driver débil es ${pal}, pero la venta de clientes nuevos y recurrentes no cae contra el año anterior: el hueco es contra el plan, no contra el año pasado.` : 'Sin señal clara: la brecha no se concentra en un driver o los clientes no cambian de forma material.' };
+            const m = {
+                tráfico: { nuevos: ['Falta adquisición', 'canales de entrada e inversión'], recurrentes: ['Se enfría la base propia', 'CRM, correo y reactivación'] },
+                conversión: { nuevos: ['Los clientes nuevos llegan pero no compran', 'oferta de primera compra y checkout'], recurrentes: ['Los que ya conocen la marca compran menos', 'disponibilidad, precio y experiencia'] },
+                ticket: { nuevos: ['Los clientes nuevos compran menos por pedido', 'mezcla y promociones de entrada'], recurrentes: ['Los recurrentes compran menos por pedido', 'mezcla de productos y promociones'] }
+            };
+            const [que, rev] = m[pal][pesoPeor], extra = quien === 'ambos' ? ` También bajan los ${pesoPeor === 'nuevos' ? 'recurrentes' : 'nuevos'} (−${M(pesoPeor === 'nuevos' ? dr : dn)}).` : '';
+            return { tipo: 'cruce', tono: 'mal', texto: `El driver más débil es ${pal} y la venta de clientes ${pesoPeor} cae ${M(pesoPeor === 'nuevos' ? dn : dr)} contra el año anterior. Lo más probable: ${que.charAt(0).toLowerCase() + que.slice(1)}. Revisa primero ${rev}.${extra}` };
+        }
+
         // Causa de la brecha con la misma lógica de Tráfico y Conversión (crisis de tráfico, fuga de conversión, doble impacto)
         // más una cuarta: pérdida de ticket. Un efecto cuenta solo si supera la materialidad (1 % del plan comparado).
         function clasificarCausaBrecha(ef, planBase) {
@@ -2634,35 +2665,24 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             // Pedidos y clientes nuevos / recurrentes: salen de las líneas de pedido que ya carga Comercial (cliente_id); sin nube no se muestran
             estadoApp.cifOpen = estadoApp.cifOpen || { d1: true };   // el acumulado por driver (con pedidos) se ve abierto de inicio
             const ghC = (t, n) => `<tr class="pm-sub"><td colspan="${n}" class="pm-gh">${t}</td></tr>`;
-            // Venta de clientes nuevos y recurrentes contra el mismo periodo del año anterior (líneas de pedido que ya carga Comercial)
+            // Clientes nuevos y recurrentes: se ven dentro de la tarjeta del puente («Por qué…»), a continuación de los drivers (líneas de pedido que ya carga Comercial)
             cargarNuevosRec(iniCif, estadoApp.fechaCorte);
-            const nrHTML = (() => {
-                const tituloNR = `<div class="pm-ch" style="margin-top:14px"><h3>¿La venta cambia por clientes nuevos o recurrentes? · ${VZ.nombre}</h3></div>`;
-                if (typeof NUBE === 'undefined' || !NUBE.activo) return '';
-                if (!NR.datos) return `<div class="pm-nrv">${tituloNR}<p class="pm-mut">Calculando con las líneas de pedido de Comercial…</p></div>`;
-                const { cur, prev, base } = NR.datos, nombreCanal = k => (IG_CANALES.find(x => x[0] === k) || [])[1];
-                if (!base) return `<div class="pm-nrv">${tituloNR}<p class="pm-mut">Sin base suficiente: el historial de Comercial no alcanza para clasificar clientes nuevos en el mismo periodo del año anterior.</p></div>`;
-                const bloque = (titulo, c, p) => {
-                    if (!c) return '';
-                    const pp = p || { venta: 0, vn: 0, vr: 0, cn: 0, cr: 0 }, dT = c.venta - pp.venta;
-                    const fila = (nom, v, vp, cli, cliP) => { const d = v - vp, share = Math.abs(dT) >= 1 ? d / dT * 100 : null, pc = cli > 0 ? v / cli : null;
-                        return `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Este periodo"><strong>${fmtMoneda(v)}</strong><small>${fmtNumero(cli)} clientes${pc !== null ? ' · ' + fmtMoneda(pc) + ' por cliente' : ''}</small></td><td data-l="Año anterior">${fmtMoneda(vp)}<small>${fmtNumero(cliP)} clientes</small></td><td data-l="Delta" class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${monF(d)}<small>${vp > 0 ? sgn(d) + Math.abs(d / vp * 100).toFixed(1) + ' %' : ''}</small></td><td data-l="% del cambio">${share === null ? '—' : share.toFixed(0) + ' %'}</td></tr>`; };
-                    return ghC(titulo, 5) + fila('Venta de clientes nuevos', c.vn, pp.vn, c.cn, pp.cn) + fila('Venta de clientes recurrentes', c.vr, pp.vr, c.cr, pp.cr)
-                        + `<tr class="pm-sub"><th scope="row" data-l="">Venta total</th><td data-l="Este periodo"><strong>${fmtMoneda(c.venta)}</strong></td><td data-l="Año anterior">${fmtMoneda(pp.venta)}</td><td data-l="Delta" class="${dT >= 0 ? 'pm-pos' : 'pm-neg'}">${monF(dT)}<small>${pp.venta > 0 ? sgn(dT) + Math.abs(dT / pp.venta * 100).toFixed(1) + ' %' : ''}</small></td><td data-l="% del cambio">100 %</td></tr>`;
-                };
-                const total = cur.get('Total'), totalP = prev.get('Total');
-                let lect = '';
-                if (total && totalP && totalP.venta > 0) {
-                    const dT = total.venta - totalP.venta, dn = total.vn - totalP.vn, dr = total.vr - totalP.vr;
-                    lect = Math.abs(dT) < 1 ? 'La venta está igual que en el mismo periodo del año anterior.' : `La venta ${dT >= 0 ? 'sube' : 'cae'} <strong class="${dT >= 0 ? 'pm-pos' : 'pm-neg'}">${Math.abs(dT / totalP.venta * 100).toFixed(1)} %</strong> contra el mismo periodo del año anterior (${monF(dT)}): <strong>${(dn / dT * 100).toFixed(0)} %</strong> del cambio viene de clientes nuevos (${monF(dn)}; ${fmtNumero(total.cn)} contra ${fmtNumero(totalP.cn)} clientes) y <strong>${(dr / dT * 100).toFixed(0)} %</strong> de recurrentes (${monF(dr)}).`;
-                }
-                const cuerpo = (esConsolidado ? bloque('Consolidado', total, totalP) : '') + keysC.map(k => { const n = nombreCanal(k); return bloque(CONFIG_CANALES[k].nombre, cur.get(n), prev.get(n)); }).join('');
-                if (!cuerpo) return '';
-                return `<div class="pm-nrv">${tituloNR}
-                        ${lect ? `<p class="pm-lect" style="padding-left:0;padding-right:0">${lect}</p>` : ''}
-                        <p class="pm-mut">Compara con las mismas fechas del año anterior. Cliente nuevo = sin compras en los 180 días anteriores al inicio del periodo (incluye clientes que regresan); recurrente = compró en esos 180 días. Venta según las líneas de pedido de Comercial. Los clientes se cuentan sin repetir y no se suman entre canales.</p>
-                        <div class="pm-sen"><table class="pm-tabla pm-cif d3 num-tabular"><thead><tr><th scope="col">Concepto</th><th scope="col">Este periodo</th><th scope="col">Año anterior</th><th scope="col">Delta</th><th scope="col">% del cambio</th></tr></thead><tbody>${cuerpo}</tbody></table></div></div>`;
+            const clientesHTML = (() => {
+                if (!puente || VZ.ini !== '0000-00-00' || typeof NUBE === 'undefined' || !NUBE.activo) return '';
+                const cab = `<div class="pm-sepc"><strong>Y los clientes: ¿de dónde viene la venta?</strong><span class="pm-mut">Contra el mismo periodo del año anterior</span></div>`;
+                if (!NR.datos) return `${cab}<p class="pm-mut">Calculando con las líneas de pedido de Comercial…</p>`;
+                if (!NR.datos.base) return `${cab}<p class="pm-mut">Sin base suficiente: el historial de Comercial no alcanza para clasificar clientes nuevos en el mismo periodo del año anterior.</p>`;
+                const key = esConsolidado ? 'Total' : (IG_CANALES.find(x => x[0] === estadoApp.canal) || [])[1], c = NR.datos.cur.get(key), p = NR.datos.prev.get(key);
+                if (!c || !p) return '';
+                const dn = c.vn - p.vn, dr = c.vr - p.vr, mx = Math.max(Math.abs(dn), Math.abs(dr), 1);
+                const barraC = (nom, hint, v) => `<div class="pm-pb"><div class="pm-pn">${nom}<small>${hint}</small></div><div class="pm-pt" aria-hidden="true"><span class="pm-mid"></span><i class="${v >= 0 ? 'ok' : 'mal'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${(Math.abs(v) / mx) * 48}%"></i></div><div class="pm-pv ${v >= 0 ? 'pm-pos' : 'pm-neg'}">${v >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(v))}</div></div>`;
+                const lect = lecturaDriverCliente(puente, pV, c, p);
+                return `${cab}${barraC('Clientes nuevos', `${fmtMoneda(c.vn)} vs ${fmtMoneda(p.vn)} · ${fmtNumero(c.cn)} clientes`, dn)}${barraC('Clientes recurrentes', `${fmtMoneda(c.vr)} vs ${fmtMoneda(p.vr)} · ${fmtNumero(c.cr)} clientes`, dr)}`
+                    + `<div class="pm-tot"><span>Cambio vs año anterior</span><span class="${dn + dr >= 0 ? 'pm-pos' : 'pm-neg'}">${monF(dn + dr)}</span></div>`
+                    + (lect ? `<p class="pm-causa dc-${lect.tono}"><strong>${lect.texto}</strong></p>` : '')
+                    + `<p class="pm-mut">Cliente nuevo = sin compras en los 180 días previos al inicio del periodo (incluye reactivados). Es una hipótesis para decidir dónde mirar primero, no una prueba de causa.</p>`;
             })();
+            const puenteFinal = puenteHTML ? puenteHTML.replace(/<\/div><\/section>\s*$/, clientesHTML + '</div></section>') : '';
             const filaCif = (nom, r, p, fmt, tipo) => {
                 if (r === null) return `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Acumulado">—</td><td data-l="Plan del periodo">—</td><td data-l="Delta">—</td><td data-l="Delta %">—</td></tr>`;
                 const d = p === null ? null : r - p, dp = dlt(r, p);
@@ -2699,18 +2719,18 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     <details class="pm-como"${estadoApp.cifOpen.d1 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d1 = this.open"><summary>Acumulado, delta y plan por driver · ${VZ.nombre}</summary>
                         <p class="pm-mut">Plan del periodo = plan de los días con captura de ese periodo (tráfico, pedidos y venta de cada canal en su unidad).${capTot.dias && capTot.cap < capTot.dias ? ` Captura: ${capTot.cap} de ${capTot.dias} día-canal.` : ''}</p>
                         <div class="pm-sen"><table class="pm-tabla pm-cif d1 num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Acumulado</th><th scope="col">Plan del periodo</th><th scope="col">Delta</th><th scope="col">Delta %</th></tr></thead><tbody>${cuerpoD1}</tbody></table></div></details>
-                    ${nrHTML}
                     <details class="pm-como"${estadoApp.cifOpen.d2 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d2 = this.open"><summary>Cierre proyectado y simulador What-If</summary>
                         ${avisoPocos}
                         <p class="pm-mut">Cierre = real + (real ÷ plan de lo capturado) × (plan no capturado + plan restante), sobre el mes completo. La conversión y el ticket no llevan cierre propio: salen de los totales de pedidos, tráfico y venta.</p>
                         <div class="pm-sen"><table class="pm-tabla pm-cif num-tabular"><thead><tr><th scope="col">Driver</th><th scope="col">Real</th><th scope="col">Cierre proyectado</th><th scope="col">Meta del mes</th><th scope="col">Delta del cierre</th><th scope="col">Falta por día</th></tr></thead><tbody>${cuerpoD2}</tbody></table></div></details>
                     <details class="pm-como"><summary>Cómo se calcula</summary><div>
                         <p><strong>Avance</strong> = real ÷ plan al corte (con captura parcial, contra el plan de lo capturado). <strong>CR</strong> = pedidos ÷ tráfico y <strong>ticket</strong> = venta ÷ pedidos, siempre con totales (nunca promedios de tasas).</p>
+                        <p><strong>Del driver al cliente</strong>: el driver más débil contra el plan se confirma con la venta de clientes nuevos y recurrentes contra el año anterior. Tráfico con nuevos a la baja = falta adquisición; tráfico con recurrentes = se enfría la base; conversión con nuevos = llegan pero no compran; conversión con recurrentes = los que conocen la marca compran menos; ticket = compran menos por pedido; arriba del plan con nuevos al alza y recurrentes a la baja = crecimiento frágil. Cuenta solo un cambio de al menos 1 % de la venta del año anterior.</p>
                         <p><strong>Puente</strong>: Venta = Tráfico × CR × Ticket, repartido con logaritmos para que los tres efectos sumen exactamente la brecha. Un efecto cuenta como pérdida si supera el ${PACING_METAS.materialidadPct} % del plan. Documento completo: <code>docs/metodologia_revision_diaria.md</code>.</p>
                     </div></details>
                 </section>`;
             const kpiContainer = document.getElementById('kpi-cards-container');
-            kpiContainer.innerHTML = `${veredictoHTML}${esConsolidado ? '' : avisoPocos}${matrizHTML}${puenteHTML}${cifrasHTML}`;
+            kpiContainer.innerHTML = `${veredictoHTML}${esConsolidado ? '' : avisoPocos}${matrizHTML}${puenteFinal}${cifrasHTML}`;
 
             // 4. Módulo de Pacing, Descomposición Explícita en 4 Componentes del Pronóstico y Simulador What-If
             const pacingCardEl = document.getElementById('pacing-operational-card');
