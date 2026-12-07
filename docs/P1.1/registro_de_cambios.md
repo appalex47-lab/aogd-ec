@@ -846,3 +846,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 
 - El tablero ya no se queda a medias si no cargan las librerías externas: la suite QA del arranque está protegida y hay sustitutos vacíos de iconos y gráficas (con conexión normal no cambia nada).
 - Verificador P1.1 (autorizado): C85 usa «hace unos segundos» en lugar de «hace 2 horas» (fallaba de 00:00 a 02:00) y se agregan C106 a C108 (Hoy sin pestañas, Tendencia vs año anterior, pacientes nuevos). Total: 108 de 108.
+
+## Pedidos y clientes nuevos y recurrentes desde Comercial (se quita el campo manual)
+
+- Nueva función de lectura en la nube `revision_nuevos_recurrentes(p_ini, p_fin)`: sobre las líneas de pedido que ya carga Comercial (`pedido_id`, `cliente_id`) devuelve, por canal y en total, pedidos nuevos y recurrentes y clientes únicos nuevos y recurrentes del periodo. Mismo control de acceso que las demás (`tablero_es_dispositivo_autorizado()`); no se tocó la función existente `comercial_nuevos_recurrentes`.
+- Definición: cliente nuevo = su primera compra registrada cae en el periodo; el historial de Comercial empieza en enero de 2025, así que puede sobrestimar nuevos. Pedido nuevo = el de su primer día de compra; los demás son recurrentes. Los clientes se cuentan sin repetir dentro del periodo y no se suman entre canales (el total usa clientes distintos).
+- «Cifras del mes» (desplegable 1) muestra cuatro filas con su % por canal y consolidado, con el periodo elegido. Sin conexión a la nube o sin `cliente_id` no aparecen.
+- Se quita el campo manual «pacientes nuevos»: captura rápida, columna `Pedidos_Nuevos` del machote, importación y exportación. El esquema vuelve a v8.1 (los respaldos v8.2 ya exportados se siguen aceptando).
