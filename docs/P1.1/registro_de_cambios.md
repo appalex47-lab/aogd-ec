@@ -860,3 +860,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - La función de lectura `revision_nuevos_recurrentes(p_ini, p_fin, p_dias = 180)` ahora devuelve por canal y total: venta de clientes nuevos, venta de recurrentes, clientes de cada tipo y si hay historial suficiente. Se recreó (era de este mismo cambio; no se tocó `comercial_nuevos_recurrentes`).
 - Definición: cliente nuevo = sin compras en los 180 días anteriores al inicio del periodo (incluye clientes que regresan); recurrente = compró en esos 180 días. La misma regla en los dos periodos evita el sesgo de que el historial empiece en enero de 2025. La venta de nuevos más la de recurrentes suma exacta la venta total.
 - «Cifras del mes» agrega el desplegable «¿La venta cambia por clientes nuevos o recurrentes?»: venta, clientes y venta por cliente de cada tipo contra las mismas fechas del año anterior, delta y % del cambio total, con una lectura de una línea. Sin nube o sin historial suficiente no muestra cifras.
+
+### Tendencia vs año anterior toma el año anterior de la nube
+
+- Cuando el histórico del tablero no tiene el mes del año anterior, «Tendencia vs año anterior» lo arma con Comercial (venta y pedidos por día y canal) y Tráfico (sesiones de Web y App) ya cargados desde la nube. Ya no hace falta importar ese mes.
+- WhatsApp y Llamadas no tienen sesiones en Tráfico: para esos canales se compara venta, pedidos y ticket, y la columna lo indica en lugar de inventar tráfico o conversión.
+- Si hay un mes importado manualmente, tiene prioridad. Sin nube y sin historial, sigue el estado «Sin historial del año anterior».
+- Sin cambios de base de datos ni insumos nuevos.

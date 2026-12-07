@@ -5369,7 +5369,17 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         // =====================================================================
         function tendenciaAlinear(canal, corte) {
             const mes = corte.slice(0, 7), [y, mo] = mes.split('-').map(Number), mesAA = `${y - 1}-${String(mo).padStart(2, '0')}`;
-            const cur = ((estadoApp.historico[mes] || {})[canal] || []).filter(r => r.fecha <= corte), aaRegs = (estadoApp.historico[mesAA] || {})[canal] || [];
+            const cur = ((estadoApp.historico[mes] || {})[canal] || []).filter(r => r.fecha <= corte); let aaRegs = (estadoApp.historico[mesAA] || {})[canal] || [];
+            // Sin ese mes en el histórico, el año anterior sale de la nube (Comercial y Tráfico), sin importar nada
+            let nube = false, sinTraf = false;
+            if (!aaRegs.some(r => esNumeroValidoNoNegativo(r.ventaReal)) && typeof FUENTE !== 'undefined' && FUENTE.listo && MAPA_COM[canal]) {
+                const nom = MAPA_COM[canal], conSes = canal === 'ecommerce' || canal === 'app', dm = new Date(y - 1, mo, 0).getDate(); aaRegs = [];
+                for (let d = 1; d <= dm; d++) {
+                    const f = `${y - 1}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, c = FUENTE.com[`${nom}|${f}`];
+                    if (c) aaRegs.push({ fecha: f, ventaReal: c.v, pedidosReal: c.p, sesionesReal: conSes ? (FUENTE.ses[`${nom}|${f}`] || 0) : 0 });
+                }
+                nube = aaRegs.length > 0; sinTraf = nube && !conSes;
+            }
             const porDia = {}; aaRegs.forEach(r => { porDia[Number(r.fecha.slice(8, 10))] = r; });
             const dow = (yy, mm, dd) => new Date(yy, mm - 1, dd).getDay();
             let s = (dow(y, mo, 1) - dow(y - 1, mo, 1) + 7) % 7; if (s > 3) s -= 7;
@@ -5382,7 +5392,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 sb += Number(q.sesionesReal || 0); pb += Number(q.pedidosReal || 0); vb += Number(q.ventaReal);
                 a.s.push(sa); a.p.push(pa); a.v.push(va); b.s.push(sb); b.p.push(pb); b.v.push(vb);
             });
-            return { n, a, b, mesAA };
+            return { n, a, b, mesAA, nube, sinTraf };
         }
         const NR = { k: '', datos: null };
         function cargarNuevosRec(ini, fin) {
@@ -5420,13 +5430,13 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 if (!T.n) { cols.push({ k, d: null, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Sin días comparables con ${T.mesAA}</div></div>` }); return; }
                 const L = arr => arr[arr.length - 1], ratio = (x, y) => x.map((v, i) => y[i] > 0 ? v / y[i] : 0);
                 const crA = ratio(T.a.p, T.a.s).map(v => v * 100), crB = ratio(T.b.p, T.b.s).map(v => v * 100), tkA = ratio(T.a.v, T.a.p), tkB = ratio(T.b.v, T.b.p);
-                const dr = { trafico: dpct(L(T.a.s), L(T.b.s)), cr: dpct(L(crA), L(crB)), ticket: dpct(L(tkA), L(tkB)), venta: dpct(L(T.a.v), L(T.b.v)) };
-                [[cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero], ['Conversión', crA, crB, pctF], ['Ticket', tkA, tkB, fmtMoneda], ['Venta', T.a.v, T.b.v, fmtMoneda]].forEach(([n, a, b, f]) => rows.push(`<tr><td>${cfg.nombre}</td><td>${n}</td><td>${f(L(a))}</td><td>${f(L(b))}</td><td class="${dpct(L(a), L(b)) >= 0 ? 'pm-pos' : 'pm-neg'}">${dpct(L(a), L(b)) === null ? '—' : (dpct(L(a), L(b)) >= 0 ? '▲ ' : '▼ ') + Math.abs(dpct(L(a), L(b))).toFixed(1) + ' %'}</td></tr>`));
-                cols.push({ k, d: dr.venta, dr, n: T.n, cfg, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Venta ${chipD(dr.venta)} vs año anterior · ${T.n} días comparables</div>${panel(cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero)}${panel('Conversión', crA, crB, pctF, true)}${panel('Ticket', tkA, tkB, fmtMoneda, true)}${panel('Venta', T.a.v, T.b.v, fmtMoneda)}</div>` });
+                const dr = { trafico: T.sinTraf ? null : dpct(L(T.a.s), L(T.b.s)), cr: T.sinTraf ? null : dpct(L(crA), L(crB)), ticket: dpct(L(tkA), L(tkB)), venta: dpct(L(T.a.v), L(T.b.v)) };
+                [[cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero], ['Conversión', crA, crB, pctF], ['Ticket', tkA, tkB, fmtMoneda], ['Venta', T.a.v, T.b.v, fmtMoneda]].filter(x => !T.sinTraf || (x[0] !== cfg.etiquetaTrafico && x[0] !== 'Conversión')).forEach(([n, a, b, f]) => rows.push(`<tr><td>${cfg.nombre}</td><td>${n}</td><td>${f(L(a))}</td><td>${f(L(b))}</td><td class="${dpct(L(a), L(b)) >= 0 ? 'pm-pos' : 'pm-neg'}">${dpct(L(a), L(b)) === null ? '—' : (dpct(L(a), L(b)) >= 0 ? '▲ ' : '▼ ') + Math.abs(dpct(L(a), L(b))).toFixed(1) + ' %'}</td></tr>`));
+                cols.push({ k, d: dr.venta, dr, n: T.n, cfg, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Venta ${chipD(dr.venta)} vs año anterior · ${T.n} días comparables</div>${T.sinTraf ? `<div class="tn-sub">Sin ${cfg.etiquetaTrafico.toLowerCase()} del año anterior en la nube: se compara venta, pedidos y ticket</div>` : panel(cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero) + panel('Conversión', crA, crB, pctF, true)}${panel('Ticket', tkA, tkB, fmtMoneda, true)}${panel('Venta', T.a.v, T.b.v, fmtMoneda)}</div>` });
             });
             const con = cols.filter(c => c.d !== null).sort((x, y) => x.d - y.d), sin = cols.filter(c => c.d === null);
             const cab = `<div class="tn-bar"><div><h3>${cap(nomMes)} ${yy}, contra ${cap(nomMes)} ${Number(yy) - 1}</h3><div class="pm-mut">Acumulado del mes, comparado por día de la semana (lunes con lunes), solo días con venta capturada en ambos años</div></div><div class="tn-lg"><span><i class="tn-k"></i>Este año</span><span><i class="tn-k b"></i>Año anterior</span></div></div>`;
-            if (!con.length) { el.innerHTML = `${cab}<div class="tn-vacio"><strong>Sin historial del año anterior</strong><p>No hay días capturados de ${cap(nomMes)} ${Number(yy) - 1} para comparar. Importa ese mes en Utilidades para ver la tendencia; mientras tanto el tablero compara solo contra el plan.</p></div>`; return; }
+            if (!con.length) { el.innerHTML = `${cab}<div class="tn-vacio"><strong>Sin historial del año anterior</strong><p>No hay días capturados de ${cap(nomMes)} ${Number(yy) - 1} para comparar. Con la nube activa se toma de Comercial y Tráfico; si no hay datos ahí, importa ese mes en Utilidades. Mientras tanto el tablero compara solo contra el plan.</p></div>`; return; }
             const minN = Math.min(...con.map(c => c.n)), indic = minN < 7 ? `<span class="tn-badge">Indicativo: ${minN} día(s) comparables</span>` : '';
             const nomDr = { trafico: c => c.cfg.etiquetaTrafico.toLowerCase(), cr: () => 'conversión', ticket: () => 'ticket' };
             const arriba = con.filter(c => c.d >= 0).reverse().map(c => `${c.cfg.nombre} (+${c.d.toFixed(1)} %)`), abajo = con.filter(c => c.d < 0).map(c => { const p = ['trafico', 'cr', 'ticket'].filter(x => c.dr[x] !== null).sort((x, y) => c.dr[x] - c.dr[y])[0]; return `${c.cfg.nombre} queda ${Math.abs(c.d).toFixed(1)} % abajo${p && c.dr[p] < 0 ? `, sobre todo por ${nomDr[p](c)} (${c.dr[p].toFixed(1).replace('-', '−')} %)` : ''}`; });

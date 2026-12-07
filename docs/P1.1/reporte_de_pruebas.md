@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 108 de 108 verificaciones aprobadas (ejecución del 2026-12-07).** Verificaciones fallidas: ninguna.
+**Resultado: 109 de 109 verificaciones aprobadas (ejecución del 2026-12-07).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -116,6 +116,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C106 | Revisión Diaria → Hoy sin pestañas: veredicto, «Señales por canal», puente, «Cifras del mes» con «Plan del periodo», cierre sin conversión ni ticket y simulador | ✅ Aprobada | 9 comprobaciones |
 | C107 | Revisión Diaria → Patrones → «Tendencia vs año anterior»: columnas por canal, orden, deltas exactos, lectura, tabla, canal único y «Sin historial» | ✅ Aprobada | 9 comprobaciones |
 | C108 | Venta de clientes nuevos y recurrentes desde las líneas de Comercial contra el año anterior: sin campo manual, respaldos v8.1/v8.2, % del cambio, lectura, nota de definición y aviso de base insuficiente | ✅ Aprobada | 9 comprobaciones |
+| C109 | Tendencia: sin el mes del año anterior en el histórico lo toma de la nube (Comercial y Tráfico); Web y App comparan sesiones, WhatsApp y Llamadas solo venta, pedidos y ticket |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -189,4 +190,4 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 ## Nota del 2026-12-07
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
-- Se agregan C106 a C108 para lo nuevo de la Revisión Diaria.
+- Se agregan C106 a C109 para lo nuevo de la Revisión Diaria.
