@@ -867,3 +867,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - WhatsApp y Llamadas no tienen sesiones en Tráfico: para esos canales se compara venta, pedidos y ticket, y la columna lo indica en lugar de inventar tráfico o conversión.
 - Si hay un mes importado manualmente, tiene prioridad. Sin nube y sin historial, sigue el estado «Sin historial del año anterior».
 - Sin cambios de base de datos ni insumos nuevos.
+
+### Clientes nuevos y recurrentes visibles, y pedidos abiertos de inicio
+
+- «¿La venta cambia por clientes nuevos o recurrentes?» deja de ser un desplegable cerrado: aparece siempre dentro de «Cifras del mes». Con la nube activa y mientras calcula muestra «Calculando…»; sin nube no aparece.
+- «Acumulado, delta y plan por driver» (donde están los Pedidos) se abre de inicio. El cierre proyectado sigue en desplegable.
+- C108 ahora comprueba que el bloque se vea sin abrir nada y que los pedidos queden abiertos de inicio.

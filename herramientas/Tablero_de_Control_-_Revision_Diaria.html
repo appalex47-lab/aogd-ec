@@ -2632,14 +2632,16 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             const dlt = (r, p) => (r !== null && p !== null && p > 0) ? (r / p - 1) * 100 : null;
             const celDelta = (d, f, dp, neg) => d === null ? '<td data-l="Delta">—</td><td data-l="Delta %">—</td>' : `<td data-l="Delta" class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${f(d)}</td><td data-l="Delta %" class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${dp === null ? '—' : sgn(dp) + Math.abs(dp).toFixed(1) + ' %'}</td>`;
             // Pedidos y clientes nuevos / recurrentes: salen de las líneas de pedido que ya carga Comercial (cliente_id); sin nube no se muestran
-            estadoApp.cifOpen = estadoApp.cifOpen || {};
+            estadoApp.cifOpen = estadoApp.cifOpen || { d1: true };   // el acumulado por driver (con pedidos) se ve abierto de inicio
             const ghC = (t, n) => `<tr class="pm-sub"><td colspan="${n}" class="pm-gh">${t}</td></tr>`;
             // Venta de clientes nuevos y recurrentes contra el mismo periodo del año anterior (líneas de pedido que ya carga Comercial)
             cargarNuevosRec(iniCif, estadoApp.fechaCorte);
             const nrHTML = (() => {
-                if (!NR.datos) return '';
+                const tituloNR = `<div class="pm-ch" style="margin-top:14px"><h3>¿La venta cambia por clientes nuevos o recurrentes? · ${VZ.nombre}</h3></div>`;
+                if (typeof NUBE === 'undefined' || !NUBE.activo) return '';
+                if (!NR.datos) return `<div class="pm-nrv">${tituloNR}<p class="pm-mut">Calculando con las líneas de pedido de Comercial…</p></div>`;
                 const { cur, prev, base } = NR.datos, nombreCanal = k => (IG_CANALES.find(x => x[0] === k) || [])[1];
-                if (!base) return `<p class="pm-mut">Sin base suficiente: el historial de Comercial no alcanza para clasificar clientes nuevos en el mismo periodo del año anterior.</p>`;
+                if (!base) return `<div class="pm-nrv">${tituloNR}<p class="pm-mut">Sin base suficiente: el historial de Comercial no alcanza para clasificar clientes nuevos en el mismo periodo del año anterior.</p></div>`;
                 const bloque = (titulo, c, p) => {
                     if (!c) return '';
                     const pp = p || { venta: 0, vn: 0, vr: 0, cn: 0, cr: 0 }, dT = c.venta - pp.venta;
@@ -2656,10 +2658,10 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 }
                 const cuerpo = (esConsolidado ? bloque('Consolidado', total, totalP) : '') + keysC.map(k => { const n = nombreCanal(k); return bloque(CONFIG_CANALES[k].nombre, cur.get(n), prev.get(n)); }).join('');
                 if (!cuerpo) return '';
-                return `<details class="pm-como"${estadoApp.cifOpen.d3 ? ' open' : ''} ontoggle="estadoApp.cifOpen.d3 = this.open"><summary>¿La venta cambia por clientes nuevos o recurrentes? · ${VZ.nombre}</summary>
+                return `<div class="pm-nrv">${tituloNR}
                         ${lect ? `<p class="pm-lect" style="padding-left:0;padding-right:0">${lect}</p>` : ''}
                         <p class="pm-mut">Compara con las mismas fechas del año anterior. Cliente nuevo = sin compras en los 180 días anteriores al inicio del periodo (incluye clientes que regresan); recurrente = compró en esos 180 días. Venta según las líneas de pedido de Comercial. Los clientes se cuentan sin repetir y no se suman entre canales.</p>
-                        <div class="pm-sen"><table class="pm-tabla pm-cif d3 num-tabular"><thead><tr><th scope="col">Concepto</th><th scope="col">Este periodo</th><th scope="col">Año anterior</th><th scope="col">Delta</th><th scope="col">% del cambio</th></tr></thead><tbody>${cuerpo}</tbody></table></div></details>`;
+                        <div class="pm-sen"><table class="pm-tabla pm-cif d3 num-tabular"><thead><tr><th scope="col">Concepto</th><th scope="col">Este periodo</th><th scope="col">Año anterior</th><th scope="col">Delta</th><th scope="col">% del cambio</th></tr></thead><tbody>${cuerpo}</tbody></table></div></div>`;
             })();
             const filaCif = (nom, r, p, fmt, tipo) => {
                 if (r === null) return `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Acumulado">—</td><td data-l="Plan del periodo">—</td><td data-l="Delta">—</td><td data-l="Delta %">—</td></tr>`;
