@@ -885,6 +885,21 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     r.sinPedidosNuevos = !/De ellos, de clientes nuevos/.test(kc);
     return r;
   });
+  const tc = await pHs.evaluate(() => {
+    estadoApp.canal = 'consolidado'; estadoApp.ventana = 'mtd';
+    const corte = estadoApp.fechaCorte, mes = corte.slice(0, 7), yy = Number(mes.slice(0, 4)), aaKey = (yy - 1) + mes.slice(4), guardado = estadoApp.historico[aaKey], f0 = { ...FUENTE };
+    delete estadoApp.historico[aaKey];
+    const com = {}, ses = {}, dm = new Date(yy - 1, Number(mes.slice(5)), 0).getDate();
+    for (let d = 1; d <= dm; d++) { const f = `${yy - 1}${mes.slice(4)}-${String(d).padStart(2, '0')}`; ['Web', 'App', 'WhatsApp', 'Llamadas'].forEach(n => { com[`${n}|${f}`] = { p: 10, v: 1000 }; }); ses[`Web|${f}`] = 500; ses[`App|${f}`] = 300; }
+    Object.assign(FUENTE, { com, ses, listo: true });
+    cambiarVista('tendencia'); renderizarTodo(); const el = document.getElementById('tendencia-contenido'), cols = [...el.querySelectorAll('.tn-col')];
+    const r = { conNube: !/Sin historial del año anterior/.test(el.innerText) && cols.length >= 1, sinTrafWhatsApp: /Sin .* del año anterior en la nube/.test(el.innerText) };
+    const T = tendenciaAlinear('ecommerce', corte); r.web = T.nube === true && T.sinTraf === false && T.n > 0 && T.b.s[T.b.s.length - 1] > 0;
+    const W = tendenciaAlinear('whatsapp', corte); r.wa = W.nube === true && W.sinTraf === true;
+    Object.assign(FUENTE, f0); estadoApp.historico[aaKey] = guardado; if (!guardado) delete estadoApp.historico[aaKey]; renderizarTodo();
+    return r;
+  });
+  check('C109', 'Revisión Diaria → Tendencia: sin el mes del año anterior en el histórico lo toma de la nube (Comercial y Tráfico) sin importar nada; Web y App comparan sesiones, WhatsApp y Llamadas solo venta, pedidos y ticket', Object.values(tc).every(Boolean), JSON.stringify(tc));
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
