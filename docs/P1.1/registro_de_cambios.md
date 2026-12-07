@@ -914,3 +914,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - La comparativa semanal ya no se limita a lunes a viernes: incluye sábado y domingo, y cada semana cierra el domingo. La primera y la última semana del mes pueden ser parciales. Ejemplo, diciembre de 2026: semana 1 del 12-01 (martes) al 12-06 (domingo), semana 2 del 12-07 al 12-13, … semana 5 del 12-28 al 12-31.
 - Rótulos actualizados («lunes a domingo») y la fila indica «X de Y días capturados». La variación contra la semana anterior sigue comparando el promedio por día capturado.
 - Sin cambios en el cálculo de las demás vistas ni en el esquema de respaldos.
+
+### Hoy → «¿Cumplo la meta del mes?»: venta real observada y pacing visibles
+
+- Quinta tarjeta «Venta real observada» (acumulado, % del presupuesto del mes y días con datos) junto a Cierre proyectado, Avance al corte, Falta por día y Últimos 7 días.
+- Barra «Observado sobre presupuesto del mes: X % ($real de $meta)» con marca del plan acumulado al corte y las referencias 0, «Plan al corte (dónde deberías ir hoy)» y «Meta del mes».
+- El desplegable de cómo se compone el cierre ya no repite esa tarjeta ni la barra; conserva días sin captura estimados, proyección de días futuros, pronóstico base, recuperación requerida y simulador What-If.
+- Sin cambios de cálculo: se reutilizan las mismas cifras de pacing.

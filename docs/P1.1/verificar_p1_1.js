@@ -974,6 +974,16 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     cambiarVista('hoy'); return r;
   });
   check('C113', 'Patrones → Semanas: la semana va de lunes a domingo y cierra el domingo (diciembre 2026: semana 1 del 12-01 al 12-06, la primera y la última pueden ser parciales), con sábado y domingo incluidos y sin rótulos de lunes a viernes', Object.values(sm).every(Boolean), JSON.stringify(sm));
+  const pv = await pHs.evaluate(() => {
+    const r = {}; estadoApp.canal = 'consolidado'; cambiarVista('hoy'); renderizarTarjetasMTD();
+    const v = document.querySelector('[aria-label="¿Cumplo la meta del mes?"]'), t = v ? v.innerText : '';
+    r.cincoTarjetas = !!v && v.querySelectorAll('.pm-vg .pm-k').length === 5 && /Venta real observada/.test(t);
+    r.barra = !!v && /Observado sobre presupuesto del mes: [\d.]+ %/.test(t) && /Plan acumulado al corte/.test(t) && /Plan al corte \(dónde deberías ir hoy\)/.test(t) && /Meta del mes/.test(t) && !!v.querySelector('.pm-pace .pm-pt i');
+    const d = document.getElementById('pacing-operational-card'), dt = d ? d.textContent : '';
+    r.sinDuplicado = !!d && !/1\. Venta Real Observada/.test(dt) && !/Observado sobre Presupuesto Mes/.test(dt) && /Est\. Días Sin Captura/.test(dt) && /Proyección Días Futuros/.test(dt) && /Pronóstico de Cierre Base/.test(dt);
+    return r;
+  });
+  check('C114', 'Revisión Diaria → «¿Cumplo la meta del mes?»: quinta tarjeta «Venta real observada» y barra «Observado sobre presupuesto del mes» con marca del plan al corte; el desplegable del cierre ya no las repite y conserva días sin captura, proyección, pronóstico base, recuperación y simulador', Object.values(pv).every(Boolean), JSON.stringify(pv));
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
