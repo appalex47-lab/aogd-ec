@@ -565,13 +565,13 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- VISTA 3: COMPARATIVAS SEMANALES (EXCLUSIVO LUNES A VIERNES)       -->
+        <!-- VISTA 3: COMPARATIVAS SEMANALES (LUNES A DOMINGO)                  -->
         <!-- ================================================================= -->
         <section id="view-semanal" class="hidden space-y-6">
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
                 <div class="mb-4">
-                    <h3 class="text-base font-extrabold text-slate-900">Comparativa Semanal (Bloques Hábiles Lunes a Viernes)</h3>
-                    <p class="text-xs text-slate-500">Evaluación semanal L-V con cumplimiento frente al plan de días capturados, variación promedio diario WoW y diagnóstico cuantitativo</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Comparativa Semanal (lunes a domingo)</h3>
+                    <p class="text-xs text-slate-500">La semana va de lunes a domingo y cierra el domingo; la primera y la última del mes pueden ser parciales. Cumplimiento frente al plan de los días capturados, variación del promedio diario contra la semana anterior y diagnóstico cuantitativo</p>
                 </div>
                 <div class="relative h-48 sm:h-64 w-full mb-6">
                     <canvas id="chart-semanal"></canvas>
@@ -580,7 +580,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                                <th class="py-3 px-4">Semana (L-V)</th>
+                                <th class="py-3 px-4">Semana (lunes a domingo)</th>
                                 <th class="py-3 px-4 text-right">Venta Real vs Plan</th>
                                 <th class="py-3 px-4 text-center">Semáforo</th>
                                 <th class="py-3 px-4 text-right">Var. Prom. Diario WoW</th>
@@ -3545,18 +3545,18 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         }
 
         // =====================================================================
-        // 13. VISTA 3: COMPARATIVAS SEMANALES (EXCLUSIVO LUNES A VIERNES)
+        // 13. VISTA 3: COMPARATIVAS SEMANALES (LUNES A DOMINGO; LA SEMANA CIERRA EL DOMINGO)
         // =====================================================================
         function renderizarVistaSemanal() {
             const registros = obtenerRegistrosCanalActivo();
-            const soloLV = registros.filter(r => r.tipoDia === 'L-V');
+            const diasSemana = registros;   // la semana va de lunes a domingo: el domingo es el último día que la cierra; la primera y la última del mes pueden ser parciales
             const esConsolidado = estadoApp.canal === 'consolidado';
             const etiquetaTrafico = esConsolidado
                 ? 'interacciones'
                 : (CONFIG_CANALES[estadoApp.canal]?.etiquetaTrafico || 'tráfico');
 
             const semanasMap = {};
-            soloLV.forEach(r => {
+            diasSemana.forEach(r => {
                 const [y, m, d] = r.fecha.split('-').map(Number);
                 const dt = new Date(y, m - 1, d);
                 const day = dt.getDay() || 7;
@@ -3625,7 +3625,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     <tr class="hover:bg-slate-50/80">
                         <td class="py-3.5 px-4 font-bold text-slate-900">
                             <div>Semana ${idx + 1} (${fechaInicio} al ${fechaFin})</div>
-                            <div class="text-xs font-normal text-slate-500">${sem.diasRealesCount} de ${sem.dias.length} días L-V capturados</div>
+                            <div class="text-xs font-normal text-slate-500">${sem.diasRealesCount} de ${sem.dias.length} días capturados · lunes a domingo</div>
                         </td>
                         <td class="py-3.5 px-4 text-right">
                             <div class="font-bold text-slate-900">${sinDatos ? '—' : fmtMoneda(sem.ventaReal)}</div>

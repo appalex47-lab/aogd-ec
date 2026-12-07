@@ -908,3 +908,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - **Clientes:** el bloque «Y los clientes» suma una tabla con clientes nuevos, recurrentes y en total: este periodo, mes pasado y año pasado, cada uno con su cambio en %. El mes pasado usa las mismas fechas un mes atrás (con el día ajustado si el mes tiene menos días) y la misma regla de 180 días. Si no hay datos del mes pasado, esa columna muestra «—» y un aviso, sin afectar lo demás. En celular cada cifra lleva su etiqueta.
 - **Frase de lectura:** cuando los clientes nuevos bajan y los recurrentes suben con la venta arriba del plan, dice «el crecimiento es de recurrentes mientras los nuevos bajan: vigila la adquisición» en lugar de porcentajes negativos.
 - **Tarjeta de Pedidos:** la barra ahora se llena (pedidos acumulados ÷ meta) y muestra con una marca dónde deberías ir hoy (plan al corte). Se nombra la meta: «Meta del mes» en mes a la fecha, «Plan del periodo» en otra ventana. Incluye el avance en % de la meta, el delta contra el plan al corte y el cierre proyectado. Mismos números de pacing de siempre; sin cambio de cálculo.
+
+### Patrones → Semanas: la semana va de lunes a domingo
+
+- La comparativa semanal ya no se limita a lunes a viernes: incluye sábado y domingo, y cada semana cierra el domingo. La primera y la última semana del mes pueden ser parciales. Ejemplo, diciembre de 2026: semana 1 del 12-01 (martes) al 12-06 (domingo), semana 2 del 12-07 al 12-13, … semana 5 del 12-28 al 12-31.
+- Rótulos actualizados («lunes a domingo») y la fila indica «X de Y días capturados». La variación contra la semana anterior sigue comparando el promedio por día capturado.
+- Sin cambios en el cálculo de las demás vistas ni en el esquema de respaldos.
