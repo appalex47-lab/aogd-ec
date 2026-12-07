@@ -894,3 +894,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - **3 · Patrones:** una sola barra de sub-vistas (Perfil de día | Semanas | Tendencia vs año anterior) arriba del paso; se quita la copia que repetía cada sección. La barra solo se ve en Patrones y marca la sub-vista activa.
 - **Configuración:** botón discreto «Configuración» en el encabezado, junto a Acciones. La barra de pasos queda solo con 1 · Hoy → 2 · Detalle → 3 · Patrones → 4 · Cierre. Sigue la entrada «Configuración e integridad» en Utilidades y el chip de datos.
 - Sin cambios en cálculos, en la Suite QA de la página (28 de 28 casos, igual que antes) ni en el esquema JSON v8.1.
+
+### Clientes contra el mes pasado y el año pasado; barra de Pedidos con meta
+
+- **Clientes:** el bloque «Y los clientes» suma una tabla con clientes nuevos, recurrentes y en total: este periodo, mes pasado y año pasado, cada uno con su cambio en %. El mes pasado usa las mismas fechas un mes atrás (con el día ajustado si el mes tiene menos días) y la misma regla de 180 días. Si no hay datos del mes pasado, esa columna muestra «—» y un aviso, sin afectar lo demás. En celular cada cifra lleva su etiqueta.
+- **Frase de lectura:** cuando los clientes nuevos bajan y los recurrentes suben con la venta arriba del plan, dice «el crecimiento es de recurrentes mientras los nuevos bajan: vigila la adquisición» en lugar de porcentajes negativos.
+- **Tarjeta de Pedidos:** la barra ahora se llena (pedidos acumulados ÷ meta) y muestra con una marca dónde deberías ir hoy (plan al corte). Se nombra la meta: «Meta del mes» en mes a la fecha, «Plan del periodo» en otra ventana. Incluye el avance en % de la meta, el delta contra el plan al corte y el cierre proyectado. Mismos números de pacing de siempre; sin cambio de cálculo.
