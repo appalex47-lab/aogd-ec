@@ -115,7 +115,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C105 | Calidad del tráfico para orgánico, directo y CRM: selector de tipo, referencia propia, alerta de visibilidad, chequeos de directo, fatiga y prueba de control, acciones | ✅ Aprobada | 7 comprobaciones |
 | C106 | Revisión Diaria → Hoy sin pestañas: veredicto, «Señales por canal», puente, «Cifras del mes» con «Plan del periodo», cierre sin conversión ni ticket y simulador | ✅ Aprobada | 9 comprobaciones |
 | C107 | Revisión Diaria → Patrones → «Tendencia vs año anterior»: columnas por canal, orden, deltas exactos, lectura, tabla, canal único y «Sin historial» | ✅ Aprobada | 9 comprobaciones |
-| C108 | Pedidos y clientes nuevos y recurrentes desde las líneas de Comercial: sin campo manual, respaldos v8.1/v8.2, filas con % y nota en «Cifras del mes» | ✅ Aprobada | 7 comprobaciones |
+| C108 | Venta de clientes nuevos y recurrentes desde las líneas de Comercial contra el año anterior: sin campo manual, respaldos v8.1/v8.2, % del cambio, lectura, nota de definición y aviso de base insuficiente | ✅ Aprobada | 9 comprobaciones |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
