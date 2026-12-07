@@ -853,3 +853,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Definición: cliente nuevo = su primera compra registrada cae en el periodo; el historial de Comercial empieza en enero de 2025, así que puede sobrestimar nuevos. Pedido nuevo = el de su primer día de compra; los demás son recurrentes. Los clientes se cuentan sin repetir dentro del periodo y no se suman entre canales (el total usa clientes distintos).
 - «Cifras del mes» (desplegable 1) muestra cuatro filas con su % por canal y consolidado, con el periodo elegido. Sin conexión a la nube o sin `cliente_id` no aparecen.
 - Se quita el campo manual «pacientes nuevos»: captura rápida, columna `Pedidos_Nuevos` del machote, importación y exportación. El esquema vuelve a v8.1 (los respaldos v8.2 ya exportados se siguen aceptando).
+
+## Venta de clientes nuevos y recurrentes contra el año anterior (reemplaza las filas de pedidos y clientes)
+
+- Para qué sirve: ver si la venta sube o cae por clientes nuevos o por recurrentes. Los pedidos siguen mostrándose solo como driver del método (Venta = Tráfico × CR × Ticket); se quitan las filas de pedidos y clientes nuevos y recurrentes de la versión anterior.
+- La función de lectura `revision_nuevos_recurrentes(p_ini, p_fin, p_dias = 180)` ahora devuelve por canal y total: venta de clientes nuevos, venta de recurrentes, clientes de cada tipo y si hay historial suficiente. Se recreó (era de este mismo cambio; no se tocó `comercial_nuevos_recurrentes`).
+- Definición: cliente nuevo = sin compras en los 180 días anteriores al inicio del periodo (incluye clientes que regresan); recurrente = compró en esos 180 días. La misma regla en los dos periodos evita el sesgo de que el historial empiece en enero de 2025. La venta de nuevos más la de recurrentes suma exacta la venta total.
+- «Cifras del mes» agrega el desplegable «¿La venta cambia por clientes nuevos o recurrentes?»: venta, clientes y venta por cliente de cada tipo contra las mismas fechas del año anterior, delta y % del cambio total, con una lectura de una línea. Sin nube o sin historial suficiente no muestra cifras.
