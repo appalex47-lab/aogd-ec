@@ -1949,7 +1949,8 @@
             if (puente.total >= 0) {
                 const nuevosSube = dn > matC, recSube = dr > matC;
                 if (nuevosSube && recBaja) return { tipo: 'comprado', tono: 'warn', texto: `Va arriba del plan, pero el crecimiento es de clientes nuevos (+${M(dn)}) mientras los recurrentes bajan (−${M(dr)}): crecimiento frágil. Revisa la retención de los nuevos.` };
-                if (tot > 0 && Math.abs(tot) >= matC) { const pn = dn / tot * 100; return { tipo: 'sano', tono: 'ok', texto: `Va arriba del plan. Contra el año anterior la venta ${tot >= 0 ? 'sube' : 'cae'} ${M(tot)}: ${Math.round(pn)} % de clientes nuevos y ${Math.round(100 - pn)} % de recurrentes.` }; }
+                if (nuevosBaja && recSube) return { tipo: 'sin-nuevos', tono: 'warn', texto: `Va arriba del plan, pero el crecimiento es de clientes recurrentes (+${M(dr)}) mientras los nuevos bajan (−${M(dn)}): vigila la adquisición.` };
+                if (tot > 0 && Math.abs(tot) >= matC && dn * tot >= 0 && dr * tot >= 0) { const pn = dn / tot * 100; return { tipo: 'sano', tono: 'ok', texto: `Va arriba del plan. Contra el año anterior la venta ${tot >= 0 ? 'sube' : 'cae'} ${M(tot)}: ${Math.round(pn)} % de clientes nuevos y ${Math.round(100 - pn)} % de recurrentes.` }; }
                 return { tipo: 'sano', tono: 'ok', texto: 'Va arriba del plan y la venta de clientes nuevos y recurrentes está parecida al año anterior.' };
             }
             const c = clasificarCausaBrecha(puente, planBase), pal = c && c.palanca;
@@ -2674,14 +2675,27 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const lect = lecturaDriverCliente(puente, pV, c, p);
                 return `${cab}${barraC('Clientes nuevos', `${fmtMoneda(c.vn)} vs ${fmtMoneda(p.vn)} · ${fmtNumero(c.cn)} clientes`, dn)}${barraC('Clientes recurrentes', `${fmtMoneda(c.vr)} vs ${fmtMoneda(p.vr)} · ${fmtNumero(c.cr)} clientes`, dr)}`
                     + `<div class="pm-tot"><span>Cambio vs año anterior</span><span class="${dn + dr >= 0 ? 'pm-pos' : 'pm-neg'}">${monF(dn + dr)}</span></div>`
+                    + (() => {
+                        const m = NR.datos.mes ? NR.datos.mes.get(key) : null, okM = NR.datos.baseMes && !!m;
+                        const dd = (a, b) => b > 0 ? (a / b - 1) * 100 : null, cel = (a, b, etq) => b === null || b === undefined ? `<td data-l="${etq}">—</td>` : `<td data-l="${etq}">${fmtNumero(b)}<small class="${dd(a, b) === null ? '' : (dd(a, b) >= 0 ? 'pm-pos' : 'pm-neg')}">${dd(a, b) === null ? '' : `${dd(a, b) >= 0 ? '▲' : '▼'} ${Math.abs(dd(a, b)).toFixed(1)} %`}</small></td>`;
+                        const fila = (nom, a, b, c2) => `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Este periodo"><strong>${fmtNumero(a)}</strong></td>${okM ? cel(a, c2, 'Mes pasado') : '<td data-l="Mes pasado">—</td>'}${cel(a, b, 'Año pasado')}</tr>`;
+                        return `<div class="pm-sen"><table class="pm-tabla num-tabular" aria-label="Clientes contra el mes pasado y el año anterior"><thead><tr><th scope="col">Clientes</th><th scope="col">Este periodo</th><th scope="col">Mes pasado</th><th scope="col">Año pasado</th></tr></thead><tbody>${fila('Clientes nuevos', c.cn, p.cn, m && m.cn)}${fila('Clientes recurrentes', c.cr, p.cr, m && m.cr)}${fila('Clientes en total', c.cn + c.cr, p.cn + p.cr, m && m.cn + m.cr)}</tbody></table></div>${okM ? '' : '<p class="pm-mut">Mes pasado: sin base suficiente o sin datos en la nube.</p>'}`;
+                    })()
                     + (lect ? `<p class="pm-causa dc-${lect.tono}"><strong>${lect.texto}</strong></p>` : '')
                     + `<p class="pm-mut">Cliente nuevo = sin compras en los 180 días previos al inicio del periodo (incluye reactivados). Es una hipótesis para decidir dónde mirar primero, no una prueba de causa.</p>`;
             })();
             const aggPed = agregarVentanaRD(keysC, iniCif, estadoApp.fechaCorte);
-            const pedidosHTML = aggPed.cap > 0 ? (() => { const r = aggPed.pedidos, p = aggPed.planP, d = r - p, dp = dlt(r, p);
+            const pedidosHTML = aggPed.cap > 0 ? (() => {
+                const r = aggPed.pedidos, p = aggPed.planP, d = r - p, dp = dlt(r, p), esMes = VZ.ini === '0000-00-00';
+                // En mes a la fecha la meta es la del mes completo y el marcador es dónde deberías ir hoy (plan al corte); en otra ventana la meta es el plan del periodo
+                const meta = (esMes && PM.pedidos.mes > 0) ? PM.pedidos.mes : p, marca = (esMes && meta > 0) ? Math.min(100, p / meta * 100) : null, llena = meta > 0 ? Math.min(100, r / meta * 100) : 0, ok = dp !== null && dp >= -(100 - PACING_OK);
+                const cierre = esMes && PM.pedidos.cierre !== null && PM.pedidos.cierre !== undefined ? PM.pedidos.cierre : null;
                 return `<section class="pm-card" aria-label="Pedidos del mes"><div class="pm-ch"><h3>Pedidos · ${VZ.nombre}</h3><span class="pm-mut">${esConsolidado ? 'Consolidado' : CONFIG_CANALES[keysC[0]].nombre}</span></div>
-                    <div class="pm-cb"><div class="pm-pb"><div class="pm-pn">Acumulado<small>Plan del periodo ${fmtNumero(p)}</small></div><div class="pm-pt"></div><div class="pm-pv" style="font-size:20px">${fmtNumero(r)}</div></div>
-                    <div class="pm-tot"><span>Delta contra plan</span><span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${sgn(d)}${fmtNumero(Math.abs(d))}${dp === null ? '' : ` (${sgn(dp)}${Math.abs(dp).toFixed(1)} %)`}</span></div></div></section>`; })() : '';
+                    <div class="pm-cb"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="num-tabular" style="font-size:24px;font-weight:800">${fmtNumero(r)} <small class="pm-mut" style="font-size:12px;font-weight:500">pedidos acumulados</small></span><span class="pm-mut">${esMes ? 'Meta del mes' : 'Plan del periodo'}: <strong class="num-tabular" style="color:inherit">${fmtNumero(meta)}</strong> pedidos${meta > 0 ? ` · llevas ${llena.toFixed(1)} %` : ''}</span></div>
+                    <div class="pm-pt" role="img" aria-label="Pedidos: ${fmtNumero(r)} de ${fmtNumero(meta)}${marca !== null ? `; plan al corte ${fmtNumero(p)}` : ''}" style="margin:10px 0 6px"><i class="${ok ? 'ok' : 'mal'}" style="left:0;width:${llena.toFixed(2)}%"></i>${marca !== null ? `<span aria-hidden="true" style="position:absolute;left:${marca.toFixed(2)}%;top:-4px;bottom:-4px;width:2px;background:#14181f"></span>` : ''}</div>
+                    <div class="pm-mut" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><span>0</span>${marca !== null ? `<span>▏ Plan al corte (dónde deberías ir hoy): <strong class="num-tabular" style="color:inherit">${fmtNumero(p)}</strong></span>` : ''}<span>${fmtNumero(meta)}</span></div>
+                    <div class="pm-tot"><span>${esMes ? 'Contra el plan al corte' : 'Contra el plan del periodo'}</span><span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${sgn(d)}${fmtNumero(Math.abs(d))}${dp === null ? '' : ` (${sgn(dp)}${Math.abs(dp).toFixed(1)} %)`}</span></div>
+                    ${cierre !== null ? `<p class="pm-mut">Cierre proyectado: <strong class="num-tabular" style="color:inherit">${fmtNumero(cierre)}</strong> pedidos${meta > 0 ? ` (${(cierre / meta * 100).toFixed(1)} % de la meta)` : ''}.</p>` : ''}</div></section>`; })() : '';
             const puenteFinal = puenteHTML ? puenteHTML.replace(/<\/div><\/section>\s*$/, clientesHTML + '</div></section>') : '';
             const filaCif = (nom, r, p, fmt, tipo) => {
                 if (r === null) return `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Acumulado">—</td><td data-l="Plan del periodo">—</td><td data-l="Delta">—</td><td data-l="Delta %">—</td></tr>`;
@@ -5420,12 +5434,14 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             if (NR.k === k) return;
             NR.k = k; NR.datos = null;
             if (typeof NUBE === 'undefined' || !NUBE.activo || !NUBE.client) return;
+            const mesAntes = iso => { const [y, m, d] = iso.split('-').map(Number), my = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1, dm = new Date(my, mm, 0).getDate(); return `${my}-${String(mm).padStart(2, '0')}-${String(Math.min(d, dm)).padStart(2, '0')}`; };
             const mapa = r => new Map(r.data.map(x => [x.canal, { venta: Number(x.venta), vn: Number(x.venta_nuevos), vr: Number(x.venta_recurrentes), cn: Number(x.clientes_nuevos), cr: Number(x.clientes_recurrentes), ok: x.base_ok !== false }]));
-            Promise.all([NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: ini, p_fin: fin }), NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: antes(ini), p_fin: antes(fin) })]).then(([a, b]) => {
+            Promise.all([NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: ini, p_fin: fin }), NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: antes(ini), p_fin: antes(fin) }), NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: mesAntes(ini), p_fin: mesAntes(fin) })]).then(([a, b, c]) => {
                 if (NR.k !== k) return;
                 if (a.error || b.error || !a.data || !b.data) { console.error(a.error || b.error); return; }
                 const cur = mapa(a), prev = mapa(b), t = prev.get('Total');
-                NR.datos = { cur, prev, base: !!t && t.ok };
+                const mes = (!c.error && c.data) ? mapa(c) : null, tm = mes ? mes.get('Total') : null;   // si falla el mes pasado, solo se omite esa columna
+                NR.datos = { cur, prev, base: !!t && t.ok, mes, baseMes: !!tm && tm.ok };
                 renderizarTarjetasMTD();
             }, e => console.error(e));
         }
