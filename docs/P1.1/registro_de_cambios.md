@@ -882,8 +882,8 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Un cambio de clientes cuenta solo si es de al menos 1 % de la venta del año anterior; si no, dice «sin señal clara» y aclara que el hueco es contra el plan, no contra el año pasado.
 - Funciona en consolidado y por canal, solo en mes a la fecha (puente y clientes deben cubrir el mismo periodo). Sin nube no aparece; sin historial dice «Sin base suficiente». Sin insumos nuevos.
 
-### Pedidos visibles en Hoy; el detalle por driver va cerrado
+### Tarjeta de Pedidos en Hoy; detalle por driver cerrado
 
-- «Cifras del mes» muestra siempre, sin abrir nada, una tabla con Pedidos, Ticket promedio y Venta del periodo (acumulado, plan, delta y delta %), del consolidado o del canal elegido.
-- El desplegable «Acumulado, delta y plan por driver» (sesiones, conversión y el detalle por canal) queda cerrado de inicio. Se quita de ahí el bloque consolidado, que ahora está arriba.
-- C108 comprueba que Pedidos esté visible fuera de cualquier desplegable y que el detalle esté cerrado.
+- Nueva tarjeta «Pedidos» (consolidado o canal elegido): acumulado, plan del periodo y delta contra plan, visible sin abrir nada, entre el puente y «Cifras del mes».
+- «Cifras del mes» queda como estaba; solo el desplegable «Acumulado, delta y plan por driver» empieza cerrado.
+- C108 comprueba la tarjeta visible y el detalle cerrado.
