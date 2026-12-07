@@ -873,3 +873,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «¿La venta cambia por clientes nuevos o recurrentes?» deja de ser un desplegable cerrado: aparece siempre dentro de «Cifras del mes». Con la nube activa y mientras calcula muestra «Calculando…»; sin nube no aparece.
 - «Acumulado, delta y plan por driver» (donde están los Pedidos) se abre de inicio. El cierre proyectado sigue en desplegable.
 - C108 ahora comprueba que el bloque se vea sin abrir nada y que los pedidos queden abiertos de inicio.
+
+### «Del driver al cliente»: por qué voy bien o mal
+
+- Bloque nuevo en Hoy, entre el puente y «Cifras del mes». Paso 1: el driver más débil contra el plan (puente). Paso 2: la venta de clientes nuevos y recurrentes contra el mismo periodo del año anterior. Termina en una frase con hipótesis y qué revisar primero.
+- Reglas (desplegable «Cómo se lee»): tráfico con nuevos a la baja = falta adquisición; tráfico con recurrentes = se enfría la base; conversión con nuevos = llegan pero no compran; conversión con recurrentes = los que conocen la marca compran menos; ticket = compran menos por pedido; arriba del plan con nuevos al alza y recurrentes a la baja = crecimiento frágil.
+- Un cambio de clientes cuenta solo si es de al menos 1 % de la venta del año anterior; si no, dice «sin señal clara» y aclara que el hueco es contra el plan, no contra el año pasado.
+- Solo en el consolidado y en mes a la fecha (el puente y los clientes deben cubrir el mismo periodo). Sin nube o «Sin base suficiente», no aparece. Sin insumos nuevos.
