@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 115 de 115 verificaciones aprobadas (ejecución del 2026-12-07).** Verificaciones fallidas: ninguna.
+**Resultado: 116 de 116 verificaciones aprobadas (ejecución del 2026-12-07).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -123,6 +123,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C113 | Patrones → Semanas: la semana va de lunes a domingo y cierra el domingo (diciembre 2026: semana 1 del 12-01 al 12-06), con sábado y domingo incluidos y sin rótulos de lunes a viernes |
 | C114 | «¿Cumplo la meta del mes?»: quinta tarjeta «Venta real observada» y barra «Observado sobre presupuesto del mes» con marca del plan al corte; el desplegable ya no las repite |
 | C115 | Hoy: opción «Personalizado» con fechas y semana lun–dom; el veredicto sigue al periodo elegido, el plan del periodo es el plan completo de las fechas (con aviso de lo capturado), el corte se oculta en Personalizado, el periodo se acota al corte, el % del mes solo aplica a fechas del mes, la comparación es de cumplimiento en pp, y mes a la fecha queda igual |
+| C116 | Proyección realista: ritmo mezclado con el plan con menos de 10 días capturados, rango de cierre (piso y techo), pronóstico base igual al cierre del veredicto y sin datos sigue como información insuficiente |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -197,4 +198,4 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
 - C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos esté en una tarjeta visible con el detalle por driver cerrado.
-- Se agregan C106 a C115 para lo nuevo de la Revisión Diaria.
+- Se agregan C106 a C116 para lo nuevo de la Revisión Diaria.
