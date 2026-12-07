@@ -122,7 +122,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C112 | Tráfico y Conversión → Adquisición sin tablas duplicadas: Campañas con una sola tabla de decisión (alerta, funnel e impacto en cada fila), agrupación con selector, Fuentes con alertas en su fila; ninguna alerta se pierde |
 | C113 | Patrones → Semanas: la semana va de lunes a domingo y cierra el domingo (diciembre 2026: semana 1 del 12-01 al 12-06), con sábado y domingo incluidos y sin rótulos de lunes a viernes |
 | C114 | «¿Cumplo la meta del mes?»: quinta tarjeta «Venta real observada» y barra «Observado sobre presupuesto del mes» con marca del plan al corte; el desplegable ya no las repite |
-| C115 | Hoy: opción «Personalizado» con fechas y semana lun–dom; el veredicto sigue al periodo elegido, el plan del periodo es el plan completo de las fechas (con aviso de lo capturado), el corte se oculta en Personalizado y mes a la fecha queda igual |
+| C115 | Hoy: opción «Personalizado» con fechas y semana lun–dom; el veredicto sigue al periodo elegido, el plan del periodo es el plan completo de las fechas (con aviso de lo capturado), el corte se oculta en Personalizado, el periodo se acota al corte, el % del mes solo aplica a fechas del mes, la comparación es de cumplimiento en pp, y mes a la fecha queda igual |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 

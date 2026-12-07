@@ -934,3 +934,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Corrección: la tarjeta «Plan del periodo» sumaba solo el plan de los días capturados, por lo que con canales pendientes quedaba por debajo del plan real de las fechas. Ahora muestra el plan completo del periodo (todos los días y canales) y, si faltan capturas, indica «de lo capturado: $X».
 - Con días sin captura, el avance y la barra se rotulan «contra el plan de lo capturado» (comparan venta real contra el plan de los mismos días capturados, sin asumir cero en los pendientes) y la barra indica además el plan completo del periodo.
 - En «Personalizado» se oculta el selector de corte (el periodo lo definen «Desde» y «Hasta»); el contexto del mes sigue usando el corte vigente. Sin cambios de cálculo de pacing.
+
+### Hoy → veredicto por periodo: correcciones de la auditoría de pacing
+
+- «Contra el periodo anterior» pasa a «Cumplimiento vs periodo anterior»: compara el cumplimiento (real ÷ plan de lo capturado) de ambos periodos en puntos porcentuales. Antes, con capturas faltantes, promediaba venta por día-canal entre canales de distinto tamaño.
+- El «% del presupuesto del mes» solo se muestra cuando el rango cae completo dentro del mes activo (antes dividía rangos de otros meses entre el presupuesto del mes activo).
+- Si «Hasta» es posterior al corte, el periodo se acota al corte y se indica «N por llegar»; los días futuros ya no suman plan ni se avisan como falta de captura.
+- Con un solo día se avisa que la comparación es día contra día, sin ajuste por día de la semana. Sin cambios en los cálculos de pacing del mes.
