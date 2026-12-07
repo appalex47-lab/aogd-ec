@@ -42,6 +42,18 @@
         }
         body.paso-hoy #view-mtd, body.paso-patrones #view-mtd { display: none !important; }
         body:not(.paso-hoy) #mtd-diagnostic-banner, body:not(.paso-hoy) #kpi-cards-container, body:not(.paso-hoy) #pacing-operational-card, body:not(.paso-hoy) #consolidated-channels-matrix, body:not(.paso-hoy) #decidir-hoy, body.paso-detalle #capture-gap-alert, body.paso-detalle #ventana-panel { display: none !important; }
+        .tn-bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e1e4ea; }
+        .tn-bar h3 { margin: 0; font-size: 15px; font-weight: 800; } .tn-lg { display: flex; gap: 14px; font-size: 12px; color: #5d6573; margin-left: auto; }
+        .tn-k { display: inline-block; width: 18px; border-top: 2px solid #2540d9; margin-right: 6px; vertical-align: middle; } .tn-k.b { border-top: 2px dashed #8b93a1; }
+        .tn-badge { background: #fdf1d8; color: #7a4f00; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+        .tn-grid { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; padding: 16px; }
+        .tn-col { border: 1px solid #e1e4ea; border-radius: 10px; padding: 10px; min-width: 0; } .tn-col h4 { margin: 0 0 2px; font-size: 14px; font-weight: 800; } .tn-sub { font-size: 12px; color: #5d6573; margin-bottom: 8px; }
+        .tn-pn { padding: 8px 0; border-top: 1px solid #f1f3f6; } .tn-pnh { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #3a4250; font-variant-numeric: tabular-nums; }
+        .tn-pn svg { width: 100%; height: auto; display: block; } .tn-pnv { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; } .tn-pnv .m { color: #5d6573; font-weight: 500; }
+        .tn-lect { margin: 0; padding: 12px 16px; border-top: 1px solid #e1e4ea; font-size: 13px; } .tn-note { padding: 10px 16px; font-size: 12px; color: #5d6573; border-top: 1px solid #e1e4ea; }
+        .tn-vacio { padding: 28px 16px; text-align: center; color: #5d6573; font-size: 13px; }
+        .tn-tab th, .tn-tab td { padding: 8px 12px; text-align: right; border-bottom: 1px solid #e1e4ea; font-size: 13px; } .tn-tab th:first-child, .tn-tab td:first-child, .tn-tab th:nth-child(2), .tn-tab td:nth-child(2) { text-align: left; }
+        @media (max-width: 1000px) { .tn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 560px) { .tn-grid { grid-template-columns: 1fr; } .tn-lg { margin-left: 0; } }
         .pat-switch { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 2px; background: #fff; }
         .pat-switch button { font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 9999px; color: #475569; cursor: pointer; }
         .pat-switch button[aria-pressed="true"] { background: #2563eb; color: #fff; }
@@ -510,6 +522,7 @@
             <div class="pat-switch" role="group" aria-label="Tipo de patrón">
                 <button type="button" onclick="cambiarVista('tipodia')" aria-pressed="true">Perfil de día</button>
                 <button type="button" onclick="cambiarVista('semanal')" aria-pressed="false">Semanas</button>
+                <button type="button" onclick="cambiarVista('tendencia')" aria-pressed="false">Tendencia vs año anterior</button>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
                 <div class="mb-4">
@@ -522,12 +535,25 @@
         </section>
 
         <!-- ================================================================= -->
+        <!-- VISTA 3b: TENDENCIA DE DRIVERS VS AÑO ANTERIOR (mismo día de la semana) -->
+        <!-- ================================================================= -->
+        <section id="view-tendencia" class="hidden space-y-6">
+            <div class="pat-switch" role="group" aria-label="Tipo de patrón">
+                <button type="button" onclick="cambiarVista('tipodia')" aria-pressed="false">Perfil de día</button>
+                <button type="button" onclick="cambiarVista('semanal')" aria-pressed="false">Semanas</button>
+                <button type="button" onclick="cambiarVista('tendencia')" aria-pressed="true">Tendencia vs año anterior</button>
+            </div>
+            <div id="tendencia-contenido" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs"></div>
+        </section>
+
+        <!-- ================================================================= -->
         <!-- VISTA 3: COMPARATIVAS SEMANALES (EXCLUSIVO LUNES A VIERNES)       -->
         <!-- ================================================================= -->
         <section id="view-semanal" class="hidden space-y-6">
             <div class="pat-switch" role="group" aria-label="Tipo de patrón">
                 <button type="button" onclick="cambiarVista('tipodia')" aria-pressed="false">Perfil de día</button>
                 <button type="button" onclick="cambiarVista('semanal')" aria-pressed="true">Semanas</button>
+                <button type="button" onclick="cambiarVista('tendencia')" aria-pressed="false">Tendencia vs año anterior</button>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
                 <div class="mb-4">
@@ -2130,7 +2156,7 @@
         
         // Navegación en 4 pasos (Hoy · Detalle · Patrones · Cierre). Los valores heredados
         // ('mtd', 'tipodia', 'semanal', 'acciones', 'config') siguen siendo válidos como alias.
-        const ALIAS_VISTA = { hoy: ['mtd', 'hoy'], mtd: ['mtd', 'hoy'], detalle: ['mtd', 'detalle'], patrones: ['tipodia', 'patrones'], tipodia: ['tipodia', 'patrones'], semanal: ['semanal', 'patrones'], cierre: ['acciones', 'cierre'], acciones: ['acciones', 'cierre'], config: ['config', 'config'] };
+        const ALIAS_VISTA = { hoy: ['mtd', 'hoy'], mtd: ['mtd', 'hoy'], detalle: ['mtd', 'detalle'], patrones: ['tipodia', 'patrones'], tipodia: ['tipodia', 'patrones'], semanal: ['semanal', 'patrones'], tendencia: ['tendencia', 'patrones'], cierre: ['acciones', 'cierre'], acciones: ['acciones', 'cierre'], config: ['config', 'config'] };
         function cambiarVista(nuevaVista) {
             const par = ALIAS_VISTA[nuevaVista] || ALIAS_VISTA.hoy;
             const vista = par[0], paso = par[1];
@@ -2147,7 +2173,7 @@
                 btn.className = base + (activo ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900') + (t === 'acciones' ? ' flex items-center gap-1.5' : '');
                 if (activo) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
             });
-            ['mtd', 'tipodia', 'semanal', 'acciones', 'config'].forEach(v => {
+            ['mtd', 'tipodia', 'semanal', 'tendencia', 'acciones', 'config'].forEach(v => {
                 const sec = document.getElementById(`view-${v}`);
                 if (sec) sec.classList.toggle('hidden', v !== vista);
             });
@@ -5291,6 +5317,63 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 return `<tr class="cursor-pointer select-none" onclick="toggleGrupoDH('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${DH_GRUPOS[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${DH_GRUPOS[g][0]} · ${its.length} canal${its.length === 1 ? '' : 'es'} <span class="ml-2 text-xs font-semibold opacity-80">${DH_GRUPOS[g][2]}</span></td></tr>` + (ab ? its.map(fila).join('') : ''); }).join('');
             el.innerHTML = `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Excepciones del corte, por prioridad</h3><p class="text-xs text-slate-500">Un canal es excepción cuando su venta acumulada (${dhVentana().nombre}) va por debajo de su plan al corte (pacing), sin umbrales fijos. «Decidir ahora» si el día de corte también quedó bajo su plan; «Vigilar» si ya vendió en plan.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Canal</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
         }
+
+        // =====================================================================
+        // TENDENCIA DE DRIVERS VS AÑO ANTERIOR (acumulado del mes, mismo día de la semana)
+        // Solo usa venta, pedidos y tráfico reales que el tablero ya captura; si no hay mes del año anterior, lo dice.
+        // =====================================================================
+        function tendenciaAlinear(canal, corte) {
+            const mes = corte.slice(0, 7), [y, mo] = mes.split('-').map(Number), mesAA = `${y - 1}-${String(mo).padStart(2, '0')}`;
+            const cur = ((estadoApp.historico[mes] || {})[canal] || []).filter(r => r.fecha <= corte), aaRegs = (estadoApp.historico[mesAA] || {})[canal] || [];
+            const porDia = {}; aaRegs.forEach(r => { porDia[Number(r.fecha.slice(8, 10))] = r; });
+            const dow = (yy, mm, dd) => new Date(yy, mm - 1, dd).getDay();
+            let s = (dow(y, mo, 1) - dow(y - 1, mo, 1) + 7) % 7; if (s > 3) s -= 7;
+            const ok = r => r && esNumeroValidoNoNegativo(r.ventaReal);
+            const a = { s: [], p: [], v: [] }, b = { s: [], p: [], v: [] }; let sa = 0, pa = 0, va = 0, sb = 0, pb = 0, vb = 0, n = 0;
+            cur.forEach(r => {
+                const i = Number(r.fecha.slice(8, 10)), q = porDia[i + s];
+                if (!ok(r) || !ok(q)) return; n++;
+                sa += Number(r.sesionesReal || 0); pa += Number(r.pedidosReal || 0); va += Number(r.ventaReal);
+                sb += Number(q.sesionesReal || 0); pb += Number(q.pedidosReal || 0); vb += Number(q.ventaReal);
+                a.s.push(sa); a.p.push(pa); a.v.push(va); b.s.push(sb); b.p.push(pb); b.v.push(vb);
+            });
+            return { n, a, b, mesAA };
+        }
+        function renderizarVistaTendencia() {
+            const el = document.getElementById('tendencia-contenido'); if (!el) return;
+            const corte = estadoApp.fechaCorte, esCons = estadoApp.canal === 'consolidado', keys = esCons ? Object.keys(CONFIG_CANALES) : [estadoApp.canal];
+            const [yy, mm] = corte.split('-'), nomMes = new Intl.DateTimeFormat('es-MX', { month: 'long' }).format(new Date(Number(yy), Number(mm) - 1, 1)), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+            const W = 250, H = 86, PX = 6, PY = 8;
+            const lin = (v, lo, hi, dash, col) => { const n = v.length, pts = v.map((x, i) => [PX + (W - 2 * PX) * (n < 2 ? 1 : i / (n - 1)), H - PY - (H - 2 * PY) * (hi > lo ? (x - lo) / (hi - lo) : .5)]); return { d: `<path d="M${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L')}" fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`, fin: pts[pts.length - 1] }; };
+            const dpct = (a, b) => b > 0 ? (a / b - 1) * 100 : null;
+            const chipD = d => d === null ? '<b>—</b>' : `<b class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)} %</b>`;
+            const panel = (nom, a, b, fmt) => {
+                const ra = a[a.length - 1], rb = b[b.length - 1], lo = Math.min(...a, ...b) * .97, hi = Math.max(...a, ...b) * 1.03, A = lin(a, lo, hi, false, '#2540d9'), B = lin(b, lo, hi, true, '#8b93a1');
+                return `<div class="tn-pn"><div class="tn-pnh"><span>${nom}</span>${chipD(dpct(ra, rb))}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nom}: este año ${fmt(ra)}, año anterior ${fmt(rb)}"><line x1="${PX}" x2="${W - PX}" y1="${H - PY}" y2="${H - PY}" stroke="#e1e4ea"/>${B.d}${A.d}<circle cx="${A.fin[0].toFixed(1)}" cy="${A.fin[1].toFixed(1)}" r="4" fill="#2540d9" stroke="#fff" stroke-width="2"/></svg><div class="tn-pnv"><span><i class="tn-k"></i>${fmt(ra)}</span><span class="m"><i class="tn-k b"></i>${fmt(rb)}</span></div></div>`;
+            };
+            const pctF = v => v.toFixed(2) + ' %', rows = [], cols = [];
+            keys.forEach(k => {
+                const cfg = CONFIG_CANALES[k], T = tendenciaAlinear(k, corte);
+                if (!T.n) { cols.push({ k, d: null, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Sin días comparables con ${T.mesAA}</div></div>` }); return; }
+                const L = arr => arr[arr.length - 1], ratio = (x, y) => x.map((v, i) => y[i] > 0 ? v / y[i] : 0);
+                const crA = ratio(T.a.p, T.a.s).map(v => v * 100), crB = ratio(T.b.p, T.b.s).map(v => v * 100), tkA = ratio(T.a.v, T.a.p), tkB = ratio(T.b.v, T.b.p);
+                const dr = { trafico: dpct(L(T.a.s), L(T.b.s)), cr: dpct(L(crA), L(crB)), ticket: dpct(L(tkA), L(tkB)), venta: dpct(L(T.a.v), L(T.b.v)) };
+                [[cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero], ['Conversión', crA, crB, pctF], ['Ticket', tkA, tkB, fmtMoneda], ['Venta', T.a.v, T.b.v, fmtMoneda]].forEach(([n, a, b, f]) => rows.push(`<tr><td>${cfg.nombre}</td><td>${n}</td><td>${f(L(a))}</td><td>${f(L(b))}</td><td class="${dpct(L(a), L(b)) >= 0 ? 'pm-pos' : 'pm-neg'}">${dpct(L(a), L(b)) === null ? '—' : (dpct(L(a), L(b)) >= 0 ? '▲ ' : '▼ ') + Math.abs(dpct(L(a), L(b))).toFixed(1) + ' %'}</td></tr>`));
+                cols.push({ k, d: dr.venta, dr, n: T.n, cfg, html: `<div class="tn-col"><h4>${cfg.nombre}</h4><div class="tn-sub">Venta ${chipD(dr.venta)} vs año anterior · ${T.n} días comparables</div>${panel(cfg.etiquetaTrafico, T.a.s, T.b.s, fmtNumero)}${panel('Conversión', crA, crB, pctF)}${panel('Ticket', tkA, tkB, fmtMoneda)}${panel('Venta', T.a.v, T.b.v, fmtMoneda)}</div>` });
+            });
+            const con = cols.filter(c => c.d !== null).sort((x, y) => x.d - y.d), sin = cols.filter(c => c.d === null);
+            const cab = `<div class="tn-bar"><div><h3>${cap(nomMes)} ${yy}, contra ${cap(nomMes)} ${Number(yy) - 1}</h3><div class="pm-mut">Acumulado del mes, comparado por día de la semana (lunes con lunes), solo días con venta capturada en ambos años</div></div><div class="tn-lg"><span><i class="tn-k"></i>Este año</span><span><i class="tn-k b"></i>Año anterior</span></div></div>`;
+            if (!con.length) { el.innerHTML = `${cab}<div class="tn-vacio"><strong>Sin historial del año anterior</strong><p>No hay días capturados de ${cap(nomMes)} ${Number(yy) - 1} para comparar. Importa ese mes en Utilidades para ver la tendencia; mientras tanto el tablero compara solo contra el plan.</p></div>`; return; }
+            const minN = Math.min(...con.map(c => c.n)), indic = minN < 7 ? `<span class="tn-badge">Indicativo: ${minN} día(s) comparables</span>` : '';
+            const nomDr = { trafico: c => c.cfg.etiquetaTrafico.toLowerCase(), cr: () => 'conversión', ticket: () => 'ticket' };
+            const arriba = con.filter(c => c.d >= 0).reverse().map(c => `${c.cfg.nombre} (+${c.d.toFixed(1)} %)`), abajo = con.filter(c => c.d < 0).map(c => { const p = ['trafico', 'cr', 'ticket'].filter(x => c.dr[x] !== null).sort((x, y) => c.dr[x] - c.dr[y])[0]; return `${c.cfg.nombre} queda ${Math.abs(c.d).toFixed(1)} % abajo${p && c.dr[p] < 0 ? `, sobre todo por ${nomDr[p](c)} (${c.dr[p].toFixed(1).replace('-', '−')} %)` : ''}`; });
+            const lect = `La venta de ${nomMes} va <strong class="pm-pos">arriba</strong> del año anterior en ${arriba.length ? arriba.join(', ') : 'ningún canal'}${abajo.length ? `. <strong class="pm-neg">Abajo</strong>: ${abajo.join('; ')}` : ''}.`;
+            el.innerHTML = `${cab}${indic ? `<div class="tn-bar" style="border:0;padding-bottom:0">${indic}</div>` : ''}<div class="tn-grid" style="--n:${con.length + sin.length}">${[...con, ...sin].map(c => c.html).join('')}</div>
+                ${esCons || con.length ? `<p class="tn-lect"><strong>Lectura:</strong> ${lect}</p>` : ''}
+                <details class="pm-como"><summary>Ver como tabla</summary><div class="pm-sen"><table class="tn-tab num-tabular" style="width:100%;border-collapse:collapse"><thead><tr><th>Canal</th><th>Driver</th><th>Este año</th><th>Año anterior</th><th>Δ %</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>
+                <div class="tn-note">Cada línea acumula el mes día por día. Conversión y ticket son cocientes de totales acumulados (pedidos ÷ tráfico, venta ÷ pedidos), nunca promedios de tasas diarias. Cada panel ajusta su propia escala. Con menos de 7 días comparables se marca «indicativo».</div>`;
+        }
+
         function renderizarTodo() {
             setTimeout(resumenFiltros, 0);
             renderizarSelectorMeses();
@@ -5307,6 +5390,8 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 renderizarVistaTipoDia();
             } else if (estadoApp.vista === 'semanal') {
                 renderizarVistaSemanal();
+            } else if (estadoApp.vista === 'tendencia') {
+                renderizarVistaTendencia();
             } else if (estadoApp.vista === 'acciones') {
                 renderizarVistaAcciones();
             } else if (estadoApp.vista === 'config') {
