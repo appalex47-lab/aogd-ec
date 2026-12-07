@@ -887,3 +887,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Nueva tarjeta «Pedidos» (consolidado o canal elegido): acumulado, plan del periodo y delta contra plan, visible sin abrir nada, entre el puente y «Cifras del mes».
 - «Cifras del mes» queda como estaba; solo el desplegable «Acumulado, delta y plan por driver» empieza cerrado.
 - C108 comprueba la tarjeta visible y el detalle cerrado.
+
+### Tres ajustes finos de la Revisión Diaria
+
+- **Captura Rápida:** el modal abre por defecto en **Llamadas** (antes elegía el canal pendiente o, con un canal activo, ese canal). Solo se respeta otro canal cuando se abre desde un día de un canal concreto (clic en una fila del detalle).
+- **3 · Patrones:** una sola barra de sub-vistas (Perfil de día | Semanas | Tendencia vs año anterior) arriba del paso; se quita la copia que repetía cada sección. La barra solo se ve en Patrones y marca la sub-vista activa.
+- **Configuración:** botón discreto «Configuración» en el encabezado, junto a Acciones. La barra de pasos queda solo con 1 · Hoy → 2 · Detalle → 3 · Patrones → 4 · Cierre. Sigue la entrada «Configuración e integridad» en Utilidades y el chip de datos.
+- Sin cambios en cálculos, en la Suite QA de la página (28 de 28 casos, igual que antes) ni en el esquema JSON v8.1.
