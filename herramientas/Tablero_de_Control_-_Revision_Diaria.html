@@ -1587,6 +1587,9 @@
             const tieneEvidenciaSuficiente = conCapturaAlCorte.length > 0 && planEquivalenteObservado > 0;
             const indiceRitmoObservado = tieneEvidenciaSuficiente ? (ventaRealObservada / planEquivalenteObservado) : null;
 
+            const pesoRitmo = Math.min(1, conCapturaAlCorte.length / PACING_METAS.diasConfianza);
+            const indiceRitmoAplicado = indiceRitmoObservado === null ? null : mezclaRitmo(indiceRitmoObservado, conCapturaAlCorte.length);   // ritmo mezclado con el plan mientras haya pocos días
+            let pronosticoCierrePiso = null, pronosticoCierreTecho = null;
             let estimacionDiasSinCaptura = null;
             let proyeccionDiasFuturos = null;
             let pronosticoCierreBase = null;
@@ -1594,12 +1597,15 @@
 
             if (tieneEvidenciaSuficiente) {
                 // Componente 2: Estimación de días pasados sin captura (y canales pendientes antes del corte)
-                estimacionDiasSinCaptura = planFaltanteHastaCorte * indiceRitmoObservado;
+                estimacionDiasSinCaptura = planFaltanteHastaCorte * indiceRitmoAplicado;
                 // Componente 3: Proyección de días futuros (> fechaCorte)
-                proyeccionDiasFuturos = planRestantePostCorte * indiceRitmoObservado;
+                proyeccionDiasFuturos = planRestantePostCorte * indiceRitmoAplicado;
                 // Componente 4: Pronóstico de cierre integrado (1 + 2 + 3, sin duplicar reales)
                 pronosticoCierreBase = ventaRealObservada + estimacionDiasSinCaptura + proyeccionDiasFuturos;
                 cumplimientoPronosticoBase = presupuestoTotalMes > 0 ? (pronosticoCierreBase / presupuestoTotalMes) * 100 : null;
+                // Rango: el resto del mes exactamente al plan frente al ritmo observado sin mezclar
+                const alPlan = ventaRealObservada + planFaltanteHastaCorte + planRestantePostCorte, alRitmo = ventaRealObservada + indiceRitmoObservado * (planFaltanteHastaCorte + planRestantePostCorte);
+                pronosticoCierrePiso = Math.min(alPlan, alRitmo); pronosticoCierreTecho = Math.max(alPlan, alRitmo);
             }
 
             // E. Pacing Mensual
@@ -1649,6 +1655,10 @@
                 cumplimientoVentaMTD,
                 cumplimientoSobreCapturado,
                 indiceRitmoObservado,
+                indiceRitmoAplicado,
+                pesoRitmo,
+                pronosticoCierrePiso,
+                pronosticoCierreTecho,
                 presupuestoTotalMes,
                 planFaltanteHastaCorte,
                 planRestantePostCorte,
@@ -1867,7 +1877,8 @@
         // Metodología: docs/metodologia_revision_diaria.md (§3 pacing, §4 puente, §5 causa).
         // Solo usa venta, pedidos y tráfico, real y plan, por día y canal (cero insumos extra).
         // =====================================================================
-        const PACING_METAS = { materialidadPct: 1, pocosDias: 3 };
+        const PACING_METAS = { materialidadPct: 1, pocosDias: 3, diasConfianza: 10 };   // diasConfianza: con menos días capturados el ritmo se mezcla con el plan (100 %)
+        const mezclaRitmo = (ritmo, dias) => { const w = Math.min(1, Math.max(0, dias) / PACING_METAS.diasConfianza); return w * ritmo + (1 - w); };
 
         // Cierre al ritmo observado: real + (real ÷ plan de lo capturado) × (plan no capturado al corte + plan restante).
         // Es el mismo método del pronóstico de venta; aquí se aplica igual a pedidos y tráfico.
@@ -1880,9 +1891,12 @@
             const mk = (real, planMTD, planEq, mes, restante) => {
                 const plan = parcial ? planEq : planMTD;
                 const ritmo = hay && planEq > 0 ? real / planEq : null;
-                const cierre = ritmo === null ? null : real + ritmo * (Math.max(0, planMTD - planEq) + restante);
+                const resto = Math.max(0, planMTD - planEq) + restante, ritmoAp = ritmo === null ? null : mezclaRitmo(ritmo, m.diasCapturadosCount);
+                const cierre = ritmo === null ? null : real + ritmoAp * resto;
+                const alPlan = ritmo === null ? null : real + resto, alRitmo = ritmo === null ? null : real + ritmo * resto;
                 return {
-                    real, plan, mes, ritmo, cierre,
+                    real, plan, mes, ritmo, ritmoAp, cierre,
+                    cierreMin: ritmo === null ? null : Math.min(alPlan, alRitmo), cierreMax: ritmo === null ? null : Math.max(alPlan, alRitmo),
                     avance: hay && plan > 0 ? (real / plan) * 100 : null,
                     cierrePct: cierre !== null && mes > 0 ? (cierre / mes) * 100 : null,
                     faltaDia: dr > 0 ? Math.max(0, mes - real) / dr : null,
@@ -2610,6 +2624,11 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     const ef = [['tráfico', puente.trafico], ['conversión', puente.conversion], ['ticket', puente.ticket]].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
                     lectura = `La venta va <strong>${Vn.avance === null ? '—' : Math.abs(Vn.avance - 100).toFixed(1) + ' % ' + (Vn.avance >= 100 ? 'arriba' : 'abajo')}</strong> del plan al corte, sobre todo por <strong>${ef[0]}</strong> (${ef[1] >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(ef[1]))}).${causa ? ' ' + causa.texto : ''}`;
                 } else lectura = diagMTD.senal;
+                if (esConsolidado) {
+                    const dif = Object.keys(CONFIG_CANALES).map(k => { const m = calcularPacingMetas(estadoApp.datos[k] || [], estadoApp.fechaCorte, false).mtd; return { n: CONFIG_CANALES[k].nombre, d: m.ventaRealObservada - m.planEquivalenteObservado }; });
+                    const tot = dif.reduce((a, x) => a + x.d, 0), top = dif.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+                    if (tot !== 0 && top && top.d * tot > 0 && top.d / tot > 0.5 && mtd.diasCapturadosCount > 0) lectura += ` <strong>Ojo:</strong> ${top.n} explica ${(top.d / tot * 100).toFixed(0)} % ${tot >= 0 ? 'del excedente' : 'de la falta'} contra el plan; el cierre depende sobre todo de ese canal.`;
+                }
                 const paceOk = mtd.diffPacingPp >= 0 || mtd.pacingRealMesPct >= mtd.pacingEsperadoMesPct - (100 - PACING_OK);
                 const paceHTML = mtd.diasCapturadosCount > 0 && mtd.presupuestoTotalMes > 0 ? `<div class="pm-pace" aria-label="Observado sobre presupuesto del mes">
                     <div class="pm-pace-h"><span><strong>Observado sobre presupuesto del mes: <span class="${paceOk ? 'pm-pos' : 'pm-neg'}">${mtd.pacingRealMesPct.toFixed(1)} %</span></strong> (${fmtMoneda(mtd.ventaRealObservada)} de ${fmtMoneda(mtd.presupuestoTotalMes)})</span><span>Plan acumulado al corte (${estadoApp.fechaCorte}): <strong>${mtd.pacingEsperadoMesPct.toFixed(1)} %</strong> (${fmtMoneda(mtd.planVentaMTD)})</span></div>
@@ -2618,7 +2637,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 veredictoHTML = `<section class="pm-card pm-ver" aria-label="¿Cumplo la meta del mes?">
                     <div class="pm-ch"><h3>¿Cumplo la meta del mes?</h3><span class="pm-mut">Venta ${esConsolidado ? 'consolidada' : 'del canal'}, contra el plan al corte y contra la meta del mes</span></div>
                     <div class="pm-vg">
-                        ${kpiV('Cierre proyectado', Vn.cierre === null ? '—' : fmtMoneda(Vn.cierre), Vn.cierrePct === null ? 'Información insuficiente' : `<span class="${clsV(Vn.cierrePct)}">${Vn.cierrePct.toFixed(1)} % de la meta de ${fmtMoneda(Vn.mes)}</span>`, true)}
+                        ${kpiV('Cierre proyectado', Vn.cierre === null ? '—' : fmtMoneda(Vn.cierre), Vn.cierrePct === null ? 'Información insuficiente' : `<span class="${clsV(Vn.cierrePct)}">${Vn.cierrePct.toFixed(1)} % de la meta de ${fmtMoneda(Vn.mes)}</span>${Vn.cierreMin !== null && Math.abs(Vn.cierreMax - Vn.cierreMin) > 0.5 ? `<br>Rango: ${montoCorto(Vn.cierreMin)} a ${montoCorto(Vn.cierreMax)}${mtd.pesoRitmo < 1 ? ` · ritmo con peso ${Math.round(mtd.pesoRitmo * 100)} %` : ''}` : ''}`, true)}
                         ${kpiV('Venta real observada', mtd.diasCapturadosCount > 0 ? fmtMoneda(mtd.ventaRealObservada) : '—', mtd.diasCapturadosCount > 0 ? `${mtd.pacingRealMesPct.toFixed(1)} % del presupuesto del mes · ${mtd.diasCapturadosCount} día(s) con datos` : 'Sin días con datos al corte').replace('class="pm-k', 'class="pm-k pm-k-obs')}
                         ${kpiV('Avance al corte', Vn.avance === null ? '—' : Vn.avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan ${parcial ? 'de lo capturado' : 'al corte'}`)}
                         ${kpiV('Falta por día', faltaV, faltaC)}
@@ -2836,7 +2855,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                         <div class="bg-slate-900 text-white p-3 rounded-xl">
                             <div class="text-xs font-bold uppercase text-slate-400">Pronóstico de Cierre Base (observada + estimado + futuro)</div>
                             <div class="text-sm font-extrabold text-white mt-0.5">${mtd.pronosticoCierreBase !== null ? fmtMoneda(mtd.pronosticoCierreBase) : 'Información insuficiente'}</div>
-                            <div class="text-xs text-slate-400 mt-0.5">${mtd.pronosticoCierreBase !== null ? `Ritmo obs: ${(mtd.indiceRitmoObservado * 100).toFixed(1)}% • Meta mes: ${fmtMoneda(mtd.presupuestoTotalMes)}` : 'Requiere al menos 1 día capturado'}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">${mtd.pronosticoCierreBase !== null ? `Ritmo obs: ${(mtd.indiceRitmoObservado * 100).toFixed(1)}%${mtd.pesoRitmo < 1 ? ` (aplicado ${(mtd.indiceRitmoAplicado * 100).toFixed(1)}%, mezclado con el plan por pocos días)` : ''} • Rango ${fmtMoneda(mtd.pronosticoCierrePiso)} a ${fmtMoneda(mtd.pronosticoCierreTecho)} • Meta mes: ${fmtMoneda(mtd.presupuestoTotalMes)}` : 'Requiere al menos 1 día capturado'}</div>
                         </div>
                     </div>
 
@@ -3045,7 +3064,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const serieRealAcum = [];
                 const serieProyeccionAcum = [];
 
-                const ratioRitmo = mtd.indiceRitmoObservado !== null ? mtd.indiceRitmoObservado : 1;
+                const ratioRitmo = mtd.indiceRitmoAplicado !== null ? mtd.indiceRitmoAplicado : 1;
                 const idxCorte = registros.findIndex(r => r.fecha === estadoApp.fechaCorte);
 
                 registros.forEach((r, i) => {

@@ -941,3 +941,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - El «% del presupuesto del mes» solo se muestra cuando el rango cae completo dentro del mes activo (antes dividía rangos de otros meses entre el presupuesto del mes activo).
 - Si «Hasta» es posterior al corte, el periodo se acota al corte y se indica «N por llegar»; los días futuros ya no suman plan ni se avisan como falta de captura.
 - Con un solo día se avisa que la comparación es día contra día, sin ajuste por día de la semana. Sin cambios en los cálculos de pacing del mes.
+
+### Hoy → proyección más realista: rango y ritmo mezclado con el plan
+
+- El ritmo observado (real ÷ plan de lo capturado) ya no se aplica íntegro al resto del mes cuando hay pocos días: se mezcla con el plan (100 %) con peso = días capturados ÷ 10 (tope 1). Con 10 o más días capturados el cálculo es idéntico al anterior. Aplica a venta, pedidos y tráfico, y el pronóstico base del desplegable coincide con el cierre del veredicto.
+- «Cierre proyectado» muestra un rango: piso/techo entre «el resto del mes exactamente al plan» y «al ritmo observado sin mezclar», con el peso del ritmo cuando es menor a 100 %. El desplegable indica el ritmo observado, el aplicado y el rango.
+- La lectura del veredicto avisa cuando un solo canal explica más de la mitad del excedente o de la falta contra el plan.
+- Motivo: con noviembre completo, el método anterior subestimó el cierre entre 4 % y 18 % según el día de corte, y con 6 días de diciembre un solo canal (Llamadas, 212 % del plan) llevaba la proyección a 133 % de la meta. Sin cambios en el cálculo de avance al corte ni en el esquema de respaldos.

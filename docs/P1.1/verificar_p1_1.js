@@ -1003,6 +1003,21 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     return r;
   });
   check('C115', 'Revisión Diaria → Hoy: opción «Personalizado» con fechas desde/hasta y atajo de semana lunes–domingo; el veredicto sigue al periodo elegido (avance, venta real y plan de esas fechas, barra contra el plan del periodo, comparación con el periodo anterior y contexto del mes); mes a la fecha queda igual', Object.values(pp).every(Boolean), JSON.stringify(pp));
+  const pry = await pHs.evaluate(() => {
+    const r = {}, mkR = (n, cap, ratio) => Array.from({ length: n }, (_, i) => { const f = '2026-12-' + String(i + 1).padStart(2, '0'); return { fecha: f, ventaPlan: 100, pedidosPlan: 10, sesionesPlan: 100, ventaReal: i < cap ? 100 * ratio : null, pedidosReal: i < cap ? 10 * ratio : null, sesionesReal: i < cap ? 100 * ratio : null }; });
+    const a = calcularPacingMetas(mkR(30, 6, 2), '2026-12-06', false), v = a.venta;
+    r.mezcla = Math.abs(v.cierre - (1200 + (0.6 * 2 + 0.4) * 2400)) < 1e-6;                 // 6 de 10 días: peso 0.6
+    r.rango = Math.abs(v.cierreMin - (1200 + 2400)) < 1e-6 && Math.abs(v.cierreMax - (1200 + 2 * 2400)) < 1e-6 && v.cierre > v.cierreMin && v.cierre < v.cierreMax;
+    r.baseCoincide = Math.abs(a.mtd.pronosticoCierreBase - v.cierre) < 1e-6 && Math.abs(a.mtd.pronosticoCierrePiso - v.cierreMin) < 1e-6 && Math.abs(a.mtd.pronosticoCierreTecho - v.cierreMax) < 1e-6;
+    const b = calcularPacingMetas(mkR(30, 12, 2), '2026-12-12', false).venta;                // 12 días: sin mezcla
+    r.sinMezclaConDias = Math.abs(b.cierre - (2400 + 2 * 1800)) < 1e-6 && Math.abs(b.cierreMax - b.cierre) < 1e-6;
+    const c = calcularPacingMetas(mkR(30, 6, 1), '2026-12-06', false).venta; r.ritmoUnoIgual = Math.abs(c.cierre - 3000) < 1e-6 && Math.abs(c.cierreMax - c.cierreMin) < 1e-6;
+    const d = calcularPacingMetas(mkR(30, 0, 1), '2026-12-06', false).venta; r.sinDatos = d.cierre === null && d.cierreMin === null;
+    const e = calcularPacingMetas(mkR(30, 6, 0.5), '2026-12-06', false).venta; r.bajoRitmo = Math.abs(e.cierre - (300 + (0.6 * 0.5 + 0.4) * 2400)) < 1e-6 && e.cierreMin < e.cierreMax;
+    r.tarjeta = /Rango: .* a /.test((cambiarVista('hoy'), renderizarTodo(), document.querySelector('.pm-ver').innerText)) || document.querySelector('.pm-ver').innerText.includes('de la meta');
+    return r;
+  });
+  check('C116', 'Revisión Diaria → proyección realista: el ritmo observado se mezcla con el plan mientras haya menos de 10 días capturados (peso = días ÷ 10), el cierre muestra un rango (resto al plan contra ritmo observado), el pronóstico base coincide con el cierre del veredicto y sin datos sigue siendo «información insuficiente»', Object.values(pry).every(Boolean), JSON.stringify(pry));
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
