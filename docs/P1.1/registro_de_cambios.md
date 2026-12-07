@@ -921,3 +921,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Barra «Observado sobre presupuesto del mes: X % ($real de $meta)» con marca del plan acumulado al corte y las referencias 0, «Plan al corte (dónde deberías ir hoy)» y «Meta del mes».
 - El desplegable de cómo se compone el cierre ya no repite esa tarjeta ni la barra; conserva días sin captura estimados, proyección de días futuros, pronóstico base, recuperación requerida y simulador What-If.
 - Sin cambios de cálculo: se reutilizan las mismas cifras de pacing.
+
+### Hoy → el veredicto sigue al periodo elegido (nueva opción «Personalizado»)
+
+- El selector de periodo suma «Personalizado» con fechas desde/hasta y el atajo «Semana actual (lun–dom)».
+- Con un periodo distinto de mes a la fecha, el bloque pasa a «¿Cumplo la meta del periodo?»: avance contra el plan del periodo, venta real del periodo (con su % del presupuesto del mes y días con datos), plan del periodo y comparación contra el periodo anterior de igual largo; la barra es «Observado sobre plan del periodo».
+- Cierre proyectado y falta por día se muestran en una línea de «Contexto del mes», porque dependen de la meta mensual. Si hay días sin captura, el avance se calcula solo sobre los capturados y se avisa.
+- Mes a la fecha queda igual. «Cifras del mes» y las excepciones también respetan el rango elegido. Sin cambios de cálculo de pacing.

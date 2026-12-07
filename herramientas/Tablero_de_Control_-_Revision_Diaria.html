@@ -112,6 +112,8 @@
         .pm-k-obs { border-color: #0f6b43; box-shadow: inset 3px 0 0 #0f6b43; }
         .pm-pace { padding: 12px 16px 4px; font-variant-numeric: tabular-nums; }
         .pm-pace-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 13px; margin-bottom: 6px; }
+        .pm-tag { display: inline-block; background: #e8f1ff; color: #1d4ed8; border-radius: 6px; padding: 1px 8px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+        .pm-ctx { margin: 10px 16px 0; padding: 10px 12px; background: #f7f8fa; border: 1px dashed #c9ced8; border-radius: 8px; font-size: 13px; }
         .pm-pace-t { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #5d6573; margin-top: 6px; }
         .pm-k { border: 1px solid #e1e4ea; border-radius: 8px; padding: 12px; background: #fff; min-width: 0; }
         .pm-k-main { background: #14181f; border-color: #14181f; color: #fff; }
@@ -261,6 +263,7 @@
                                 <input type="date" id="selector-fecha-corte" onchange="cambiarFechaCorte(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer num-tabular">
                             </div>
                     <select id="selector-ventana-barra" aria-label="Ventana" title="Ventana de análisis: la meta y el avance de esos días" onchange="cambiarVentana(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 cursor-pointer"></select>
+                    <span id="ventana-fechas" class="hidden items-center gap-1 text-xs font-semibold text-slate-600"><label>Desde <input type="date" id="vent-ini" onchange="cambiarRangoVentana()" class="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs"></label><label>Hasta <input type="date" id="vent-fin" onchange="cambiarRangoVentana()" class="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs"></label><button type="button" onclick="semanaActualVentana()" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold cursor-pointer">Semana actual (lun–dom)</button></span>
                     <select id="selector-canal-barra" aria-label="Canal" title="Canal" onchange="cambiarCanal(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 cursor-pointer"></select>
                     </div>
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
@@ -1240,7 +1243,7 @@
                 ? cortesGuardados[mesActivoValido]
                 : inferirFechaCortePorDefecto(mesActivoValido),
             canal: 'consolidado',
-            ventana: (() => { try { const v = localStorage.getItem('tablero_ventana_v1'); return ['mtd', '1', '7', '14'].includes(v) ? v : 'mtd'; } catch (e) { return 'mtd'; } })(),
+            ventana: (() => { try { const v = localStorage.getItem('tablero_ventana_v1'); return ['mtd', '1', '7', '14', 'custom'].includes(v) ? v : 'mtd'; } catch (e) { return 'mtd'; } })(),
             vista: 'mtd',
             paso: 'hoy',
             modoGraficoPrincipal: 'diario',
@@ -2674,7 +2677,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             estadoApp.cifOpen = estadoApp.cifOpen || {};   // el detalle por driver va cerrado de inicio
             const ghC = (t, n) => `<tr class="pm-sub"><td colspan="${n}" class="pm-gh">${t}</td></tr>`;
             // Clientes nuevos y recurrentes: se ven dentro de la tarjeta del puente («Por qué…»), a continuación de los drivers (líneas de pedido que ya carga Comercial)
-            cargarNuevosRec(iniCif, estadoApp.fechaCorte);
+            cargarNuevosRec(iniCif, VZ.fin);
             const clientesHTML = (() => {
                 if (!puente || VZ.ini !== '0000-00-00' || typeof NUBE === 'undefined' || !NUBE.activo) return '';
                 const cab = `<div class="pm-sepc"><strong>Y los clientes: ¿de dónde viene la venta?</strong><span class="pm-mut">Contra el mismo periodo del año anterior</span></div>`;
@@ -2696,7 +2699,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     + (lect ? `<p class="pm-causa dc-${lect.tono}"><strong>${lect.texto}</strong></p>` : '')
                     + `<p class="pm-mut">Cliente nuevo = sin compras en los 180 días previos al inicio del periodo (incluye reactivados). Es una hipótesis para decidir dónde mirar primero, no una prueba de causa.</p>`;
             })();
-            const aggPed = agregarVentanaRD(keysC, iniCif, estadoApp.fechaCorte);
+            const aggPed = agregarVentanaRD(keysC, iniCif, VZ.fin);
             const pedidosHTML = aggPed.cap > 0 ? (() => {
                 const r = aggPed.pedidos, p = aggPed.planP, d = r - p, dp = dlt(r, p), esMes = VZ.ini === '0000-00-00';
                 // En mes a la fecha la meta es la del mes completo y el marcador es dónde deberías ir hoy (plan al corte); en otra ventana la meta es el plan del periodo
@@ -2756,6 +2759,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     </div></details>
                 </section>`;
             const kpiContainer = document.getElementById('kpi-cards-container');
+            if (estadoApp.ventana !== 'mtd') veredictoHTML = veredictoPeriodoHTML(Vn, mtd);
             kpiContainer.innerHTML = `${veredictoHTML}${esConsolidado ? '' : avisoPocos}${matrizHTML}${puenteFinal}${pedidosHTML}${cifrasHTML}`;
 
             // 4. Módulo de Pacing, Descomposición Explícita en 4 Componentes del Pronóstico y Simulador What-If
@@ -5279,11 +5283,18 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         // =====================================================================
         // VENTANA DE ANÁLISIS (día de corte, 7 o 14 días): meta y avance de esos días
         // =====================================================================
-        const VENTANAS_RD = [['mtd', 'Mes a la fecha'], ['1', 'Día de corte'], ['7', 'Últimos 7 días'], ['14', 'Últimos 14 días']];
+        const VENTANAS_RD = [['mtd', 'Mes a la fecha'], ['1', 'Día de corte'], ['7', 'Últimos 7 días'], ['14', 'Últimos 14 días'], ['custom', 'Personalizado']];
+        const RANGO_VENT = { ini: null, fin: null };   // fechas de «Personalizado» (por omisión, del día 1 del mes al corte)
+        function rangoPersonalizado() { const c = estadoApp.fechaCorte; let a = RANGO_VENT.ini || c.slice(0, 8) + '01', b = RANGO_VENT.fin || c; if (a > b) [a, b] = [b, a]; return { ini: a, fin: b }; }
+        function cambiarRangoVentana() { RANGO_VENT.ini = document.getElementById('vent-ini').value || null; RANGO_VENT.fin = document.getElementById('vent-fin').value || null; renderizarTodo(); }
+        function semanaActualVentana() { const c = estadoApp.fechaCorte, dow = (new Date(c + 'T12:00:00').getDay() + 6) % 7; RANGO_VENT.ini = igSuma(c, -dow); RANGO_VENT.fin = igSuma(RANGO_VENT.ini, 6); renderizarTodo(); }
         function cambiarVentana(v) { estadoApp.ventana = v; try { localStorage.setItem('tablero_ventana_v1', v); } catch (e) {} renderizarTodo(); }
         function renderizarSelectorVentana() {
             const el = document.getElementById('selector-ventana-barra'); if (!el) return;
             el.innerHTML = VENTANAS_RD.map(([k, n]) => `<option value="${k}" ${estadoApp.ventana === k ? 'selected' : ''}>${n}</option>`).join('');
+            const fx = document.getElementById('ventana-fechas'); if (!fx) return;
+            const cu = estadoApp.ventana === 'custom'; fx.classList.toggle('hidden', !cu); fx.classList.toggle('inline-flex', cu);
+            if (cu) { const R = rangoPersonalizado(); document.getElementById('vent-ini').value = R.ini; document.getElementById('vent-fin').value = R.fin; }
         }
         function agregarVentanaRD(cKeys, desde, hasta) {
             const a = { venta: 0, pedidos: 0, ses: 0, planV: 0, planP: 0, planS: 0, planVTotal: 0, dias: 0, cap: 0 };
@@ -5341,7 +5352,43 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
         function toggleGrupoDH(g) { estadoApp.dhGrp = estadoApp.dhGrp || {}; estadoApp.dhGrp[g] = !dhAbierto(g); renderizarDecidirHoy(); }
         const dhAbierto = g => (estadoApp.dhGrp && estadoApp.dhGrp[g] !== undefined) ? estadoApp.dhGrp[g] : g !== 'ok';
         // Ventana de la revisión: mes a la fecha, o los últimos N días hasta el corte.
-        function dhVentana() { const n = Number(estadoApp.ventana), corte = estadoApp.fechaCorte; return (estadoApp.ventana && estadoApp.ventana !== 'mtd' && n > 0) ? { ini: igSuma(corte, -(n - 1)), nombre: `últimos ${n} días` } : { ini: '0000-00-00', nombre: 'mes a la fecha' }; }
+        function dhVentana() {
+            const n = Number(estadoApp.ventana), corte = estadoApp.fechaCorte;
+            if (estadoApp.ventana === 'custom') { const R = rangoPersonalizado(); return { ini: R.ini, fin: R.fin, nombre: `${R.ini} al ${R.fin}`, personalizado: true }; }
+            return (estadoApp.ventana && estadoApp.ventana !== 'mtd' && n > 0) ? { ini: igSuma(corte, -(n - 1)), fin: corte, nombre: `últimos ${n} días` } : { ini: '0000-00-00', fin: corte, nombre: 'mes a la fecha' };
+        }
+        function veredictoPeriodoHTML(Vn, mtd) {
+            const faltaV = mtd.diasRestantesCalendario === 0 ? 'Cerrado' : (Vn.cumplida ? 'meta cumplida' : fmtMoneda(Vn.faltaDia) + '/día');
+            const V = dhVentana(), keys = estadoApp.canal === 'consolidado' ? Object.keys(CONFIG_CANALES) : [estadoApp.canal], cons = keys.length > 1;
+            const dias = Math.round((new Date(V.fin + 'T12:00:00') - new Date(V.ini + 'T12:00:00')) / 864e5) + 1;
+            const pFin = igSuma(V.ini, -1), pIni = igSuma(pFin, -(dias - 1));
+            const cur = agregarVentanaRD(keys, V.ini, V.fin), prev = agregarVentanaRD(keys, pIni, pFin);
+            const aria = 'aria-label="¿Cumplo la meta del periodo?"', tag = `<span class="pm-tag">${V.ini} al ${V.fin} · ${dias} día(s)</span>`;
+            if (cur.cap === 0) return `<section class="pm-card pm-ver" ${aria}><div class="pm-ch"><h3>¿Cumplo la meta del periodo? ${tag}</h3></div><p class="pm-lect">Aún no hay venta capturada en esas fechas.</p></section>`;
+            const avance = cur.planV > 0 ? cur.venta / cur.planV * 100 : null, dif = cur.venta - cur.planV, ok = avance !== null && avance >= PACING_OK;
+            const pctMes = Vn.mes > 0 ? cur.venta / Vn.mes * 100 : null, pctMesPlan = Vn.mes > 0 ? cur.planV / Vn.mes * 100 : null;
+            let antV, antC;
+            if (prev.cap === 0 || prev.venta <= 0) { antV = '—'; antC = `Sin captura en ${pIni} al ${pFin}`; }
+            else { const igual = prev.cap === cur.cap, d = igual ? (cur.venta / prev.venta - 1) * 100 : ((cur.venta / cur.cap) / (prev.venta / prev.cap) - 1) * 100; antV = `<span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} %</span>`; antC = `vs ${pIni} al ${pFin} (${fmtMoneda(prev.venta)})${igual ? '' : ' · por día capturado'}`; }
+            const kpi = (l, v, c, cls) => `<div class="pm-k${cls || ''}"><div class="pm-kl">${l}</div><div class="pm-kv">${v}</div><div class="pm-kc">${c}</div></div>`;
+            const w = avance === null ? 0 : Math.max(0, Math.min(100, avance));
+            const unidad = cons ? 'día-canal' : 'día(s)';
+            const lect = avance === null ? 'Sin plan capturado en esas fechas.' : `En esas fechas la venta quedó <strong>${Math.abs(avance - 100).toFixed(1)} % ${avance >= 100 ? 'arriba' : 'abajo'}</strong> del plan del periodo.`;
+            return `<section class="pm-card pm-ver" ${aria}>
+                <div class="pm-ch"><h3>¿Cumplo la meta del periodo? ${tag}</h3><span class="pm-mut">Venta ${cons ? 'consolidada' : 'del canal'}, contra el plan de esas mismas fechas</span></div>
+                <div class="pm-vg" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                    ${kpi('Avance contra el plan del periodo', avance === null ? '—' : avance.toFixed(1) + ' %', `<span class="${dif >= 0 ? 'pm-pos' : 'pm-neg'}">${dif >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(dif))}</span> ${dif >= 0 ? 'sobre' : 'bajo'} el plan del periodo`, ' pm-k-main')}
+                    ${kpi('Venta real del periodo', fmtMoneda(cur.venta), `${pctMes === null ? '' : pctMes.toFixed(1) + ' % del presupuesto del mes · '}${cur.cap} de ${cur.dias} ${unidad} con datos`, ' pm-k-obs')}
+                    ${kpi('Plan del periodo', fmtMoneda(cur.planV), `${pctMesPlan === null ? '' : pctMesPlan.toFixed(1) + ' % del presupuesto del mes'}${cur.cap < cur.dias ? ' · solo días capturados' : ''}`)}
+                    ${kpi('Contra el periodo anterior', antV, antC)}
+                </div>
+                <div class="pm-pace"><div class="pm-pace-h"><span><strong>Observado sobre plan del periodo: <span class="${ok ? 'pm-pos' : 'pm-neg'}">${avance === null ? '—' : avance.toFixed(1) + ' %'}</span></strong> (${fmtMoneda(cur.venta)} de ${fmtMoneda(cur.planV)})</span><span>Plan del periodo: <strong>100 %</strong></span></div>
+                    <div class="pm-pt" role="img" aria-label="Observado ${avance === null ? 'sin plan' : avance.toFixed(1) + ' % del plan del periodo'}" style="margin:4px 0"><i class="${ok ? 'ok' : 'mal'}" style="left:0;width:${w.toFixed(2)}%"></i><span aria-hidden="true" style="position:absolute;right:0;top:-4px;bottom:-4px;width:2px;background:#14181f"></span></div>
+                    <div class="pm-pace-t"><span>0</span><span>Plan del periodo ${fmtMoneda(cur.planV)}</span></div></div>
+                <div class="pm-ctx"><strong>Contexto del mes:</strong> ${Vn.avance === null ? 'sin avance' : `va ${Vn.avance.toFixed(1)} % del plan al corte`} · cierre proyectado ${Vn.cierre === null ? '—' : fmtMoneda(Vn.cierre)}${Vn.cierrePct === null ? '' : ` (${Vn.cierrePct.toFixed(1)} % de la meta)`} · falta por día: ${faltaV}. <span class="pm-mut">No se filtra por periodo porque la meta es mensual.</span></div>
+                ${cur.cap < cur.dias ? `<p class="pm-aviso">Faltan días por capturar en el periodo (${cur.cap} de ${cur.dias} ${unidad}): el avance se calcula solo sobre los capturados.</p>` : ''}
+                <p class="pm-lect"><strong>Lectura:</strong> ${lect}</p></section>`;
+        }
         function clasificarExcepcionesHoy() {
             const corte = estadoApp.fechaCorte, out = [], V = dhVentana();
             Object.keys(CONFIG_CANALES).forEach(c => {
@@ -5349,7 +5396,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const nombre = CONFIG_CANALES[c].nombre; if (!esNumeroValidoNoNegativo(hoy.ventaReal)) { out.push({ c, nombre, g: 'sin', hoy, ventana: V.nombre }); return; }
                 if (!hoy.ventaPlan) { out.push({ c, nombre, g: 'sin', hoy, sinPlan: true, ventana: V.nombre }); return; }
                 // Acumulado de los días capturados de la ventana contra el plan de esos mismos días
-                const cap = regs.filter(r => r.fecha >= V.ini && esNumeroValidoNoNegativo(r.ventaReal) && r.ventaPlan > 0), sum = k => cap.reduce((a, r) => a + (esNumeroValidoNoNegativo(r[k]) ? r[k] : 0), 0);
+                const cap = regs.filter(r => r.fecha >= V.ini && r.fecha <= V.fin && esNumeroValidoNoNegativo(r.ventaReal) && r.ventaPlan > 0), sum = k => cap.reduce((a, r) => a + (esNumeroValidoNoNegativo(r[k]) ? r[k] : 0), 0);
                 const acum = { ventaReal: sum('ventaReal'), ventaPlan: sum('ventaPlan'), pedidosReal: sum('pedidosReal'), pedidosPlan: sum('pedidosPlan'), sesionesReal: sum('sesionesReal'), sesionesPlan: sum('sesionesPlan') };
                 const pacing = acum.ventaPlan > 0 ? acum.ventaReal / acum.ventaPlan * 100 : 100, pctDia = hoy.ventaReal / hoy.ventaPlan * 100; let n = 0;
                 for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (!esNumeroValidoNoNegativo(r.ventaReal) || !r.ventaPlan) break; if (r.ventaReal < r.ventaPlan) n++; else break; }
