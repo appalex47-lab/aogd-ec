@@ -997,3 +997,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Segunda pasada de la auditoría de Comercial, hallazgos 2 a 5. Cross-selling: columna «Evidencia» (Sólida = lift de al menos 1.5 y z de Poisson de 3 o más contra lo esperado por casualidad; el resto, «Poco volumen», al final de la lista), bloque «Qué hacer esta semana» (poner en carrito y ficha las parejas sólidas con su efecto estimado en la venta de la ventana, confirmar abasto, cómo medir el resultado), «Registrar acción» con el impacto en pesos prellenado (efecto por pedido × pedidos de la ventana) y aviso «Foto de hace N días» cuando el análisis es más viejo que una semana contra el corte. La tabla pasa a tarjetas en móvil.
 - Acciones: contadores (vencidas, vencen en 7 días, abiertas, completadas), las vencidas y por vencer van arriba con su insignia y fecha, y las completadas quedan plegadas.
 - Todo se calcula con el análisis de pedidos y las acciones ya existentes; sin insumos adicionales, sin cambios en respaldos ni exportaciones.
+
+### Comercial → Configuración, Sin movimiento y confirmación
+
+- Segunda pasada de la auditoría de Comercial, hallazgos 6 a 9. Alertas: resumen «Criterios vigentes» arriba del menú y aviso en rojo bajo cada campo con valor fuera de rango (por ejemplo Impacto Medio mayor o igual que el Alto), que dice qué valor se conserva; antes el valor se ignoraba sin avisar.
+- Sin movimiento: el aviso de historial insuficiente ahora dice lo que el código exige (el umbral más 30 días; antes decía 90). El «combo sugerido» usa la pareja de mayor lift de Cross-selling cuando el producto está en una («Se compran juntos») y si no, el ancla de su categoría, rotulada. La tabla pasa a tarjetas apiladas a 390 px.
+- Eliminar una acción abre un cuadro propio con el título de la acción, «Cancelar» y «Eliminar», en lugar del cuadro nativo del navegador.
+- Sin insumos adicionales; sin cambios en respaldos ni exportaciones.
