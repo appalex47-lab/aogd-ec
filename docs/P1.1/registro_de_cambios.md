@@ -1023,3 +1023,8 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Cambio en Supabase (autorizado por el propietario): tabla nueva `eventos_comerciales` (id, nombre, desde, hasta, creado_en; hasta no puede ser anterior a desde) con las mismas políticas que las demás tablas de estado (solo dispositivos autorizados leen, insertan, actualizan y borran). Se sembró con el Buen Fin que ya existía en Demanda. No se modificó ninguna tabla ni función existente.
 - Al entrar a la nube cada herramienta lee la tabla; si está vacía, sube la lista local que ya tenía. Agregar y quitar un evento escriben primero en la tabla; si falla la conexión, la lista no cambia y se avisa. Sin nube (demostración o sin conexión) la lista sigue siendo local y el texto lo dice. La Revisión Diaria no usa eventos.
 - La copia en la configuración de cada herramienta se conserva como respaldo local; no cambia el esquema de los respaldos.
+
+### Comercial → Sin movimiento: corrección de la función y aviso de error
+
+- Corrección en Supabase (reparación de un error mío en la función que el propietario autorizó cambiar): `comercial_sin_movimiento` fallaba con «column reference "dias" is ambiguous» desde el cambio que agregó los totales, así que la pestaña salía vacía con datos reales. Se renombró la columna interna (`d`); nombre, parámetros, columnas devueltas, permisos y control de dispositivo autorizado no cambian. Se probó la consulta con los datos reales: 2,573 productos con 90 días o más sin vender (1,759 recientes y 814 de más de un año).
+- Tablero: un fallo de la consulta ya no se ve como «Ningún producto cumple el criterio». Ahora la tabla dice «Consultando…» mientras carga y «No se pudo consultar la lista» si la nube falla.

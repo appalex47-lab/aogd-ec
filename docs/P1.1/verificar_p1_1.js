@@ -1263,6 +1263,17 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   check('C127', 'Eventos comerciales con lista única en la nube (tabla eventos_comerciales) compartida por Comercial, Tráfico y Demanda: se lee al entrar, agregar y quitar escriben en la tabla, un fallo de conexión no cambia la lista, lo local se sube la primera vez y el texto lo dice', Object.values(r127).every(Boolean), JSON.stringify(r127)); await pcV.close();
   const srcEv = ['Trafico_y_Conversion.html', 'Demanda.html', 'Comercial.html'].map(f => fs.readFileSync(path.join(raiz, 'herramientas', f), 'utf8'));
   check('C128', 'Comercial, Tráfico y Demanda leen y escriben la misma tabla de eventos (eventos_comerciales) y la sincronizan al entrar a la nube', /Seguimiento\.sincronizar\(\)/.test(srcEv[0]) && /nube: \(\) => NUBE\.activo && !S\.demo/.test(srcEv[0]) && /sincronizarEventos\(\)/.test(srcEv[1]) && /from\('eventos_comerciales'\)\.insert/.test(srcEv[1]) && /Seguimiento\.sincronizar\(\)/.test(srcEv[2]), '');
+  const pcU = await nuevaPag('Comercial.html');
+  const r129 = await pcU.evaluate(async () => {
+    entrarDemo(); S.demo = false; NUBE.activo = true; S.sinMov = null; S.sinMovError = null; const r = {};
+    cambiarVista('sinmov'); r.cargando = /Consultando los productos sin movimiento/.test(document.getElementById('panel-sinmov').innerText) && !/Ningún producto cumple/.test(document.getElementById('panel-sinmov').innerText);
+    NUBE.client = { rpc: async () => ({ data: null, error: { message: 'column reference "dias" is ambiguous' } }), from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) };
+    S.mes = '2026-12'; S.corte = '2026-12-06'; S.shareMesCargado['Total|2026-12'] = true;
+    await cargarDerivados(); cambiarVista('sinmov'); const tx = document.getElementById('panel-sinmov').innerText;
+    r.errorVisible = /No se pudo consultar la lista/.test(tx) && !/Ningún producto cumple/.test(tx);
+    return r;
+  });
+  check('C129', 'Comercial → Sin movimiento distingue «consultando», «no se pudo consultar» y «ningún producto cumple»: un fallo de la nube ya no se ve como lista vacía', Object.values(r129).every(Boolean), JSON.stringify(r129)); await pcU.close();
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
