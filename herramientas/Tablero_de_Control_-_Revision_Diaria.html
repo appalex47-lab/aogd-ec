@@ -46,6 +46,7 @@
             .hdr-der > #hdr-filtros { order: 3; flex: 0 0 100%; justify-content: flex-start; padding-top: 6px; border-top: 1px solid #f1f5f9; }
         }
         body.paso-hoy #view-mtd, body.paso-patrones #view-mtd { display: none !important; }
+        body.paso-config #nav-comercial { display: none !important; }
         body:not(.paso-hoy) #mtd-diagnostic-banner, body:not(.paso-hoy) #kpi-cards-container, body:not(.paso-hoy) #pacing-operational-card, body:not(.paso-hoy) #consolidated-channels-matrix, body:not(.paso-hoy) #decidir-hoy, body.paso-detalle #capture-gap-alert, body.paso-detalle #ventana-panel { display: none !important; }
         .tn-bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e1e4ea; }
         .tn-bar h3 { margin: 0; font-size: 15px; font-weight: 800; } .tn-lg { display: flex; gap: 14px; font-size: 12px; color: #5d6573; margin-left: auto; }
@@ -439,6 +440,11 @@
         <!-- ================================================================= -->
         <!-- VISTA 1: ACUMULADO MTD Y BITÁCORA DIARIA                          -->
         <!-- ================================================================= -->
+        <aside id="nav-comercial" aria-label="Siguiente paso: inteligencia comercial" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2" data-pdf-ocultar="true">
+            <p class="text-xs text-slate-700 min-w-0"><strong class="text-slate-900">¿Qué producto o categoría explica la desviación?</strong> Inteligencia Comercial investiga productos y categorías, los clasifica, prioriza y propone estrategia, canal y plan de acción con seguimiento.</p>
+            <a id="enlace-comercial" href="Comercial.html#vista=clasificacion" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold min-h-[40px]">Abrir Inteligencia Comercial <span aria-hidden="true">→</span></a>
+        </aside>
+
         <section id="view-mtd" class="space-y-6">
             <!-- Gráfica Dual: Barras Diarias vs Curva Acumulada MTD (Curva S) -->
             <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">

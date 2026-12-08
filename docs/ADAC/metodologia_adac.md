@@ -97,7 +97,7 @@ La biblioteca (`ADAC.ESTRATEGIAS`) tiene 14 estrategias, cada una con objetivo, 
 
 Campos del plan (todos opcionales; las acciones sin plan funcionan exactamente igual): etapa, estrategia, canal, objetivo, fecha de inicio y de término, resultado esperado (% de ventas), presupuesto, KPI, evidencias, responsable y fecha compromiso.
 
-Etapas: Pendiente de aprobación → Aprobada → Programada → En ejecución → En seguimiento → Completada, o Cancelada. Compatibilidad: el campo `estatus` conserva sus tres valores (Pendiente, En proceso, Completada) derivados de la etapa, así que Acciones.html, la Revisión Diaria y los respaldos siguen leyendo lo mismo. **Limitación:** una acción «Cancelada» se ve como «Completada» en el listado unificado de Acciones.html.
+Etapas: Pendiente de aprobación → Aprobada → Programada → En ejecución → En seguimiento → Completada, o Cancelada. Compatibilidad: el campo `estatus` conserva sus tres valores (Pendiente, En proceso, Completada) derivados de la etapa, así que Acciones.html, la Revisión Diaria y los respaldos siguen leyendo lo mismo. **Cancelada:** conserva `estatus = Completada` en el registro (no se reescribe nada histórico), pero la propiedad `etapa` prevalece al mostrarla: Comercial y Acciones.html la muestran como «Cancelada», aparte de las completadas, y no la cuentan como completada, pendiente, abierta ni vencida (los chips de «abiertas» de las herramientas ya la excluían porque su `estatus` es Completada). Las acciones antiguas sin `etapa` se comportan igual que antes.
 
 ## Evaluación y aprendizaje
 
@@ -116,4 +116,8 @@ El historial cuenta resultados reales por estrategia, categoría y canal. **No e
 - Las visitas por producto solo existen para Web; para App, WhatsApp y Llamadas el diagnóstico de tráfico y conversión no se puede separar.
 - El tablero no tiene campañas: no se atribuye ningún resultado pasado a una campaña.
 - La evaluación de acciones es antes y después contra el resto del negocio; otros factores simultáneos pueden influir.
-- Las señales opcionales no se probaron con la base real de Supabase desde este entorno (solo con una consulta simulada); la primera verificación con datos reales es de quien use el tablero.
+- Validación de las señales opcionales (2026-12-08), separada por tipo:
+  - **Real (consultas SQL contra la base, con acceso de administrador del entorno):** `demanda_negados` cubre 2026-01-01 a 2026-12-06 (340 días); `demanda_ga4_productos` cubre 2026-09-01 a 2026-12-01 (91 días) con canales Web y App. Con cinco SKU reales se comprobó que los agregados por ventana y base se calculan por SKU, que Web y App se separan y que la base de 28 días suma ~4 veces más que una ventana de 7 días (por eso se escala por días). Hallazgo: las visitas terminan antes que las ventas (hasta 2026-12-07), así que una ventana que llegue más allá del 2026-12-01 estaría incompleta.
+  - **Simulada (cliente falso en `verificar_p1_1.js`, C135):** selección de candidatos, consulta con `in(sku)`, periodos, escalado, negados en alza → «Resolver antes de promocionar», fallo de tabla, cobertura parcial.
+  - **No validada:** la ruta del navegador con la sesión anónima y el dispositivo autorizado del tablero (RLS) no se puede ejecutar desde este entorno; la consulta del cliente real solo la verifica quien abra el tablero autorizado.
+  - **Corrección derivada:** antes de usar cada fuente se consulta su primera y última fecha; si no cubre toda la ventana y su base, esa señal no se usa y el diagnóstico lo dice («Cobertura incompleta…»). No se interpreta como cero ni como ausencia de problema.
