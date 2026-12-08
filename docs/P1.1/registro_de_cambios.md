@@ -1034,3 +1034,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - La pestaña muestra primero «Qué hacer esta semana» y «Productos por acción»; la tabla completa queda plegada en «Todos los productos (N)». Las tarjetas Top 10 y Bottom 10 se fusionan en esa tabla como un orden rápido («Por venta», «Los que más aportan», «Los que más restan», 10 filas cada uno) con una columna nueva «Cambio en $»; se conserva la descarga del CSV y el aviso hacia Tráfico y Conversión.
 - Corrección: los textos de «Productos por acción» decían «Cae NaN % contra su ritmo normal» porque la función leía el cambio de un campo que no existe; ahora lee el del producto.
 - Sin cambios de cálculo ni insumos adicionales.
+
+### Comercial → Resumen y Canales compactos
+
+- Resumen: el orden queda lectura en texto, metas, indicadores, «Qué hacer esta semana», las 3 alertas de mayor impacto (con «Ver todas (N) en Alertas y acciones») y un bloque plegado «Por qué se movió la venta» con la brecha por categoría, qué movió la venta y los productos que sostienen la meta. Se quitan «Mezcla y dependencia» y «Oportunidades» del Resumen (siguen en Oportunidades y en Canales).
+- Canales: la tabla muestra 8 columnas (Canal, Venta, Meta en la ventana, Cumpl. ventana, Cierre del mes, Brecha de cierre, vs. benchmark, vs. año ant.); meta del mes, avance, pedidos, ticket, integridad y share pasan a «Ver más columnas». A 390 px la tabla se convierte en tarjetas apiladas.
+- El mapa de calor se llama «Dónde se mueve cada categoría» y «Cómo leerlo» queda plegado. Las alertas de cambio de mezcla no cambian.
+- Sin cambios de cálculo ni insumos adicionales.
