@@ -1041,3 +1041,12 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Canales: la tabla muestra 8 columnas (Canal, Venta, Meta en la ventana, Cumpl. ventana, Cierre del mes, Brecha de cierre, vs. benchmark, vs. año ant.); meta del mes, avance, pedidos, ticket, integridad y share pasan a «Ver más columnas». A 390 px la tabla se convierte en tarjetas apiladas.
 - El mapa de calor se llama «Dónde se mueve cada categoría» y «Cómo leerlo» queda plegado. Las alertas de cambio de mezcla no cambian.
 - Sin cambios de cálculo ni insumos adicionales.
+
+### Comercial → Alertas y Acciones
+
+- El paso 4 muestra primero los indicadores y las acciones abiertas (vencidas arriba) y después las alertas, también en móvil.
+- «Alertas por atender»: se ordenan por los pesos que tienen en juego (ahora Ticket, Pedidos y Meta del mes también llevan su monto), se ven las 3 primeras y el resto queda en «Ver las demás (N)».
+- Los cambios de mezcla entre canales pasan a un bloque plegado aparte y salen de los conteos y del Resumen: no son una pérdida.
+- Una alerta con acción ya registrada muestra «Acción registrada · estado» en lugar de «+ Acción» (se enlaza por el título de la acción).
+- Nuevo botón «Copiar síntesis para la reunión»: texto plano con qué pasó, por qué, qué hacemos y qué decidimos, armado con los datos que ya tiene el tablero.
+- Sin cambios de cálculo ni insumos adicionales.
