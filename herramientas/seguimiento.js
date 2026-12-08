@@ -2,7 +2,9 @@
    Cada página llama a Seguimiento.init({ cfg: () => S.config, guardar: () => { persistirEstado(); renderTodo(); } }). */
 window.Seguimiento = (function () {
     let usuarioActual = '';
-    let H = { cfg: () => ({}), guardar: () => {} };
+    let H = { cfg: () => ({}), guardar: () => {}, nube: () => null };
+    const TABLA = 'eventos_comerciales';
+    const cl = () => { try { return H.nube && H.nube(); } catch (e) { return null; } };
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const corta = iso => { const [, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}` : '—'; };
     const suma = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -27,7 +29,20 @@ window.Seguimiento = (function () {
     }
     const aviso = (id, msg) => { const f = document.getElementById(id); if (!f) return; let p = document.getElementById('ev-err'); if (!p) { p = document.createElement('p'); p.id = 'ev-err'; p.setAttribute('role', 'alert'); p.className = 'w-full text-xs font-bold text-rose-700'; f.closest('form').appendChild(p); } p.textContent = msg; };
     return {
-        init(h) { H = h; },
+        init(h) { H = Object.assign({ nube: () => null }, h); },
+        // Lista única compartida por Comercial, Tráfico y Demanda (tabla eventos_comerciales). Sin nube (demostración o sin conexión) la lista es local.
+        async sincronizar() {
+            const c = cl(); if (!c) return;
+            try {
+                const { data, error } = await c.from(TABLA).select('id,nombre,desde,hasta').order('desde'); if (error) throw error;
+                const locales = lista().filter(e => e.id && e.nombre && e.desde && e.hasta);
+                if (!data.length && locales.length) {   // primera vez: sube lo que esta herramienta ya tenía
+                    const { error: e2 } = await c.from(TABLA).upsert(locales.map(e => ({ id: e.id, nombre: e.nombre, desde: e.desde, hasta: e.hasta }))); if (e2) throw e2; return;
+                }
+                const igual = JSON.stringify(data) === JSON.stringify([...lista()].sort((a, b) => a.desde.localeCompare(b.desde)).map(e => ({ id: e.id, nombre: e.nombre, desde: e.desde, hasta: e.hasta })));
+                if (!igual) { H.cfg().eventos = data.map(e => ({ id: e.id, nombre: e.nombre, desde: e.desde, hasta: e.hasta })); H.guardar(); }
+            } catch (e) { console.error('Eventos compartidos:', e); }
+        },
         dialogo,
         eventoEn,
         // Aviso para el resumen: el periodo toca un evento y/o el benchmark dejó fuera días de eventos
@@ -38,7 +53,7 @@ window.Seguimiento = (function () {
         htmlEventos() {
             const L = [...lista()].sort((a, b) => (a.desde || '').localeCompare(b.desde || ''));
             return `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3"><h3 class="text-sm font-extrabold text-slate-900">Eventos comerciales</h3>
-                <p class="text-xs text-slate-600 leading-relaxed">Los días de un evento (Buen Fin, Hot Sale, una campaña fuerte) no se usan en el benchmark contra el que se compara el periodo, para que no distorsionen las alertas. El resumen avisa cuando el periodo toca un evento. Esta lista es de esta herramienta: sus días no entran a su comparativo. Tráfico y Conversión y Demanda guardan su propia lista, así que si el evento aplica ahí, regístralo también en cada una. La Revisión Diaria no usa eventos.</p>
+                <p class="text-xs text-slate-600 leading-relaxed">Los días de un evento (Buen Fin, Hot Sale, una campaña fuerte) no se usan en el benchmark contra el que se compara el periodo, para que no distorsionen las alertas. El resumen avisa cuando el periodo toca un evento. ${cl() ? 'Esta lista es única y se comparte con Comercial, Tráfico y Conversión y Demanda: un evento que agregues aquí excluye sus días del comparativo en las tres herramientas. La Revisión Diaria no usa eventos.' : 'Sin conexión a la nube esta lista solo existe en este navegador y solo afecta a esta herramienta; con la nube activa se comparte con Comercial, Tráfico y Conversión y Demanda.'}</p>
                 <form onsubmit="Seguimiento.agregar(event)" class="flex flex-wrap items-end gap-2 text-xs">
                     <label class="flex flex-col gap-0.5 font-bold text-slate-600">Evento<input id="ev-nombre" required maxlength="60" placeholder="Buen Fin" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal w-44"></label>
                     <label class="flex flex-col gap-0.5 font-bold text-slate-600">Desde<input id="ev-desde" type="date" required class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal"></label>
@@ -46,17 +61,20 @@ window.Seguimiento = (function () {
                     <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Agregar</button></form>
                 <ul class="divide-y divide-slate-100">${L.length ? L.map(e => `<li class="py-2 flex items-center justify-between gap-3 text-sm"><span><strong class="text-slate-900">${esc(e.nombre)}</strong> <span class="text-xs text-slate-500">${corta(e.desde)} – ${corta(e.hasta || e.desde)} · ${(e.desde || '').slice(0, 4)} · ${diasExcluidos(e.desde, e.hasta || e.desde)} ${diasExcluidos(e.desde, e.hasta || e.desde) === 1 ? 'día excluido' : 'días excluidos'} del comparativo</span></span><button type="button" onclick="Seguimiento.quitar('${esc(e.id)}')" aria-label="Quitar ${esc(e.nombre)}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700">Quitar</button></li>`).join('') : '<li class="py-3 text-xs text-slate-500">Aún no hay eventos. Agrega las fechas de Buen Fin, Hot Sale o campañas.</li>'}</ul></div>`;
         },
-        agregar(e) {
+        async agregar(e) {
             e.preventDefault(); const n = document.getElementById('ev-nombre').value.trim(), d = document.getElementById('ev-desde').value, h = document.getElementById('ev-hasta').value;
             if (!n || !d || !h) { aviso('ev-nombre', 'Completa el nombre y las dos fechas.'); return; }
             if (h < d) { aviso('ev-nombre', '"Hasta" no puede ser anterior a "Desde". Corrige las fechas.'); return; }
             const cruza = lista().find(x => x.desde && d <= (x.hasta || x.desde) && h >= x.desde);
             if (cruza) { aviso('ev-nombre', `Las fechas se traslapan con «${cruza.nombre}» (${corta(cruza.desde)} – ${corta(cruza.hasta || cruza.desde)}). Ajusta las fechas o quita ese evento primero.`); return; }
-            H.cfg().eventos = [...lista(), { id: 'e' + Date.now().toString(36), nombre: n, desde: d, hasta: h }]; H.guardar();
+            const nuevo = { id: 'e' + Date.now().toString(36), nombre: n, desde: d, hasta: h }, c = cl();
+            if (c) { const { error } = await c.from(TABLA).insert(nuevo); if (error) { aviso('ev-nombre', 'No se pudo guardar el evento en la nube. Revisa tu conexión e inténtalo de nuevo.'); return; } }
+            H.cfg().eventos = [...lista(), nuevo]; H.guardar();
         },
         async quitar(id) {
             const e = lista().find(x => x.id === id); if (!e) return; const n = diasExcluidos(e.desde, e.hasta || e.desde);
             if (!await dialogo({ titulo: `¿Quitar «${e.nombre}»?`, texto: `Sus ${n} ${n === 1 ? 'día volverá' : 'días volverán'} a entrar al comparativo y las alertas pueden cambiar.`, ok: 'Quitar', peligro: true })) return;
+            const c = cl(); if (c) { const { error } = await c.from(TABLA).delete().eq('id', id); if (error) { await dialogo({ titulo: 'No se pudo quitar el evento', texto: 'Falló la conexión con la nube; el evento sigue en la lista. Inténtalo de nuevo.', ok: 'Entendido' }); return; } }
             H.cfg().eventos = lista().filter(x => x.id !== id); H.guardar();
         },
         // ---- Descargas de listas con identificadores de clientes ----

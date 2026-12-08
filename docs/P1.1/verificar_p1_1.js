@@ -1192,7 +1192,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   const r125 = {};
   await pcZ.evaluate(() => { entrarDemo(); S.config.eventos = [{ id: 'e1', nombre: 'Buen Fin', desde: '2026-11-14', hasta: '2026-11-17' }]; const d = document.createElement('div'); d.id = 'tmpEv'; d.innerHTML = Seguimiento.htmlEventos(); document.body.appendChild(d); });
   const hE = await pcZ.evaluate(() => document.getElementById('tmpEv').innerText);
-  r125.textoHonesto = /Esta lista es de esta herramienta/.test(hE) && !/se comparten con Demanda/.test(hE) && /4 días excluidos/.test(hE);
+  r125.textoHonesto = /Sin conexión a la nube esta lista solo existe en este navegador/.test(hE) && /4 días excluidos/.test(hE);
   await pcZ.fill('#ev-nombre', 'X'); await pcZ.fill('#ev-desde', '2026-11-16'); await pcZ.fill('#ev-hasta', '2026-11-20'); await pcZ.click('#tmpEv form button[type=submit]');
   r125.traslape = /se traslapan con «Buen Fin»/.test(await pcZ.textContent('#ev-err'));
   await pcZ.fill('#ev-desde', '2026-11-20'); await pcZ.fill('#ev-hasta', '2026-11-18'); await pcZ.click('#tmpEv form button[type=submit]');
@@ -1238,6 +1238,31 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   const srcIg = fs.readFileSync(path.join(raiz, 'herramientas/integridad.js'), 'utf8');
   r126.fechaLocal = /getFullYear\(\)\}-\$\{String\(hl\.getMonth/.test(srcIg) && !/new Date\(hoy\.getTime\(\) - 8 \* 864e5\)\.toISOString/.test(srcIg);
   check('C126', 'Configuración e integridad: iconos SVG en lugar de caracteres, chip de datos que cuenta cada hueco de cobertura, cifras tabulares, subpestaña actual anunciada, campos de Ajustes con etiqueta y «últimos 8 días» con la fecha local', Object.values(r126).every(Boolean), JSON.stringify(r126)); await pcW.close();
+  const pcV = await nuevaPag('Comercial.html');
+  const r127 = await pcV.evaluate(async () => {
+    entrarDemo(); S.demo = false; NUBE.activo = true; const r = {}; let tabla = [{ id: 'n1', nombre: 'Buen Fin', desde: '2026-11-13', hasta: '2026-11-17' }], fallar = false;
+    NUBE.client = { from: nom => { if (nom !== 'eventos_comerciales') throw new Error('tabla ' + nom);
+        return { select: () => ({ order: async () => ({ data: tabla.map(x => ({ ...x })), error: null }) }),
+            insert: async f => { if (fallar) return { error: { message: 'x' } }; tabla.push({ ...f }); return { error: null }; },
+            upsert: async fs => { fs.forEach(f => tabla.push({ ...f })); return { error: null }; },
+            delete: () => ({ eq: async (_, id) => { if (fallar) return { error: { message: 'x' } }; tabla = tabla.filter(x => x.id !== id); return { error: null }; } }) }; } };
+    S.config.eventos = [];
+    await Seguimiento.sincronizar(); r.leeListaCompartida = S.config.eventos.length === 1 && S.config.eventos[0].nombre === 'Buen Fin' && !!Seguimiento.eventoEn('2026-11-15');
+    const h = Seguimiento.htmlEventos().replace(/<[^>]+>/g, ' '); r.textoCompartido = /única y se comparte con Comercial, Tráfico y Conversión y Demanda/.test(h);
+    const d = document.createElement('div'); d.id = 'tmpEv2'; d.innerHTML = Seguimiento.htmlEventos(); document.body.appendChild(d);
+    document.getElementById('ev-nombre').value = 'Hot Sale'; document.getElementById('ev-desde').value = '2026-05-25'; document.getElementById('ev-hasta').value = '2026-06-02';
+    await Seguimiento.agregar({ preventDefault() {} }); r.escribeEnTabla = tabla.some(x => x.nombre === 'Hot Sale') && S.config.eventos.length === 2;
+    fallar = true; document.getElementById('ev-nombre').value = 'Otro'; document.getElementById('ev-desde').value = '2026-07-01'; document.getElementById('ev-hasta').value = '2026-07-02';
+    await Seguimiento.agregar({ preventDefault() {} }); r.falloNoAgrega = S.config.eventos.length === 2 && !tabla.some(x => x.nombre === 'Otro') && /No se pudo guardar el evento/.test(document.getElementById('ev-err').textContent);
+    fallar = false; const idHot = tabla.find(x => x.nombre === 'Hot Sale').id; S.config.eventos = S.config.eventos.filter(e => e.id !== 'zz');
+    Seguimiento.quitar(idHot); await new Promise(r2 => setTimeout(r2, 50)); document.querySelector('div:has(> form > #sg-dlg-t) button[type=submit]').click(); await new Promise(r2 => setTimeout(r2, 100));
+    r.borraDeTabla = !tabla.some(x => x.nombre === 'Hot Sale') && S.config.eventos.length === 1;
+    tabla = []; S.config.eventos = [{ id: 'loc', nombre: 'Local', desde: '2026-03-01', hasta: '2026-03-02' }]; await Seguimiento.sincronizar(); r.subeLoLocalLaPrimeraVez = tabla.length === 1 && tabla[0].id === 'loc';
+    return r;
+  });
+  check('C127', 'Eventos comerciales con lista única en la nube (tabla eventos_comerciales) compartida por Comercial, Tráfico y Demanda: se lee al entrar, agregar y quitar escriben en la tabla, un fallo de conexión no cambia la lista, lo local se sube la primera vez y el texto lo dice', Object.values(r127).every(Boolean), JSON.stringify(r127)); await pcV.close();
+  const srcEv = ['Trafico_y_Conversion.html', 'Demanda.html', 'Comercial.html'].map(f => fs.readFileSync(path.join(raiz, 'herramientas', f), 'utf8'));
+  check('C128', 'Comercial, Tráfico y Demanda leen y escriben la misma tabla de eventos (eventos_comerciales) y la sincronizan al entrar a la nube', /Seguimiento\.sincronizar\(\)/.test(srcEv[0]) && /nube: \(\) => NUBE\.activo && !S\.demo/.test(srcEv[0]) && /sincronizarEventos\(\)/.test(srcEv[1]) && /from\('eventos_comerciales'\)\.insert/.test(srcEv[1]) && /Seguimiento\.sincronizar\(\)/.test(srcEv[2]), '');
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));

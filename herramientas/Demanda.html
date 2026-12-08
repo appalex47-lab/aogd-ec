@@ -1297,7 +1297,7 @@ function igRepintar() { IG.modelo = construirIntegridad(); Integridad.pintarChip
 function htmlEventos() {
     const L = [...eventosCfg()].sort((a, b) => (a.desde || '').localeCompare(b.desde || ''));
     return `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3"><h3 class="text-sm font-extrabold text-slate-900">Eventos comerciales</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">Los días de un evento (Buen Fin, Hot Sale, una campaña fuerte) no se usan como referencia del "esperado" de los días siguientes: el sistema toma semanas anteriores sin evento. Las alertas cuyo periodo toca un evento lo avisan para que la variación se lea con cuidado. Los cambios aplican a todas las ventanas al instante.</p>
+        <p class="text-xs text-slate-600 leading-relaxed">Los días de un evento (Buen Fin, Hot Sale, una campaña fuerte) no se usan como referencia del "esperado" de los días siguientes: el sistema toma semanas anteriores sin evento. Las alertas cuyo periodo toca un evento lo avisan para que la variación se lea con cuidado. Los cambios aplican a todas las ventanas al instante. ${evCl() ? 'Esta lista es única y se comparte con Comercial y Tráfico y Conversión.' : 'Sin conexión a la nube esta lista solo existe en este navegador.'}</p>
         <form onsubmit="agregarEvento(event)" class="flex flex-wrap items-end gap-2 text-xs">
             <label class="flex flex-col gap-0.5 font-bold text-slate-600">Evento<input id="ev-nombre" required maxlength="60" placeholder="Buen Fin" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal w-44"></label>
             <label class="flex flex-col gap-0.5 font-bold text-slate-600">Desde<input id="ev-desde" type="date" required class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal"></label>
@@ -1305,11 +1305,13 @@ function htmlEventos() {
             <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Agregar</button></form>
         <ul class="divide-y divide-slate-100">${L.length ? L.map(e => `<li class="py-2 flex items-center justify-between gap-3 text-sm"><span><strong class="text-slate-900">${esc(e.nombre)}</strong> <span class="text-xs text-slate-500">${fechaCorta(e.desde)} – ${fechaCorta(e.hasta || e.desde)} · ${(e.desde || '').slice(0, 4)}</span></span><button type="button" onclick="quitarEvento('${esc(e.id)}')" aria-label="Quitar ${esc(e.nombre)}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700">Quitar</button></li>`).join('') : '<li class="py-3 text-xs text-slate-500">Aún no hay eventos. Agrega las fechas de Buen Fin, Hot Sale o campañas para que no distorsionen el esperado.</li>'}</ul></div>`;
 }
-function agregarEvento(e) {
+async function agregarEvento(e) {
     e.preventDefault(); const n = document.getElementById('ev-nombre').value.trim(), d = document.getElementById('ev-desde').value, h = document.getElementById('ev-hasta').value; if (!n || !d || !h || h < d) { toast('Revisa las fechas: "Hasta" no puede ser anterior a "Desde".'); return; }
-    S.config.eventos = [...eventosCfg(), { id: 'e' + Date.now().toString(36), nombre: n, desde: d, hasta: h }]; persistirEstado(); renderTodo(); toast('✅ Evento agregado.');
+    const nuevo = { id: 'e' + Date.now().toString(36), nombre: n, desde: d, hasta: h }, c = evCl();
+    if (c) { const { error } = await c.from('eventos_comerciales').insert(nuevo); if (error) { toast('❌ No se pudo guardar el evento en la nube. Inténtalo de nuevo.'); return; } }
+    S.config.eventos = [...eventosCfg(), nuevo]; persistirEstado(); renderTodo(); toast('✅ Evento agregado.');
 }
-function quitarEvento(id) { S.config.eventos = eventosCfg().filter(e => e.id !== id); persistirEstado(); renderTodo(); }
+async function quitarEvento(id) { const c = evCl(); if (c) { const { error } = await c.from('eventos_comerciales').delete().eq('id', id); if (error) { toast('❌ No se pudo quitar el evento en la nube. Inténtalo de nuevo.'); return; } } S.config.eventos = eventosCfg().filter(e => e.id !== id); persistirEstado(); renderTodo(); }
 
 function resumenHoyItems() {
     const out = [], href = 'herramientas/Demanda.html#vista=', fmtPz = n => Math.round(n).toLocaleString('es-MX');
@@ -1487,7 +1489,19 @@ async function cargarFuentes() {
     try { const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_fuentes', a, () => NUBE.client.rpc('demanda_fuentes', a)); })(); if (error) throw error; S.fuentes = data.map(r => ({ fuente: r.fuente, canal: r.canal, act: Number(r.ses_act), prev: Number(r.ses_prev) })); } catch (e) { console.error(e); }
     if (S.vista === 'canales') renderTodo();
 }
-async function nubeEntrar() { NUBE.activo = true; nubeOverlay(false); await cargarEstadoNube(); await cargarDatos(true); renderTodo(); refrescarChipAcciones(); }
+// Lista única de eventos comerciales (tabla eventos_comerciales), compartida con Comercial y Tráfico y Conversión
+const evCl = () => NUBE.activo && !S.demo ? NUBE.client : null;
+async function sincronizarEventos() {
+    const c = evCl(); if (!c) return;
+    try {
+        const { data, error } = await c.from('eventos_comerciales').select('id,nombre,desde,hasta').order('desde'); if (error) throw error;
+        const loc = eventosCfg().filter(e => e.id && e.nombre && e.desde && e.hasta);
+        if (!data.length && loc.length) { const r = await c.from('eventos_comerciales').upsert(loc.map(e => ({ id: e.id, nombre: e.nombre, desde: e.desde, hasta: e.hasta }))); if (r.error) throw r.error; return; }
+        const quita = l => l.map(e => ({ id: e.id, nombre: e.nombre, desde: e.desde, hasta: e.hasta }));
+        if (JSON.stringify(data) !== JSON.stringify(quita([...loc].sort((a, b) => a.desde.localeCompare(b.desde))))) { S.config.eventos = quita(data); persistirEstado(); }
+    } catch (e) { console.error('Eventos compartidos:', e); }
+}
+async function nubeEntrar() { NUBE.activo = true; nubeOverlay(false); await cargarEstadoNube(); await sincronizarEventos(); await cargarDatos(true); renderTodo(); refrescarChipAcciones(); }
 async function nubeArrancar() {
     if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
     try {

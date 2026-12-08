@@ -1016,3 +1016,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 
 - Auditoría de `integridad.js`, hallazgos 5 a 9. Los caracteres usados como icono (`✓ ! ✕ i`, `⚙`, `↻`, `›` y el visto de la matriz de cobertura) pasan a iconos SVG de un solo trazo, con los mismos colores y etiquetas. El chip «Datos: N avisos» cuenta cada combinación mes-canal con huecos (antes todos los huecos sumaban un solo aviso). «Últimos 8 días» de Cobertura usa la fecha local, igual que las herramientas (antes UTC, que adelantaba un día después de las 18:00 hora de México). Los indicadores usan cifras tabulares, la subpestaña activa se anuncia como actual y cada campo de Ajustes queda asociado a su etiqueta.
 - Sin insumos adicionales; sin cambios en cálculos, respaldos ni exportaciones. Queda pendiente la lista única de eventos entre tableros (requiere autorización).
+
+### Eventos comerciales: una sola lista para Comercial, Tráfico y Demanda
+
+- Hasta ahora cada herramienta guardaba su propia lista de eventos: con tus datos, solo Demanda tenía el Buen Fin (13 al 17 de noviembre), así que Comercial y Tráfico no excluían esos días de su comparativo. Ahora los tres leen y escriben la misma lista.
+- Cambio en Supabase (autorizado por el propietario): tabla nueva `eventos_comerciales` (id, nombre, desde, hasta, creado_en; hasta no puede ser anterior a desde) con las mismas políticas que las demás tablas de estado (solo dispositivos autorizados leen, insertan, actualizan y borran). Se sembró con el Buen Fin que ya existía en Demanda. No se modificó ninguna tabla ni función existente.
+- Al entrar a la nube cada herramienta lee la tabla; si está vacía, sube la lista local que ya tenía. Agregar y quitar un evento escriben primero en la tabla; si falla la conexión, la lista no cambia y se avisa. Sin nube (demostración o sin conexión) la lista sigue siendo local y el texto lo dice. La Revisión Diaria no usa eventos.
+- La copia en la configuración de cada herramienta se conserva como respaldo local; no cambia el esquema de los respaldos.
