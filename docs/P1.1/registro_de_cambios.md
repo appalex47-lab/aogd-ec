@@ -1004,3 +1004,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Sin movimiento: el aviso de historial insuficiente ahora dice lo que el código exige (el umbral más 30 días; antes decía 90). El «combo sugerido» usa la pareja de mayor lift de Cross-selling cuando el producto está en una («Se compran juntos») y si no, el ancla de su categoría, rotulada. La tabla pasa a tarjetas apiladas a 390 px.
 - Eliminar una acción abre un cuadro propio con el título de la acción, «Cancelar» y «Eliminar», en lugar del cuadro nativo del navegador.
 - Sin insumos adicionales; sin cambios en respaldos ni exportaciones.
+
+### Configuración e integridad y Seguimiento (módulos compartidos)
+
+- Auditoría de `integridad.js` y `seguimiento.js`, hallazgos 1 a 4. Eventos comerciales: el texto ya no dice que se comparten con otros tableros (cada uno guarda su lista; la Revisión Diaria no los usa), cada evento muestra cuántos días excluye del comparativo, quitar un evento pide confirmación con ese aviso, y al agregar se avisa en el formulario si «Hasta» es anterior a «Desde» o si las fechas se traslapan con otro evento.
+- Descarga de archivos con clientes: cuadro propio que pide el nombre (sin nombre no se descarga) en lugar de `confirm` y `prompt`; el registro se titula «Registro de descargas» y aclara que el nombre no se verifica.
+- Ajustes de Configuración e integridad: un campo vacío o fuera de rango muestra el error y no guarda nada (antes un vacío se guardaba como 0); Comercial declara rangos para atraso máximo (0 a 30 días) y venta sin categoría (0 a 100 %); «Restablecer» pide confirmación. Las demás herramientas conservan su validación actual hasta que declaren rangos.
+- `seguimiento.js` se agrega a la lista de archivos autorizados de las verificaciones P1.1 (C30) y P1.2 (P18). Sin cambios en respaldos ni cálculos. Quedan sin hacer los hallazgos 5 a 9 de la auditoría (zona horaria, conteo del chip, íconos y accesibilidad) y compartir una sola lista de eventos entre tableros.
