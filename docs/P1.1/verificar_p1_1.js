@@ -1078,6 +1078,28 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     return r;
   });
   check('C119', 'Comercial → pronóstico de cierre homologado con la Revisión Diaria (ritmo mezclado con el plan según los días con datos, rango entre el resto al plan y el ritmo observado, suma por categoría igual al total), día de corte incompleto detectado por día de la semana (un domingo normal no se marca) y sin texto ni código de integridad retirados', Object.values(r119).every(Boolean), JSON.stringify(r119)); await pc9.close();
+  const pcA = await nuevaPag('Comercial.html');
+  const r120 = await pcA.evaluate(() => {
+    const r = {}; entrarDemo();
+    // Semana tipo: lunes a viernes 100, sábado 50, domingo 10. Corte domingo 06/12: el mes a la fecha son martes a domingo (6 días)
+    const dias = [], regs = [], f0 = '2026-10-01'; for (let f = f0; f <= '2026-12-06'; f = addDias(f, 1)) { const w = new Date(f + 'T00:00:00Z').getUTCDay(), v = w === 0 ? 10 : w === 6 ? 50 : 100; dias.push({ f, c: 'Web', p: 1, u: 1, v });
+      regs.push({ f, c: 'Web', cat: 'Grande', sku: 'g1', n: 'Producto grande', v: v * 0.995, u: 1, p: 1 }); regs.push({ f, c: 'Web', cat: 'Chica', sku: 'c1', n: 'Producto chico', v: v * 0.005, u: 1, p: 1 }); }
+    S.dias = dias; S.registros = regs; S.canal = 'Total'; S.ventana = 'mtd'; S.mes = '2026-12'; S.corte = '2026-12-06'; S.planOk = false; renderTodo();
+    const V = ventanas(), A = A_ULTIMO;
+    r.escalaPorDiaSemana = Math.abs(V.esc - 460 / 2240) < 1e-9 && Math.abs(A.B.v - 460) < 1e-6 && Math.abs(A.T.v - 460) < 1e-6;   // antes: 6/28 × 2240 = 480
+    r.ritmoNormalIgualAlReal = Math.abs(A.T.v / A.B.v - 1) < 1e-9;
+    const L = clasificarCategorias(A), ch = L.find(x => x.c.n === 'Chica'), gr = L.find(x => x.c.n === 'Grande');
+    r.pisoDeVolumen = !!ch && ch.poco === true && ch.gr === 's' && /Poco volumen/.test(ch.pts.map(x => x[0]).join(' ')) && !!gr && !gr.poco && /Sin clasificar/.test(textoCat(ch).hacer);
+    r.sinAlertaPorPocoVolumen = !(A.alertas || []).some(a => a.tipo === 'Categoría' && a.titulo === 'Chica');
+    const tx = document.querySelector('#panel-resumen [aria-label="Qué hacer esta semana"]').innerText;
+    r.tarjetasSoloCategorias = /Sostener · \d+/.test(tx) && /con poco volumen/.test(tx);
+    // Impulsar y Vigilar cuentan categorías; las promesas y anclas van en renglón aparte
+    const P = clasificarProductos(A); S._test = P.length;
+    const imp = [...document.querySelectorAll('#panel-resumen [aria-label="Qué hacer esta semana"] .font-extrabold')].map(e => e.textContent.trim()).find(t => /^Impulsar/.test(t));
+    r.impulsarCuentaCategorias = new RegExp('^Impulsar · ' + L.filter(x => x.gr === 'i').length + '$').test(imp || '');
+    return r;
+  });
+  check('C120', 'Comercial → clasificación más sólida: el «ritmo normal» se escala por día de la semana (un domingo no se compara con el promedio de la semana), las categorías con menos de 1 % de la venta quedan «sin clasificar» por poco volumen y no generan alertas, y «Impulsar» y «Vigilar» cuentan categorías con las promesas y anclas de producto en renglón aparte', Object.values(r120).every(Boolean), JSON.stringify(r120)); await pcA.close();
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));

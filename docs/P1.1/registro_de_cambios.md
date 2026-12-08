@@ -968,3 +968,10 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Día de corte incompleto: si es el último día con datos y vendió menos de la mitad de lo habitual de ese día de la semana (promedio de las 4 semanas previas), se avisa, la venta lo incluye y el pronóstico no lo cuenta como día completo para medir el ritmo (y suma lo que aún falta del día). Un domingo normal de poca venta no se marca: el 6 de diciembre ($304 mil, 68 pedidos) es un domingo normal, no un día incompleto.
 - Se corrige el texto de la alerta de meta que mandaba a una pestaña que ya no existe y se retira el aviso de integridad contra la Revisión Diaria, que ya no aplicaba.
 - Sin cambios en el plan, las exportaciones ni los respaldos.
+
+### Comercial → clasificación más sólida (día de la semana, piso de volumen y conteo de grupos)
+
+- Auditoría de Comercial, grupo 2. El «ritmo normal» (benchmark de 28 días previos) se escalaba con una regla de tres por número de días, sin considerar el día de la semana. Ahora la venta esperada de la ventana suma, para cada uno de sus días, lo que ese día de la semana vendió en promedio en el benchmark; el factor resultante se aplica a categorías, productos y canales. Ejemplo: una ventana de martes a domingo con domingos de poca venta ya no se compara contra el promedio de una semana completa. La variación normal de cada categoría usa la misma escala.
+- Piso de volumen: una categoría que pesa menos de 1 % de la venta de la ventana queda «sin clasificar» (dentro de Sostener, con la etiqueta «Poco volumen») y no genera alertas de meta. El umbral es `CAT_UMBRAL.volMin`. Los demás umbrales (95, 92, 100 y 10 %) siguen siendo una propuesta; la base de reparto de la meta ya se prueba contra los 3 meses anteriores.
+- «Qué hacer esta semana»: «Impulsar» y «Vigilar» cuentan solo categorías; las promesas y las anclas de producto van en un renglón aparte con las 3 de mayor venta. «Sostener» avisa cuántas categorías quedaron sin clasificar.
+- Sin cambios en el plan, las exportaciones ni los respaldos.

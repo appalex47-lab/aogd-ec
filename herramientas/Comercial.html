@@ -365,6 +365,16 @@
     // «Últimos N días» solo cuenta días del mes activo: mientras el mes lleve menos de N días se usa «Mes a la fecha» (no se mezclan días del mes anterior)
     const diaDelCorte = () => S.corte && S.corte.slice(0, 7) === S.mes ? Number(S.corte.slice(8, 10)) : 99;
     const VEN = () => (typeof S.ventana === 'number' && S.ventana > 1 && diaDelCorte() < S.ventana) ? 'mtd' : S.ventana;
+    // Escala del «ritmo normal» con el día de la semana: la venta esperada de la ventana suma, para cada uno de sus días, el promedio que ese
+    // día de la semana vendió en el benchmark (un domingo no se compara contra el promedio de la semana). Sin ese día en el benchmark, usa el promedio general.
+    function escalaDow(dA, dB, dias, bDias) {
+        const porDia = new Map(); dB.forEach(r => porDia.set(r.f, (porDia.get(r.f) || 0) + r.v));
+        const bTot = [...porDia.values()].reduce((a, b) => a + b, 0); if (!(bTot > 0)) return dias / bDias;
+        const sd = new Array(7).fill(0), nd = new Array(7).fill(0); porDia.forEach((v, f) => { const w = new Date(f + 'T00:00:00Z').getUTCDay(); sd[w] += v; nd[w]++; });
+        const media = bTot / porDia.size, idx = w => nd[w] ? sd[w] / nd[w] : media;
+        let esperada = 0; new Set(dA.map(r => r.f)).forEach(f => { esperada += idx(new Date(f + 'T00:00:00Z').getUTCDay()); });
+        return esperada > 0 ? esperada / bTot : dias / bDias;
+    }
     function ventanas() {
         const mtd = VEN() === 'mtd' && S.corte >= `${S.mes}-01`, ini = mtd ? `${S.mes}-01` : addDias(S.corte, -((VEN() === 'mtd' ? 7 : VEN()) - 1));
         const fin = S.corte, bFin = addDias(ini, -1), bIni = addDias(ini, -28);
@@ -372,7 +382,7 @@
         const dA = S.dias.filter(r => enA(r) && okC(r.c)), dB = S.dias.filter(r => enB(r) && okC(r.c));
         const dias = Math.max(1, new Set(dA.map(r => r.f)).size), bDias = new Set(dB.map(r => r.f)).size;
         return { ini, fin, bIni, bFin, dA, dB, rA: S.registros.filter(r => enA(r) && okC(r.c)), rB: S.registros.filter(r => enB(r) && okC(r.c)),
-                 dias, bDias, hayBase: bDias >= 7, esc: bDias >= 7 ? dias / bDias : null };
+                 dias, bDias, hayBase: bDias >= 7, esc: bDias >= 7 ? escalaDow(dA, dB, dias, bDias) : null };
     }
     // Plan de venta de la Revisión Diaria para un rango y los canales visibles
     function planDe(desde, hasta, canales) {
@@ -508,7 +518,7 @@
     // Variación normal semanal de una categoría: 4 bloques de 7 días del benchmark, escalados a la ventana
     function ruidoCategoria(V) {
         const bl = {}; V.rB.forEach(r => { const k = Math.min(3, Math.floor((Date.parse(V.bFin) - Date.parse(r.f)) / 86400000 / 7)); (bl[r.cat] = bl[r.cat] || [0, 0, 0, 0])[k] += r.v; });
-        const esc = V.dias / 7, out = {};
+        const esc = V.esc ? V.esc * 4 : V.dias / 7, out = {};   // cada bloque semanal vale 1/4 del benchmark: se lleva a la venta esperada de la ventana
         Object.entries(bl).forEach(([cat, b]) => { const mu = b.reduce((s, x) => s + x, 0) / 4; const sd = Math.sqrt(b.reduce((s, x) => s + (x - mu) ** 2, 0) / 3);
             out[cat] = { mu: mu * esc, sd: Math.max(sd, mu * 0.01) * esc }; });
         return out;
@@ -652,7 +662,7 @@
         }
         A.cats.forEach(c => {
             const cae = c.g !== null && c.g <= -u && c.sh >= 1 && c.vb > 0;
-            const bajoMeta = c.cumpl !== null && c.cumpl < 90;
+            const bajoMeta = c.cumpl !== null && c.cumpl < 90 && c.sh >= CAT_UMBRAL.volMin;
             if (!cae && !bajoMeta) return;
             const impCaida = cae && VB > 0 ? Math.abs(c.v - c.vb) / VB * 100 : 0;
             const impMeta = bajoMeta && A.planVent > 0 ? (c.meta - c.v) / A.planVent * 100 : 0;
@@ -859,11 +869,14 @@
         const nom = a => a.slice(0, 3).map(x => esc(x.c.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : '');
         const r = por('r'), v = por('v'), i = por('i'), sg = por('s'), prom = P.filter(x => x.gr === 'i'), ancl = P.filter(x => x.gr === 'p');
         const suma = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+        const topProd = a => a.slice().sort((x, y) => y.p.v - x.p.v).slice(0, 3).map(x => esc(x.p.n)).join(', ');
+        const lineaProd = (a, sing, plu) => a.length ? `<div class="mt-1 text-slate-600"><b>${a.length} ${a.length === 1 ? sing : plu} de producto:</b> ${topProd(a)}${a.length > 3 ? ' y más' : ''}</div>` : '';
+        const pocos = L.filter(x => x.poco).length;
         const gr = [
             { k: 'r', t: 'Recuperar', cls: 'border-rose-200 bg-rose-50/60', n: r.length, monto: Math.abs(suma(r, x => x.brecha)), mt: 'bajo la meta', txt: r.length ? nom(r) : 'Ninguna cierra por debajo de la meta.', vista: 'categorias' },
-            { k: 'v', t: 'Vigilar', cls: 'border-amber-200 bg-amber-50/60', n: v.length + ancl.length, monto: Math.abs(suma(v, x => Math.min(0, x.brecha || 0))), mt: 'en riesgo', txt: v.length || ancl.length ? [v.length ? nom(v) : '', ancl.length ? `${ancl.length} ancla${ancl.length === 1 ? '' : 's'} que baja${ancl.length === 1 ? '' : 'n'}` : ''].filter(Boolean).join(' · ') : 'Ninguna en vigilancia.', vista: 'productos' },
-            { k: 'i', t: 'Impulsar', cls: 'border-emerald-200 bg-emerald-50/60', n: i.length + prom.length, monto: suma(i, x => Math.max(0, (x.m ? x.m.pron - x.m.meta : 0))), mt: 'sobre la meta', txt: i.length || prom.length ? [i.length ? nom(i) : '', prom.length ? `${prom.length} promesa${prom.length === 1 ? '' : 's'} de producto` : ''].filter(Boolean).join(' · ') : 'Nada cumple aún las condiciones para impulsarse.', vista: 'productos' },
-            { k: 's', t: 'Sostener', cls: 'border-slate-200 bg-white', n: sg.length, monto: suma(sg, x => x.c.v), mt: 'de venta que cumple', txt: sg.length ? nom(sg) : 'Ninguna en este grupo.', vista: 'categorias' }];
+            { k: 'v', t: 'Vigilar', cls: 'border-amber-200 bg-amber-50/60', n: v.length, monto: Math.abs(suma(v, x => Math.min(0, x.brecha || 0))), mt: 'en riesgo', txt: (v.length ? nom(v) : 'Ninguna categoría en vigilancia.') + lineaProd(ancl, 'ancla que baja', 'anclas que bajan'), vista: 'productos' },
+            { k: 'i', t: 'Impulsar', cls: 'border-emerald-200 bg-emerald-50/60', n: i.length, monto: suma(i, x => Math.max(0, (x.m ? x.m.pron - x.m.meta : 0))), mt: 'sobre la meta', txt: (i.length ? nom(i) : 'Ninguna categoría cumple aún las condiciones para impulsarse.') + lineaProd(prom, 'promesa', 'promesas'), vista: 'productos' },
+            { k: 's', t: 'Sostener', cls: 'border-slate-200 bg-white', n: sg.length, monto: suma(sg, x => x.c.v), mt: 'de venta que cumple', txt: (sg.length ? nom(sg) : 'Ninguna en este grupo.') + (pocos ? `<div class="mt-1 text-slate-500">${pocos} con poco volumen (menos de ${CAT_UMBRAL.volMin} % de la venta): sin clasificar.</div>` : ''), vista: 'categorias' }];
         const html = `<div class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-5 shadow-sm" aria-label="Qué hacer esta semana"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><span class="px-2 py-0.5 rounded-full border text-xs font-bold ${conf[1]}">${conf[0]}${A.mes && A.mes.diasTrans < 10 ? ` · ${A.mes.diasTrans} día(s) del mes` : ''}</span></div>
             <div class="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">${gr.map(g => `<div class="rounded-xl border ${g.cls} px-3 py-2.5 min-w-0 flex flex-col"><div class="text-sm font-extrabold text-slate-900">${g.t} · ${g.n}</div><div class="text-lg font-extrabold num-tabular text-slate-900 mt-0.5">${g.monto > 0 ? fmtM(g.monto) : '—'}<span class="ml-1 text-xs font-semibold text-slate-500">${g.monto > 0 ? g.mt : ''}</span></div><div class="text-xs text-slate-700 mt-1 leading-relaxed break-words flex-1">${g.txt}</div><button type="button" onclick="cambiarVista('${g.vista}')" class="mt-2 self-start text-xs font-bold text-blue-700 underline">Ver detalle</button></div>`).join('')}</div>
             <p class="mt-2 text-xs text-slate-500">Mismos grupos de la pestaña Categorías (meta de cierre, crecimiento contra 28 días y racha semanal) y de Estrella vs. ancla para los productos.${A.mes ? '' : ' Sin plan cargado: se agrupan solo por crecimiento y racha.'}</p></div>`;
@@ -1051,22 +1064,23 @@
     function tipDiaOcultar() { const t = document.getElementById('tip-dia'); if (t) t.style.display = 'none'; }
 
     // ---- Plan por categoría: recuperar, vigilar, impulsar y sostener (reglas con meta, crecimiento y racha ya calculados) ----
-    const CAT_UMBRAL = { recuperar: 95, alta: 92, cumple: 100, crec: 10, rachaMin: 2 };   // propuesta por validar
+    const CAT_UMBRAL = { recuperar: 95, alta: 92, cumple: 100, crec: 10, rachaMin: 2, volMin: 1 };   // volMin: % mínimo de la venta de la ventana para clasificar una categoría   // propuesta por validar
     const GRUPOS_CAT = { r: ['Recuperar', 'bg-rose-50 text-rose-800 border-rose-200', 'cierran por debajo de la meta'], v: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'en ritmo, con riesgo o crecimiento menor'], i: ['Impulsar', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'superan la meta y crecen · cuidar el abasto antes de empujar'], s: ['Sostener', 'bg-slate-100 text-slate-700 border-slate-200', 'cumplen sin crecer fuerte · no mover'] };
     const grupoCatAbierto = g => (S.catGrp && S.catGrp[g] !== undefined) ? S.catGrp[g] : g !== 's';
     function alternarGrupoCat(g) { S.catGrp = S.catGrp || {}; S.catGrp[g] = !grupoCatAbierto(g); renderTodo(); }
     function clasificarCategorias(A) {
         const M = A.mes, RC = rachasCats(), U = CAT_UMBRAL, mes = new Map((M ? M.cats : []).map(c => [c.n, c]));
         return A.cats.map(c => { const m = mes.get(c.n) || null, rc = RC.get(c.n) || { dir: null }, cierre = m && m.meta > 0 && m.pron !== null ? m.pron / m.meta * 100 : null, brecha = m && m.pron !== null ? m.pron - m.meta : null, g = c.g, sube = rc.dir > 0 ? rc.n : 0, baja = rc.dir < 0 ? rc.n : 0;
-            let gr, pts = [];
-            if (cierre !== null) {
+            let gr, pts = []; const poco = c.sh < U.volMin;
+            if (poco) { gr = 's'; pts = [[`Poco volumen: ${c.sh.toFixed(1)} % de la venta`, false]]; }
+            else if (cierre !== null) {
                 if (cierre < U.recuperar) { gr = 'r'; pts = [['Cierra en ' + cierre.toFixed(0) + ' %', true], ['Racha a la baja ' + baja + ' sem.', baja >= U.rachaMin]]; }
                 else if (cierre >= U.cumple && g !== null && g >= U.crec && sube >= U.rachaMin) { gr = 'i'; pts = [['Cumple (' + cierre.toFixed(0) + ' %)', true], ['Crece ' + g.toFixed(0) + ' %', true], ['Racha ' + sube + ' sem.', true]]; }
                 else if (cierre < U.cumple || (g !== null && g < -3) || baja >= 3) { gr = 'v'; pts = [['Cierra en ' + cierre.toFixed(0) + ' %', cierre < U.cumple], ['Crecimiento bajo', g !== null && g < 3]]; }
                 else { gr = 's'; pts = [['Cumple (' + cierre.toFixed(0) + ' %)', true]]; }
             } else { if (g !== null && g >= U.crec && sube >= U.rachaMin) { gr = 'i'; pts = [['Crece ' + g.toFixed(0) + ' %', true], ['Racha ' + sube + ' sem.', true]]; } else if (g !== null && g < -3) { gr = 'v'; pts = [['Cae ' + Math.abs(g).toFixed(0) + ' %', true]]; } else { gr = 's'; pts = [['Sin plan cargado', false]]; } }
             const alta = gr === 'r' && (cierre < U.alta || baja >= U.rachaMin);
-            return { c, m, rc, cierre, brecha, g, sube, baja, gr, pts, alta };
+            return { c, m, rc, cierre, brecha, g, sube, baja, gr, pts, alta, poco };
         });
     }
     function textoCat(x) {
@@ -1074,6 +1088,7 @@
         if (x.gr === 'r') return { que: `${av}Cierra en <b>${cierre.toFixed(0)} %</b> de la meta (brecha ${fmtM(brecha)}).${cr}${rach}`, hacer: '<b>Plan de recuperación:</b> el Gerente decide con MKT Digital y CRM. Revisar precio y promociones publicadas (B8) y los negados de la categoría.' };
         if (x.gr === 'v') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta.` : ''}${cr}${rach}`, hacer: '<b>Vigilar</b> el ritmo; si sigue cayendo o la brecha crece, pasa a recuperación.' };
         if (x.gr === 'i') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta y c` : 'C'}rece${g !== null ? ` <b>+${g.toFixed(1)} %</b>` : ''} contra sus 28 días previos.${rach}`, hacer: '<b>El Gerente decide qué se impulsa</b> con MKT Digital y CRM. <b>Antes, confirmar con Abasto</b> que no hay negados (Demanda). Úsala en cross-selling con las categorías en recuperación.' };
+        if (x.poco) return { que: `Pesa solo <b>${c.sh.toFixed(1)} %</b> de la venta de la ventana: con tan poca base una variación no distingue ruido de tendencia.`, hacer: '<b>Sin clasificar:</b> se revisa cuando pase de ' + CAT_UMBRAL.volMin + ' % de la venta o con más días de historia.' };
         return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta; c` : 'C'}rece poco o se mantiene.`, hacer: '<b>Sostener:</b> no mover. Se revisa cada semana.' };
     }
     function accionCat(i) {
