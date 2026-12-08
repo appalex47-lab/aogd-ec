@@ -991,3 +991,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - El tablero envía el umbral configurado, vuelve a pedir los datos al cambiarlo y muestra «Se muestran 60 de N», cuántos llevan más de un año (con la etiqueta «Probable descontinuado»), el total en el bloque «Bundling» y en la alerta del Resumen. En modo local calcula el total completo en vez de recortar a 60.
 - Con tus datos al 06/12: 2,573 productos con 90 días o más sin vender, 1,759 detenidos hace menos de un año y 814 con más de un año.
 - Sin cambios en cálculos de venta, metas, exportaciones ni respaldos.
+
+### Comercial → Cross-selling y Acciones
+
+- Segunda pasada de la auditoría de Comercial, hallazgos 2 a 5. Cross-selling: columna «Evidencia» (Sólida = lift de al menos 1.5 y z de Poisson de 3 o más contra lo esperado por casualidad; el resto, «Poco volumen», al final de la lista), bloque «Qué hacer esta semana» (poner en carrito y ficha las parejas sólidas con su efecto estimado en la venta de la ventana, confirmar abasto, cómo medir el resultado), «Registrar acción» con el impacto en pesos prellenado (efecto por pedido × pedidos de la ventana) y aviso «Foto de hace N días» cuando el análisis es más viejo que una semana contra el corte. La tabla pasa a tarjetas en móvil.
+- Acciones: contadores (vencidas, vencen en 7 días, abiertas, completadas), las vencidas y por vencer van arriba con su insignia y fecha, y las completadas quedan plegadas.
+- Todo se calcula con el análisis de pedidos y las acciones ya existentes; sin insumos adicionales, sin cambios en respaldos ni exportaciones.
