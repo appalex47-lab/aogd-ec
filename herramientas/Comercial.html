@@ -341,7 +341,7 @@
         backtest: {}, registros: [], dias: [], acciones: [], metas: {}, snap: { cross: null, recompra: null }, planDia: {}, planOk: false,
         config: { umbral: 5, impactoAlto: 1, impactoMedio: 0.3, cabeza: 50, crec: 5, sinMovDias: 90, mezPiso: 1.5, mezPisoManual: 3, mezMinPed: 60, mezDemanda: 5 },
         shareBase: {}, shareMes: {}, shareMesCargado: {}, metasCfg: {}, mm: null, sinMov: null, yoy: {}, realRev: {}, planPed: {}, mes: null, corte: null, canal: 'Total', ventana: 7, vista: 'resumen',
-        demo: false, rangoMin: null, rangoMax: null, chart: null, filtroTipo: 'todos', verTodosProd: false, porQue: false, comoMez: false, prodTodos: false, ordenProd: 'venta', masCols: false, detMeta: {}, orden: {}
+        demo: false, rangoMin: null, rangoMax: null, chart: null, filtroTipo: 'todos', verTodosProd: false, porQue: false, comoMez: false, alertasMas: false, alertasMez: false, prodTodos: false, ordenProd: 'venta', masCols: false, detMeta: {}, orden: {}
     };
 
     const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
@@ -672,7 +672,7 @@
         const mm = A.mes && A.mes.total;
         if (mm && mm.cumplPron !== null && mm.cumplPron < 97 && A.mes.diasRest > 0) {
             const imp = (mm.presupuesto - mm.pron) / mm.presupuesto * 100;
-            out.push({ nivel: mm.cumplPron < 90 ? 'alta' : 'media', imp: Math.max(imp, S.config.impactoAlto), tipo: 'Meta del mes', titulo: `${etiquetaMes(S.mes)}: pronóstico de cierre`,
+            out.push({ nivel: mm.cumplPron < 90 ? 'alta' : 'media', imp: Math.max(imp, S.config.impactoAlto), monto: Math.max(0, mm.presupuesto - mm.pron), tipo: 'Meta del mes', titulo: `${etiquetaMes(S.mes)}: pronóstico de cierre`,
                 titular: `Al ritmo actual el mes cierra en ${fmtP(mm.cumplPron)} de la meta (${fmtM(mm.pron)} contra ${fmtM(mm.presupuesto)}).`,
                 lineas: [`Va ${fmtM(mm.brecha)} contra el plan acumulado al corte (${fmtP(mm.cumplMTD)} de cumplimiento).`, `Para cerrar al 100% hay que vender ${fmtM(mm.cuotaReq)} por día; el plan pedía ${fmtM(mm.cuotaPlan)} (${mm.exigencia >= 0 ? '+' : '−'}${Math.abs(mm.exigencia).toFixed(0)}% más).`],
                 revisar: 'Paso 1 · Resumen, bloque Metas: qué canales y categorías están por debajo y cuánto les falta.', detalle: `Pronóstico de cierre ${fmtP(mm.cumplPron)} de la meta del mes.` });
@@ -709,13 +709,13 @@
         });
         if (A.comp && VB > 0) {
             const [cp, cu, ca] = A.comp, pct = x => x.v / A.B.v * 100;
-            if (pct(cu) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(cu))), imp: Math.abs(pct(cu)), tipo: 'Ticket', titulo: 'Unidades por pedido',
+            if (pct(cu) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(cu))), imp: Math.abs(pct(cu)), monto: Math.abs(cu.v), tipo: 'Ticket', titulo: 'Unidades por pedido',
                 titular: `Se llevan menos productos por pedido (UPT ${A.k.upt.toFixed(2)} contra ${A.kb.upt.toFixed(2)}) y eso resta ${fmtM(Math.abs(cu.v))} a la venta.`,
                 lineas: ['El pedido promedio trae menos unidades que en su ritmo normal.'].concat(A.kY ? [`Contra el año anterior el UPT va ${txtDelta(deltaRel(A.k.upt, A.kY.upt))}.`] : []), revisar: 'Parejas con más potencial en la pestaña Cross-selling y mecánicas de venta cruzada en carrito.', detalle: 'UPT a la baja.' });
-            if (pct(ca) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(ca))), imp: Math.abs(pct(ca)), tipo: 'Ticket', titulo: 'Precio por unidad',
+            if (pct(ca) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(ca))), imp: Math.abs(pct(ca)), monto: Math.abs(ca.v), tipo: 'Ticket', titulo: 'Precio por unidad',
                 titular: `El precio promedio por unidad baja y resta ${fmtM(Math.abs(ca.v))} a la venta.`,
                 lineas: ['Puede ser mezcla (se venden productos más baratos) o descuentos más profundos.'], revisar: 'Promociones activas, mezcla por categoría y precios frente a competencia.', detalle: 'AUR a la baja.' });
-            if (pct(cp) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(cp))), imp: Math.abs(pct(cp)), tipo: 'Pedidos', titulo: 'Menos pedidos',
+            if (pct(cp) <= -S.config.impactoMedio) out.push({ nivel: nivelPorImpacto(Math.abs(pct(cp))), imp: Math.abs(pct(cp)), monto: Math.abs(cp.v), tipo: 'Pedidos', titulo: 'Menos pedidos',
                 titular: `Hay menos pedidos que en su ritmo normal y eso resta ${fmtM(Math.abs(cp.v))} a la venta.`,
                 lineas: ['La caída viene del volumen de pedidos, no del ticket.'].concat(A.Y ? [`Contra el año anterior los pedidos van ${txtDelta(deltaRel(A.T.p, A.Y.p))}.`] : []), revisar: 'Tráfico y conversión: fuentes, campañas y funnel (herramienta Tráfico y Conversión).', detalle: 'Pedidos a la baja.' });
         }
@@ -817,11 +817,16 @@
                 <ul class="mt-1 text-xs text-slate-600 space-y-0.5 list-disc pl-4">${a.lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
                 ${a.revisar ? `<div class="mt-1.5 text-xs text-slate-500"><strong class="text-slate-700">Qué revisar:</strong> ${esc(a.revisar)}</div>` : ''}
             </div>
-            <div class="shrink-0">${botonAccion(a.tipo, a.titulo, a.detalle || a.titular, a.monto, a.metrica)}</div></li>`;
+            <div class="shrink-0 flex flex-col items-start sm:items-end gap-1.5">${a.monto > 0 && a.tipo !== 'Mezcla por canal' ? `<div class="text-xs font-extrabold text-rose-700 num-tabular" title="Pesos en juego">${fmtM(-a.monto)}</div>` : ''}${accionDe(a)}</div></li>`;
+    }
+    // Una alerta con acción ya registrada lo dice (con su estado) en lugar de ofrecer otra; se enlaza por el título que arma botonAccion
+    function accionDe(a, mezcla) {
+        const t = `Revisar ${a.tipo.toLowerCase()}: ${a.titulo}`, ya = S.acciones.find(x => x.titulo === t);
+        return ya ? `<span class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 whitespace-nowrap" title="Ya hay una acción registrada para esta alerta">Acción registrada · ${esc(ya.estatus)}</span>` : botonAccion(a.tipo, a.titulo, a.detalle || a.titular, a.monto, a.metrica);
     }
     const TOP_ALERTAS = 3;   // se muestran las 3 de mayor impacto; el resto queda plegado para evitar fatiga de alertas
     function panelAlertas(titulo, todas, vacio, max) {
-        const arr = todas.filter(a => a.nivel !== 'baja'), bajas = todas.filter(a => a.nivel === 'baja');
+        const arr = todas.filter(a => a.nivel !== 'baja' && a.tipo !== 'Mezcla por canal'), bajas = todas.filter(a => a.nivel === 'baja' && a.tipo !== 'Mezcla por canal');
         const lista = max ? arr.slice(0, max) : arr;
         return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">${titulo} <span class="text-slate-500 font-semibold">(${arr.length})</span></h3>
@@ -1517,6 +1522,23 @@
             <tbody class="divide-y divide-slate-100">${ordenarLista('sm', lista, 'prev', { n: x => x.n, cat: x => x.cat, ultima: x => x.ultima, dias: x => x.dias, prev: x => x.prev, combo: x => comboInfo(x, A).n }).map(x => `<tr class="hover:bg-slate-50"><td data-l="Producto" class="px-2 py-2"><strong class="text-slate-900 break-words">${esc(x.n)}</strong><span class="block text-xs text-slate-500">${esc(x.sku)}</span></td><td data-l="Categoría" class="px-2 py-2">${esc(x.cat)}</td><td data-l="Última venta" class="px-2 py-2 text-right">${fechaCorta(x.ultima)}</td><td data-l="Días sin venta" class="px-2 py-2 text-right font-bold text-rose-700">${x.dias}${x.dias > Math.max(365, S.config.sinMovDias) ? '<span class="block text-xs font-semibold text-slate-500">Probable descontinuado</span>' : ''}</td><td data-l="Vendía por trimestre" class="px-2 py-2 text-right">${fmtM(x.prev)}</td><td data-l="Combo sugerido con" class="px-2 py-2 break-words">${esc(comboInfo(x, A).n)}<span class="block text-xs font-semibold ${comboInfo(x, A).afin ? 'text-sky-700' : 'text-slate-500'}">${comboInfo(x, A).afin ? 'Se compran juntos' : 'Ancla de la categoría'}</span></td><td class="px-2 py-2" data-pdf-ocultar="true">${botonAccion('producto sin movimiento', x.n, `${x.dias} días sin venta; combo sugerido con ${comboInfo(x, A).n} (${comboInfo(x, A).afin ? 'se compran juntos' : 'ancla de la categoría'}).`)}</td></tr>`).join('') || `<tr><td class="px-3 py-8 text-center text-slate-500" colspan="7">${A.sinMov.origen === 'error' ? '<strong class="text-rose-700">No se pudo consultar la lista.</strong> Falló la consulta a la nube; recarga la página e inténtalo de nuevo. Si persiste, avísale al Analista.' : A.sinMov.origen === 'cargando' ? 'Consultando los productos sin movimiento…' : 'Ningún producto cumple el criterio.'}</td></tr>`}</tbody></table></div></div>`;
     }
 
+    function textoSintesis(A) {
+        const M = A.mes && A.mes.total, hoy = hoyISO(), L = [];
+        const arr = (A.alertas || []).filter(a => a.nivel !== 'baja' && a.tipo !== 'Mezcla por canal').sort((a, b) => (b.monto || 0) - (a.monto || 0) || b.imp - a.imp);
+        const ab = S.acciones.filter(a => a.estatus !== 'Completada'), venc = ab.filter(a => a.fechaCompromiso && a.fechaCompromiso < hoy);
+        L.push(`Comercial · ${etiquetaMes(S.mes)} · corte ${fechaCorta(S.corte)}`);
+        const cumpl = A.planVent > 0 ? A.T.v / A.planVent * 100 : null;
+        L.push(`QUÉ PASÓ: ${cumpl !== null ? `la venta de la ventana va al ${fmtMeta(cumpl)} de su meta` : 'la venta de la ventana no tiene meta cargada'}${M && M.cumplPron !== null ? `; cierre proyectado del mes ${fmtMeta(M.cumplPron)} (brecha ${fmtM(M.pron - M.presupuesto)})` : ''}.`);
+        L.push(`POR QUÉ: ${arr.length ? arr.slice(0, 3).map(a => `${a.titulo}${a.monto > 0 ? ` (${fmtM(-a.monto)})` : ''}`).join(', ') + (arr.length > 3 ? ` y ${arr.length - 3} más` : '') + ' concentran lo que se está perdiendo.' : 'sin alertas activas.'}`);
+        L.push(`QUÉ HACEMOS: ${ab.length} ${ab.length === 1 ? 'acción abierta' : 'acciones abiertas'}${venc.length ? `, ${venc.length} vencida${venc.length === 1 ? '' : 's'} (${venc.slice(0, 3).map(a => a.titulo.replace(/^Revisar [^:]+: /, '')).join('; ')})` : ''}.`);
+        L.push('QUÉ DECIDIMOS: ______ (se completa en la reunión)');
+        return L.join('\n');
+    }
+    function copiarSintesis(btn) {
+        const t = textoSintesis(A_ULTIMO || { alertas: [], planVent: 0, T: { v: 0 } }), ok = () => { const o = btn.textContent; btn.textContent = 'Copiado'; setTimeout(() => { btn.textContent = o; }, 1800); };
+        const resp = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { window.prompt('Copia la síntesis:', t); } ta.remove(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, resp); else resp();
+    }
     function renderAcciones(A) {
         const color = { 'Pendiente': 'bg-amber-100 text-amber-800', 'En proceso': 'bg-sky-100 text-sky-800', 'Completada': 'bg-emerald-100 text-emerald-800' };
         const hoy = hoyISO(), dd = f => Math.round((Date.parse(f) - Date.parse(hoy)) / 86400000);
@@ -1534,14 +1556,26 @@
         const lAb = [...abiertas].sort((a, b) => rango(a) - rango(b) || (rango(a) < 2 ? a.fechaCompromiso.localeCompare(b.fechaCompromiso) : b.creada.localeCompare(a.creada))).map(item).join('');
         const lHe = [...hechas].sort((a, b) => b.creada.localeCompare(a.creada)).map(item).join('');
         const kpi = (n, t, c) => `<div class="p-3 rounded-xl bg-white border border-slate-200"><div class="text-xl font-extrabold num-tabular ${c}">${n}</div><div class="text-xs text-slate-500">${t}</div></div>`;
+        const todas = A.alertas || [], arr = todas.filter(a => a.nivel !== 'baja' && a.tipo !== 'Mezcla por canal').sort((a, b) => (b.monto || 0) - (a.monto || 0) || b.imp - a.imp), mez = todas.filter(a => a.tipo === 'Mezcla por canal'), bajas = todas.filter(a => a.nivel === 'baja' && a.tipo !== 'Mezcla por canal');
+        const itemNeutro = a => itemAlerta({ ...a, nivel: 'media' });
+        const resto = arr.slice(TOP_ALERTAS);
+        const alertasHtml = `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Alertas por atender <span class="text-slate-500 font-semibold">(${arr.length})</span></h3>
+                    <button type="button" onclick="copiarSintesis(this)" data-pdf-ocultar="true" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Copiar síntesis para la reunión</button></div>
+                <p class="text-xs text-slate-500">Ordenadas por los pesos que tienen en juego. Las que ya tienen una acción registrada lo indican.</p>
+                <ul class="space-y-2">${arr.length ? arr.slice(0, TOP_ALERTAS).map(itemAlerta).join('') : '<li class="p-4 text-xs text-slate-500 rounded-xl bg-emerald-50 border border-emerald-200">Sin alertas activas.</li>'}</ul>
+                ${resto.length ? `<details id="det-alertas-mas" class="rounded-xl bg-slate-50 border border-slate-200" ${S.alertasMas ? 'open' : ''} ontoggle="S.alertasMas = this.open"><summary class="px-3 py-2.5 text-xs font-extrabold text-slate-900 cursor-pointer">Ver las demás (${resto.length}) <span class="font-normal text-slate-500">· ${[...new Set(resto.map(a => a.tipo.toLowerCase()))].join(', ')}</span></summary><ul class="space-y-2 p-3 pt-1">${resto.map(itemAlerta).join('')}</ul></details>` : ''}
+                ${mez.length ? `<details id="det-alertas-mezcla" class="rounded-xl bg-slate-50 border border-slate-200" ${S.alertasMez ? 'open' : ''} ontoggle="S.alertasMez = this.open"><summary class="px-3 py-2.5 text-xs font-extrabold text-slate-900 cursor-pointer">Cambios de mezcla entre canales (${mez.length}) <span class="font-normal text-slate-500">· no son una pérdida: muestran dónde se mueve la demanda</span></summary><ul class="space-y-2 p-3 pt-1">${mez.map(itemNeutro).join('')}</ul></details>` : ''}
+                ${bajas.length ? `<details class="rounded-xl bg-slate-50 border border-slate-200" data-pdf-ocultar="true"><summary class="px-3 py-2.5 text-xs font-bold text-slate-500 cursor-pointer">Ver ${bajas.length} de impacto bajo (variaciones normales o muy pequeñas)</summary><ul class="space-y-2 p-3 pt-1">${bajas.map(itemAlerta).join('')}</ul></details>` : ''}</div>`;
         document.getElementById('panel-acciones').innerHTML = `
+            <div id="acc-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-2">${kpi(nV, 'Vencidas', nV ? 'text-rose-700' : 'text-slate-900')}${kpi(nP, 'Vencen en 7 días', nP ? 'text-amber-700' : 'text-slate-900')}${kpi(abiertas.length, 'En proceso o pendientes', 'text-slate-900')}${kpi(hechas.length, 'Completadas', 'text-slate-900')}</div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div class="space-y-3">${panelAlertas('Alertas activas · de mayor a menor impacto', A.alertas, 'Sin alertas activas.')}</div>
-                <div class="space-y-3"><div id="acc-kpis" class="grid grid-cols-2 gap-2">${kpi(nV, 'Vencidas', nV ? 'text-rose-700' : 'text-slate-900')}${kpi(nP, 'Vencen en 7 días', nP ? 'text-amber-700' : 'text-slate-900')}${kpi(abiertas.length, 'En proceso o pendientes', 'text-slate-900')}${kpi(hechas.length, 'Completadas', 'text-slate-900')}</div>
-                    <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-slate-900">Acciones registradas (${S.acciones.length}) <a href="Acciones.html" target="_blank" rel="noopener" class="ml-2 text-xs font-bold text-blue-700 hover:underline">Ver todas las acciones ↗</a></h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-slate-900">Acciones abiertas (${abiertas.length}) <a href="Acciones.html" target="_blank" rel="noopener" class="ml-2 text-xs font-bold text-blue-700 hover:underline">Ver todas las acciones ↗</a></h3>
                     <button type="button" onclick="abrirAccion()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Nueva acción</button></div>
                     <ul class="space-y-2">${lAb || '<li class="p-4 text-xs text-slate-500 rounded-xl bg-slate-50 border border-slate-200">No hay acciones abiertas.</li>'}</ul>
-                    ${lHe ? `<details id="det-acc-hechas" class="rounded-xl bg-slate-50 border border-slate-200"><summary class="px-4 py-3 text-sm font-extrabold text-slate-900 cursor-pointer">Completadas (${hechas.length}) <span class="text-xs font-normal text-slate-500">· la más reciente primero</span></summary><ul class="space-y-2 p-3 pt-0">${lHe}</ul></details>` : ''}</div></div>`;
+                    ${lHe ? `<details id="det-acc-hechas" class="rounded-xl bg-slate-50 border border-slate-200"><summary class="px-4 py-3 text-sm font-extrabold text-slate-900 cursor-pointer">Completadas (${hechas.length}) <span class="text-xs font-normal text-slate-500">· la más reciente primero</span></summary><ul class="space-y-2 p-3 pt-0">${lHe}</ul></details>` : ''}</div>
+                <div>${alertasHtml}</div></div>`;
     }
 
             function renderTabsYFiltros() {
