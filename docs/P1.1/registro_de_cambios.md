@@ -960,3 +960,11 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «Últimos 7 días» y «Últimos 14 días» solo se activan cuando el mes ya lleva esos días capturados al corte. Antes, el 6 de diciembre incluía el 30 de noviembre ($12.24 M en lugar de $9.90 M). Mientras no alcance, las opciones aparecen deshabilitadas («desde el día 7») y el tablero usa «Mes a la fecha». El benchmark de 28 días previos no cambia.
 - La gráfica «Venta diaria del mes» sube a continuación de las tarjetas, antes de «Qué hacer esta semana», porque responde al pulso del mes.
 - Sin cambios en cálculos de metas, alertas, exportaciones ni respaldos.
+
+### Comercial → pronóstico de cierre homologado con la Revisión Diaria
+
+- Auditoría de Comercial, grupo 1. El pronóstico de cierre usaba el ritmo observado sin mezclar con el plan, mientras la Revisión Diaria ya lo mezcla mientras el mes lleve menos de 10 días con datos. Con el corte al 6 de diciembre: antes 130 % ($51.85 M), ahora 120.7 % ($47.93 M), con un rango de $42.04 M (resto del mes al plan) a $51.86 M (ritmo observado sin mezclar). El pronóstico por categoría y las alertas de meta heredan el cambio.
+- El bloque de metas muestra el rango y explica el ritmo aplicado (ritmo observado, peso de la mezcla y días con datos).
+- Día de corte incompleto: si es el último día con datos y vendió menos de la mitad de lo habitual de ese día de la semana (promedio de las 4 semanas previas), se avisa, la venta lo incluye y el pronóstico no lo cuenta como día completo para medir el ritmo (y suma lo que aún falta del día). Un domingo normal de poca venta no se marca: el 6 de diciembre ($304 mil, 68 pedidos) es un domingo normal, no un día incompleto.
+- Se corrige el texto de la alerta de meta que mandaba a una pestaña que ya no existe y se retira el aviso de integridad contra la Revisión Diaria, que ya no aplicaba.
+- Sin cambios en el plan, las exportaciones ni los respaldos.
