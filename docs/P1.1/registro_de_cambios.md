@@ -954,3 +954,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Las 7 pestañas pasan a 4 pasos: 1 Resumen, 2 Dónde y por qué (Categorías, Estrella vs. ancla, Canales en un conmutador), 3 Oportunidades (Cross-selling, Sin movimiento +90 días) y 4 Acciones. Los ids de vistas y paneles no cambian. Configuración se mueve al encabezado, junto a Acciones.
 - Resumen alineado al propósito del tablero (decidir qué categorías y productos se impulsan, se recuperan, se vigilan o se sostienen): «Qué hacer esta semana» con los mismos 4 grupos de Categorías (más promesas y anclas de productos), pesos en juego, etiqueta de confianza según los días del mes y enlace al detalle; «Brecha contra la meta, por categoría» (la suma es la brecha total; sin plan, cambio contra lo normal); «Mezcla y dependencia» (cambio de participación en pp y peso de las 3 mayores); y «Productos que sostienen la meta» con las parejas de cross-selling que suben el ticket.
 - Sin insumos adicionales: todo sale de las ventas, el plan y las líneas ya cargadas. Sin cambios en cálculos, alertas, metas, exportaciones ni respaldos.
+
+### Comercial → «Últimos 7/14 días» sin mezclar el mes anterior y gráfica diaria arriba
+
+- «Últimos 7 días» y «Últimos 14 días» solo se activan cuando el mes ya lleva esos días capturados al corte. Antes, el 6 de diciembre incluía el 30 de noviembre ($12.24 M en lugar de $9.90 M). Mientras no alcance, las opciones aparecen deshabilitadas («desde el día 7») y el tablero usa «Mes a la fecha». El benchmark de 28 días previos no cambia.
+- La gráfica «Venta diaria del mes» sube a continuación de las tarjetas, antes de «Qué hacer esta semana», porque responde al pulso del mes.
+- Sin cambios en cálculos de metas, alertas, exportaciones ni respaldos.
