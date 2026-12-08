@@ -835,53 +835,54 @@
         return `<div class="relative h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${colorAvance(real, esp)}" style="width:${Math.min(100, real)}%"></div><div class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-900" style="left:${Math.min(100, esp)}%" title="Pacing esperado: ${esp.toFixed(1)}%"></div></div>`;
     }
 
-    // ---- Resumen: clientes nuevos y recurrentes (líneas de pedido ya cargadas; solo con nube) ----
-    const CLI = { k: null, datos: null };
-    async function cargarClientesRes() {
-        const V = ventanas(), k = `${V.ini}|${V.fin}|${V.bIni}|${V.bFin}|${S.demo ? 'demo' : 'nube'}`;
-        if (CLI.k === k) return; CLI.k = k; CLI.datos = null;
-        if (S.demo || !NUBE.activo || !NUBE.client) return;
-        try {
-            const mapa = r => new Map(r.data.map(x => [x.canal, { vn: Number(x.venta_nuevos), vr: Number(x.venta_recurrentes), cn: Number(x.clientes_nuevos), cr: Number(x.clientes_recurrentes), ok: x.base_ok !== false }]));
-            const [a, b] = await Promise.all([NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: V.ini, p_fin: V.fin }), NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: V.bIni, p_fin: V.bFin })]);
-            if (CLI.k !== k) return; if (a.error || !a.data) throw (a.error || new Error('sin datos'));
-            CLI.datos = { cur: mapa(a), base: (!b.error && b.data) ? mapa(b) : null, esc: V.esc };
-            if (S.vista === 'resumen') renderTodo();
-        } catch (e) { console.error(e); CLI.datos = null; }
-    }
     // Fila con barra divergente (cambio contra lo normal); estilos propios porque el CSS precompilado no trae estas clases
     const filaBarra = (nom, hint, v, mx) => `<div class="cm-row"><div class="min-w-0"><div class="font-bold text-slate-800">${nom}</div><div class="text-slate-500 num-tabular">${hint}</div></div><div class="cm-bar" aria-hidden="true"><span class="mid"></span><i style="background:${v >= 0 ? '#10b981' : '#f43f5e'};${v >= 0 ? 'left:50%' : `right:50%`};width:${(Math.abs(v) / (mx || 1) * 48).toFixed(2)}%"></i></div><div class="text-right font-extrabold num-tabular ${v >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${v >= 0 ? '+' : '−'}${fmtM(Math.abs(v)).replace('−', '')}</div></div>`;
-    function resumenCanales(A) {
-        if (S.canal !== 'Total') return { html: '', top: null };
-        const cs = (A.canales || []).filter(x => x.d !== null); if (cs.length < 2) return { html: '', top: null };
-        const tot = cs.reduce((a, x) => a + x.d, 0), mx = Math.max(...cs.map(x => Math.abs(x.d)), 1);
-        const orden = cs.slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d)), top = orden[0], conc = tot !== 0 && top.d * tot > 0 ? top.d / tot : 0;
-        const vecesPed = top.b && top.b.p > 0 ? top.p / top.b.p : null, validar = conc > 0.5 && vecesPed !== null && vecesPed >= 2;
-        const filas = orden.map(x => filaBarra(ETIQ_CANAL[x.c] || x.c, `${fmtM(x.b.v)} → ${fmtM(x.v)}`, x.d, mx)).join('');
-        const nota = conc > 0.5 ? `<p class="mt-2 text-xs text-slate-600 border-t border-slate-100 pt-2"><strong>${ETIQ_CANAL[top.c] || top.c}</strong> explica ${Math.round(conc * 100)} % ${tot >= 0 ? 'del aumento' : 'de la caída'}${vecesPed !== null && Math.abs(vecesPed - 1) >= 0.3 ? `: sus pedidos pasaron de ${fmtN(top.b.p)} a ${fmtN(top.p)} (${vecesPed.toFixed(1)} veces)` : ''}.${validar ? ' Un salto así conviene confirmarlo con la fuente antes de tomarlo como tendencia.' : ''}</p>` : '';
-        return { top, conc, validar, tot, html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="¿De dónde viene? Por canal"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">¿De dónde viene? Por canal${validar ? ' <span class="ml-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">Señal a validar</span>' : ''}</h3><span class="text-xs text-slate-500">Cambio de venta contra su ritmo normal; la suma es el cambio total</span></div><div class="mt-2">${filas}</div>${nota}</div>` };
+    // ---- Resumen alineado al propósito (B7): qué se impulsa, recupera, vigila o sostiene esta semana ----
+    // Confianza: el pronóstico de cierre necesita días transcurridos; con pocos días se dice, no se alerta.
+    function confianzaResumen(A) { const d = A.mes ? A.mes.diasTrans : null; return d === null ? ['Sin plan', 'bg-slate-100 text-slate-600 border-slate-200'] : d < 5 ? ['Poco historial', 'bg-amber-100 text-amber-800 border-amber-300'] : d < 10 ? ['Confianza media', 'bg-sky-100 text-sky-800 border-sky-200'] : ['Confianza alta', 'bg-emerald-100 text-emerald-800 border-emerald-200']; }
+    function resumenSemana(A) {
+        const L = clasificarCategorias(A), P = clasificarProductos(A), por = g => L.filter(x => x.gr === g), conf = confianzaResumen(A);
+        const nom = a => a.slice(0, 3).map(x => esc(x.c.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : '');
+        const r = por('r'), v = por('v'), i = por('i'), sg = por('s'), prom = P.filter(x => x.gr === 'i'), ancl = P.filter(x => x.gr === 'p');
+        const suma = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+        const gr = [
+            { k: 'r', t: 'Recuperar', cls: 'border-rose-200 bg-rose-50/60', n: r.length, monto: Math.abs(suma(r, x => x.brecha)), mt: 'bajo la meta', txt: r.length ? nom(r) : 'Ninguna cierra por debajo de la meta.', vista: 'categorias' },
+            { k: 'v', t: 'Vigilar', cls: 'border-amber-200 bg-amber-50/60', n: v.length + ancl.length, monto: Math.abs(suma(v, x => Math.min(0, x.brecha || 0))), mt: 'en riesgo', txt: v.length || ancl.length ? [v.length ? nom(v) : '', ancl.length ? `${ancl.length} ancla${ancl.length === 1 ? '' : 's'} que baja${ancl.length === 1 ? '' : 'n'}` : ''].filter(Boolean).join(' · ') : 'Ninguna en vigilancia.', vista: 'productos' },
+            { k: 'i', t: 'Impulsar', cls: 'border-emerald-200 bg-emerald-50/60', n: i.length + prom.length, monto: suma(i, x => Math.max(0, (x.m ? x.m.pron - x.m.meta : 0))), mt: 'sobre la meta', txt: i.length || prom.length ? [i.length ? nom(i) : '', prom.length ? `${prom.length} promesa${prom.length === 1 ? '' : 's'} de producto` : ''].filter(Boolean).join(' · ') : 'Nada cumple aún las condiciones para impulsarse.', vista: 'productos' },
+            { k: 's', t: 'Sostener', cls: 'border-slate-200 bg-white', n: sg.length, monto: suma(sg, x => x.c.v), mt: 'de venta que cumple', txt: sg.length ? nom(sg) : 'Ninguna en este grupo.', vista: 'categorias' }];
+        const html = `<div class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-5 shadow-sm" aria-label="Qué hacer esta semana"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><span class="px-2 py-0.5 rounded-full border text-xs font-bold ${conf[1]}">${conf[0]}${A.mes && A.mes.diasTrans < 10 ? ` · ${A.mes.diasTrans} día(s) del mes` : ''}</span></div>
+            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">${gr.map(g => `<div class="rounded-xl border ${g.cls} px-3 py-2.5 min-w-0 flex flex-col"><div class="text-sm font-extrabold text-slate-900">${g.t} · ${g.n}</div><div class="text-lg font-extrabold num-tabular text-slate-900 mt-0.5">${g.monto > 0 ? fmtM(g.monto) : '—'}<span class="ml-1 text-xs font-semibold text-slate-500">${g.monto > 0 ? g.mt : ''}</span></div><div class="text-xs text-slate-700 mt-1 leading-relaxed break-words flex-1">${g.txt}</div><button type="button" onclick="cambiarVista('${g.vista}')" class="mt-2 self-start text-xs font-bold text-blue-700 underline">Ver detalle</button></div>`).join('')}</div>
+            <p class="mt-2 text-xs text-slate-500">Mismos grupos de la pestaña Categorías (meta de cierre, crecimiento contra 28 días y racha semanal) y de Estrella vs. ancla para los productos.${A.mes ? '' : ' Sin plan cargado: se agrupan solo por crecimiento y racha.'}</p></div>`;
+        return { html, r, i };
     }
-    function resumenClientes(A) {
-        const D = CLI.datos, key = S.canal === 'Total' ? 'Total' : S.canal;
-        if (S.demo || !NUBE.activo) return { html: '' };
-        if (!D) return { html: '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm text-xs text-slate-500" aria-label="Y los clientes">Calculando clientes nuevos y recurrentes con las líneas de pedido…</div>' };
-        const c = D.cur.get(key), b = D.base && D.base.get(key);
-        if (!c) return { html: '' };
-        if (!b || !b.ok || !D.esc) return { html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm text-xs text-slate-500" aria-label="Y los clientes"><h3 class="text-sm font-extrabold text-slate-900 mb-1">Y los clientes: ¿de dónde viene la venta?</h3>Sin base suficiente: el historial de líneas de pedido no alcanza para clasificar clientes nuevos en el periodo normal de comparación.</div>` };
-        const dn = c.vn - b.vn * D.esc, dr = c.vr - b.vr * D.esc, mx = Math.max(Math.abs(dn), Math.abs(dr), 1), tot = c.vn + c.vr, shN = tot > 0 ? c.vn / tot * 100 : 0, bt = b.vn + b.vr, shNb = bt > 0 ? b.vn / bt * 100 : 0;
-        const fila = (nom, hint, v) => filaBarra(nom, hint, v, mx);
-        const dt = dn + dr, lect = Math.abs(dt) < 1 ? '' : (Math.abs(dn) > Math.abs(dr) * 2 && dn * dt > 0) ? `El cambio viene sobre todo de clientes <strong>nuevos</strong> (${shN.toFixed(0)} % de la venta; en su periodo normal eran ${shNb.toFixed(0)} %). La base recurrente ${Math.abs(dr) < Math.abs(dn) * 0.2 ? 'casi no cambia' : 'se mueve poco'}: cambia la captación, no la recompra.` : (Math.abs(dr) > Math.abs(dn) * 2 && dr * dt > 0) ? `El cambio viene sobre todo de clientes <strong>recurrentes</strong>: cambia la recompra de la base existente.` : 'El cambio se reparte entre clientes nuevos y recurrentes.';
-        return { dn, dr, c, html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Y los clientes"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Y los clientes: ¿de dónde viene la venta?</h3><span class="text-xs text-slate-500">Cliente nuevo = sin compras en los 180 días previos al inicio del periodo</span></div>
-            <div class="mt-2">${fila('Clientes nuevos', `${fmtN(c.cn)} clientes · ${fmtM(c.vn)}`, dn)}${fila('Clientes recurrentes', `${fmtN(c.cr)} clientes · ${fmtM(c.vr)}`, dr)}</div>
-            ${lect ? `<p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Lectura:</strong> ${lect} <span class="text-slate-500">Hipótesis para decidir dónde mirar primero, no prueba de causa.</span></p>` : ''}</div>` };
+    // Brecha por categoría: la suma de las barras es la brecha total de cierre (o el cambio contra lo normal sin plan)
+    function resumenBrecha(A) {
+        const L = clasificarCategorias(A), conPlan = L.filter(x => x.brecha !== null).length >= 2;
+        const filas = conPlan ? L.filter(x => x.brecha !== null).map(x => ({ n: x.c.n, v: x.brecha, hint: `cierra en ${x.cierre.toFixed(0)} % de su meta` })) : A.cats.filter(c => c.vb !== null).map(c => ({ n: c.n, v: c.v - c.vb, hint: `${fmtM(c.vb)} → ${fmtM(c.v)}` }));
+        if (filas.length < 2) return '';
+        filas.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)); const tot = filas.reduce((t, x) => t + x.v, 0), mx = Math.max(...filas.map(x => Math.abs(x.v)), 1), top = filas.slice(0, 8), resto = filas.slice(8).reduce((t, x) => t + x.v, 0);
+        const concent = tot !== 0 && top[0].v * tot > 0 && Math.abs(top[0].v) <= Math.abs(tot) ? Math.round(top[0].v / tot * 100) : 0;
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Brecha por categoría"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">${conPlan ? 'Brecha contra la meta, por categoría' : 'Cambio contra lo normal, por categoría'}</h3><span class="text-xs text-slate-500">${conPlan ? 'Cierre proyectado menos meta del mes' : 'Sin plan cargado: venta contra su ritmo normal'} · la suma es el total</span></div>
+            <div class="mt-2">${top.map(x => filaBarra(esc(x.n), x.hint, x.v, mx)).join('')}${filas.length > 8 ? `<div class="text-xs text-slate-500 py-1">Otras ${filas.length - 8} categorías: ${fmtM(resto)}</div>` : ''}</div>
+            <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Total ${conPlan ? 'de la brecha' : 'del cambio'}: ${fmtM(tot)}</strong>${concent >= 50 ? `. <strong>${esc(top[0].n)}</strong> explica ${concent} % del total: ahí se decide la semana.` : `. Las categorías que suben compensan en parte a las que bajan; la mayor brecha es <strong>${esc(top[0].n)}</strong> (${fmtM(top[0].v)}).`}</p></div>`;
     }
-    function resumenQueHacer(A, RC, RL) {
-        const it = [];
-        if (RC.validar) it.push({ monto: Math.abs(RC.top.d), t: `Validar la venta de ${ETIQ_CANAL[RC.top.c] || RC.top.c}`, x: `Explica ${Math.round(RC.conc * 100)} % del cambio y sus pedidos pasaron de ${fmtN(RC.top.b.p)} a ${fmtN(RC.top.p)}.`, tipo: 'Datos' });
-        if (RL.c && RL.dn > 0 && RL.dn > Math.abs(RL.dr)) it.push({ monto: RL.c.vn, t: `Asegurar la segunda compra de los ${fmtN(RL.c.cn)} clientes nuevos`, x: `Son ${((RL.c.vn / Math.max(1, RL.c.vn + RL.c.vr)) * 100).toFixed(0)} % de la venta; sin recompra el aumento no se sostiene.`, tipo: 'Clientes' });
-        (A.alertas || []).filter(a => a.nivel === 'alta' && a.monto).slice(0, 3).forEach(a => it.push({ monto: Math.abs(a.monto), t: a.titulo, x: a.titular, tipo: a.tipo, a }));
-        const top = it.sort((x, y) => y.monto - x.monto).slice(0, 3); if (!top.length) return '';
-        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Qué hacer primero"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer primero</h3><span class="text-xs text-slate-500">Ordenado por impacto en pesos</span></div><ol class="mt-2 divide-y divide-slate-100">${top.map((x, i) => `<li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5"><div class="flex gap-3 min-w-0"><span class="shrink-0 w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold grid place-items-center">${i + 1}</span><div class="min-w-0"><div class="text-sm font-bold text-slate-900 break-words">${esc(x.t)}</div><div class="text-xs text-slate-500">${esc(x.x)}</div></div></div><div class="shrink-0 flex items-center gap-2 text-xs"><span class="font-extrabold num-tabular text-slate-800">${fmtM(x.monto)}</span>${botonAccion(x.tipo, x.t, x.x, x.monto, null)}</div></li>`).join('')}</ol></div>`;
+    // Mezcla y dependencia: cambio de participación (pp) contra lo normal y peso de las 3 mayores
+    function resumenMezcla(A) {
+        const cs = A.cats.filter(c => c.shb !== null && c.sh > 0 || c.shb > 0); if (cs.length < 2 || !A.hay) return '';
+        const mov = cs.map(c => ({ n: c.n, sh: c.sh, d: c.sh - (c.shb || 0) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 4), top3 = A.cats.slice(0, 3), c3 = top3.reduce((t, c) => t + c.sh, 0), b3 = [...A.cats].filter(c => c.shb !== null).sort((x, y) => y.shb - x.shb).slice(0, 3).reduce((t, c) => t + c.shb, 0);
+        const riesgo = c3 >= 70 ? ' Dependencia alta: una caída en estas categorías mueve toda la meta.' : '';
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Mezcla y dependencia"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Mezcla y dependencia</h3><span class="text-xs text-slate-500">Participación en la venta contra su periodo normal</span></div>
+            <ul class="mt-2 divide-y divide-slate-100 text-xs num-tabular">${mov.map(x => `<li class="flex items-center justify-between gap-2 py-1.5"><span class="font-semibold text-slate-800 min-w-0 break-words">${esc(x.n)}</span><span class="shrink-0 text-slate-600">${x.sh.toFixed(1)} % de la venta <strong class="${x.d >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${x.d >= 0 ? '+' : '−'}${Math.abs(x.d).toFixed(1)} pp</strong></span></li>`).join('')}</ul>
+            <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2">Las 3 mayores suman <strong>${c3.toFixed(0)} %</strong> de la venta (antes ${b3.toFixed(0)} %).${riesgo}</p></div>`;
+    }
+    // Productos que sostienen la meta (B10) y parejas que suben el ticket (B9)
+    function resumenProductos(A) {
+        const top = (A.productos || []).slice(0, 5); if (!top.length) return '';
+        const tag = t => ({ Estrella: 'bg-emerald-100 text-emerald-800', Ancla: 'bg-slate-200 text-slate-700', Promesa: 'bg-sky-100 text-sky-800', Rezagado: 'bg-rose-100 text-rose-800' }[t] || 'bg-slate-100 text-slate-600');
+        const cr = (A.cross || []).slice(0, 2);
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Productos que sostienen la meta"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Productos que sostienen la meta</h3><button type="button" onclick="cambiarVista('productos')" class="text-xs font-bold text-blue-700 underline">Ver todos</button></div>
+            <ul class="mt-2 divide-y divide-slate-100 text-xs num-tabular">${top.map(x => `<li class="flex items-center justify-between gap-2 py-1.5"><span class="min-w-0 break-words"><span class="font-semibold text-slate-800">${esc(x.n)}</span> <span class="px-1.5 py-0.5 rounded-md font-bold ${tag(x.tipo)}">${x.tipo}</span></span><span class="shrink-0 text-slate-600">${fmtM(x.v)} · ${x.sh.toFixed(1)} %${x.g !== null ? ` <strong class="${x.g >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${x.g >= 0 ? '+' : '−'}${Math.abs(x.g).toFixed(0)} %</strong>` : ''}</span></li>`).join('')}</ul>
+            ${cr.length ? `<p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Parejas que suben el ticket:</strong> ${cr.map(p => `${esc(p.na || p.a)} + ${esc(p.nb || p.b)} (se compran juntos ${p.lift.toFixed(1)} veces más de lo esperado)`).join('; ')}. <button type="button" onclick="cambiarVista('cross')" class="font-bold text-blue-700 underline">Ver cross-selling</button></p>` : ''}</div>`;
     }
     function renderResumen(A) {
         const { V, T, B, k, kb } = A;
@@ -893,7 +894,7 @@
             tarjeta('UPT', k.upt ? k.upt.toFixed(2) : '—', kb ? `Lo normal era ${kb.upt.toFixed(2)} unidades por pedido.` : '—', kb ? deltaRel(k.upt, kb.upt) : null, A.kY ? deltaRel(k.upt, A.kY.upt) : null),
             tarjeta('AUR', fmtM(k.aur), kb ? `Lo normal era ${fmtM(kb.aur)} por unidad.` : '—', kb ? deltaRel(k.aur, kb.aur) : null, A.kY ? deltaRel(k.aur, A.kY.aur) : null)
         ].join('');
-        const RC = resumenCanales(A); cargarClientesRes(); const RL = resumenClientes(A);
+        const RS = resumenSemana(A);
         let mov = '';
         if (A.comp) {
             const mx = Math.max(...A.comp.map(c => Math.abs(c.v)), 1);
@@ -908,8 +909,7 @@
             <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 sm:p-5 text-xs sm:text-sm leading-relaxed"><strong class="text-white">Resumen:</strong> ${esc(resumenNarrativo(A))}</div>
             ${bloqueMeta(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
-            ${mov}
-            ${RC.html}${RL.html}${resumenQueHacer(A, RC, RL)}
+            ${RS.html}${resumenBrecha(A)}${mov}${resumenMezcla(A)}${resumenProductos(A)}
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <h3 class="text-sm font-extrabold text-slate-900">Venta diaria del mes</h3>
                 <p class="text-xs text-slate-500 mb-3">Venta real (barras) hasta el corte contra el plan de la Revisión Diaria (línea) de todo el mes</p>

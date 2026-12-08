@@ -124,7 +124,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C114 | «¿Cumplo la meta del mes?»: quinta tarjeta «Venta real observada» y barra «Observado sobre presupuesto del mes» con marca del plan al corte; el desplegable ya no las repite |
 | C115 | Hoy: opción «Personalizado» con fechas y semana lun–dom; el veredicto sigue al periodo elegido, el plan del periodo es el plan completo de las fechas (con aviso de lo capturado), el corte se oculta en Personalizado, el periodo se acota al corte, el % del mes solo aplica a fechas del mes, la comparación es de cumplimiento en pp, y mes a la fecha queda igual |
 | C116 | Proyección realista: ritmo mezclado con el plan con menos de 10 días capturados, rango de cierre (piso y techo), pronóstico base igual al cierre del veredicto y sin datos sigue como información insuficiente |
-| C117 | Comercial: 4 pasos con Configuración en el encabezado, Resumen con reparto por canal que suma el cambio total, clientes nuevos y recurrentes y «Qué hacer primero» |
+| C117 | Comercial: 4 pasos con Configuración en el encabezado y Resumen con «Qué hacer esta semana» (4 grupos reales y confianza), brecha por categoría que suma el total, mezcla y dependencia y productos que sostienen la meta |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
