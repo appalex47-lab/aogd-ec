@@ -1365,6 +1365,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     const base = adacAnalisis(), caida = base.productos.find(x => ['C', 'E'].includes(x.cl.clase) && !x.regulado), V = base.Vp;
     const consultas = [];
     const cadena = tabla => { const q = { tabla, f: {} }; ['select', 'eq', 'in', 'gte', 'lte'].forEach(m => { q[m] = (...a) => { q.f[m] = a; return q; }; });
+        q.order = (c, o) => { q.f.asc = o && o.ascending; return q; }; q.limit = async () => ({ data: [{ fecha: q.f.asc ? '2026-01-01' : (tabla === 'demanda_ga4_productos' && window.__ga4Max) || V.fin }] });
         q.range = async () => { consultas.push(tabla + ':' + JSON.stringify(q.f.in && q.f.in[1].length)); const dia = V.ini, dBase = V.bIni;
             if (tabla === 'demanda_negados') return { data: [{ fecha: dia, sku: caida.it.sku, veces: 40, piezas: 90 }, { fecha: dBase, sku: caida.it.sku, veces: 4, piezas: 6 }] };
             return { data: [] }; }; return q; };
@@ -1380,6 +1381,13 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     ADAC_CACHE = null; SENALES.estado = 'sin'; SENALES.pedidos = ''; SENALES.clave = ''; SENALES.negados = null; adacAnalisis();
     for (let i = 0; i < 20 && SENALES.estado === 'cargando'; i++) await new Promise(rs => setTimeout(rs, 50));
     const B = adacAnalisis(); r.falloSeDegrada = SENALES.estado === 'error' && B.productos.length > 0 && !B.productos.some(p => p.diag.desabasto);
+    // Cobertura parcial: las visitas terminan antes del corte → no se usan (ni se leen como ceros ni como "sin problema"); los negados que sí cubren se conservan
+    window.__ga4Max = addDias(V.fin, -3); const usadas = [];
+    NUBE.client = { from: cadena }; ADAC_CACHE = null; SENALES.estado = 'sin'; SENALES.pedidos = ''; SENALES.clave = ''; SENALES.negados = null; SENALES.embudo = null; SENALES.aviso = ''; adacAnalisis();
+    for (let i = 0; i < 20 && SENALES.estado === 'cargando'; i++) await new Promise(rs => setTimeout(rs, 50));
+    adacAnalisis(); r.cobParcial = SENALES.estado === 'ok' && SENALES.embudo === null && SENALES.negados instanceof Map && /Cobertura incompleta/.test(SENALES.aviso) && /visitas por producto/.test(SENALES.aviso);
+    cambiarVista('diagnostico'); renderTodo(); r.avisoVisible = /Cobertura incompleta/.test(document.getElementById('panel-diagnostico').innerText) || /Cobertura incompleta/.test(document.getElementById('panel-estrategia').innerText + document.getElementById('panel-clasificacion').innerText);
+    window.__ga4Max = null;
     return r;
   });
   r135.sinErrores = pSn._errs.length === 0;
@@ -1420,6 +1428,86 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   await com.close();
   check('C76', 'Comercial: el desplegable de una categoría muestra su venta por día (una barra por día, cabe en pantalla aun con mes a la fecha) y, al pasar el cursor, venta, pedidos, clientes, producto más vendido y su cantidad', cc.titulo && cc.barras >= 7 && cc.caben && cc.tip, JSON.stringify(cc));
   check('C77', 'Comercial: el crecimiento de cada categoría se puede comparar contra 28 días previos, mes anterior o año anterior, muestra el periodo y el monto de la base, y la columna «Desde cuándo» indica desde qué fecha crece o cae', ['bench', 'mes', 'anio'].every(k => cr[k].filas > 0 && cr[k].base && cr[k].desde && cr[k].sel), JSON.stringify(cr));
+  // ---- C136: navegación Revisión Diaria ↔ Comercial (AC-01) ----
+  const r136 = {};
+  for (const w of [1280, 390]) {
+    const pr6 = await nuevaPag('Tablero_de_Control_-_Revision_Diaria.html'); await pr6.setViewportSize({ width: w, height: 800 });
+    await pr6.evaluate(() => cambiarVista('detalle'));
+    r136['rd' + w] = await pr6.evaluate(() => { const a = document.getElementById('enlace-comercial'), r = a && a.getBoundingClientRect(); return !!a && r.width > 0 && r.height >= 40 && /Comercial\.html/.test(a.getAttribute('href')) && /productos/.test(document.getElementById('nav-comercial').innerText); });
+    r136['rdConfigOculto' + w] = await pr6.evaluate(() => { cambiarVista('config'); return getComputedStyle(document.getElementById('nav-comercial')).display === 'none'; });
+    await pr6.evaluate(() => cambiarVista('hoy'));
+    const [ir] = await Promise.all([pr6.waitForURL(/Comercial\.html/, { timeout: 5000 }).then(() => true).catch(() => false), pr6.click('#enlace-comercial')]);
+    r136['irAComercial' + w] = ir;
+    await pr6.waitForTimeout(500);
+    r136['volver' + w] = await pr6.evaluate(() => { const a = document.getElementById('enlace-revision'), r = a && a.getBoundingClientRect(); return !!a && r.width > 0 && r.height >= 40 && /Revision_Diaria\.html/.test(a.getAttribute('href')) && /siguiente paso de la Revisión Diaria/.test(document.getElementById('nav-revision').innerText) && /plan de acción → seguimiento → evaluación/.test(document.getElementById('nav-revision').innerText); });
+    const [vu] = await Promise.all([pr6.waitForURL(/Revision_Diaria\.html/, { timeout: 5000 }).then(() => true).catch(() => false), pr6.click('#enlace-revision')]);
+    r136['regresa' + w] = vu; await pr6.close();
+  }
+  const pDl = await nuevaPag('Comercial.html'); await pDl.goto('file://' + path.join(raiz, 'herramientas', 'Comercial.html') + '#vista=clasificacion'); await pDl.waitForTimeout(600);
+  r136.enlaceProfundo = await pDl.evaluate(() => { entrarDemo(); return S.vista === 'clasificacion' || !!document.getElementById('panel-clasificacion'); }); await pDl.close();
+  check('C136', 'Navegación Revisión Diaria ↔ Comercial: acceso visible a Inteligencia Comercial con explicación en Revisión Diaria (no en Configuración), regreso visible con la relación y el recorrido en Comercial, enlaces utilizables con clic real a 1280 y 390 px', Object.values(r136).every(Boolean), JSON.stringify(r136));
+
+  // ---- C137: acciones canceladas (AC-02) ----
+  const p137 = await nuevaPag('Comercial.html');
+  const r137 = await p137.evaluate(() => {
+    entrarDemo(); const r = {}, h = hoyISO(), ayer = addDias(h, -3);
+    S.acciones = [{ id: 'k1', titulo: 'Plan cancelado', creada: ayer, estatus: 'Completada', etapa: 'Cancelada', fechaCompromiso: ayer, adac: { estrategia: 'x' } },
+      { id: 'k2', titulo: 'Plan completado', creada: ayer, estatus: 'Completada', etapa: 'Completada', adac: { estrategia: 'x' } },
+      { id: 'k3', titulo: 'Antigua hecha', creada: ayer, estatus: 'Completada' }, { id: 'k4', titulo: 'Antigua vencida', creada: ayer, estatus: 'Pendiente', fechaCompromiso: ayer }];
+    cambiarVista('acciones'); renderTodo(); const el = document.getElementById('panel-acciones'), k = document.getElementById('acc-kpis').innerText.replace(/\s+/g, ' ');
+    r.fueraDeCompletadas = !/Completadas \(\d+\)[\s\S]*Plan cancelado[\s\S]*Canceladas/.test(el.innerHTML) && !document.querySelector('#det-acc-hechas').textContent.includes('Plan cancelado');
+    r.enCanceladas = !!document.querySelector('#det-acc-canceladas') && document.querySelector('#det-acc-canceladas').textContent.includes('Plan cancelado') && /Cancelada/.test(document.querySelector('#det-acc-canceladas').textContent);
+    r.conteos = /1 Vencidas/.test(k) && /1 En proceso o pendientes/.test(k) && /2 Completadas/.test(k) && /1 Canceladas/.test(k);
+    r.noAbiertaNiVencida = !/Plan cancelado/.test([...document.querySelectorAll('#panel-acciones ul')].filter(u => !u.closest('#det-acc-hechas') && !u.closest('#det-acc-canceladas') && !u.closest('details')).map(u => u.innerText).join(' '));
+    r.antiguasIgual = document.querySelector('#det-acc-hechas').textContent.includes('Antigua hecha') && !!document.querySelector('select[onchange^="cambiarEstatus(\'k3\'"]');
+    r.insignia = S.acciones.filter(a => a.estatus !== 'Completada').length === 1;
+    r.persiste = JSON.parse(JSON.stringify(S.acciones)).find(a => a.id === 'k1').etapa === 'Cancelada';
+    return r; });
+  await p137.close();
+  const pA7 = await nuevaPag('Acciones.html');
+  const a137 = await pA7.evaluate(() => {
+    const r = {}, h = hoyISO(), ayer = addDias(h, -3);
+    S.raw = { rd: [{ id: 'r1', accion: 'Vieja RD', estatus: 'Completada', fechaRef: ayer }], tc: [], co: [{ id: 'k1', titulo: 'Plan cancelado', creada: ayer, estatus: 'Completada', etapa: 'Cancelada', fechaCompromiso: ayer, impacto: 5000 }, { id: 'k2', titulo: 'Plan completado', creada: ayer, estatus: 'Completada', etapa: 'Completada' }, { id: 'k3', titulo: 'Antigua hecha', creada: ayer, estatus: 'Completada' }, { id: 'k4', titulo: 'Antigua vencida', creada: ayer, estatus: 'Pendiente', fechaCompromiso: ayer }], de: [] };
+    S.cargado = true; reconstruir(); render();
+    const c = S.acciones.find(a => a.id === 'k1'), m = metricas(S.acciones), txt = document.getElementById('contenido').innerText;
+    r.estatusCancelada = c.estatus === 'Cancelada'; r.noCuentaCompletada = m.comp === 3 && m.canc === 1 && m.pend === 1 && m.venc === 1;
+    r.noVencidaNiAbierta = !vencida(c) && !c.responsable === true && m.sinResp === 1 /* solo la antigua vencida */ && m.enJuego === 0;
+    r.visible = /Canceladas \(1\)/i.test(txt) && /Cancelada/i.test(txt) && /canceladas \(no cuentan como completadas\)/i.test(txt);
+    S.filtros.estatus = 'Cancelada'; render(); r.filtro = /Plan cancelado/.test(document.getElementById('contenido').innerText) && !/Plan completado/.test(document.getElementById('contenido').innerText); S.filtros.estatus = 'todos';
+    r.sinSelectorEnCancelada = !document.querySelector('select[onchange*="\'k1\'"]');
+    r.antiguasIgual = S.acciones.find(a => a.id === 'k3').estatus === 'Completada' && S.acciones.find(a => a.id === 'r1').estatus === 'Completada' && S.acciones.find(a => a.id === 'k4').estatus === 'Pendiente';
+    r.registroIntacto = S.raw.co[0].etapa === 'Cancelada' && S.raw.co[0].estatus === 'Completada';
+    r.excluidaDeResp = porResponsable(S.acciones).reduce((n, x) => n + x.abiertas, 0) === 1;
+    return r; });
+  check('C137', 'Acciones canceladas: Comercial y Acciones las muestran como «Cancelada» (distinta de Completada), no cuentan como completadas, pendientes, abiertas ni vencidas, se filtran, se conservan en el registro, y las acciones antiguas sin etapa se comportan igual', Object.values(r137).every(Boolean) && Object.values(a137).every(Boolean), JSON.stringify({ r137, a137 })); await pA7.close();
+
+  // ---- C138: responsive e interacciones (AC-04) ----
+  const r138 = {}, fallos138 = [];
+  const medir = () => { document.querySelectorAll('canvas').forEach(c => { c.style.display = 'none'; /* sin Chart.js (CDN bloqueado en la prueba) el lienzo mide 300 px por defecto: no es un defecto de diseño */ }); const W = innerWidth, ov = []; document.querySelectorAll('body *').forEach(e => { const q = e.getBoundingClientRect(); if (!q.width || q.right <= W + 1 || getComputedStyle(e).position === 'fixed') return; for (let n = e.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return; } if (e.tagName === 'CANVAS') return; ov.push(e.tagName + '#' + e.id); }); return { sw: document.documentElement.scrollWidth, W, ov: ov.slice(0, 3) }; };
+  for (const w of [1280, 1024, 768, 390, 320]) {
+    const pcR = await nuevaPag('Comercial.html'); await pcR.setViewportSize({ width: w, height: 900 });
+    for (const v of ['resumen', 'categorias', 'clasificacion', 'diagnostico', 'estrategia', 'biblioteca', 'canales', 'acciones', 'evaluacion', 'config']) {
+      await pcR.evaluate(v => { if (!S.demo) entrarDemo(); S.canal = 'Total'; S.ventana = 7; cambiarVista(v); renderTodo(); }, v);
+      const m = await pcR.evaluate(medir); if (m.sw > m.W + 1 || m.ov.length) fallos138.push(`Com ${w} ${v} ${m.sw} ${m.ov.join(',')}`);
+    }
+    // interacciones: filtro de clase, select de objetivo dentro de pantalla, modal de acción, enlaces entre herramientas
+    await pcR.evaluate(() => { cambiarVista('clasificacion'); S.adacClase = null; renderTodo(); });
+    r138['filtro' + w] = await pcR.evaluate(() => { const b = document.querySelector('#panel-clasificacion button[aria-pressed]'); b.click(); return document.querySelector('#panel-clasificacion button[aria-pressed="true"]') !== null; });
+    r138['select' + w] = await pcR.evaluate(() => { cambiarVista('biblioteca'); renderTodo(); const q = document.querySelector('#panel-biblioteca select').getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth + 1; });
+    r138['modal' + w] = await pcR.evaluate(() => { cambiarVista('acciones'); renderTodo(); abrirAccion(); const m = document.querySelector('#modal-accion'); const f = m && (m.querySelector('form') || m.firstElementChild); const q = f.getBoundingClientRect(); const ok = !m.classList.contains('hidden') && q.width <= innerWidth + 1 && q.left >= -1; return ok; });
+    r138['enlace' + w] = await pcR.evaluate(() => { const q = document.getElementById('enlace-revision').getBoundingClientRect(); return q.width > 0 && q.right <= innerWidth + 1; });
+    await pcR.close();
+    const prR = await nuevaPag('Tablero_de_Control_-_Revision_Diaria.html'); await prR.setViewportSize({ width: w, height: 900 });
+    for (const v of ['hoy', 'detalle', 'patrones', 'cierre', 'config']) {
+      await prR.evaluate(async v => { cambiarVista(v); await new Promise(z => setTimeout(z, 200)); }, v);
+      const m = await prR.evaluate(medir); if (m.sw > m.W + 1 || m.ov.length) fallos138.push(`RD ${w} ${v} ${m.sw} ${m.ov.join(',')}`);
+    }
+    r138['enlaceRD' + w] = await prR.evaluate(() => { cambiarVista('detalle'); const q = document.getElementById('enlace-comercial').getBoundingClientRect(); return q.width > 0 && q.right <= innerWidth + 1; });
+    await prR.close();
+  }
+  r138.sinDesborde = fallos138.length === 0;
+  check('C138', 'Responsive a 1280, 1024, 768, 390 y 320 px en Revisión Diaria (hoy, detalle, patrones, cierre, configuración) y Comercial (resumen, categorías, clasificación, diagnóstico, estrategia, biblioteca, canales, acciones, evaluación, configuración): sin desborde horizontal de página, filtro de clase, selector de la biblioteca, modal de acción y accesos entre herramientas utilizables', Object.values(r138).every(Boolean), JSON.stringify(r138) + (fallos138.length ? ' ' + fallos138.join(' | ') : ''));
+
   // 9. Restricciones
   let cambiados = '';
   try { cambiados = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { cambiados = ['(git no disponible)']; }

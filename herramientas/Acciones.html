@@ -121,8 +121,8 @@
         co: { n: 'Comercial', tabla: 'comercial_estado', href: 'Comercial.html', clase: 'bg-emerald-600 text-white' },
         de: { n: 'Demanda', tabla: 'demanda_estado', href: 'Demanda.html', clase: 'bg-violet-600 text-white' }
     };
-    const ESTATUS = ['Pendiente', 'En curso', 'Completada'];
-    const COLOR_EST = { 'Pendiente': 'bg-amber-100 text-amber-800 border-amber-200', 'En curso': 'bg-sky-100 text-sky-800 border-sky-200', 'Completada': 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    const ESTATUS = ['Pendiente', 'En curso', 'Completada', 'Cancelada'];
+    const COLOR_EST = { 'Pendiente': 'bg-amber-100 text-amber-800 border-amber-200', 'En curso': 'bg-sky-100 text-sky-800 border-sky-200', 'Completada': 'bg-emerald-100 text-emerald-800 border-emerald-200', 'Cancelada': 'bg-slate-100 text-slate-500 border-slate-300 line-through' };
     const S = { raw: { rd: null, tc: null, co: null, de: null }, version: { rd: 0, tc: 0, co: 0, de: 0 }, acciones: [], filtros: { periodo: 'todo', origen: 'todos', estatus: 'todos', resp: 'todos', vencidas: false, texto: '' }, cargado: false, editando: null, nueva: null, enlaceNuevaUsado: false };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false };
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,7 +153,7 @@
     function normalizar(origen, a) {
         const rd = origen === 'rd';
         return { origen, id: a.id, titulo: (rd ? a.accion : a.titulo) || '(sin título)', contexto: (rd ? a.hallazgo : a.detalle) || '', responsable: a.responsable || '',
-            estatus: normEstatus(a.estatus), fechaCompromiso: a.fechaCompromiso || '', resultado: a.resultado || '', creada: (rd ? a.fechaRef : a.creada) || '',
+            estatus: (origen === 'co' && a.etapa === 'Cancelada') ? 'Cancelada' : normEstatus(a.estatus), fechaCompromiso: a.fechaCompromiso || '', resultado: a.resultado || '', creada: (rd ? a.fechaRef : a.creada) || '',
             extra: rd ? (a.canal ? `Canal: ${a.canal}` : '') : '', impacto: Number.isFinite(Number(a.impacto)) && a.impacto !== null && a.impacto !== '' ? Number(a.impacto) : null, logrado: Number.isFinite(Number(a.logrado)) && a.logrado !== null && a.logrado !== '' ? Number(a.logrado) : null, metrica: a.metrica || '', vista: a.vista || '', fechaCompletada: a.fechaCompletada || '' };
     }
     function reconstruir() {
@@ -161,7 +161,8 @@
         Object.keys(ORIGENES).forEach(o => (S.raw[o] || []).forEach(a => S.acciones.push(normalizar(o, a))));
     }
     const hoy = () => hoyISO();
-    const vencida = a => a.estatus !== 'Completada' && a.fechaCompromiso && a.fechaCompromiso < hoy();
+    const cerrada = a => a.estatus === 'Completada' || a.estatus === 'Cancelada';
+    const vencida = a => !cerrada(a) && a.fechaCompromiso && a.fechaCompromiso < hoy();
     function enPeriodo(a) {
         const p = S.filtros.periodo; if (p === 'todo' || !a.creada) return true;
         if (p === 'mes') return a.creada.slice(0, 7) === hoy().slice(0, 7);
@@ -176,17 +177,17 @@
             && (ignorarEstatus || f.estatus === 'todos' || a.estatus === f.estatus) && (!f.vencidas || vencida(a)) && (!t || (a.titulo + ' ' + a.contexto + ' ' + a.responsable).toLowerCase().includes(t)));
     }
     function metricas(lista) {
-        const m = { total: lista.length, pend: 0, curso: 0, comp: 0, venc: 0, sinResp: 0, sinFecha: 0, conResultado: 0 };
-        lista.forEach(a => { if (a.estatus === 'Pendiente') m.pend++; else if (a.estatus === 'En curso') m.curso++; else m.comp++;
-            if (vencida(a)) m.venc++; if (a.estatus !== 'Completada') { if (!a.responsable) m.sinResp++; if (!a.fechaCompromiso) m.sinFecha++; } if (a.estatus === 'Completada' && a.resultado) m.conResultado++; });
+        const m = { total: lista.length, pend: 0, curso: 0, comp: 0, canc: 0, venc: 0, sinResp: 0, sinFecha: 0, conResultado: 0 };
+        lista.forEach(a => { if (a.estatus === 'Pendiente') m.pend++; else if (a.estatus === 'En curso') m.curso++; else if (a.estatus === 'Cancelada') m.canc++; else m.comp++;
+            if (vencida(a)) m.venc++; if (!cerrada(a)) { if (!a.responsable) m.sinResp++; if (!a.fechaCompromiso) m.sinFecha++; } if (a.estatus === 'Completada' && a.resultado) m.conResultado++; });
         // Valor: impacto estimado de lo abierto, y lo logrado frente a lo estimado en las completadas; "a tiempo" cuando hay fecha de cierre registrada
         m.enJuego = 0; m.estComp = 0; m.logComp = 0; m.conLogrado = 0; m.conCierre = 0; m.aTiempo = 0;
-        lista.forEach(a => { if (a.estatus !== 'Completada') { if (a.impacto) m.enJuego += a.impacto; } else { if (a.impacto) m.estComp += a.impacto; if (a.logrado !== null) { m.logComp += a.logrado; m.conLogrado++; }
+        lista.forEach(a => { if (a.estatus === 'Cancelada') return; if (a.estatus !== 'Completada') { if (a.impacto) m.enJuego += a.impacto; } else { if (a.impacto) m.estComp += a.impacto; if (a.logrado !== null) { m.logComp += a.logrado; m.conLogrado++; }
             if (a.fechaCompletada && a.fechaCompromiso) { m.conCierre++; if (a.fechaCompletada <= a.fechaCompromiso) m.aTiempo++; } } });
         m.debian = m.comp + m.venc; m.cumpl = m.debian ? m.comp / m.debian * 100 : null; /* de lo que ya debía estar hecho (completadas + vencidas), cuánto se completó */ m.medido = m.comp ? m.conResultado / m.comp * 100 : null; return m;
     }
     function porResponsable(lista) {
-        const m = new Map(); lista.forEach(a => { const k = a.responsable || '(sin responsable)'; const x = m.get(k) || { k, total: 0, comp: 0, venc: 0, abiertas: 0 }; x.total++; if (a.estatus === 'Completada') x.comp++; else x.abiertas++; if (vencida(a)) x.venc++; m.set(k, x); });
+        const m = new Map(); lista.forEach(a => { const k = a.responsable || '(sin responsable)'; const x = m.get(k) || { k, total: 0, comp: 0, venc: 0, abiertas: 0 }; x.total++; if (a.estatus === 'Completada') x.comp++; else if (a.estatus !== 'Cancelada') x.abiertas++; if (vencida(a)) x.venc++; m.set(k, x); });
         return [...m.values()].sort((a, b) => b.venc - a.venc || b.abiertas - a.abiertas);
     }
     // =====================================================================
@@ -209,7 +210,7 @@
             <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 ml-1"><input type="checkbox" ${S.filtros.vencidas ? 'checked' : ''} onchange="setF.vencidas(this.checked)"> Solo vencidas</label>
             <input type="search" placeholder="Buscar…" value="${esc(S.filtros.texto)}" oninput="setF.texto(this.value)" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-36">`;
         const tarjetas = [
-            tarjeta('Propuestas', m.total, `${m.pend} pendientes · ${m.curso} en curso · ${m.comp} completadas`),
+            tarjeta('Propuestas', m.total, `${m.pend} pendientes · ${m.curso} en curso · ${m.comp} completadas${m.canc ? ` · ${m.canc} canceladas (no cuentan como completadas)` : ''}`),
             tarjeta('Cumplimiento de lo comprometido', fmtP(m.cumpl), m.debian ? `${m.comp} completadas de ${m.debian} que ya debían estar listas (completadas + vencidas).${m.conCierre ? ` De las ${m.conCierre} con fecha de cierre registrada, ${m.aTiempo} se cerraron a tiempo.` : ''}` : 'Aún no hay acciones completadas ni vencidas.', m.cumpl === null ? '' : m.cumpl >= 70 ? 'verde' : m.cumpl >= 40 ? 'ambar' : 'rojo'),
             tarjeta('Vencidas', m.venc, 'Abiertas con fecha compromiso ya pasada', m.venc ? 'rojo' : 'verde'),
             tarjeta('Abiertas sin responsable', String(m.sinResp), `${m.sinFecha} más sin fecha compromiso: sin dueño o sin fecha no hay seguimiento`, m.sinResp + m.sinFecha ? 'ambar' : 'verde'),
@@ -222,24 +223,24 @@
             <div class="overflow-x-auto max-sm:hidden"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Responsable</th><th class="px-3 py-2 text-right">Propuestas</th><th class="px-3 py-2 text-right">Completadas</th><th class="px-3 py-2 text-right">Abiertas</th><th class="px-3 py-2 text-right">Vencidas</th><th class="px-3 py-2 text-right">Cumplimiento</th></tr></thead>
             <tbody class="divide-y divide-slate-100">${rr.map(x => `<tr class="hover:bg-slate-50 cursor-pointer" onclick="setF.resp(${esc(JSON.stringify(x.k))})" title="Clic para ver solo sus acciones"><td class="px-3 py-2 font-bold text-slate-900 break-words">${esc(x.k)}</td><td class="px-3 py-2 text-right">${x.total}</td><td class="px-3 py-2 text-right">${x.comp}</td><td class="px-3 py-2 text-right">${x.abiertas}</td><td class="px-3 py-2 text-right font-bold ${x.venc ? 'text-rose-700' : 'text-slate-500'}">${x.venc}</td><td class="px-3 py-2 text-right">${fmtP((x.comp + x.venc ? x.comp / (x.comp + x.venc) * 100 : null))}</td></tr>`).join('') || '<tr><td class="px-3 py-6 text-center text-slate-500" colspan="6">Sin acciones con estos filtros.</td></tr>'}</tbody></table></div>
             <ul class="sm:hidden divide-y divide-slate-100">${rr.map(x => `<li><button type="button" onclick="setF.resp(${esc(JSON.stringify(x.k))})" class="w-full text-left px-4 py-3 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-bold text-slate-900 break-words">${esc(x.k)}</span><span class="block text-xs text-slate-500">${x.total} propuestas · ${x.comp} completadas · ${x.abiertas} abiertas</span></span><span class="shrink-0 text-right"><span class="block text-sm font-extrabold ${x.venc ? 'text-rose-700' : 'text-slate-500'}">${x.venc} vencida${x.venc === 1 ? '' : 's'}</span><span class="block text-xs text-slate-500">${fmtP((x.comp + x.venc ? x.comp / (x.comp + x.venc) * 100 : null))}</span></span></button></li>`).join('')}</ul></div>`;
-        const orden = { 'Pendiente': 1, 'En curso': 0, 'Completada': 2 };
+        const orden = { 'Pendiente': 1, 'En curso': 0, 'Completada': 2, 'Cancelada': 3 };
         const ordenadas = [...lista].sort((a, b) => (vencida(b) - vencida(a)) || orden[a.estatus] - orden[b.estatus] || (a.fechaCompromiso || '9999').localeCompare(b.fechaCompromiso || '9999'));
         const itemHtml = a => { const o = ORIGENES[a.origen], v = vencida(a);
-            return `<li class="p-4 rounded-2xl bg-white border ${v ? 'border-rose-300' : 'border-slate-200'} shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            return `<li class="p-4 rounded-2xl ${a.estatus === 'Cancelada' ? 'bg-slate-50 opacity-80' : 'bg-white'} border ${v ? 'border-rose-300' : 'border-slate-200'} shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div class="min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-1.5"><span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${o.clase}">${o.n}</span><select aria-label="Cambiar estatus" onchange="cambiarEstatusRapido('${a.origen}', '${esc(a.id)}', this.value)" class="px-2 py-0.5 rounded-full border text-xs font-bold ${COLOR_EST[a.estatus]} cursor-pointer">${ESTATUS.map(e => `<option ${e === a.estatus ? 'selected' : ''}>${e}</option>`).join('')}</select>${v ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">VENCIDA</span>' : ''}${a.extra ? `<span class="text-xs text-slate-500">${esc(a.extra)}</span>` : ''}</div>
+                    <div class="flex flex-wrap items-center gap-1.5"><span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${o.clase}">${o.n}</span>${a.estatus === 'Cancelada' ? `<span class="px-2 py-0.5 rounded-full border text-xs font-bold ${COLOR_EST.Cancelada}" title="Cancelada: se conserva en el historial, no cuenta como completada ni como pendiente">Cancelada</span>` : `<select aria-label="Cambiar estatus" onchange="cambiarEstatusRapido('${a.origen}', '${esc(a.id)}', this.value)" class="px-2 py-0.5 rounded-full border text-xs font-bold ${COLOR_EST[a.estatus]} cursor-pointer">${ESTATUS.filter(e => e !== 'Cancelada').map(e => `<option ${e === a.estatus ? 'selected' : ''}>${e}</option>`).join('')}</select>`}${v ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">VENCIDA</span>' : ''}${a.extra ? `<span class="text-xs text-slate-500">${esc(a.extra)}</span>` : ''}</div>
                     <div class="text-sm font-extrabold text-slate-900 break-words">${esc(a.titulo)}</div>
                     ${a.contexto ? `<div class="text-xs text-slate-600 break-words">${esc(a.contexto)}</div>` : ''}
                     <div class="text-xs text-slate-500">${a.responsable ? `Responsable: <strong class="text-slate-700">${esc(a.responsable)}</strong>` : '<strong class="text-amber-700">Sin responsable</strong>'} · ${a.fechaCompromiso ? `Compromiso: <strong class="${v ? 'text-rose-700' : 'text-slate-700'}">${esc(a.fechaCompromiso)}</strong>` : '<strong class="text-amber-700">Sin fecha compromiso</strong>'}${a.creada ? ` · Registrada: ${esc(a.creada)}` : ''}</div>
                     ${(a.impacto !== null || a.logrado !== null || a.metrica) ? `<div class="text-xs text-slate-600">${a.impacto !== null ? `Impacto estimado: <strong>${fmtM(a.impacto)}</strong>` : ''}${a.logrado !== null ? `${a.impacto !== null ? ' · ' : ''}Logrado: <strong class="${a.logrado >= (a.impacto || 0) ? 'text-emerald-700' : 'text-amber-700'}">${fmtM(a.logrado)}</strong>` : ''}${a.metrica ? `${a.impacto !== null || a.logrado !== null ? ' · ' : ''}Métrica: ${esc(a.metrica)}` : ''}</div>` : ''}
                     ${a.resultado ? `<div class="text-xs text-emerald-700">Resultado: ${esc(a.resultado)}</div>` : (a.estatus === 'Completada' ? '<div class="text-xs text-amber-700">Completada sin resultado observado.</div>' : '')}
                 </div>
-                <div class="flex items-center gap-2 shrink-0" data-pdf-ocultar="true"><button type="button" onclick="abrirEditar('${a.origen}', '${esc(a.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Actualizar</button>
+                <div class="flex items-center gap-2 shrink-0" data-pdf-ocultar="true">${a.estatus === 'Cancelada' ? '' : `<button type="button" onclick="abrirEditar('${a.origen}', '${esc(a.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Actualizar</button>`}
                     <a href="${o.href}${a.vista ? '#vista=' + encodeURIComponent(a.vista) : ''}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50" title="Abrir ${o.n}${a.vista ? ' en la pestaña donde se registró' : ''}" aria-label="Abrir ${o.n}">↗</a></div></li>`; };;
         // La lista se agrupa por urgencia: vencidas, vencen en 7 días, después o sin fecha, y completadas
-        const sem = addDias(hoy(), 7), abiertas = ordenadas.filter(a => a.estatus !== 'Completada');
+        const sem = addDias(hoy(), 7), abiertas = ordenadas.filter(a => !cerrada(a));
         const grupos = [['Vencidas', abiertas.filter(vencida), 'text-rose-700'], ['Vencen esta semana', abiertas.filter(a => !vencida(a) && a.fechaCompromiso && a.fechaCompromiso <= sem), 'text-amber-700'],
-            ['Después o sin fecha', abiertas.filter(a => !vencida(a) && !(a.fechaCompromiso && a.fechaCompromiso <= sem)), 'text-slate-600'], ['Completadas', ordenadas.filter(a => a.estatus === 'Completada'), 'text-emerald-700']];
+            ['Después o sin fecha', abiertas.filter(a => !vencida(a) && !(a.fechaCompromiso && a.fechaCompromiso <= sem)), 'text-slate-600'], ['Completadas', ordenadas.filter(a => a.estatus === 'Completada'), 'text-emerald-700'], ['Canceladas', ordenadas.filter(a => a.estatus === 'Cancelada'), 'text-slate-500']];
         const items = grupos.filter(g => g[1].length).map(([t, l, c]) => `<div class="mt-4 first:mt-0"><h4 class="text-xs font-extrabold uppercase tracking-wide ${c} mb-1.5">${t} (${l.length})</h4><ul class="space-y-2">${l.map(itemHtml).join('')}</ul></div>`).join('');
         cont.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${tarjetas}</div>${tabla}
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-2">Acciones <span class="text-slate-500 font-semibold">(${lista.length})</span></h3>${items || '<p class="p-6 text-xs text-slate-500 rounded-2xl bg-slate-50 border border-slate-200">No hay acciones con estos filtros. Las acciones se registran desde cada herramienta, junto a la alerta o el hallazgo que las origina.</p>'}</div>`;

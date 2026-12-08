@@ -1060,3 +1060,11 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Resumen: bloque «Prioridades comerciales» con las 3 primeras. Revisión Diaria: enlace a las prioridades y estrategia por producto y canal.
 - Compatibilidad: `estatus` conserva sus tres valores; los campos nuevos viven en el mismo JSON de acciones y configuración, sin cambiar el esquema de Supabase. Se vuelve a compilar `tailwind.css` por las clases nuevas.
 - Sin insumos adicionales: usa solo las ventas por producto, canal y día; negados y visitas por producto son opcionales y, si faltan, se dice y el análisis continúa.
+
+## Cierre integral de ADAC (2026-12-08)
+
+- Navegación: Revisión Diaria muestra «Abrir Inteligencia Comercial» (con explicación) en todos sus pasos salvo Configuración; Comercial muestra «Volver a la Revisión Diaria» con la relación y el recorrido. Sin duplicar funciones.
+- Acciones canceladas: Comercial (lista y contadores «Canceladas») y Acciones.html («Cancelada» como estatus propio, sin selector ni «Actualizar», fuera de completadas, abiertas, vencidas, impacto y carga por responsable). El registro no se reescribe.
+- Señales opcionales: verificación de cobertura de cada fuente antes de usarla (hallazgo real: las visitas por producto terminan el 2026-12-01).
+- Responsive: dos desbordes comprobados a 390/320 px corregidos (Configuración de la Revisión Diaria: tarjetas «Lo que falta/sobra» y botones de la tabla; biblioteca: selector de objetivo a 320 px).
+- Pruebas: C136, C137, C138; C135 ampliada.
