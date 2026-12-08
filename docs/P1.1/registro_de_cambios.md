@@ -983,3 +983,11 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Las alertas del Resumen muestran las 3 de mayor impacto y un enlace «Ver todas (N) en Alertas y acciones» en lugar de repetir el resto en un desplegable.
 - Los emojis y símbolos usados como icono (61) se reemplazan por iconos SVG de una sola familia en el encabezado, los menús, los botones y los avisos; los mensajes de estado quedan solo con texto.
 - Sin cambios en cálculos, ids de vistas y paneles, exportaciones ni respaldos. Las pruebas C76, C77 y C82 abren la tabla plegada antes de leerla.
+
+### Comercial → Sin movimiento con el total real
+
+- Segunda pasada de la auditoría de Comercial, hallazgo 1. La pestaña pedía a la nube solo los 60 productos de mayor venta previa con 30 días o más sin vender y luego filtraba por el umbral configurado (90 días), así que mostraba 41 productos cuando la base tenía 2,573 (cerca del 40 % de los 6,468 SKU). Subir el umbral solo achicaba la lista.
+- Cambio en Supabase (autorizado por el propietario): la función `comercial_sin_movimiento(p_corte, p_dias)` mantiene nombre, parámetros, permisos y control de dispositivo autorizado, pero `p_dias` ahora es el umbral real, ordena primero los detenidos hace menos de un año y agrega al final de cada fila `total_n`, `n_recientes` y `n_antiguos` (más de 365 días, probable descontinuado). Las seis columnas originales no cambian de nombre ni de orden, así que una versión anterior de la página sigue funcionando.
+- El tablero envía el umbral configurado, vuelve a pedir los datos al cambiarlo y muestra «Se muestran 60 de N», cuántos llevan más de un año (con la etiqueta «Probable descontinuado»), el total en el bloque «Bundling» y en la alerta del Resumen. En modo local calcula el total completo en vez de recortar a 60.
+- Con tus datos al 06/12: 2,573 productos con 90 días o más sin vender, 1,759 detenidos hace menos de un año y 814 con más de un año.
+- Sin cambios en cálculos de venta, metas, exportaciones ni respaldos.

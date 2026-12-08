@@ -1123,6 +1123,31 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   const m121 = await pM.evaluate(() => { entrarDemo(); S.canal = 'Total'; S.ventana = 7; cambiarVista('categorias'); const tr = document.querySelector('#panel-categorias table.tabla-cards tbody tr:not(.gh)'), th = document.querySelector('#panel-categorias table.tabla-cards thead'); return { tarjeta: getComputedStyle(tr).display === 'block', sinCabecera: getComputedStyle(th).display === 'none', sinDesborde: document.documentElement.scrollWidth <= innerWidth, etiqueta: getComputedStyle(tr.querySelector('td[data-l]'), '::before').content.length > 2 }; }); await pM.close();
   Object.assign(r121, m121);
   check('C121', 'Comercial → acabado: sin emojis ni símbolos como icono (iconos SVG), recuadros de «Qué hacer esta semana» que filtran la lista de Categorías y Estrella vs. ancla, cifras completas plegadas, tablas de prioridad como tarjetas a 390 px sin desborde y «Ver todas» en las alertas del Resumen', Object.values(r121).every(Boolean), JSON.stringify(r121)); await pcB.close();
+  const pcC = await nuevaPag('Comercial.html');
+  const r122 = await pcC.evaluate(async () => {
+    const r = {}; entrarDemo(); S.canal = 'Total'; S.ventana = 7; S.config.sinMovDias = 90;
+    // Local: 150 productos que dejaron de vender hace 100 a 249 días (los 40 más antiguos, más de un año) y 1 producto activo
+    const regs = [], corte = '2026-12-06'; S.corte = corte; S.mes = '2026-12';
+    for (let k = 0; k < 150; k++) { const dias = k < 110 ? 100 + k : 400 + k; regs.push({ f: addDias(corte, -dias), c: 'Web', cat: 'C' + (k % 5), sku: 'p' + k, n: 'Prod ' + k, v: 1000 - k, u: 1, p: 1 }); }
+    regs.push({ f: corte, c: 'Web', cat: 'C0', sku: 'activo', n: 'Activo', v: 500, u: 1, p: 1 }); S.registros = regs;
+    let sm = sinMovimiento();
+    r.totalCompleto = sm.total === 150 && sm.lista.length === 60 && sm.rec === 110 && sm.ant === 40;
+    r.recientesPrimero = sm.lista.every(x => x.dias <= 365);
+    cambiarVista('sinmov'); let tx = document.getElementById('panel-sinmov').innerText;
+    r.textoTotal = /Se muestran 60 de 150/.test(tx) && /40 llevan más de un año/.test(tx) && /Bundling: 150 productos/.test(tx);
+    r.alertaConTotal = (A_ULTIMO.alertas || []).some(a => /^150 producto/.test(a.titular || ''));
+    S.config.sinMovDias = 300; sm = sinMovimiento(); r.umbralReal = sm.total === 40 + 0 && sm.ant === 40;
+    // Nube: el umbral viaja a la función y los totales salen de ella
+    S.config.sinMovDias = 120; S.demo = false; NUBE.activo = true; S.corte = corte; S.sinMov = null; let args = null;
+    const filas = Array.from({ length: 60 }, (_, i) => ({ sku: 's' + i, producto: 'N' + i, categoria: 'C', ultima_venta: '2026-07-01', dias: 158 + (i > 55 ? 300 : 0), venta_previa: 100 - i, total_n: 2573, n_recientes: 1759, n_antiguos: 814 }));
+    NUBE.client = { rpc: async (nombre, a) => { if (nombre === 'comercial_sin_movimiento') { args = a; return { data: filas, error: null }; } return { data: null, error: { message: 'no' } }; }, from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }), eq: () => ({}) }) }) };
+    try { S.sinMov = (await NUBE.client.rpc('comercial_sin_movimiento', { p_corte: S.corte, p_dias: S.config.sinMovDias })).data.map(x => ({ sku: x.sku, n: x.producto, cat: x.categoria, ultima: x.ultima_venta, dias: x.dias, prev: x.venta_previa })); S.sinMovTot = { n: filas[0].total_n, rec: filas[0].n_recientes, ant: filas[0].n_antiguos }; } catch (e) { }
+    sm = sinMovimiento(); r.nubeTotales = sm.origen === 'nube' && sm.total === 2573 && sm.rec === 1759 && sm.ant === 814 && args && args.p_dias === 120;
+    return r;
+  });
+  const srcCom = fs.readFileSync(path.join(raiz, 'herramientas/Comercial.html'), 'utf8');
+  r122.codigoPideUmbral = /rpc\('comercial_sin_movimiento', \{ p_corte: S\.corte, p_dias: S\.config\.sinMovDias \}\)/.test(srcCom) && !/p_dias: 30/.test(srcCom);
+  check('C122', 'Comercial → Sin movimiento muestra el total real (no solo los 60 de mayor venta previa), pide a la nube el umbral configurado, separa los detenidos hace más de un año (probable descontinuado) y lo dice en el encabezado, el bloque de acción y la alerta', Object.values(r122).every(Boolean), JSON.stringify(r122)); await pcC.close();
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
