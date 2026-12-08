@@ -1028,3 +1028,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 
 - Corrección en Supabase (reparación de un error mío en la función que el propietario autorizó cambiar): `comercial_sin_movimiento` fallaba con «column reference "dias" is ambiguous» desde el cambio que agregó los totales, así que la pestaña salía vacía con datos reales. Se renombró la columna interna (`d`); nombre, parámetros, columnas devueltas, permisos y control de dispositivo autorizado no cambian. Se probó la consulta con los datos reales: 2,573 productos con 90 días o más sin vender (1,759 recientes y 814 de más de un año).
 - Tablero: un fallo de la consulta ya no se ve como «Ningún producto cumple el criterio». Ahora la tabla dice «Consultando…» mientras carga y «No se pudo consultar la lista» si la nube falla.
+
+### Comercial → Estrella vs. ancla en un solo bloque
+
+- La pestaña muestra primero «Qué hacer esta semana» y «Productos por acción»; la tabla completa queda plegada en «Todos los productos (N)». Las tarjetas Top 10 y Bottom 10 se fusionan en esa tabla como un orden rápido («Por venta», «Los que más aportan», «Los que más restan», 10 filas cada uno) con una columna nueva «Cambio en $»; se conserva la descarga del CSV y el aviso hacia Tráfico y Conversión.
+- Corrección: los textos de «Productos por acción» decían «Cae NaN % contra su ritmo normal» porque la función leía el cambio de un campo que no existe; ahora lee el del producto.
+- Sin cambios de cálculo ni insumos adicionales.
