@@ -1050,3 +1050,13 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Una alerta con acción ya registrada muestra «Acción registrada · estado» en lugar de «+ Acción» (se enlaza por el título de la acción).
 - Nuevo botón «Copiar síntesis para la reunión»: texto plano con qué pasó, por qué, qué hacemos y qué decidimos, armado con los datos que ya tiene el tablero.
 - Sin cambios de cálculo ni insumos adicionales.
+
+### ADAC: plataforma de análisis, decisión y activación comercial (Comercial)
+
+- Nuevo motor `herramientas/adac.js` (sin dependencias ni red) y documento `docs/ADAC/metodologia_adac.md` con fórmulas, criterios, recomendaciones y limitaciones.
+- 2 · Dónde y por qué: nuevas vistas «Clasificación» (ganadores, alto potencial, en recuperación, estancados, críticos y sin evidencia, con periodo y evidencia, de categoría a producto) y «Diagnóstico» (hechos, señales, hipótesis y lo que falta).
+- 3 · Estrategia (antes «Oportunidades»): «Prioridades y estrategia» con puntaje explicable y configurable, canal recomendado con justificación y «Crear plan de acción»; «Biblioteca» de 14 estrategias; Cross-selling y Sin movimiento siguen igual.
+- 4 · Acciones: las acciones admiten un plan comercial opcional (etapa, estrategia, canal, objetivo, fechas, resultado esperado, presupuesto, KPI y evidencias) con aprobación del gerente; nueva vista «Evaluación» con antes y después contra el resto del negocio, historial de estrategias y conclusiones. Las acciones anteriores no cambian.
+- Resumen: bloque «Prioridades comerciales» con las 3 primeras. Revisión Diaria: enlace a las prioridades y estrategia por producto y canal.
+- Compatibilidad: `estatus` conserva sus tres valores; los campos nuevos viven en el mismo JSON de acciones y configuración, sin cambiar el esquema de Supabase. Se vuelve a compilar `tailwind.css` por las clases nuevas.
+- Sin insumos adicionales: usa solo las ventas por producto, canal y día; negados y visitas por producto son opcionales y, si faltan, se dice y el análisis continúa.
