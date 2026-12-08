@@ -637,15 +637,16 @@
     // Productos que vendían y llevan 90+ días sin venta
     function sinMovimiento() {
         const dMin = S.config.sinMovDias;
-        if (NUBE.activo && !S.demo && S.sinMov === null) return { lista: [], suficiente: true, origen: 'cargando' };
-        if (S.sinMov && !S.demo) return { lista: S.sinMov.filter(x => x.dias >= dMin), suficiente: !S.rangoMin || addDias(S.corte, -dMin - 30) >= S.rangoMin, origen: 'nube' };
+        if (NUBE.activo && !S.demo && S.sinMov === null) return { lista: [], total: 0, rec: 0, ant: 0, suficiente: true, origen: 'cargando' };
+        if (S.sinMov && !S.demo) return { lista: S.sinMov.filter(x => x.dias >= dMin), total: S.sinMovTot ? S.sinMovTot.n : S.sinMov.filter(x => x.dias >= dMin).length, rec: S.sinMovTot ? S.sinMovTot.rec : null, ant: S.sinMovTot ? S.sinMovTot.ant : null, suficiente: !S.rangoMin || addDias(S.corte, -dMin - 30) >= S.rangoMin, origen: 'nube' };
         const ult = new Map(); const rows = S.registros.filter(r => r.f <= S.corte && r.u > 0);
         rows.forEach(r => { const x = ult.get(r.sku) || { sku: r.sku, n: r.n, cat: r.cat, ultima: r.f, hist: [] }; if (r.f >= x.ultima) { x.ultima = r.f; x.n = r.n; x.cat = r.cat; } x.hist.push([r.f, r.v]); ult.set(r.sku, x); });
         const lista = [];
         ult.forEach(x => { const dias = Math.round((Date.parse(S.corte) - Date.parse(x.ultima)) / 86400000); if (dias < dMin) return;
             const ini = addDias(x.ultima, -90); lista.push({ sku: x.sku, n: x.n, cat: x.cat, ultima: x.ultima, dias, prev: x.hist.filter(h => h[0] > ini).reduce((s, h) => s + h[1], 0) }); });
         const minF = S.registros.length ? S.registros.reduce((m, r) => r.f < m ? r.f : m, '9999') : S.corte;
-        return { lista: lista.sort((a, b) => b.prev - a.prev).slice(0, 60), suficiente: addDias(S.corte, -dMin - 30) >= minF, origen: 'local' };
+        const tope = Math.max(365, dMin), ant = lista.filter(x => x.dias > tope).length;
+        return { lista: lista.sort((a, b) => ((a.dias > tope) - (b.dias > tope)) || b.prev - a.prev).slice(0, 60), total: lista.length, rec: lista.length - ant, ant, suficiente: addDias(S.corte, -dMin - 30) >= minF, origen: 'local' };
     }
     function parejasCross() {
         const c = S.snap.cross; if (!c || !c.pares) return [];
@@ -715,9 +716,9 @@
         alertasMezcla().forEach(a => out.push(a));
         const sm = A.sinMov.lista;
         if (sm.length) out.push({ nivel: 'media', imp: 0.5, tipo: 'Catálogo', titulo: 'Productos sin movimiento',
-            titular: `${sm.length} producto(s) que sí vendían llevan ${S.config.sinMovDias} días o más sin una venta.`,
+            titular: `${A.sinMov.total} producto(s) que sí vendían llevan ${S.config.sinMovDias} días o más sin una venta.`,
             lineas: sm.slice(0, 3).map(x => `${x.n}: ${x.dias} días sin venta (antes vendía ${fmtM(x.prev)} por trimestre).`),
-            revisar: 'Validar existencia en el ERP y, si hay, armar combo con un producto ancla (pestaña Sin movimiento).', detalle: `${sm.length} productos sin movimiento.` });
+            revisar: 'Validar existencia en el ERP y, si hay, armar combo con un producto ancla (pestaña Sin movimiento).', detalle: `${A.sinMov.total} productos sin movimiento.` });
         const salida = S.sinVentasMes ? out.filter(a => a.tipo === 'Catálogo' || a.tipo === 'Datos') : out;   // un mes que aún no inicia no tiene alertas de ventana
         return salida.sort((a, b) => SEVERIDAD[a.nivel].rank - SEVERIDAD[b.nivel].rank || b.imp - a.imp);
     }
@@ -1229,7 +1230,7 @@
         const sm = A.sinMov.lista; if (!sm.length) return '';
         const top = [...sm].sort((a, b) => (b.prev || 0) - (a.prev || 0)).slice(0, 3);
         return `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
-            <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">1 · Bundling: ${sm.length} producto${sm.length === 1 ? '' : 's'}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">Llevan ${S.config.sinMovDias} días o más sin vender. Empieza por los que más vendían: ${top.map(x => esc(x.n)).join(', ')}.</div></div>
+            <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">1 · Bundling: ${fmtN(A.sinMov.total)} producto${A.sinMov.total === 1 ? '' : 's'}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">Llevan ${S.config.sinMovDias} días o más sin vender${A.sinMov.ant ? `; ${fmtN(A.sinMov.ant)} más de un año (probable descontinuado)` : ''}. Empieza por los que más vendían: ${top.map(x => esc(x.n)).join(', ')}.</div></div>
             <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">2 · Confirmar existencia con Abasto</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">El tablero no incluye inventario: sin venta no significa sin stock. Solo se arma el combo con lo que sí hay.</div></div>
             <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5"><div class="text-sm font-extrabold text-slate-900">3 · Cómo sabremos que funcionó</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">Venta del producto en las 4 semanas posteriores al combo, contra las 4 previas. Si vuelve a vender, sale de esta lista.</div></div></div></div>`;
     }
@@ -1485,9 +1486,10 @@
             ${planSinMov(A)}
             <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 sm:p-5"><h3 class="text-sm font-extrabold text-slate-900">Productos sin movimiento (+${S.config.sinMovDias} días) y bundling</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Se detectan solo con el CSV de ventas: productos que sí vendían y llevan ${S.config.sinMovDias} días o más sin una venta. No incluye existencias; el Analista valida en el ERP cuáles tienen inventario antes de armar el combo.</p>
+                ${A.sinMov.total > lista.length ? `<p class="mt-2 text-xs text-slate-700"><strong>Se muestran ${fmtN(lista.length)} de ${fmtN(A.sinMov.total)}</strong>, los de mayor venta previa y primero los detenidos hace menos de un año${A.sinMov.ant ? `. ${fmtN(A.sinMov.ant)} llevan más de un año sin venta: probablemente están descontinuados y conviene depurarlos del catálogo` : ''}.</p>` : ''}
                 ${!suficiente ? `<p class="mt-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Aún no hay suficiente historial (se recomiendan al menos ${S.config.sinMovDias + 90} días): la lista puede estar incompleta.</p>` : ''}</div>
             <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>${thO('sm', 'n', 'Producto', '', 't')}${thO('sm', 'cat', 'Categoría', '', 't')}${thO('sm', 'ultima', 'Última venta')}${thO('sm', 'dias', 'Días sin venta')}${thO('sm', 'prev', 'Vendía por trimestre')}${thO('sm', 'combo', 'Combo sugerido con', '', 't')}<th class="px-2 py-2" data-pdf-ocultar="true"></th></tr></thead>
-            <tbody class="divide-y divide-slate-100">${ordenarLista('sm', lista, 'prev', { n: x => x.n, cat: x => x.cat, ultima: x => x.ultima, dias: x => x.dias, prev: x => x.prev, combo: x => comboSugerido(x, A) }).map(x => `<tr class="hover:bg-slate-50"><td class="px-2 py-2"><strong class="text-slate-900 break-words">${esc(x.n)}</strong><span class="block text-xs text-slate-500">${esc(x.sku)}</span></td><td class="px-2 py-2">${esc(x.cat)}</td><td class="px-2 py-2 text-right">${fechaCorta(x.ultima)}</td><td class="px-2 py-2 text-right font-bold text-rose-700">${x.dias}</td><td class="px-2 py-2 text-right">${fmtM(x.prev)}</td><td class="px-2 py-2 break-words">${esc(comboSugerido(x, A))}</td><td class="px-2 py-2" data-pdf-ocultar="true">${botonAccion('producto sin movimiento', x.n, `${x.dias} días sin venta; combo sugerido con ${comboSugerido(x, A)}.`)}</td></tr>`).join('') || '<tr><td class="px-3 py-8 text-center text-slate-500" colspan="7">Ningún producto cumple el criterio.</td></tr>'}</tbody></table></div></div>`;
+            <tbody class="divide-y divide-slate-100">${ordenarLista('sm', lista, 'prev', { n: x => x.n, cat: x => x.cat, ultima: x => x.ultima, dias: x => x.dias, prev: x => x.prev, combo: x => comboSugerido(x, A) }).map(x => `<tr class="hover:bg-slate-50"><td class="px-2 py-2"><strong class="text-slate-900 break-words">${esc(x.n)}</strong><span class="block text-xs text-slate-500">${esc(x.sku)}</span></td><td class="px-2 py-2">${esc(x.cat)}</td><td class="px-2 py-2 text-right">${fechaCorta(x.ultima)}</td><td class="px-2 py-2 text-right font-bold text-rose-700">${x.dias}${x.dias > Math.max(365, S.config.sinMovDias) ? '<span class="block text-xs font-semibold text-slate-500">Probable descontinuado</span>' : ''}</td><td class="px-2 py-2 text-right">${fmtM(x.prev)}</td><td class="px-2 py-2 break-words">${esc(comboSugerido(x, A))}</td><td class="px-2 py-2" data-pdf-ocultar="true">${botonAccion('producto sin movimiento', x.n, `${x.dias} días sin venta; combo sugerido con ${comboSugerido(x, A)}.`)}</td></tr>`).join('') || '<tr><td class="px-3 py-8 text-center text-slate-500" colspan="7">Ningún producto cumple el criterio.</td></tr>'}</tbody></table></div></div>`;
     }
 
     function renderAcciones(A) {
@@ -1610,7 +1612,7 @@
         const ia = n('cfg-ialto'), im = n('cfg-imedio'); if (ia > 0 && im > 0 && im < ia) { S.config.impactoAlto = ia; S.config.impactoMedio = im; }
         if (n('cfg-cabeza') >= 10 && n('cfg-cabeza') <= 90) S.config.cabeza = n('cfg-cabeza');
         if (n('cfg-crec') >= 1 && n('cfg-crec') <= 50) S.config.crec = n('cfg-crec');
-        if (n('cfg-sinmov') >= 30 && n('cfg-sinmov') <= 365) S.config.sinMovDias = n('cfg-sinmov');
+        if (n('cfg-sinmov') >= 30 && n('cfg-sinmov') <= 365 && S.config.sinMovDias !== n('cfg-sinmov')) { S.config.sinMovDias = n('cfg-sinmov'); if (NUBE.activo && !S.demo) { S.sinMov = null; setTimeout(() => cargarDerivados(), 0); } }
         if (n('cfg-mpiso') >= 0.5 && n('cfg-mpiso') <= 10) S.config.mezPiso = n('cfg-mpiso');
         if (n('cfg-mpisom') >= 1 && n('cfg-mpisom') <= 20) S.config.mezPisoManual = n('cfg-mpisom');
         if (n('cfg-mped') >= 10 && n('cfg-mped') <= 1000) S.config.mezMinPed = n('cfg-mped');
@@ -2436,9 +2438,10 @@
                     S.yoy[k] = { dias: d.map(filaDiaDeBD), regs: r.map(filaRegDeBD) };
                 }
             }
-            if (S.corte && (!S.sinMov || S.sinMovCorte !== S.corte)) {
-                const { data, error } = await NUBE.client.rpc('comercial_sin_movimiento', { p_corte: S.corte, p_dias: 30 });
-                if (error) throw error; S.sinMov = data.map(r => ({ sku: r.sku, n: r.producto, cat: r.categoria, ultima: r.ultima_venta, dias: r.dias, prev: Number(r.venta_previa) })); S.sinMovCorte = S.corte;
+            if (S.corte && (!S.sinMov || S.sinMovCorte !== `${S.corte}|${S.config.sinMovDias}`)) {
+                const { data, error } = await NUBE.client.rpc('comercial_sin_movimiento', { p_corte: S.corte, p_dias: S.config.sinMovDias });
+                if (error) throw error; S.sinMov = data.map(r => ({ sku: r.sku, n: r.producto, cat: r.categoria, ultima: r.ultima_venta, dias: r.dias, prev: Number(r.venta_previa) }));
+                const f0 = data[0]; S.sinMovTot = f0 && f0.total_n !== undefined ? { n: f0.total_n, rec: f0.n_recientes, ant: f0.n_antiguos } : null; S.sinMovCorte = `${S.corte}|${S.config.sinMovDias}`;
             }
             renderTodo(); cargarBacktest();
         } catch (e) { console.error(e); }
