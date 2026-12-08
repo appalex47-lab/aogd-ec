@@ -8,7 +8,9 @@
    Ganchos (H): { reconocidos(): {id:{f}}, reconocer(id), quitarReconocido(id), crearAccion({titulo,detalle}), guardarAjustes(obj), restablecer(), descargarCSV(nombre, filas) } */
 window.Integridad = (function () {
     const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const ICONO = { ok: ['✓', 'bg-emerald-100 text-emerald-700'], warn: ['!', 'bg-amber-100 text-amber-700'], bad: ['✕', 'bg-rose-100 text-rose-700'], info: ['i', 'bg-blue-100 text-blue-700'] };
+    const SVG = d => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="${d}"/></svg>`;
+    const D = { ok: 'M5 12l5 5 9-10', warn: 'M12 8v5M12 17h.01', bad: 'M6 6l12 12M18 6L6 18', info: 'M12 11v6M12 7h.01', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', ref: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5', chev: 'M9 6l6 6-6 6' };
+    const ICONO = { ok: [SVG(D.ok), 'bg-emerald-100 text-emerald-700'], warn: [SVG(D.warn), 'bg-amber-100 text-amber-700'], bad: [SVG(D.bad), 'bg-rose-100 text-rose-700'], info: [SVG(D.info), 'bg-blue-100 text-blue-700'] };
     const CHIP = { ok: 'bg-emerald-100 text-emerald-700', warn: 'bg-amber-100 text-amber-700', bad: 'bg-rose-100 text-rose-700', info: 'bg-blue-100 text-blue-700' };
     const SUBS_BASE = ['Cobertura', 'Verificaciones', 'Conciliación', 'Ajustes'];
     const subsDe = () => [...SUBS_BASE, ...((M && M.extras) || []).map(x => x.titulo), 'Respaldo'];
@@ -27,7 +29,7 @@ window.Integridad = (function () {
         lista.forEach(h => { if (h.id && r[h.id]) return; if (orden[h.tono] > 0) { n++; if (orden[h.tono] > orden[peor]) peor = h.tono; } });
         const faltan = ((modelo.cobertura && modelo.cobertura.faltan) || []).filter(x => !r[x.id]);
         if (faltan.length && peor === 'ok') { peor = 'warn'; }
-        if (faltan.length) n++;
+        n += faltan.length;
         return { tono: peor, n };
     }
     function pintarChip(chip, modelo, ganchos) {
@@ -35,7 +37,7 @@ window.Integridad = (function () {
         chip.className = chip.className.replace(/\bbg-(emerald|amber|rose|slate)-\d+\b|\btext-(emerald|amber|rose|slate)-\d+\b|\bborder-(emerald|amber|rose|slate)-\d+\b/g, '').trim() + ' ' + (r.tono === 'bad' ? 'bg-rose-100 text-rose-700 border-rose-300' : r.tono === 'warn' ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-emerald-100 text-emerald-700 border-emerald-300');
         chip.textContent = r.tono === 'ok' ? 'Datos al día' : `Datos: ${r.n} ${r.n === 1 ? 'aviso' : 'avisos'}`; chip.classList.remove('hidden');
     }
-    function kpis(l) { return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${l.map(([e, n, s, t]) => `<div class="rounded-2xl bg-white border border-slate-200 p-4"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${E(e)}</div><div class="text-2xl font-extrabold text-slate-900 mt-0.5">${E(n)}</div><span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${CHIP[t || 'info']}">${E(s)}</span></div>`).join('')}</div>`; }
+    function kpis(l) { return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${l.map(([e, n, s, t]) => `<div class="rounded-2xl bg-white border border-slate-200 p-4"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${E(e)}</div><div class="text-2xl font-extrabold text-slate-900 mt-0.5 tabular-nums">${E(n)}</div><span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${CHIP[t || 'info']}">${E(s)}</span></div>`).join('')}</div>`; }
     function accion(a) { reg.push(a); const i = reg.length - 1;
         if (a.t === 'fechas') return `<button type="button" class="${BTN}" onclick="Integridad.verFechas(${i}, this)">${E(a.etiqueta || 'Ver fechas')}</button>`;
         const tx = { csv: 'Descargar lista CSV', ack: a.quitar ? 'Quitar “correcto”' : 'Marcar como correcto', accion: 'Crear acción', ir: a.etiqueta || 'Abrir' }[a.t];
@@ -54,12 +56,12 @@ window.Integridad = (function () {
             const d = c.datos[m] ? c.datos[m][i] : null; if (d === null || d === undefined) return '<td><div class="rounded-md text-center py-1.5 border border-dashed border-slate-300 text-slate-400 font-bold">—</div></td>';
             const e = c.esperados(m), falt = Math.max(0, e - d), ack = r[`cob|${m}|${cn}`];
             const k = falt === 0 || ack ? 'bg-emerald-100 text-emerald-700' : falt / e <= 0.1 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
-            return `<td><div class="rounded-md text-center py-1.5 font-extrabold min-w-[34px] ${k}" title="${d} de ${e} días${ack ? ' · marcado como correcto' : ''}">${falt === 0 || ack ? '✓' : '−' + falt}</div></td>`; }).join('')}</tr>`).join('');
+            return `<td><div class="rounded-md text-center py-1.5 font-extrabold min-w-[34px] ${k}" title="${d} de ${e} días${ack ? ' · marcado como correcto' : ''}">${falt === 0 || ack ? SVG(D.ok) : '−' + falt}</div></td>`; }).join('')}</tr>`).join('');
         return `<div class="overflow-x-auto"><table class="text-[11px] border-separate" style="border-spacing:3px;width:${c.meses.length < 10 ? (c.meses.length * 58 + 100) + 'px' : '100%'}"><tr><th></th>${th}</tr>${cuerpo}</table></div>
             <div class="flex flex-wrap gap-4 mt-2 text-[11px] text-slate-500"><span><i class="inline-block w-3 h-3 rounded bg-emerald-100 align-[-2px] mr-1"></i>Completo</span><span><i class="inline-block w-3 h-3 rounded bg-amber-100 align-[-2px] mr-1"></i>Faltan ≤10% de los días</span><span><i class="inline-block w-3 h-3 rounded bg-rose-100 align-[-2px] mr-1"></i>Faltan más</span><span>“−8” = faltan 8 días</span></div>`;
     }
     function cobertura() {
-        const c = M.cobertura, r = H.reconocidos() || {}; const hoy = new Date(), corte7 = new Date(hoy.getTime() - 8 * 864e5).toISOString().slice(0, 10);
+        const c = M.cobertura, r = H.reconocidos() || {}; const hoy = new Date(), hl = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 8), corte7 = `${hl.getFullYear()}-${String(hl.getMonth() + 1).padStart(2, '0')}-${String(hl.getDate()).padStart(2, '0')}`;   // fecha local, igual que las herramientas
         const todos = (c.faltan || []).filter(x => !r[x.id]);
         // Pendientes recientes (últimos 8 días): lo primero que hay que cargar. El resto va ordenado de mayor a menor.
         const recientes = todos.map(x => ({ ...x, rec: x.fechas.filter(f => f >= corte7) })).filter(x => x.rec.length).sort((a, b) => b.rec[b.rec.length - 1] < a.rec[a.rec.length - 1] ? -1 : 1);
@@ -85,7 +87,7 @@ window.Integridad = (function () {
         <div class="rounded-2xl bg-white border border-slate-200 p-4 mt-3">${(c.hallazgos || []).map(fila).join('') || '<p class="text-xs text-slate-500">Sin hallazgos.</p>'}</div>`;
     }
     function ajustes() {
-        return `<div class="rounded-2xl bg-white border border-slate-200 p-4"><h3 class="text-sm font-extrabold text-slate-900">Umbrales y reglas</h3>${M.ajustes.map(a => `<div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0"><div class="min-w-0"><div class="text-xs font-bold text-slate-800">${E(a.etiqueta)}</div><div class="text-[11px] text-slate-500">${E(a.desc)}</div></div><div class="shrink-0 flex items-center gap-1.5"><input id="ig-aj-${E(a.k)}" type="${a.tipo || 'number'}" step="any" value="${E(a.valor)}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm text-right"><span class="text-[11px] text-slate-500 w-10">${E(a.unidad || '')}</span></div></div>`).join('')}
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4"><h3 class="text-sm font-extrabold text-slate-900">Umbrales y reglas</h3>${M.ajustes.map(a => `<div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0"><div class="min-w-0"><label for="ig-aj-${E(a.k)}" class="block text-xs font-bold text-slate-800">${E(a.etiqueta)}</label><div class="text-[11px] text-slate-500">${E(a.desc)}</div></div><div class="shrink-0 flex items-center gap-1.5"><input id="ig-aj-${E(a.k)}" type="${a.tipo || 'number'}" step="any" value="${E(a.valor)}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm text-right"><span class="text-[11px] text-slate-500 w-10">${E(a.unidad || '')}</span></div></div>`).join('')}
             <div class="mt-3 flex gap-2"><button type="button" onclick="Integridad.guardar()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Guardar</button><button type="button" onclick="Integridad.restablecer()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Restablecer…</button></div></div>
             ${M.notaAjustes ? `<div class="mt-3 rounded-xl border-l-4 border-blue-500 bg-blue-50 px-3 py-2 text-xs text-slate-700">${E(M.notaAjustes)}</div>` : ''}`;
     }
@@ -122,9 +124,9 @@ window.Integridad = (function () {
     }
     function pintar() {
         if (!el || !M) return; reg = [];
-        const tabs = subsDe().map(s => `<button type="button" onclick="Integridad.ir('${s}')" class="shrink-0 px-1 py-2 text-xs font-bold border-b-[3px] ${s === sub ? 'text-slate-900 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-800'}">${s}</button>`).join('');
+        const tabs = subsDe().map(s => `<button type="button" onclick="Integridad.ir('${s}')" ${s === sub ? 'aria-current="page"' : ''} class="shrink-0 px-1 py-2 text-xs font-bold border-b-[3px] ${s === sub ? 'text-slate-900 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-800'}">${s}</button>`).join('');
         const cuerpo = sub === 'Cobertura' ? cobertura() : sub === 'Verificaciones' ? verificaciones() : sub === 'Conciliación' ? conciliacion() : sub === 'Respaldo' ? respaldo() : (((M.extras || []).find(x => x.titulo === sub) || {}).html ? M.extras.find(x => x.titulo === sub).html() : ajustes());
-        el.innerHTML = `<div class="flex items-center gap-4 border-b border-slate-200 mb-3 overflow-x-auto"><span class="text-xs text-slate-400 shrink-0">⚙ Configuración e integridad ›</span>${tabs}<span class="flex-1"></span><button type="button" onclick="Integridad.recalcular()" class="${BTN} shrink-0">↻ Revisar ahora</button></div>${cuerpo}`;
+        el.innerHTML = `<div class="flex items-center gap-4 border-b border-slate-200 mb-3 overflow-x-auto"><span class="text-xs text-slate-400 shrink-0 inline-flex items-center gap-1">${SVG(D.gear)} Configuración e integridad ${SVG(D.chev)}</span>${tabs}<span class="flex-1"></span><button type="button" onclick="Integridad.recalcular()" class="${BTN} shrink-0 inline-flex items-center gap-1">${SVG(D.ref)} Revisar ahora</button></div>${cuerpo}`;
     }
     return {
         resumen, pintarChip, respaldar,
