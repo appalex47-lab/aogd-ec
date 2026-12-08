@@ -454,12 +454,23 @@
     // Retirado: la Revisión Diaria ya no captura venta ni pedidos, los lee de Comercial, así que no hay nada que comparar.
     function integridad() { return null; }
     // Seguimiento de la meta mensual con las MISMAS fórmulas que la Revisión Diaria (pacing, plan equivalente observado y pronóstico de 4 componentes)
-    function completarMes(x, diasRest) {
-        x.indice = x.planEq > 0 ? x.real / x.planEq : null;
-        x.planFaltante = Math.max(0, x.planMTD - x.planEq);
-        x.estimSin = x.indice !== null ? x.planFaltante * x.indice : null;
-        x.proy = x.indice !== null ? x.restante * x.indice : null;
-        x.pron = x.indice !== null ? x.real + x.estimSin + x.proy : null;
+    // Mismas reglas de pronóstico que la Revisión Diaria: el ritmo observado se mezcla con el plan mientras haya menos de 10 días con datos
+    const PACING_COM = { diasConfianza: 10, parcialMax: 0.5 };
+    function completarMes(x, diasRest, diasCap) {
+        const realBase = x.real - (x.realParc || 0);
+        x.indice = x.planEq > 0 ? realBase / x.planEq : null;                                   // ritmo observado (sin el día en curso)
+        x.pesoRitmo = Math.min(1, Math.max(0, diasCap || 0) / PACING_COM.diasConfianza);
+        x.indiceAp = x.indice !== null ? x.pesoRitmo * x.indice + (1 - x.pesoRitmo) : null;     // ritmo aplicado
+        x.planFaltante = Math.max(0, x.planMTD - x.planEq - (x.planParc || 0));
+        x.estimSin = x.indiceAp !== null ? x.planFaltante * x.indiceAp : null;
+        x.enCurso = x.indiceAp !== null && x.planParc > 0 ? Math.max(0, x.planParc * x.indiceAp - x.realParc) : 0;   // lo que aún falta del día incompleto
+        x.proy = x.indiceAp !== null ? x.restante * x.indiceAp : null;
+        x.pron = x.indiceAp !== null ? x.real + x.estimSin + x.enCurso + x.proy : null;
+        if (x.indice !== null) {   // rango: el resto del mes exactamente al plan contra el ritmo observado sin mezclar
+            const alRitmo = x.real + Math.max(0, (x.planParc || 0) * x.indice - (x.realParc || 0)) + x.indice * (x.planFaltante + x.restante);
+            const alPlanOk = x.real + x.planFaltante + Math.max(0, (x.planParc || 0) - (x.realParc || 0)) + x.restante;
+            x.pronPiso = Math.min(alPlanOk, alRitmo); x.pronTecho = Math.max(alPlanOk, alRitmo);
+        } else { x.pronPiso = x.pronTecho = null; }
         x.cumplPron = x.pron !== null && x.presupuesto > 0 ? x.pron / x.presupuesto * 100 : null;
         x.brecha = x.real - x.planMTD; x.cumplMTD = x.planMTD > 0 ? x.real / x.planMTD * 100 : null;
         x.pacingReal = x.presupuesto > 0 ? x.real / x.presupuesto * 100 : 0; x.pacingEsp = x.presupuesto > 0 ? x.planMTD / x.presupuesto * 100 : 0;
@@ -469,20 +480,30 @@
         x.aov = razon(x.real, x.pedReal); x.aovPlan = razon(x.planPedEq > 0 ? x.planEq : 0, x.planPedEq);
         return x;
     }
+    // Día de corte incompleto: es el último día con datos y vendió menos de la mitad de lo habitual de ese día de la semana (4 semanas previas)
+    function diaParcial() {
+        const f = S.corte; if (!f || f.slice(0, 7) !== S.mes || !S.dias.length) return null;
+        const maxF = S.dias.reduce((m, r) => r.f > m ? r.f : m, ''); if (maxF !== f) return null;
+        const suma = d => S.dias.filter(r => r.f === d).reduce((t, r) => t + r.v, 0), v = suma(f), refs = [1, 2, 3, 4].map(k => suma(addDias(f, -7 * k))).filter(x => x > 0);
+        if (refs.length < 2) return null; const esp = refs.reduce((t, x) => t + x, 0) / refs.length;
+        return v < esp * PACING_COM.parcialMax ? { f, v, esp } : null;
+    }
     function calcularMes(canales) {
-        const mes = S.mes, corte = S.corte, dmap = new Map(S.dias.map(d => [`${d.c}|${d.f}`, d]));
+        const mes = S.mes, corte = S.corte, dmap = new Map(S.dias.map(d => [`${d.c}|${d.f}`, d])), parcial = diaParcial();
         const dias = []; for (let f = `${mes}-01`; f <= finMes(mes); f = addDias(f, 1)) dias.push(f);
         const diasRest = dias.filter(f => f > corte).length, diasTrans = dias.length - diasRest;
-        const nuevo = () => ({ presupuesto: 0, planMTD: 0, planEq: 0, planPedEq: 0, restante: 0, real: 0, pedReal: 0, diasCaptura: 0 });
-        const total = nuevo(), por = [];
+        const nuevo = () => ({ presupuesto: 0, planMTD: 0, planEq: 0, planPedEq: 0, restante: 0, real: 0, pedReal: 0, diasCaptura: 0, realParc: 0, planParc: 0 });
+        const total = nuevo(), por = [], capTotal = new Set();
         canales.forEach(c => {
             const x = nuevo(); const cap = new Set();
             dias.forEach(f => { const plan = S.planDia[`${c}|${f}`] || 0; x.presupuesto += plan;
-                if (f <= corte) { x.planMTD += plan; const d = dmap.get(`${c}|${f}`); if (d) { x.planEq += plan; x.planPedEq += S.planPed[`${c}|${f}`] || 0; x.real += d.v; x.pedReal += d.p; cap.add(f); } }
+                if (f <= corte) { x.planMTD += plan; const d = dmap.get(`${c}|${f}`);
+                    if (d && parcial && f === parcial.f) { x.real += d.v; x.pedReal += d.p; x.realParc += d.v; x.planParc += plan; }   // día incompleto: suma lo vendido, pero no cuenta como día completo para el ritmo
+                    else if (d) { x.planEq += plan; x.planPedEq += S.planPed[`${c}|${f}`] || 0; x.real += d.v; x.pedReal += d.p; cap.add(f); capTotal.add(f); } }
                 else x.restante += plan; });
-            x.diasCaptura = cap.size; Object.keys(total).forEach(k => { total[k] += x[k]; }); por.push({ c, ...completarMes(x, diasRest) });
+            x.diasCaptura = cap.size; Object.keys(total).forEach(k => { total[k] += x[k]; }); por.push({ c, ...completarMes(x, diasRest, cap.size) });
         });
-        return { total: completarMes(total, diasRest), por, diasRest, diasTrans, diasMes: dias.length };
+        return { total: completarMes(total, diasRest, capTotal.size), por, diasRest, diasTrans, diasMes: dias.length, parcial };
     }
     // Variación normal semanal de una categoría: 4 bloques de 7 días del benchmark, escalados a la ventana
     function ruidoCategoria(V) {
@@ -621,19 +642,13 @@
     const txtDelta = d => d === null || d === undefined ? '' : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}%`;
     function construirAlertas(A) {
         const out = [], u = S.config.umbral, VB = A.vbRows;
-        // Integridad de datos: si la venta no cuadra con la Revisión Diaria, lo demás puede estar mal
-        const ig = A.integridad;
-        if (ig && ig.nivel === 'rojo') out.push({ nivel: 'alta', imp: 99, tipo: 'Datos', titulo: 'La venta no cuadra con la Revisión Diaria',
-            titular: ig.faltan.length ? `Faltan ${ig.faltan.length} día(s) en Comercial que sí tienen venta capturada en la Revisión Diaria.` : `La venta de Comercial difiere ${txtDelta(ig.dif)} de la venta real de la Revisión Diaria.`,
-            lineas: [`Comercial ${fmtM(ig.com)} contra Revisión Diaria ${fmtM(ig.rev)} en los días que ambos tienen.`, ig.faltan.length ? `Días sin datos en Comercial: ${ig.faltan.slice(0, 6).map(fechaCorta).join(', ')}${ig.faltan.length > 6 ? '…' : ''}.` : 'Puede ser una carga incompleta o devoluciones tratadas distinto.'],
-            revisar: 'Vuelve a cargar el CSV de esas fechas antes de confiar en las demás alertas.', detalle: 'Comercial no cuadra con la Revisión Diaria.' });
         const mm = A.mes && A.mes.total;
         if (mm && mm.cumplPron !== null && mm.cumplPron < 97 && A.mes.diasRest > 0) {
             const imp = (mm.presupuesto - mm.pron) / mm.presupuesto * 100;
             out.push({ nivel: mm.cumplPron < 90 ? 'alta' : 'media', imp: Math.max(imp, S.config.impactoAlto), tipo: 'Meta del mes', titulo: `${etiquetaMes(S.mes)}: pronóstico de cierre`,
                 titular: `Al ritmo actual el mes cierra en ${fmtP(mm.cumplPron)} de la meta (${fmtM(mm.pron)} contra ${fmtM(mm.presupuesto)}).`,
                 lineas: [`Va ${fmtM(mm.brecha)} contra el plan acumulado al corte (${fmtP(mm.cumplMTD)} de cumplimiento).`, `Para cerrar al 100% hay que vender ${fmtM(mm.cuotaReq)} por día; el plan pedía ${fmtM(mm.cuotaPlan)} (${mm.exigencia >= 0 ? '+' : '−'}${Math.abs(mm.exigencia).toFixed(0)}% más).`],
-                revisar: 'Pestaña Meta del mes: qué canales y categorías están por debajo y cuánto les falta.', detalle: `Pronóstico de cierre ${fmtP(mm.cumplPron)} de la meta del mes.` });
+                revisar: 'Paso 1 · Resumen, bloque Metas: qué canales y categorías están por debajo y cuánto les falta.', detalle: `Pronóstico de cierre ${fmtP(mm.cumplPron)} de la meta del mes.` });
         }
         A.cats.forEach(c => {
             const cae = c.g !== null && c.g <= -u && c.sh >= 1 && c.vb > 0;
@@ -793,13 +808,9 @@
         const full = `${n}: ${fechaCorta(V.ini)} – ${fechaCorta(V.fin)} · Benchmark propio: ${fechaCorta(V.bIni)} – ${fechaCorta(V.bFin)}`;
         return `<span class="max-sm:hidden">${full}</span><span class="sm:hidden" title="${full}">${n} · vs ${fechaCorta(V.bIni)}–${fechaCorta(V.bFin)}</span>`;
     }
-    function bannerIntegridad(A, gExt) {
-        const g = gExt !== undefined ? gExt : A.integridad; if (!g) return '';
-        const est = { verde: ['border-emerald-200 bg-emerald-50 text-emerald-900', '✔ Cuadra con la Revisión Diaria'], ambar: ['border-amber-300 bg-amber-50 text-amber-900', '⚠ Diferencia moderada con la Revisión Diaria'], rojo: ['border-rose-300 bg-rose-50 text-rose-900', '✖ No cuadra con la Revisión Diaria'], gris: ['border-slate-200 bg-white text-slate-600', 'Control de integridad'] }[g.nivel];
-        return `<details class="rounded-2xl border ${est[0]} px-4 py-2.5 text-xs"><summary class="cursor-pointer font-bold">${est[1]}: Comercial ${fmtM(g.com)} · Revisión Diaria ${fmtM(g.rev)}${g.dif !== null ? ` · diferencia ${txtDelta(g.dif)}` : ''}${g.faltan.length ? ` · faltan ${g.faltan.length} día(s) en Comercial` : ''}</summary>
-            <div class="mt-2 space-y-0.5">${g.por.map(x => `<div>${x.c}: Comercial ${fmtM(x.com)} · Revisión Diaria ${fmtM(x.rev)} (${txtDelta(x.dif)})</div>`).join('')}
-            ${g.faltan.length ? `<div class="font-bold">Días con venta en la Revisión Diaria y sin datos en Comercial: ${g.faltan.map(fechaCorta).join(', ')}</div>` : ''}
-            <div class="text-xs opacity-80 pt-1">Se comparan solo los días con venta real capturada en la Revisión Diaria. Hasta 1% cuadra; hasta 3% es moderada; más de 3% o días faltantes, conviene revisar la carga.</div></div></details>`;
+    function bannerParcial(M) {
+        const q = M && M.parcial; if (!q) return '';
+        return `<div class="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900" role="status"><strong>${fechaCorta(q.f)} parece incompleto:</strong> lleva ${fmtM(q.v)} y ese día de la semana vende ${fmtM(q.esp)} en promedio. La venta lo incluye, pero el pronóstico no lo cuenta como día completo para medir el ritmo. Para comparar sin él, mueve el corte al día anterior.</div>`;
     }
     const sinBase = A => A.hay ? '' : '<div class="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">Faltan datos de los 28 días previos (se necesitan al menos 7 con venta): por ahora no se pueden calcular comparativos ni alertas contra el benchmark.</div>';
 
@@ -822,15 +833,15 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
                 ${mini('Meta del mes', fmtM(t.presupuesto), 'Presupuesto mensual')}
                 ${mini('Avance de la meta', mesIniciado ? fmtMeta(t.pacingReal) : '—', mesIniciado ? `${mtd ? '' : `Acumulado ${fmtM(t.real)} · `}esperado ${fmtP(t.pacingEsp, 0)} al corte (${fmtPP(t.pacingReal - t.pacingEsp)})` : 'El mes no inicia')}
-                ${mini('Pronóstico de cierre', t.cumplPron !== null ? fmtMeta(t.cumplPron) : '—', t.pron !== null ? `${fmtM(t.pron)} · ${t.cumplPron >= 100 ? 'cierra por encima' : 'cierra por debajo'} de la meta` : 'Se calcula con las primeras ventas del mes', t.cumplPron !== null ? est(t.cumplPron) : '')}
+                ${mini('Pronóstico de cierre', t.cumplPron !== null ? fmtMeta(t.cumplPron) : '—', t.pron !== null ? `${fmtM(t.pron)} · ${t.cumplPron >= 100 ? 'cierra por encima' : 'cierra por debajo'} de la meta · rango ${fmtM(t.pronPiso)} a ${fmtM(t.pronTecho)}` : 'Se calcula con las primeras ventas del mes', t.cumplPron !== null ? est(t.cumplPron) : '')}
                 ${mini('Para cerrar al 100%', M.diasRest > 0 ? `${fmtM(t.cuotaReq)} / día` : 'Mes concluido', M.diasRest > 0 ? `Quedan ${M.diasRest} día(s); el plan pedía ${fmtM(t.cuotaPlan)} (${t.exigencia >= 0 ? '+' : '−'}${Math.abs(t.exigencia).toFixed(0)}%)` : `Cerró en ${fmtMeta(t.pacingReal)} de la meta`)}
             </div>
             ${barraPacing(t.pacingReal, t.pacingEsp)}
-            ${t.pron !== null ? `<div class="text-xs text-slate-500">Pronóstico = venta real ${fmtM(t.real)} + días pasados sin datos ${fmtM(t.estimSin)} + días que faltan ${fmtM(t.proy)}, con el ritmo observado (${(t.indice * 100).toFixed(1)}% del plan). La línea negra de la barra es el avance esperado al corte.</div>` : ''}</div>`;
+            ${t.pron !== null ? `<div class="text-xs text-slate-500">Pronóstico = venta real ${fmtM(t.real)} + días pasados sin datos ${fmtM(t.estimSin)}${t.enCurso > 0 ? ` + lo que falta del día en curso ${fmtM(t.enCurso)}` : ''} + días que faltan ${fmtM(t.proy)}. Ritmo aplicado: ${(t.indiceAp * 100).toFixed(1)}% del plan${t.pesoRitmo < 1 ? ` (el ritmo observado, ${(t.indice * 100).toFixed(1)}%, se mezcla con el plan al ${Math.round(t.pesoRitmo * 100)}% porque el mes lleva ${Math.round(t.pesoRitmo * PACING_COM.diasConfianza)} de ${PACING_COM.diasConfianza} días con datos)` : ''}. El rango va del resto del mes al plan al ritmo observado sin mezclar. La línea negra de la barra es el avance esperado al corte.</div>` : ''}</div>`;
         return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Metas · ${nombreVentana()} y ${etiquetaMes(S.mes)}</h3>
                 <span class="text-xs text-slate-500">Plan, pacing y pronóstico de la <a class="underline" href="Tablero_de_Control_-_Revision_Diaria.html" target="_blank" rel="noopener">Revisión Diaria ↗</a> · ${S.canal === 'Total' ? 'los 4 canales' : ETIQ_CANAL[S.canal]}</span></div>
-            ${mesIniciado ? bannerIntegridad(A, M.integridad) : `<div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">${etiquetaMes(S.mes)} aún no tiene ventas cargadas: se muestran su meta y su reparto. La ventana corresponde al corte del ${fechaCorta(S.corte)}.</div>`}
+            ${mesIniciado ? bannerParcial(M) : `<div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">${etiquetaMes(S.mes)} aún no tiene ventas cargadas: se muestran su meta y su reparto. La ventana corresponde al corte del ${fechaCorta(S.corte)}.</div>`}
             ${mtd ? '' : filaVentana}${filaMes}
         </div>`;
     }
@@ -908,7 +919,7 @@
         }
         document.getElementById('panel-resumen').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(V)}${A.YD ? ` · Año anterior (mismo día de la semana): ${fechaCorta(A.YD.ini)} – ${fechaCorta(A.YD.fin)}` : ''} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${Seguimiento.aviso(A.V.ini, A.V.fin, A.V.bIni, A.V.bFin)}
-            ${sinBase(A)}${A.mes ? '' : bannerIntegridad(A)}
+            ${sinBase(A)}
             <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 sm:p-5 text-xs sm:text-sm leading-relaxed"><strong class="text-white">Resumen:</strong> ${esc(resumenNarrativo(A))}</div>
             ${bloqueMeta(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
@@ -1249,7 +1260,6 @@
                 ${M ? `<tr><th></th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700" colspan="3">Ventana · ${nombreVentana()} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700 border-l border-slate-200" colspan="5">${etiquetaMes(S.mes)} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-slate-500 border-l border-slate-200" colspan="${5 + (mas ? 1 : 0)}">Diagnóstico · contra su ritmo normal</th></tr>` : ''}
                 <tr>${thO('can', 'n', 'Canal', '', 't')}${thO('can', 'v', 'Venta')}${M ? thO('can', 'mv', 'Meta en la ventana') + thO('can', 'cv', 'Cumpl. ventana') + thO('can', 'mm', 'Meta del mes', 'border-l border-slate-200') + thO('can', 'av', 'Avance del mes') + thO('can', 'ci', '% meta al cierre') + thO('can', 'br', 'Brecha de cierre') : ''}${thO('can', 'g', 'vs. benchmark', M ? 'border-l border-slate-200' : '')}${thO('can', 'gy', 'vs. año ant.')}${thO('can', 'p', 'Pedidos')}${thO('can', 'aov', 'Ticket')}${thO('can', 'dif', 'Vs. Rev. Diaria')}${mas || !M ? thO('can', 'sh', 'Share') : ''}</tr></thead>
             <tbody class="divide-y divide-slate-100">${filas}<tr class="bg-slate-50 font-extrabold"><td class="px-2 py-2">Total</td>${celda(fmtM(tv))}${totPres}<td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${nul}</td><td class="px-2 py-2 text-right">${nul}</td>${celda(fmtN(tp))}${celda(fmtM(razon(tv, tp)))}${celda('—')}${mas || !M ? celda('100%') : ''}</tr></tbody></table></div></div>
-            ${bannerIntegridad(A)}
             <p class="text-xs text-slate-500">WhatsApp y Llamadas se miden con sus propios pedidos; su conversión contra oportunidades atendidas se documenta aparte, como define el KPI de CR.</p>
             ${renderMezcla()}`;
     }
