@@ -975,3 +975,11 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - Piso de volumen: una categoría que pesa menos de 1 % de la venta de la ventana queda «sin clasificar» (dentro de Sostener, con la etiqueta «Poco volumen») y no genera alertas de meta. El umbral es `CAT_UMBRAL.volMin`. Los demás umbrales (95, 92, 100 y 10 %) siguen siendo una propuesta; la base de reparto de la meta ya se prueba contra los 3 meses anteriores.
 - «Qué hacer esta semana»: «Impulsar» y «Vigilar» cuentan solo categorías; las promesas y las anclas de producto van en un renglón aparte con las 3 de mayor venta. «Sostener» avisa cuántas categorías quedaron sin clasificar.
 - Sin cambios en el plan, las exportaciones ni los respaldos.
+
+### Comercial → acabado: filtros por grupo, tarjetas en móvil e iconos SVG
+
+- Auditoría de Comercial, grupo 3. En Categorías y Estrella vs. ancla, los 4 recuadros de «Qué hacer esta semana» ahora son botones que filtran la lista de prioridad (se vuelve a todos con «ver todos»). La tabla «Venta y meta por categoría» queda plegada en «Cifras completas por categoría» y recuerda si se abrió.
+- A 390 px las tablas de prioridad de Categorías y de Estrella vs. ancla pasan a tarjetas, con cada dato etiquetado y sin desplazamiento horizontal. En pantallas anchas no cambian.
+- Las alertas del Resumen muestran las 3 de mayor impacto y un enlace «Ver todas (N) en Alertas y acciones» en lugar de repetir el resto en un desplegable.
+- Los emojis y símbolos usados como icono (61) se reemplazan por iconos SVG de una sola familia en el encabezado, los menús, los botones y los avisos; los mensajes de estado quedan solo con texto.
+- Sin cambios en cálculos, ids de vistas y paneles, exportaciones ni respaldos. Las pruebas C76, C77 y C82 abren la tabla plegada antes de leerla.
