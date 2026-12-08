@@ -1148,6 +1148,27 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   const srcCom = fs.readFileSync(path.join(raiz, 'herramientas/Comercial.html'), 'utf8');
   r122.codigoPideUmbral = /rpc\('comercial_sin_movimiento', \{ p_corte: S\.corte, p_dias: S\.config\.sinMovDias \}\)/.test(srcCom) && !/p_dias: 30/.test(srcCom);
   check('C122', 'Comercial → Sin movimiento muestra el total real (no solo los 60 de mayor venta previa), pide a la nube el umbral configurado, separa los detenidos hace más de un año (probable descontinuado) y lo dice en el encabezado, el bloque de acción y la alerta', Object.values(r122).every(Boolean), JSON.stringify(r122)); await pcC.close();
+  const pcX = await nuevaPag('Comercial.html');
+  const r123 = await pcX.evaluate(() => {
+    const r = {}; entrarDemo(); const dia = n => new Date(Date.now() + 864e5 * n).toISOString().slice(0, 10);
+    // Significancia: una pareja con pocos pedidos juntos no es sólida aunque su lift sea alto
+    const c = S.snap.cross, base = c.pares[0], pocoV = { ...base, j: 6, pa: 40, pb: 300 }; c.pares = [pocoV, { ...base }];
+    const ps = parejasCross(); r.solidaPrimero = ps.length === 2 && ps[0].solida === true && ps[1].solida === false && ps[1].z < 3 && ps[1].lift > 1;
+    S.acciones = [{ id: 'x1', titulo: 'V', estatus: 'Pendiente', creada: dia(-30), fechaCompromiso: dia(-5) }, { id: 'x2', titulo: 'H', estatus: 'Completada', creada: dia(-30) }, { id: 'x3', titulo: 'P', estatus: 'En proceso', creada: dia(-2), fechaCompromiso: dia(3) }, { id: 'x4', titulo: 'L', estatus: 'Pendiente', creada: dia(-1) }];
+    c.hasta = dia(-20); cambiarVista('cross'); const tx = document.getElementById('panel-cross').innerText;
+    r.queHacer = !!document.getElementById('cross-que-hacer') && /Qué hacer esta semana/.test(tx) && /Cómo sabremos que funcionó/.test(tx);
+    r.evidencia = /Sólida/.test(tx) && /Poco volumen/.test(tx);
+    r.fotoVieja = /Foto de hace \d+ días/.test(tx);
+    r.impactoPrellenado = /Registrar acción · \+\$/.test(tx);
+    cambiarVista('acciones'); const pa = document.getElementById('panel-acciones'), k = document.getElementById('acc-kpis').innerText.replace(/\s+/g, ' ');
+    r.contadores = /1 Vencidas 1 Vencen en 7 días 3 En proceso o pendientes 1 Completadas/.test(k);
+    const lis = [...document.getElementById('acc-kpis').parentElement.querySelectorAll(':scope > ul > li')].map(l => l.innerText);
+    r.vencidaArriba = /Vencida hace 5 días/.test(lis[0] || '') && /Vence en 3 días/.test(lis[1] || '');
+    r.completadasPlegadas = !!pa.querySelector('#det-acc-hechas:not([open])');
+    r.sinDesborde = document.documentElement.scrollWidth <= innerWidth;
+    return r;
+  });
+  check('C123', 'Comercial → Cross-selling con evidencia (Sólida o Poco volumen por lift y prueba de Poisson), «Qué hacer esta semana», impacto en pesos prellenado al registrar acción y aviso de foto vieja; Acciones con contadores, vencidas y por vencer arriba y completadas plegadas', Object.values(r123).every(Boolean), JSON.stringify(r123)); await pcX.close();
   const errHs = pHs._errs.length; await pHs.close();
   check('C106', 'Revisión Diaria → Hoy sin pestañas Resultado/Drivers: veredicto, «Señales por canal» (4 filas, la de mayor falta primero, con «Qué revisar»), puente, «Cifras del mes» con «Plan del periodo», cierre sin filas de conversión ni ticket y simulador disponible', Object.values(hs).every(Boolean) && errHs === 0, JSON.stringify({ hs, errHs }));
   check('C107', 'Revisión Diaria → Patrones → «Tendencia vs año anterior»: tres opciones en el conmutador, una columna por canal con cuatro paneles, la más débil primero, delta exacto contra el año anterior alineado por día de la semana, «Lectura», tabla, canal único y estado «Sin historial»', Object.values(tn).every(Boolean), JSON.stringify(tn));
