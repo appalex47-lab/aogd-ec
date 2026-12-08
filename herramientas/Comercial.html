@@ -2091,8 +2091,8 @@
         C.filas.push({ medida: 'Venta y pedidos', canal: 'Todos', a: 'Comercial', b: 'Revisión Diaria la lee', dif: '', tono: 'ok', estado: 'Unificado' });
         const mp = [...new Set(Object.keys(S.planDia).map(k => k.split('|')[1].slice(0, 7)))].sort();
         C.hallazgos.push(mp.length ? { tono: 'ok', titulo: `Plan de ventas cargado en la Revisión Diaria: ${mp.length} mes(es)`, detalle: `${mp[0]} → ${mp[mp.length - 1]}. Las metas por categoría se calculan sobre ese plan.` } : { tono: 'warn', titulo: 'No hay plan de ventas en la Revisión Diaria', detalle: 'Sin plan no hay metas por categoría ni pacing.' });
-        M.ajustes = [{ k: 'atrasoMax', etiqueta: 'Atraso máximo de carga', desc: 'La venta llega a día vencido: con 1, lo último cargado debe ser de ayer', valor: aj.atrasoMax, unidad: 'días' },
-            { k: 'sinCatMax', etiqueta: 'Venta sin categoría máxima', desc: 'Aviso si un mes pasa de este porcentaje', valor: aj.sinCatMax, unidad: '%' }, { k: 'inicio', etiqueta: 'Inicio de la historia', desc: 'Antes de esta fecha no se exige cobertura (vacío = primer día cargado)', valor: aj.inicio, unidad: '', tipo: 'date' }];
+        M.ajustes = [{ k: 'atrasoMax', etiqueta: 'Atraso máximo de carga', desc: 'La venta llega a día vencido: con 1, lo último cargado debe ser de ayer', valor: aj.atrasoMax, unidad: 'días', min: 0, max: 30 },
+            { k: 'sinCatMax', etiqueta: 'Venta sin categoría máxima', desc: 'Aviso si un mes pasa de este porcentaje', valor: aj.sinCatMax, unidad: '%', min: 0, max: 100 }, { k: 'inicio', etiqueta: 'Inicio de la historia', desc: 'Antes de esta fecha no se exige cobertura (vacío = primer día cargado)', valor: aj.inicio, unidad: '', tipo: 'date' }];
         M.notaAjustes = 'Lo que marques como correcto se guarda con su fecha y deja de contar como aviso. Los ajustes se guardan en la nube con el resto de la configuración.';
         return M;
     }
@@ -2326,7 +2326,7 @@
                 }
                 if (!out.length) { msg.textContent = 'No hay líneas de pedido guardadas en ese periodo. Las cargas anteriores a esta función no las guardaron: vuelve a cargar ese archivo para respaldarlo.'; return 0; }
                 EXPORT_CFG.nota = ` Líneas guardadas del ${out[0][0]} al ${out[out.length - 1][0]}; antes de esa fecha solo existen totales (usa el Resumen para el historial completo).`;
-                if (!Seguimiento.confirmarClientes()) { msg.textContent = 'Descarga cancelada.'; return 0; }
+                if (!(await Seguimiento.confirmarClientes())) { msg.textContent = 'Descarga cancelada.'; return 0; }
                 const filas = [['Fecha', 'Canal', 'Pedido_ID', 'Cliente_ID', 'SKU', 'Producto', 'Categoria', 'Unidades', 'Venta'], ...out], base = `Respaldo_Comercial_Machote_${out[0][0]}_a_${out[out.length - 1][0]}`;
                 if (formato === 'm-csv') bajarArchivo(base + '.csv', new Blob([csvDe(filas)], { type: 'text/csv;charset=utf-8' }));
                 else if (out.length > 1000000) { msg.textContent = 'Son más de 1,000,000 de filas: acota el periodo o usa CSV.'; return 0; }

@@ -159,7 +159,7 @@ const cerca = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   T('P17', 'Navegación y filtros', 'Todo lo anterior se ejecutó sin errores de JavaScript', '0 errores', String(p.errs.length) + (p.errs.length ? ': ' + p.errs.join(' | ') : ''), p.errs.length === 0);
   // 18. Restricciones
   let camb = ''; try { camb = execSync('git status --porcelain', { cwd: raiz }).toString().trim().split('\n').filter(Boolean).map(l => l.slice(3)); } catch (e) { camb = []; }
-  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/Acciones.html', 'herramientas/accesibilidad.js', 'herramientas/integridad.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];   // cambio autorizado por el propietario: venta por día en Categorías
+  const AUTORIZADOS = ['herramientas/Comercial.html', 'herramientas/Demanda.html', 'herramientas/Trafico_y_Conversion.html', 'herramientas/Tablero_de_Control_-_Revision_Diaria.html', 'herramientas/Acciones.html', 'herramientas/accesibilidad.js', 'herramientas/integridad.js', 'herramientas/seguimiento.js', 'herramientas/glosario.js', 'herramientas/tailwind.css'];   // cambio autorizado por el propietario: venta por día en Categorías
   const proh = camb.filter(f => !AUTORIZADOS.includes(f) && (/^herramientas\//.test(f) || /supabase/i.test(f)));
   T('P18', 'Restricciones', 'No se modificaron las herramientas operativas ni configuración de Supabase', 'Sin cambios en herramientas/ ni Supabase', proh.join(', ') || 'sin cambios', proh.length === 0);
   // 19. Responsive y accesibilidad

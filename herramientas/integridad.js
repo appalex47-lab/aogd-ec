@@ -86,7 +86,7 @@ window.Integridad = (function () {
     }
     function ajustes() {
         return `<div class="rounded-2xl bg-white border border-slate-200 p-4"><h3 class="text-sm font-extrabold text-slate-900">Umbrales y reglas</h3>${M.ajustes.map(a => `<div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0"><div class="min-w-0"><div class="text-xs font-bold text-slate-800">${E(a.etiqueta)}</div><div class="text-[11px] text-slate-500">${E(a.desc)}</div></div><div class="shrink-0 flex items-center gap-1.5"><input id="ig-aj-${E(a.k)}" type="${a.tipo || 'number'}" step="any" value="${E(a.valor)}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm text-right"><span class="text-[11px] text-slate-500 w-10">${E(a.unidad || '')}</span></div></div>`).join('')}
-            <div class="mt-3 flex gap-2"><button type="button" onclick="Integridad.guardar()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Guardar</button><button type="button" onclick="Integridad.restablecer()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Restablecer</button></div></div>
+            <div class="mt-3 flex gap-2"><button type="button" onclick="Integridad.guardar()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Guardar</button><button type="button" onclick="Integridad.restablecer()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Restablecer…</button></div></div>
             ${M.notaAjustes ? `<div class="mt-3 rounded-xl border-l-4 border-blue-500 bg-blue-50 px-3 py-2 text-xs text-slate-700">${E(M.notaAjustes)}</div>` : ''}`;
     }
     function respaldo() {
@@ -137,8 +137,24 @@ window.Integridad = (function () {
             else if (a.t === 'ack') { a.quitar ? H.quitarReconocido(a.id) : H.reconocer(a.id); }
             else if (a.t === 'accion') H.crearAccion({ titulo: a.titulo, detalle: a.detalle });
             else if (a.t === 'ir') window[a.fn](a.arg); },
-        guardar() { const o = {}; M.ajustes.forEach(a => { const v = document.getElementById('ig-aj-' + a.k).value; o[a.k] = (a.tipo === 'date' || a.tipo === 'text') ? v : Number(v); }); H.guardarAjustes(o); },
-        restablecer() { H.restablecer(); },
+        guardar() {
+            const o = {}; let malos = 0; document.querySelectorAll('.ig-err').forEach(e => e.remove());
+            M.ajustes.forEach(a => {
+                const inp = document.getElementById('ig-aj-' + a.k), v = inp.value, txt = a.tipo === 'date' || a.tipo === 'text';
+                inp.classList.remove('border-rose-500', 'bg-rose-50'); let err = '';
+                if (v === '') err = 'Escribe un valor.'; else if (!txt) { const n = Number(v); if (!isFinite(n)) err = 'Escribe un número.'; else if ((a.min !== undefined && n < a.min) || (a.max !== undefined && n > a.max)) err = `Escribe un número${a.min !== undefined && a.max !== undefined ? ` entre ${a.min} y ${a.max}` : a.min !== undefined ? ` de ${a.min} o más` : ` de ${a.max} o menos`}.`; }
+                if (err) { malos++; inp.classList.add('border-rose-500', 'bg-rose-50'); inp.closest('.flex.items-center.justify-between').insertAdjacentHTML('afterend', `<p class="ig-err text-xs font-bold text-rose-700 pb-2" role="alert">${E(a.etiqueta)}: ${E(err)} No se guardó nada; el valor vigente es ${E(a.valor)}.</p>`); }
+                else o[a.k] = txt ? v : Number(v);
+            });
+            if (malos) return;   // nada se guarda hasta corregir todos los campos
+            H.guardarAjustes(o);
+        },
+        async restablecer() {
+            const d = document.createElement('div'); d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.className = 'fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4';
+            d.innerHTML = `<div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5"><h3 class="text-sm font-extrabold text-slate-900">¿Volver a los valores originales?</h3><p class="mt-1.5 text-xs text-slate-600">Los umbrales y reglas de esta pantalla se borran y vuelven a su valor de fábrica.</p><div class="mt-4 flex justify-end gap-2"><button type="button" data-no class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700">Cancelar</button><button type="button" data-si class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Restablecer</button></div></div>`;
+            const si = await new Promise(res => { d.querySelector('[data-no]').onclick = () => res(false); d.querySelector('[data-si]').onclick = () => res(true); d.onkeydown = e => { if (e.key === 'Escape') res(false); }; document.body.appendChild(d); d.querySelector('[data-no]').focus(); });
+            d.remove(); if (si) H.restablecer();
+        },
         recalcular() { if (H.recalcular) H.recalcular(); },
         repintar() { pintar(); }
     };
