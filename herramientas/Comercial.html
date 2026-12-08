@@ -32,7 +32,12 @@
         .pdf-modo .overflow-x-auto { overflow: visible !important; }
         .pdf-modo header { position: static !important; }
         .pdf-modo * { animation: none !important; transition: none !important; }
-    </style>
+        .cm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 6.5rem; gap: 8px; align-items: center; padding: 6px 0; font-size: 12px; }
+    .cm-bar { position: relative; height: 12px; background: #f1f5f9; border-radius: 6px; }
+    .cm-bar i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; }
+    .cm-bar .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cbd5e1; }
+    @media (max-width: 640px) { .cm-row { grid-template-columns: minmax(0, 1fr) 6.5rem; } .cm-row .cm-bar { grid-column: 1 / -1; order: 3; } }
+</style>
 </head>
 
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
@@ -92,6 +97,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
+                    <button type="button" id="btn-config-barra" onclick="cambiarVista('config')" title="Configuración, integridad de datos y carga" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Configuración</button>
                     <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true">✅</span><span id="chip-acciones-txt">Acciones</span></a>
                     <label for="file-upload" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                         <span aria-hidden="true">⬆️</span><span class="max-sm:sr-only">Cargar CSV</span>
@@ -113,6 +119,7 @@
                 </div>
             </div>
             <nav class="flex items-center gap-0.5 overflow-x-auto no-scrollbar -mb-px" id="tabs-vista" data-pdf-ocultar="true"></nav>
+            <nav class="hidden items-center gap-1.5 overflow-x-auto no-scrollbar py-2" id="sub-vista" aria-label="Vistas del paso" data-pdf-ocultar="true"></nav>
         </div>
     </header>
 
@@ -296,6 +303,14 @@
         { id: 'resumen', n: 'Resumen' }, { id: 'categorias', n: 'Categorías' }, { id: 'productos', n: 'Estrella vs. ancla' }, { id: 'canales', n: 'Canales' },
         { id: 'cross', n: 'Cross-selling' }, { id: 'sinmov', n: 'Sin movimiento +90 días' }, { id: 'acciones', n: 'Alertas y acciones' }, { id: 'config', n: '⚙ Configuración' }
     ];
+    // Recorrido en 4 pasos; cada paso reúne vistas que ya existían (mismos ids y paneles)
+    const PASOS = [
+        { id: 'p1', n: '1 · Resumen', vistas: ['resumen'] },
+        { id: 'p2', n: '2 · Dónde y por qué', vistas: ['categorias', 'productos', 'canales'] },
+        { id: 'p3', n: '3 · Oportunidades', vistas: ['cross', 'sinmov'] },
+        { id: 'p4', n: '4 · Acciones', vistas: ['acciones'] }
+    ];
+    const pasoDe = v => PASOS.find(p => p.vistas.includes(v)) || null;
     const CACHE_KEY = 'comercial_cache_v1';
     const PLAN_KEY = { ecommerce: 'Web', app: 'App', whatsapp: 'WhatsApp', llamadas: 'Llamadas' };
     const SEVERIDAD = {
@@ -564,7 +579,7 @@
             const a = sumaDias(base.filter(r => r.c === c)), b0 = sumaDias(ref.filter(r => r.c === c));
             const b = V.hayBase ? { p: b0.p * V.esc, v: b0.v * V.esc } : null;
             const plan = S.planOk ? planDe(V.ini, V.fin, [c]) : 0;
-            return { c, ...a, aov: razon(a.v, a.p), g: b ? deltaRel(a.v, b.v) : null, gY: gYcanal(c, V, a), integ: (INTEG_TODOS.por.find(x => x.c === c) || null), sh: totA.v > 0 ? a.v / totA.v * 100 : 0, plan, cumpl: plan > 0 ? a.v / plan * 100 : null };
+            return { c, ...a, b, d: b ? a.v - b.v : null, aov: razon(a.v, a.p), g: b ? deltaRel(a.v, b.v) : null, gY: gYcanal(c, V, a), integ: (INTEG_TODOS.por.find(x => x.c === c) || null), sh: totA.v > 0 ? a.v / totA.v * 100 : 0, plan, cumpl: plan > 0 ? a.v / plan * 100 : null };
         });
     }
     // Año anterior por canal (sin importar el filtro de canal activo)
@@ -819,6 +834,56 @@
     function barraPacing(real, esp) {
         return `<div class="relative h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${colorAvance(real, esp)}" style="width:${Math.min(100, real)}%"></div><div class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-900" style="left:${Math.min(100, esp)}%" title="Pacing esperado: ${esp.toFixed(1)}%"></div></div>`;
     }
+
+    // Fila con barra divergente (cambio contra lo normal); estilos propios porque el CSS precompilado no trae estas clases
+    const filaBarra = (nom, hint, v, mx) => `<div class="cm-row"><div class="min-w-0"><div class="font-bold text-slate-800">${nom}</div><div class="text-slate-500 num-tabular">${hint}</div></div><div class="cm-bar" aria-hidden="true"><span class="mid"></span><i style="background:${v >= 0 ? '#10b981' : '#f43f5e'};${v >= 0 ? 'left:50%' : `right:50%`};width:${(Math.abs(v) / (mx || 1) * 48).toFixed(2)}%"></i></div><div class="text-right font-extrabold num-tabular ${v >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${v >= 0 ? '+' : '−'}${fmtM(Math.abs(v)).replace('−', '')}</div></div>`;
+    // ---- Resumen alineado al propósito (B7): qué se impulsa, recupera, vigila o sostiene esta semana ----
+    // Confianza: el pronóstico de cierre necesita días transcurridos; con pocos días se dice, no se alerta.
+    function confianzaResumen(A) { const d = A.mes ? A.mes.diasTrans : null; return d === null ? ['Sin plan', 'bg-slate-100 text-slate-600 border-slate-200'] : d < 5 ? ['Poco historial', 'bg-amber-100 text-amber-800 border-amber-300'] : d < 10 ? ['Confianza media', 'bg-sky-100 text-sky-800 border-sky-200'] : ['Confianza alta', 'bg-emerald-100 text-emerald-800 border-emerald-200']; }
+    function resumenSemana(A) {
+        const L = clasificarCategorias(A), P = clasificarProductos(A), por = g => L.filter(x => x.gr === g), conf = confianzaResumen(A);
+        const nom = a => a.slice(0, 3).map(x => esc(x.c.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : '');
+        const r = por('r'), v = por('v'), i = por('i'), sg = por('s'), prom = P.filter(x => x.gr === 'i'), ancl = P.filter(x => x.gr === 'p');
+        const suma = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+        const gr = [
+            { k: 'r', t: 'Recuperar', cls: 'border-rose-200 bg-rose-50/60', n: r.length, monto: Math.abs(suma(r, x => x.brecha)), mt: 'bajo la meta', txt: r.length ? nom(r) : 'Ninguna cierra por debajo de la meta.', vista: 'categorias' },
+            { k: 'v', t: 'Vigilar', cls: 'border-amber-200 bg-amber-50/60', n: v.length + ancl.length, monto: Math.abs(suma(v, x => Math.min(0, x.brecha || 0))), mt: 'en riesgo', txt: v.length || ancl.length ? [v.length ? nom(v) : '', ancl.length ? `${ancl.length} ancla${ancl.length === 1 ? '' : 's'} que baja${ancl.length === 1 ? '' : 'n'}` : ''].filter(Boolean).join(' · ') : 'Ninguna en vigilancia.', vista: 'productos' },
+            { k: 'i', t: 'Impulsar', cls: 'border-emerald-200 bg-emerald-50/60', n: i.length + prom.length, monto: suma(i, x => Math.max(0, (x.m ? x.m.pron - x.m.meta : 0))), mt: 'sobre la meta', txt: i.length || prom.length ? [i.length ? nom(i) : '', prom.length ? `${prom.length} promesa${prom.length === 1 ? '' : 's'} de producto` : ''].filter(Boolean).join(' · ') : 'Nada cumple aún las condiciones para impulsarse.', vista: 'productos' },
+            { k: 's', t: 'Sostener', cls: 'border-slate-200 bg-white', n: sg.length, monto: suma(sg, x => x.c.v), mt: 'de venta que cumple', txt: sg.length ? nom(sg) : 'Ninguna en este grupo.', vista: 'categorias' }];
+        const html = `<div class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-5 shadow-sm" aria-label="Qué hacer esta semana"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><span class="px-2 py-0.5 rounded-full border text-xs font-bold ${conf[1]}">${conf[0]}${A.mes && A.mes.diasTrans < 10 ? ` · ${A.mes.diasTrans} día(s) del mes` : ''}</span></div>
+            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">${gr.map(g => `<div class="rounded-xl border ${g.cls} px-3 py-2.5 min-w-0 flex flex-col"><div class="text-sm font-extrabold text-slate-900">${g.t} · ${g.n}</div><div class="text-lg font-extrabold num-tabular text-slate-900 mt-0.5">${g.monto > 0 ? fmtM(g.monto) : '—'}<span class="ml-1 text-xs font-semibold text-slate-500">${g.monto > 0 ? g.mt : ''}</span></div><div class="text-xs text-slate-700 mt-1 leading-relaxed break-words flex-1">${g.txt}</div><button type="button" onclick="cambiarVista('${g.vista}')" class="mt-2 self-start text-xs font-bold text-blue-700 underline">Ver detalle</button></div>`).join('')}</div>
+            <p class="mt-2 text-xs text-slate-500">Mismos grupos de la pestaña Categorías (meta de cierre, crecimiento contra 28 días y racha semanal) y de Estrella vs. ancla para los productos.${A.mes ? '' : ' Sin plan cargado: se agrupan solo por crecimiento y racha.'}</p></div>`;
+        return { html, r, i };
+    }
+    // Brecha por categoría: la suma de las barras es la brecha total de cierre (o el cambio contra lo normal sin plan)
+    function resumenBrecha(A) {
+        const L = clasificarCategorias(A), conPlan = L.filter(x => x.brecha !== null).length >= 2;
+        const filas = conPlan ? L.filter(x => x.brecha !== null).map(x => ({ n: x.c.n, v: x.brecha, hint: `cierra en ${x.cierre.toFixed(0)} % de su meta` })) : A.cats.filter(c => c.vb !== null).map(c => ({ n: c.n, v: c.v - c.vb, hint: `${fmtM(c.vb)} → ${fmtM(c.v)}` }));
+        if (filas.length < 2) return '';
+        filas.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)); const tot = filas.reduce((t, x) => t + x.v, 0), mx = Math.max(...filas.map(x => Math.abs(x.v)), 1), top = filas.slice(0, 8), resto = filas.slice(8).reduce((t, x) => t + x.v, 0);
+        const concent = tot !== 0 && top[0].v * tot > 0 && Math.abs(top[0].v) <= Math.abs(tot) ? Math.round(top[0].v / tot * 100) : 0;
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Brecha por categoría"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">${conPlan ? 'Brecha contra la meta, por categoría' : 'Cambio contra lo normal, por categoría'}</h3><span class="text-xs text-slate-500">${conPlan ? 'Cierre proyectado menos meta del mes' : 'Sin plan cargado: venta contra su ritmo normal'} · la suma es el total</span></div>
+            <div class="mt-2">${top.map(x => filaBarra(esc(x.n), x.hint, x.v, mx)).join('')}${filas.length > 8 ? `<div class="text-xs text-slate-500 py-1">Otras ${filas.length - 8} categorías: ${fmtM(resto)}</div>` : ''}</div>
+            <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Total ${conPlan ? 'de la brecha' : 'del cambio'}: ${fmtM(tot)}</strong>${concent >= 50 ? `. <strong>${esc(top[0].n)}</strong> explica ${concent} % del total: ahí se decide la semana.` : `. Las categorías que suben compensan en parte a las que bajan; la mayor brecha es <strong>${esc(top[0].n)}</strong> (${fmtM(top[0].v)}).`}</p></div>`;
+    }
+    // Mezcla y dependencia: cambio de participación (pp) contra lo normal y peso de las 3 mayores
+    function resumenMezcla(A) {
+        const cs = A.cats.filter(c => c.shb !== null && c.sh > 0 || c.shb > 0); if (cs.length < 2 || !A.hay) return '';
+        const mov = cs.map(c => ({ n: c.n, sh: c.sh, d: c.sh - (c.shb || 0) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 4), top3 = A.cats.slice(0, 3), c3 = top3.reduce((t, c) => t + c.sh, 0), b3 = [...A.cats].filter(c => c.shb !== null).sort((x, y) => y.shb - x.shb).slice(0, 3).reduce((t, c) => t + c.shb, 0);
+        const riesgo = c3 >= 70 ? ' Dependencia alta: una caída en estas categorías mueve toda la meta.' : '';
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Mezcla y dependencia"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Mezcla y dependencia</h3><span class="text-xs text-slate-500">Participación en la venta contra su periodo normal</span></div>
+            <ul class="mt-2 divide-y divide-slate-100 text-xs num-tabular">${mov.map(x => `<li class="flex items-center justify-between gap-2 py-1.5"><span class="font-semibold text-slate-800 min-w-0 break-words">${esc(x.n)}</span><span class="shrink-0 text-slate-600">${x.sh.toFixed(1)} % de la venta <strong class="${x.d >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${x.d >= 0 ? '+' : '−'}${Math.abs(x.d).toFixed(1)} pp</strong></span></li>`).join('')}</ul>
+            <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2">Las 3 mayores suman <strong>${c3.toFixed(0)} %</strong> de la venta (antes ${b3.toFixed(0)} %).${riesgo}</p></div>`;
+    }
+    // Productos que sostienen la meta (B10) y parejas que suben el ticket (B9)
+    function resumenProductos(A) {
+        const top = (A.productos || []).slice(0, 5); if (!top.length) return '';
+        const tag = t => ({ Estrella: 'bg-emerald-100 text-emerald-800', Ancla: 'bg-slate-200 text-slate-700', Promesa: 'bg-sky-100 text-sky-800', Rezagado: 'bg-rose-100 text-rose-800' }[t] || 'bg-slate-100 text-slate-600');
+        const cr = (A.cross || []).slice(0, 2);
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Productos que sostienen la meta"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Productos que sostienen la meta</h3><button type="button" onclick="cambiarVista('productos')" class="text-xs font-bold text-blue-700 underline">Ver todos</button></div>
+            <ul class="mt-2 divide-y divide-slate-100 text-xs num-tabular">${top.map(x => `<li class="flex items-center justify-between gap-2 py-1.5"><span class="min-w-0 break-words"><span class="font-semibold text-slate-800">${esc(x.n)}</span> <span class="px-1.5 py-0.5 rounded-md font-bold ${tag(x.tipo)}">${x.tipo}</span></span><span class="shrink-0 text-slate-600">${fmtM(x.v)} · ${x.sh.toFixed(1)} %${x.g !== null ? ` <strong class="${x.g >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${x.g >= 0 ? '+' : '−'}${Math.abs(x.g).toFixed(0)} %</strong>` : ''}</span></li>`).join('')}</ul>
+            ${cr.length ? `<p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Parejas que suben el ticket:</strong> ${cr.map(p => `${esc(p.na || p.a)} + ${esc(p.nb || p.b)} (se compran juntos ${p.lift.toFixed(1)} veces más de lo esperado)`).join('; ')}. <button type="button" onclick="cambiarVista('cross')" class="font-bold text-blue-700 underline">Ver cross-selling</button></p>` : ''}</div>`;
+    }
     function renderResumen(A) {
         const { V, T, B, k, kb } = A;
         const cumpl = A.planVent > 0 ? T.v / A.planVent * 100 : null;
@@ -829,6 +894,7 @@
             tarjeta('UPT', k.upt ? k.upt.toFixed(2) : '—', kb ? `Lo normal era ${kb.upt.toFixed(2)} unidades por pedido.` : '—', kb ? deltaRel(k.upt, kb.upt) : null, A.kY ? deltaRel(k.upt, A.kY.upt) : null),
             tarjeta('AUR', fmtM(k.aur), kb ? `Lo normal era ${fmtM(kb.aur)} por unidad.` : '—', kb ? deltaRel(k.aur, kb.aur) : null, A.kY ? deltaRel(k.aur, A.kY.aur) : null)
         ].join('');
+        const RS = resumenSemana(A);
         let mov = '';
         if (A.comp) {
             const mx = Math.max(...A.comp.map(c => Math.abs(c.v)), 1);
@@ -843,7 +909,7 @@
             <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 sm:p-5 text-xs sm:text-sm leading-relaxed"><strong class="text-white">Resumen:</strong> ${esc(resumenNarrativo(A))}</div>
             ${bloqueMeta(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
-            ${mov}
+            ${RS.html}${resumenBrecha(A)}${mov}${resumenMezcla(A)}${resumenProductos(A)}
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <h3 class="text-sm font-extrabold text-slate-900">Venta diaria del mes</h3>
                 <p class="text-xs text-slate-500 mb-3">Venta real (barras) hasta el corte contra el plan de la Revisión Diaria (línea) de todo el mes</p>
@@ -1405,7 +1471,12 @@
         setTimeout(resumenFiltros, 0);
         document.getElementById('sel-canal').innerHTML = FILTROS.map(x => `<option value="${x}" ${S.canal === x ? 'selected' : ''}>${ETIQ_CANAL[x]}</option>`).join('');
         const pend = S.acciones.filter(a => a.estatus !== 'Completada').length;
-        document.getElementById('tabs-vista').innerHTML = VISTAS.map(v => `<button type="button" onclick="cambiarVista('${v.id}')" class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${S.vista === v.id ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${v.n}${v.id === 'acciones' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-xs">${pend}</span>` : ''}</button>`).join('');
+        const pasoAct = pasoDe(S.vista), nomVista = id => (VISTAS.find(v => v.id === id) || {}).n || id;
+        document.getElementById('tabs-vista').innerHTML = PASOS.map(p => `<button type="button" onclick="cambiarVista('${p.vistas.includes(S.vista) ? S.vista : p.vistas[0]}')" ${pasoAct === p ? 'aria-current="page"' : ''} class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${pasoAct === p ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${p.n}${p.id === 'p4' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-xs">${pend}</span>` : ''}</button>`).join('');
+        const sub = document.getElementById('sub-vista'), multi = pasoAct && pasoAct.vistas.length > 1;
+        sub.classList.toggle('hidden', !multi); sub.classList.toggle('flex', !!multi);
+        sub.innerHTML = multi ? pasoAct.vistas.map(id => `<button type="button" onclick="cambiarVista('${id}')" aria-pressed="${S.vista === id}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${S.vista === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">${nomVista(id)}</button>`).join('') : '';
+        const bc = document.getElementById('btn-config-barra'); if (bc) bc.classList.toggle('ring-2', S.vista === 'config');
         document.getElementById('sel-ventana').value = String(S.ventana);
         document.getElementById('cfg-umbral').value = S.config.umbral; document.getElementById('cfg-ialto').value = S.config.impactoAlto;
         document.getElementById('cfg-imedio').value = S.config.impactoMedio; document.getElementById('cfg-cabeza').value = S.config.cabeza;

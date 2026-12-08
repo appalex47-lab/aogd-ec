@@ -948,3 +948,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «Cierre proyectado» muestra un rango: piso/techo entre «el resto del mes exactamente al plan» y «al ritmo observado sin mezclar», con el peso del ritmo cuando es menor a 100 %. El desplegable indica el ritmo observado, el aplicado y el rango.
 - La lectura del veredicto avisa cuando un solo canal explica más de la mitad del excedente o de la falta contra el plan.
 - Motivo: con noviembre completo, el método anterior subestimó el cierre entre 4 % y 18 % según el día de corte, y con 6 días de diciembre un solo canal (Llamadas, 212 % del plan) llevaba la proyección a 133 % de la meta. Sin cambios en el cálculo de avance al corte ni en el esquema de respaldos.
+
+### Comercial → recorrido en 4 pasos y Resumen para decidir qué se recupera, vigila, impulsa o sostiene
+
+- Las 7 pestañas pasan a 4 pasos: 1 Resumen, 2 Dónde y por qué (Categorías, Estrella vs. ancla, Canales en un conmutador), 3 Oportunidades (Cross-selling, Sin movimiento +90 días) y 4 Acciones. Los ids de vistas y paneles no cambian. Configuración se mueve al encabezado, junto a Acciones.
+- Resumen alineado al propósito del tablero (decidir qué categorías y productos se impulsan, se recuperan, se vigilan o se sostienen): «Qué hacer esta semana» con los mismos 4 grupos de Categorías (más promesas y anclas de productos), pesos en juego, etiqueta de confianza según los días del mes y enlace al detalle; «Brecha contra la meta, por categoría» (la suma es la brecha total; sin plan, cambio contra lo normal); «Mezcla y dependencia» (cambio de participación en pp y peso de las 3 mayores); y «Productos que sostienen la meta» con las parejas de cross-selling que suben el ticket.
+- Sin insumos adicionales: todo sale de las ventas, el plan y las líneas ya cargadas. Sin cambios en cálculos, alertas, metas, exportaciones ni respaldos.
