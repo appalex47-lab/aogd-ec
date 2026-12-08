@@ -32,7 +32,12 @@
         .pdf-modo .overflow-x-auto { overflow: visible !important; }
         .pdf-modo header { position: static !important; }
         .pdf-modo * { animation: none !important; transition: none !important; }
-    </style>
+        .cm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 6.5rem; gap: 8px; align-items: center; padding: 6px 0; font-size: 12px; }
+    .cm-bar { position: relative; height: 12px; background: #f1f5f9; border-radius: 6px; }
+    .cm-bar i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; }
+    .cm-bar .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cbd5e1; }
+    @media (max-width: 640px) { .cm-row { grid-template-columns: minmax(0, 1fr) 6.5rem; } .cm-row .cm-bar { grid-column: 1 / -1; order: 3; } }
+</style>
 </head>
 
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
@@ -92,6 +97,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
+                    <button type="button" id="btn-config-barra" onclick="cambiarVista('config')" title="Configuración, integridad de datos y carga" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Configuración</button>
                     <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true">✅</span><span id="chip-acciones-txt">Acciones</span></a>
                     <label for="file-upload" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                         <span aria-hidden="true">⬆️</span><span class="max-sm:sr-only">Cargar CSV</span>
@@ -113,6 +119,7 @@
                 </div>
             </div>
             <nav class="flex items-center gap-0.5 overflow-x-auto no-scrollbar -mb-px" id="tabs-vista" data-pdf-ocultar="true"></nav>
+            <nav class="hidden items-center gap-1.5 overflow-x-auto no-scrollbar py-2" id="sub-vista" aria-label="Vistas del paso" data-pdf-ocultar="true"></nav>
         </div>
     </header>
 
@@ -296,6 +303,14 @@
         { id: 'resumen', n: 'Resumen' }, { id: 'categorias', n: 'Categorías' }, { id: 'productos', n: 'Estrella vs. ancla' }, { id: 'canales', n: 'Canales' },
         { id: 'cross', n: 'Cross-selling' }, { id: 'sinmov', n: 'Sin movimiento +90 días' }, { id: 'acciones', n: 'Alertas y acciones' }, { id: 'config', n: '⚙ Configuración' }
     ];
+    // Recorrido en 4 pasos; cada paso reúne vistas que ya existían (mismos ids y paneles)
+    const PASOS = [
+        { id: 'p1', n: '1 · Resumen', vistas: ['resumen'] },
+        { id: 'p2', n: '2 · Dónde y por qué', vistas: ['categorias', 'productos', 'canales'] },
+        { id: 'p3', n: '3 · Oportunidades', vistas: ['cross', 'sinmov'] },
+        { id: 'p4', n: '4 · Acciones', vistas: ['acciones'] }
+    ];
+    const pasoDe = v => PASOS.find(p => p.vistas.includes(v)) || null;
     const CACHE_KEY = 'comercial_cache_v1';
     const PLAN_KEY = { ecommerce: 'Web', app: 'App', whatsapp: 'WhatsApp', llamadas: 'Llamadas' };
     const SEVERIDAD = {
@@ -564,7 +579,7 @@
             const a = sumaDias(base.filter(r => r.c === c)), b0 = sumaDias(ref.filter(r => r.c === c));
             const b = V.hayBase ? { p: b0.p * V.esc, v: b0.v * V.esc } : null;
             const plan = S.planOk ? planDe(V.ini, V.fin, [c]) : 0;
-            return { c, ...a, aov: razon(a.v, a.p), g: b ? deltaRel(a.v, b.v) : null, gY: gYcanal(c, V, a), integ: (INTEG_TODOS.por.find(x => x.c === c) || null), sh: totA.v > 0 ? a.v / totA.v * 100 : 0, plan, cumpl: plan > 0 ? a.v / plan * 100 : null };
+            return { c, ...a, b, d: b ? a.v - b.v : null, aov: razon(a.v, a.p), g: b ? deltaRel(a.v, b.v) : null, gY: gYcanal(c, V, a), integ: (INTEG_TODOS.por.find(x => x.c === c) || null), sh: totA.v > 0 ? a.v / totA.v * 100 : 0, plan, cumpl: plan > 0 ? a.v / plan * 100 : null };
         });
     }
     // Año anterior por canal (sin importar el filtro de canal activo)
@@ -819,6 +834,55 @@
     function barraPacing(real, esp) {
         return `<div class="relative h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${colorAvance(real, esp)}" style="width:${Math.min(100, real)}%"></div><div class="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-900" style="left:${Math.min(100, esp)}%" title="Pacing esperado: ${esp.toFixed(1)}%"></div></div>`;
     }
+
+    // ---- Resumen: clientes nuevos y recurrentes (líneas de pedido ya cargadas; solo con nube) ----
+    const CLI = { k: null, datos: null };
+    async function cargarClientesRes() {
+        const V = ventanas(), k = `${V.ini}|${V.fin}|${V.bIni}|${V.bFin}|${S.demo ? 'demo' : 'nube'}`;
+        if (CLI.k === k) return; CLI.k = k; CLI.datos = null;
+        if (S.demo || !NUBE.activo || !NUBE.client) return;
+        try {
+            const mapa = r => new Map(r.data.map(x => [x.canal, { vn: Number(x.venta_nuevos), vr: Number(x.venta_recurrentes), cn: Number(x.clientes_nuevos), cr: Number(x.clientes_recurrentes), ok: x.base_ok !== false }]));
+            const [a, b] = await Promise.all([NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: V.ini, p_fin: V.fin }), NUBE.client.rpc('revision_nuevos_recurrentes', { p_ini: V.bIni, p_fin: V.bFin })]);
+            if (CLI.k !== k) return; if (a.error || !a.data) throw (a.error || new Error('sin datos'));
+            CLI.datos = { cur: mapa(a), base: (!b.error && b.data) ? mapa(b) : null, esc: V.esc };
+            if (S.vista === 'resumen') renderTodo();
+        } catch (e) { console.error(e); CLI.datos = null; }
+    }
+    // Fila con barra divergente (cambio contra lo normal); estilos propios porque el CSS precompilado no trae estas clases
+    const filaBarra = (nom, hint, v, mx) => `<div class="cm-row"><div class="min-w-0"><div class="font-bold text-slate-800">${nom}</div><div class="text-slate-500 num-tabular">${hint}</div></div><div class="cm-bar" aria-hidden="true"><span class="mid"></span><i style="background:${v >= 0 ? '#10b981' : '#f43f5e'};${v >= 0 ? 'left:50%' : `right:50%`};width:${(Math.abs(v) / (mx || 1) * 48).toFixed(2)}%"></i></div><div class="text-right font-extrabold num-tabular ${v >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${v >= 0 ? '+' : '−'}${fmtM(Math.abs(v)).replace('−', '')}</div></div>`;
+    function resumenCanales(A) {
+        if (S.canal !== 'Total') return { html: '', top: null };
+        const cs = (A.canales || []).filter(x => x.d !== null); if (cs.length < 2) return { html: '', top: null };
+        const tot = cs.reduce((a, x) => a + x.d, 0), mx = Math.max(...cs.map(x => Math.abs(x.d)), 1);
+        const orden = cs.slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d)), top = orden[0], conc = tot !== 0 && top.d * tot > 0 ? top.d / tot : 0;
+        const vecesPed = top.b && top.b.p > 0 ? top.p / top.b.p : null, validar = conc > 0.5 && vecesPed !== null && vecesPed >= 2;
+        const filas = orden.map(x => filaBarra(ETIQ_CANAL[x.c] || x.c, `${fmtM(x.b.v)} → ${fmtM(x.v)}`, x.d, mx)).join('');
+        const nota = conc > 0.5 ? `<p class="mt-2 text-xs text-slate-600 border-t border-slate-100 pt-2"><strong>${ETIQ_CANAL[top.c] || top.c}</strong> explica ${Math.round(conc * 100)} % ${tot >= 0 ? 'del aumento' : 'de la caída'}${vecesPed !== null && Math.abs(vecesPed - 1) >= 0.3 ? `: sus pedidos pasaron de ${fmtN(top.b.p)} a ${fmtN(top.p)} (${vecesPed.toFixed(1)} veces)` : ''}.${validar ? ' Un salto así conviene confirmarlo con la fuente antes de tomarlo como tendencia.' : ''}</p>` : '';
+        return { top, conc, validar, tot, html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="¿De dónde viene? Por canal"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">¿De dónde viene? Por canal${validar ? ' <span class="ml-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">Señal a validar</span>' : ''}</h3><span class="text-xs text-slate-500">Cambio de venta contra su ritmo normal; la suma es el cambio total</span></div><div class="mt-2">${filas}</div>${nota}</div>` };
+    }
+    function resumenClientes(A) {
+        const D = CLI.datos, key = S.canal === 'Total' ? 'Total' : S.canal;
+        if (S.demo || !NUBE.activo) return { html: '' };
+        if (!D) return { html: '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm text-xs text-slate-500" aria-label="Y los clientes">Calculando clientes nuevos y recurrentes con las líneas de pedido…</div>' };
+        const c = D.cur.get(key), b = D.base && D.base.get(key);
+        if (!c) return { html: '' };
+        if (!b || !b.ok || !D.esc) return { html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm text-xs text-slate-500" aria-label="Y los clientes"><h3 class="text-sm font-extrabold text-slate-900 mb-1">Y los clientes: ¿de dónde viene la venta?</h3>Sin base suficiente: el historial de líneas de pedido no alcanza para clasificar clientes nuevos en el periodo normal de comparación.</div>` };
+        const dn = c.vn - b.vn * D.esc, dr = c.vr - b.vr * D.esc, mx = Math.max(Math.abs(dn), Math.abs(dr), 1), tot = c.vn + c.vr, shN = tot > 0 ? c.vn / tot * 100 : 0, bt = b.vn + b.vr, shNb = bt > 0 ? b.vn / bt * 100 : 0;
+        const fila = (nom, hint, v) => filaBarra(nom, hint, v, mx);
+        const dt = dn + dr, lect = Math.abs(dt) < 1 ? '' : (Math.abs(dn) > Math.abs(dr) * 2 && dn * dt > 0) ? `El cambio viene sobre todo de clientes <strong>nuevos</strong> (${shN.toFixed(0)} % de la venta; en su periodo normal eran ${shNb.toFixed(0)} %). La base recurrente ${Math.abs(dr) < Math.abs(dn) * 0.2 ? 'casi no cambia' : 'se mueve poco'}: cambia la captación, no la recompra.` : (Math.abs(dr) > Math.abs(dn) * 2 && dr * dt > 0) ? `El cambio viene sobre todo de clientes <strong>recurrentes</strong>: cambia la recompra de la base existente.` : 'El cambio se reparte entre clientes nuevos y recurrentes.';
+        return { dn, dr, c, html: `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Y los clientes"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Y los clientes: ¿de dónde viene la venta?</h3><span class="text-xs text-slate-500">Cliente nuevo = sin compras en los 180 días previos al inicio del periodo</span></div>
+            <div class="mt-2">${fila('Clientes nuevos', `${fmtN(c.cn)} clientes · ${fmtM(c.vn)}`, dn)}${fila('Clientes recurrentes', `${fmtN(c.cr)} clientes · ${fmtM(c.vr)}`, dr)}</div>
+            ${lect ? `<p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Lectura:</strong> ${lect} <span class="text-slate-500">Hipótesis para decidir dónde mirar primero, no prueba de causa.</span></p>` : ''}</div>` };
+    }
+    function resumenQueHacer(A, RC, RL) {
+        const it = [];
+        if (RC.validar) it.push({ monto: Math.abs(RC.top.d), t: `Validar la venta de ${ETIQ_CANAL[RC.top.c] || RC.top.c}`, x: `Explica ${Math.round(RC.conc * 100)} % del cambio y sus pedidos pasaron de ${fmtN(RC.top.b.p)} a ${fmtN(RC.top.p)}.`, tipo: 'Datos' });
+        if (RL.c && RL.dn > 0 && RL.dn > Math.abs(RL.dr)) it.push({ monto: RL.c.vn, t: `Asegurar la segunda compra de los ${fmtN(RL.c.cn)} clientes nuevos`, x: `Son ${((RL.c.vn / Math.max(1, RL.c.vn + RL.c.vr)) * 100).toFixed(0)} % de la venta; sin recompra el aumento no se sostiene.`, tipo: 'Clientes' });
+        (A.alertas || []).filter(a => a.nivel === 'alta' && a.monto).slice(0, 3).forEach(a => it.push({ monto: Math.abs(a.monto), t: a.titulo, x: a.titular, tipo: a.tipo, a }));
+        const top = it.sort((x, y) => y.monto - x.monto).slice(0, 3); if (!top.length) return '';
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Qué hacer primero"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer primero</h3><span class="text-xs text-slate-500">Ordenado por impacto en pesos</span></div><ol class="mt-2 divide-y divide-slate-100">${top.map((x, i) => `<li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5"><div class="flex gap-3 min-w-0"><span class="shrink-0 w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold grid place-items-center">${i + 1}</span><div class="min-w-0"><div class="text-sm font-bold text-slate-900 break-words">${esc(x.t)}</div><div class="text-xs text-slate-500">${esc(x.x)}</div></div></div><div class="shrink-0 flex items-center gap-2 text-xs"><span class="font-extrabold num-tabular text-slate-800">${fmtM(x.monto)}</span>${botonAccion(x.tipo, x.t, x.x, x.monto, null)}</div></li>`).join('')}</ol></div>`;
+    }
     function renderResumen(A) {
         const { V, T, B, k, kb } = A;
         const cumpl = A.planVent > 0 ? T.v / A.planVent * 100 : null;
@@ -829,6 +893,7 @@
             tarjeta('UPT', k.upt ? k.upt.toFixed(2) : '—', kb ? `Lo normal era ${kb.upt.toFixed(2)} unidades por pedido.` : '—', kb ? deltaRel(k.upt, kb.upt) : null, A.kY ? deltaRel(k.upt, A.kY.upt) : null),
             tarjeta('AUR', fmtM(k.aur), kb ? `Lo normal era ${fmtM(kb.aur)} por unidad.` : '—', kb ? deltaRel(k.aur, kb.aur) : null, A.kY ? deltaRel(k.aur, A.kY.aur) : null)
         ].join('');
+        const RC = resumenCanales(A); cargarClientesRes(); const RL = resumenClientes(A);
         let mov = '';
         if (A.comp) {
             const mx = Math.max(...A.comp.map(c => Math.abs(c.v)), 1);
@@ -844,6 +909,7 @@
             ${bloqueMeta(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
             ${mov}
+            ${RC.html}${RL.html}${resumenQueHacer(A, RC, RL)}
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <h3 class="text-sm font-extrabold text-slate-900">Venta diaria del mes</h3>
                 <p class="text-xs text-slate-500 mb-3">Venta real (barras) hasta el corte contra el plan de la Revisión Diaria (línea) de todo el mes</p>
@@ -1405,7 +1471,12 @@
         setTimeout(resumenFiltros, 0);
         document.getElementById('sel-canal').innerHTML = FILTROS.map(x => `<option value="${x}" ${S.canal === x ? 'selected' : ''}>${ETIQ_CANAL[x]}</option>`).join('');
         const pend = S.acciones.filter(a => a.estatus !== 'Completada').length;
-        document.getElementById('tabs-vista').innerHTML = VISTAS.map(v => `<button type="button" onclick="cambiarVista('${v.id}')" class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${S.vista === v.id ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${v.n}${v.id === 'acciones' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-xs">${pend}</span>` : ''}</button>`).join('');
+        const pasoAct = pasoDe(S.vista), nomVista = id => (VISTAS.find(v => v.id === id) || {}).n || id;
+        document.getElementById('tabs-vista').innerHTML = PASOS.map(p => `<button type="button" onclick="cambiarVista('${p.vistas.includes(S.vista) ? S.vista : p.vistas[0]}')" ${pasoAct === p ? 'aria-current="page"' : ''} class="shrink-0 px-3.5 py-2.5 text-xs font-bold transition border-b-2 ${pasoAct === p ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-900'}">${p.n}${p.id === 'p4' && pend ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-xs">${pend}</span>` : ''}</button>`).join('');
+        const sub = document.getElementById('sub-vista'), multi = pasoAct && pasoAct.vistas.length > 1;
+        sub.classList.toggle('hidden', !multi); sub.classList.toggle('flex', !!multi);
+        sub.innerHTML = multi ? pasoAct.vistas.map(id => `<button type="button" onclick="cambiarVista('${id}')" aria-pressed="${S.vista === id}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${S.vista === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">${nomVista(id)}</button>`).join('') : '';
+        const bc = document.getElementById('btn-config-barra'); if (bc) bc.classList.toggle('ring-2', S.vista === 'config');
         document.getElementById('sel-ventana').value = String(S.ventana);
         document.getElementById('cfg-umbral').value = S.config.umbral; document.getElementById('cfg-ialto').value = S.config.impactoAlto;
         document.getElementById('cfg-imedio').value = S.config.impactoMedio; document.getElementById('cfg-cabeza').value = S.config.cabeza;

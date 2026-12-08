@@ -948,3 +948,9 @@ Fecha: 2026-12-06 · Rama `claude/rd-hoy-fusion`. Cambio de código solo en `her
 - «Cierre proyectado» muestra un rango: piso/techo entre «el resto del mes exactamente al plan» y «al ritmo observado sin mezclar», con el peso del ritmo cuando es menor a 100 %. El desplegable indica el ritmo observado, el aplicado y el rango.
 - La lectura del veredicto avisa cuando un solo canal explica más de la mitad del excedente o de la falta contra el plan.
 - Motivo: con noviembre completo, el método anterior subestimó el cierre entre 4 % y 18 % según el día de corte, y con 6 días de diciembre un solo canal (Llamadas, 212 % del plan) llevaba la proyección a 133 % de la meta. Sin cambios en el cálculo de avance al corte ni en el esquema de respaldos.
+
+### Comercial → recorrido en 4 pasos y Resumen con canal, clientes y «Qué hacer primero»
+
+- Las 7 pestañas pasan a 4 pasos: 1 Resumen, 2 Dónde y por qué (Categorías, Estrella vs. ancla, Canales en un conmutador), 3 Oportunidades (Cross-selling, Sin movimiento +90 días) y 4 Acciones. Los ids de vistas y paneles no cambian. Configuración se mueve al encabezado, junto a Acciones.
+- Resumen: nuevo «¿De dónde viene? Por canal» (cambio de venta de cada canal contra su ritmo normal; la suma es el cambio total; avisa «Señal a validar» si un canal explica más de la mitad del cambio y sus pedidos se duplican), «Y los clientes: ¿de dónde viene la venta?» (venta de clientes nuevos y recurrentes contra su ritmo normal, con la regla de 180 días; solo con nube) y «Qué hacer primero» (hasta 3 renglones por impacto en pesos con «Registrar acción»).
+- Sin insumos adicionales: usa las líneas de pedido ya cargadas y la función de la nube que ya usa la Revisión Diaria. Sin cambios en cálculos, alertas, metas, exportaciones ni respaldos.
