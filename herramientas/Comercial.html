@@ -32,6 +32,16 @@
         .pdf-modo .overflow-x-auto { overflow: visible !important; }
         .pdf-modo header { position: static !important; }
         .pdf-modo * { animation: none !important; transition: none !important; }
+        .ic { width: 1.05em; height: 1.05em; vertical-align: -0.17em; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: inline-block; }
+        @media (max-width: 767px) {
+            .tabla-cards, .tabla-cards tbody { display: block; width: 100%; }
+            .tabla-cards thead { display: none; }
+            .tabla-cards tr { display: block; margin: 8px 12px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+            .tabla-cards tr.gh { margin: 12px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+            .tabla-cards td { display: block; min-width: 0 !important; padding: 3px 0 !important; border: 0 !important; white-space: normal !important; }
+            .tabla-cards tr.gh td { padding: 8px 12px !important; border-top: 2px solid !important; }
+            .tabla-cards td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; font-weight: 700; color: #64748b; }
+        }
         .cm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 6.5rem; gap: 8px; align-items: center; padding: 6px 0; font-size: 12px; }
     .cm-bar { position: relative; height: 12px; background: #f1f5f9; border-radius: 6px; }
     .cm-bar i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; }
@@ -51,13 +61,13 @@
         <div class="w-full px-3 sm:px-5">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2">
                 <div class="flex flex-wrap items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 text-sm" aria-hidden="true">🛒</div>
+                    <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 text-sm" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h10L20 7H6M9 20h.01M17 20h.01"/></svg></div>
                     <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900" title="Categorías, productos estrella y ancla, ticket (AOV, UPT, AUR), cross-selling y bundling, contra benchmark propio (28 días previos) y metas por categoría">Comercial</h1>
                     <div class="inline-flex items-center gap-1 bg-blue-50 border border-blue-200/80 rounded-lg px-2 py-0.5">
                         <select id="sel-mes" onchange="cambiarMes(this.value)" class="bg-transparent text-xs font-bold text-blue-800 focus:outline-none cursor-pointer" title="Mes"></select>
                     </div>
                 </div>
-                <div class="sm:hidden w-full flex items-center justify-between gap-2" data-pdf-ocultar="true"><span id="hdr-resumen" class="flex flex-wrap gap-1.5 min-w-0"></span><button type="button" id="btn-filtros" onclick="alternarFiltros()" aria-expanded="false" aria-controls="hdr-filtros" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">⚙ Filtros <span id="btn-filtros-flecha" aria-hidden="true">▾</span></button></div>
+                <div class="sm:hidden w-full flex items-center justify-between gap-2" data-pdf-ocultar="true"><span id="hdr-resumen" class="flex flex-wrap gap-1.5 min-w-0"></span><button type="button" id="btn-filtros" onclick="alternarFiltros()" aria-expanded="false" aria-controls="hdr-filtros" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg> Filtros <span id="btn-filtros-flecha" aria-hidden="true">▾</span></button></div>
                 <div class="flex flex-wrap items-center gap-2 max-sm:w-full" data-pdf-ocultar="true">
                     <div id="hdr-filtros" class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full">
                     <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2 py-0.5" title="Fecha de corte del análisis">
@@ -68,7 +78,7 @@
                     <label class="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500">Ventana <select id="sel-ventana" onchange="cambiarVentana(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold normal-case text-slate-800 cursor-pointer">
                         <option value="1">Día de corte</option><option value="7" selected>Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="mtd">Mes a la fecha</option></select></label>
                     <details class="relative">
-                        <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">⚙️ Alertas</summary>
+                        <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg> Alertas</summary>
                         <div class="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-xl p-4 z-40 space-y-3">
                             <div><label class="text-xs font-bold text-slate-600">Caída que dispara alerta (%)</label>
                                 <input id="cfg-umbral" type="number" min="1" max="90" step="1" value="5" onchange="guardarConfig()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm">
@@ -98,20 +108,20 @@
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
                     <button type="button" id="btn-config-barra" onclick="cambiarVista('config')" title="Configuración, integridad de datos y carga" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Configuración</button>
-                    <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true">✅</span><span id="chip-acciones-txt">Acciones</span></a>
+                    <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span id="chip-acciones-txt">Acciones</span></a>
                     <label for="file-upload" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-                        <span aria-hidden="true">⬆️</span><span class="max-sm:sr-only">Cargar CSV</span>
+                        <span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg></span><span class="max-sm:sr-only">Cargar CSV</span>
                         <input id="file-upload" type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="procesarArchivo(event)">
                     </label>
                     <details class="relative">
                         <summary class="list-none cursor-pointer w-8 h-8 flex items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50" title="Más acciones">⋯</summary>
                         <div class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-40">
-                            <button type="button" id="btn-pdf" onclick="descargarPDF(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">📄 <span id="btn-pdf-label">Descargar PDF</span></button>
-                            <button type="button"  onclick="abrirExportar(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">📥 Exportar datos (Excel / CSV)</button>
-                            <button type="button"  onclick="descargarMachote(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🧾 Machote CSV</button>
-                            <a href="Acciones.html" target="_blank" rel="noopener" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">✅ Ver todas las acciones ↗</a>
+                            <button type="button" id="btn-pdf" onclick="descargarPDF(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg> <span id="btn-pdf-label">Descargar PDF</span></button>
+                            <button type="button"  onclick="abrirExportar(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> Exportar datos (Excel / CSV)</button>
+                            <button type="button"  onclick="descargarMachote(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l2-1.5L9 21l2-1.5L13 21l2-1.5L17 21l2-1.5V3zM9 8h6M9 12h6"/></svg> Machote CSV</button>
+                            <a href="Acciones.html" target="_blank" rel="noopener" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg> Ver todas las acciones ↗</a>
                             <div class="my-1 border-t border-slate-100"></div>
-                            <button type="button"  onclick="abrirBorrar(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-slate-50 cursor-pointer">🗑 Borrar datos</button>
+                            <button type="button"  onclick="abrirBorrar(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-slate-50 cursor-pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Borrar datos</button>
                         </div>
                     </details>
                 </div>
@@ -131,7 +141,7 @@
         </div>
 
         <div id="vacio" class="hidden rounded-3xl border border-dashed border-slate-300 bg-white p-8 sm:p-12 text-center space-y-4">
-            <div class="text-4xl" aria-hidden="true">📭</div>
+            <div class="text-4xl" aria-hidden="true"><svg class="ic" style="width:2.25rem;height:2.25rem" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg></div>
             <h2 class="text-lg font-extrabold text-slate-900">Todavía no hay datos comerciales</h2>
             <p class="text-sm text-slate-600 max-w-xl mx-auto">Carga un CSV de líneas de pedido (una fila por producto de cada pedido) exportado del ERP o del e-commerce. La primera carga debe traer al menos 180 días. Descarga el machote para ver las columnas esperadas.</p>
             <div class="flex flex-wrap justify-center gap-2.5">
@@ -301,7 +311,7 @@
     const ETIQ_CANAL = { Total: 'Consolidado', Web: 'Web', App: 'App', WhatsApp: 'WhatsApp', Llamadas: 'Llamadas' };
     const VISTAS = [
         { id: 'resumen', n: 'Resumen' }, { id: 'categorias', n: 'Categorías' }, { id: 'productos', n: 'Estrella vs. ancla' }, { id: 'canales', n: 'Canales' },
-        { id: 'cross', n: 'Cross-selling' }, { id: 'sinmov', n: 'Sin movimiento +90 días' }, { id: 'acciones', n: 'Alertas y acciones' }, { id: 'config', n: '⚙ Configuración' }
+        { id: 'cross', n: 'Cross-selling' }, { id: 'sinmov', n: 'Sin movimiento +90 días' }, { id: 'acciones', n: 'Alertas y acciones' }, { id: 'config', n: 'Configuración' }
     ];
     // Recorrido en 4 pasos; cada paso reúne vistas que ya existían (mismos ids y paneles)
     const PASOS = [
@@ -809,8 +819,7 @@
         return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">${titulo} <span class="text-slate-500 font-semibold">(${arr.length})</span></h3>
             <ul class="space-y-2">${lista.length ? lista.slice(0, max ? TOP_ALERTAS : lista.length).map(itemAlerta).join('') : `<li class="p-4 text-xs text-slate-500 rounded-xl bg-emerald-50 border border-emerald-200">${vacio}</li>`}</ul>
-            ${max && lista.length > TOP_ALERTAS ? `<details class="mt-2" data-pdf-ocultar="true"><summary class="cursor-pointer text-xs font-bold text-slate-600">Ver ${lista.length - TOP_ALERTAS} alerta(s) más</summary><ul class="space-y-2 mt-2">${lista.slice(TOP_ALERTAS).map(itemAlerta).join('')}</ul></details>` : ''}
-            ${max && arr.length > max ? `<p class="text-xs text-slate-500 mt-2">Se muestran las ${max} de mayor impacto. Todas están en la pestaña Alertas y acciones.</p>` : ''}
+            ${max && arr.length > TOP_ALERTAS ? `<button type="button" onclick="cambiarVista('acciones')" data-pdf-ocultar="true" class="mt-2 text-xs font-bold text-blue-700 underline">Ver todas (${arr.length}) en Alertas y acciones</button>` : ''}
             ${bajas.length ? `<details class="mt-3" data-pdf-ocultar="true"><summary class="cursor-pointer text-xs font-bold text-slate-500">Ver ${bajas.length} de impacto bajo (variaciones normales o muy pequeñas)</summary><ul class="space-y-2 mt-2">${bajas.map(itemAlerta).join('')}</ul></details>` : ''}</div>`;
     }
     function textoVentana(V) {
@@ -1067,6 +1076,7 @@
     const CAT_UMBRAL = { recuperar: 95, alta: 92, cumple: 100, crec: 10, rachaMin: 2, volMin: 1 };   // volMin: % mínimo de la venta de la ventana para clasificar una categoría   // propuesta por validar
     const GRUPOS_CAT = { r: ['Recuperar', 'bg-rose-50 text-rose-800 border-rose-200', 'cierran por debajo de la meta'], v: ['Vigilar', 'bg-amber-50 text-amber-900 border-amber-200', 'en ritmo, con riesgo o crecimiento menor'], i: ['Impulsar', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'superan la meta y crecen · cuidar el abasto antes de empujar'], s: ['Sostener', 'bg-slate-100 text-slate-700 border-slate-200', 'cumplen sin crecer fuerte · no mover'] };
     const grupoCatAbierto = g => (S.catGrp && S.catGrp[g] !== undefined) ? S.catGrp[g] : g !== 's';
+    function filtrarGrupoCat(g) { S.catFiltro = S.catFiltro === g ? null : g; renderTodo(); }
     function alternarGrupoCat(g) { S.catGrp = S.catGrp || {}; S.catGrp[g] = !grupoCatAbierto(g); renderTodo(); }
     function clasificarCategorias(A) {
         const M = A.mes, RC = rachasCats(), U = CAT_UMBRAL, mes = new Map((M ? M.cats : []).map(c => [c.n, c]));
@@ -1105,17 +1115,18 @@
         const L = (S._catLista = clasificarCategorias(A)), por = g => L.filter(x => x.gr === g), tiene = !!A.mes;
         const nom = a => a.slice(0, 3).map(x => esc(x.c.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : ''), r = por('r'), v = por('v'), i = por('i'), sg = por('s');
         const brR = r.reduce((t, x) => t + (x.brecha || 0), 0);
-        const bloque = (t, cu, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></div>`;
-        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
+        const GK = ['r', 'v', 'i', 's'], fl = S.catFiltro || null;
+        const bloque = (t, cu, vd) => { const g = GK[Number(t[0]) - 1], act = fl === g; return `<button type="button" onclick="filtrarGrupoCat('${g}')" aria-pressed="${act}" class="text-left rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0 ${act ? 'ring-2 ring-slate-900' : ''}"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></button>`; };
+        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><span class="text-xs text-slate-500">${fl ? `Mostrando solo ${GRUPOS_CAT[fl][0]} · <button type="button" onclick="filtrarGrupoCat(null)" class="underline font-bold text-blue-700">ver todos</button>` : 'Toca un grupo para filtrar la lista'}</span></div><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
             ${bloque(`1 · Recuperar: ${r.length} categoría${r.length === 1 ? '' : 's'}`, r.length ? `${esc(nom(r))}. Cierran por debajo de la meta${tiene ? `: brecha <b>${fmtM(brR)}</b>` : ''}. Plan de recuperación.` : 'Ninguna cierra por debajo de la meta.')}
             ${bloque(`2 · Vigilar: ${v.length} categoría${v.length === 1 ? '' : 's'}`, v.length ? `${esc(nom(v))}. En ritmo, pero con riesgo o crecimiento menor.` : 'Ninguna en vigilancia.')}
             ${bloque(`3 · Impulsar: ${i.length} categoría${i.length === 1 ? '' : 's'}`, i.length ? `${esc(nom(i))}. Superan la meta y <b>crecen con racha</b>. Aprovecha el impulso, cuidando el abasto.` : 'Ninguna cumple aún las condiciones para impulsarse.', true)}
             ${bloque(`4 · Sostener: ${sg.length} categoría${sg.length === 1 ? '' : 's'}`, sg.length ? `${esc(nom(sg))}. Cumplen sin crecer fuerte: no mover.` : 'Ninguna en este grupo.')}</div></div>`;
         const fila = x => { const t = textoCat(x), pri = x.gr === 'r' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'i' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Impulsar</span>' : x.gr === 'v' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Vigilar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Sostener</span>';
-            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[8rem]">${esc(x.c.n)}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('cat:' + x.c.n, { cierre: x.cierre, g: x.g }, SEG_CAT))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(p => p[1]).map(p => p[0]).join(' · ') || 'Sin señal fuerte'}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.c.v)}</b><div class="text-xs text-slate-500">${x.cierre !== null ? fmtP(x.cierre, 0) + ' al cierre' : 'sin plan'}</div></td><td class="px-2 py-2"><button type="button" onclick="accionCat(${L.indexOf(x)})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
-        const grupos = ['r', 'i', 'v', 's'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoCatAbierto(g), br = g === 'r' ? ` · brecha ${fmtM(its.reduce((t, x) => t + (x.brecha || 0), 0))}` : '';
-            return `<tr class="cursor-pointer select-none" onclick="alternarGrupoCat('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_CAT[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_CAT[g][0]} · ${its.length} categoría${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_CAT[g][2]}${br}</span></td></tr>` + (ab ? its.sort((a, b) => (a.brecha ?? 0) - (b.brecha ?? 0)).map(fila).join('') : ''); }).join('');
-        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Categorías por prioridad</h3><p class="text-xs text-slate-500">${tiene && A.mes.diasTrans < 5 ? '<b>Es inicio de mes: el pronóstico de cierre aún tiene poca información.</b> ' : ''}${tiene ? 'Se agrupan por la meta de cierre, el crecimiento contra sus 28 días previos y la racha semanal.' : 'No hay plan de venta cargado: se agrupan solo por crecimiento y racha.'} Los umbrales son una propuesta por validar. La tabla completa de cifras está debajo.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Categoría</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[8rem]">${esc(x.c.n)}</td><td data-l="Qué pasa" class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td data-l="Qué hacer" class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('cat:' + x.c.n, { cierre: x.cierre, g: x.g }, SEG_CAT))}</td><td data-l="Prioridad y por qué" class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(p => p[1]).map(p => p[0]).join(' · ') || 'Sin señal fuerte'}</div></td><td data-l="Cifras" class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.c.v)}</b><div class="text-xs text-slate-500">${x.cierre !== null ? fmtP(x.cierre, 0) + ' al cierre' : 'sin plan'}</div></td><td class="px-2 py-2"><button type="button" onclick="accionCat(${L.indexOf(x)})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
+        const grupos = ['r', 'i', 'v', 's'].filter(g => !fl || fl === g).map(g => { const its = por(g); if (!its.length) return ''; const ab = fl ? true : grupoCatAbierto(g), br = g === 'r' ? ` · brecha ${fmtM(its.reduce((t, x) => t + (x.brecha || 0), 0))}` : '';
+            return `<tr class="gh cursor-pointer select-none" onclick="alternarGrupoCat('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_CAT[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_CAT[g][0]} · ${its.length} categoría${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_CAT[g][2]}${br}</span></td></tr>` + (ab ? its.sort((a, b) => (a.brecha ?? 0) - (b.brecha ?? 0)).map(fila).join('') : ''); }).join('');
+        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Categorías por prioridad</h3><p class="text-xs text-slate-500">${tiene && A.mes.diasTrans < 5 ? '<b>Es inicio de mes: el pronóstico de cierre aún tiene poca información.</b> ' : ''}${tiene ? 'Se agrupan por la meta de cierre, el crecimiento contra sus 28 días previos y la racha semanal.' : 'No hay plan de venta cargado: se agrupan solo por crecimiento y racha.'} Los umbrales son una propuesta por validar. La tabla completa de cifras está debajo.</p></div><div class="overflow-x-auto"><table class="tabla-cards w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Categoría</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
     }
     function renderCategorias(A) {
         VD.lista = []; tipDiaOcultar(); const CR = crecimientoCats(A), RC = rachasCats();
@@ -1144,12 +1155,13 @@
         document.getElementById('panel-categorias').innerHTML = `
             <p class="text-xs text-slate-500">${textoVentana(V)}${A.YD ? ` · Año anterior (mismo día de la semana): ${fechaCorta(A.YD.ini)} – ${fechaCorta(A.YD.fin)}` : ''} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>${sinBase(A)}
             ${planCategorias(A)}
-            <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <details class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" ${S.cifrasCat ? 'open' : ''} ontoggle="S.cifrasCat = this.open" id="det-cifras-cat"><summary class="cursor-pointer px-4 py-3 text-sm font-extrabold text-slate-900">Cifras completas por categoría <span class="text-xs font-semibold text-slate-500">(tabla ordenable: venta, meta, avance, cierre y crecimiento)</span></summary>
+            <div class="bg-white">
                 <div class="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-3">
                     <div class="max-w-2xl"><h3 class="text-sm font-extrabold text-slate-900">Venta y meta por categoría</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Ordenado de mayor a menor venta; <strong>haz clic en el encabezado de cualquier columna para ordenar</strong>${M ? ' (por ejemplo, “Brecha de cierre” para ver arriba lo que más necesita acción)' : ''}. <strong>Meta en la ventana</strong> = plan de la Revisión Diaria de esos días × la participación que “Metas por categoría” asigna a la categoría; cambia con la ventana. Verde, ámbar y rojo comparan contra el presupuesto; azul y gris, contra su ritmo normal. <strong>Haz clic en una fila para ver paso a paso cómo se calculó su meta, su avance y su cierre.</strong></p></div>
                     <div class="flex flex-wrap items-center gap-2" data-pdf-ocultar="true"><div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="Comparar el crecimiento contra"><span class="px-1.5 text-xs font-bold uppercase text-slate-500">Comparar contra</span>${BASES_CREC.map(([k, t]) => `<button type="button" onclick="S.baseCrec='${k}';renderTodo()" aria-pressed="${CR.base === k}" class="px-2.5 py-1 rounded-lg text-xs font-bold ${CR.base === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t}</button>`).join('')}</div>${M ? selectorPronostico(A) : ''}${M ? `<button type="button" onclick="S.masCols=!S.masCols;renderTodo()" class="text-xs font-bold text-blue-700 hover:underline">${mas ? '− Ocultar share, contribución y AUR' : '+ Ver más columnas (share, contribución, AUR)'}</button>` : ''}
-                    <button type="button" onclick="abrirMetas()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">🎯 Metas por categoría</button></div>
+                    <button type="button" onclick="abrirMetas()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg> Metas por categoría</button></div>
                 </div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular whitespace-nowrap"><thead class="bg-slate-50 text-xs uppercase text-slate-500">
                     ${M ? `<tr><th></th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700" colspan="3">Ventana · ${nombreVentana()} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-emerald-700 border-l border-slate-200" colspan="5">${etiquetaMes(S.mes)} · contra presupuesto</th><th class="px-3 pt-2 text-left text-xs font-bold text-slate-500 border-l border-slate-200" colspan="${2 + nExtra}">Diagnóstico · contra su ritmo normal</th></tr>` : ''}
@@ -1157,8 +1169,8 @@
                     <tbody class="divide-y divide-slate-100">${filas || '<tr><td class="px-3 py-6 text-center text-slate-500" colspan="13">Sin ventas en la ventana.</td></tr>'}
                     <tr class="bg-slate-50 font-extrabold"><td class="px-2 py-2">Total</td>${celda(fmtM(A.vRows))}${totPres}<td class="px-2 py-2 text-right ${M ? 'border-l border-slate-200' : ''}">${chipRitmo(CR.total.g)}${CR.rango ? `<span class="block text-xs font-normal text-slate-500 whitespace-nowrap">vs. ${fechaCorta(CR.rango[0])} – ${fechaCorta(CR.rango[1])}${CR.total.monto !== null ? ' · ' + fmtM(CR.total.monto) : ''}</span>` : ''}</td><td class="px-2 py-2 text-right">${nul}</td>${totExtras}</tr>
                 </tbody></table></div>
-            </div>
-            <details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calcula la meta por categoría?</summary>
+            </div></details>
+            <details class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm text-xs text-slate-600 leading-relaxed" data-pdf-ocultar="true"><summary class="cursor-pointer font-bold text-slate-800"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01"/></svg> ¿Cómo se calcula la meta por categoría?</summary>
                 <div class="mt-2 space-y-1.5">
                     <p>${tieneMeta ? `La meta total es el <strong>plan de venta de la Revisión Diaria</strong> (${fmtM(A.planVent)} en esta ventana; ${fmtM(A.planMes)} en el mes). Se reparte entre categorías según su participación en la venta de <strong>${esc(A.baseOrigen)}</strong>.` : 'No hay plan de venta cargado en la Revisión Diaria para este mes, así que no se puede calcular la meta. Cárgalo allá y se verá aquí.'}</p>
                     <p>La <strong>meta en la ventana</strong> y la <strong>meta del mes</strong> usan exactamente el mismo reparto (el de “Metas por categoría”): la primera es la parte del plan que corresponde a los días de la ventana. Cambia si cambias la ventana; la del mes no.</p>
@@ -1173,6 +1185,7 @@
     // ---- Plan por producto (Estrella vs. ancla): proteger, impulsar, revisar y mantener ----
     const GRUPOS_PROD = { p: ['Proteger', 'bg-rose-50 text-rose-800 border-rose-200', 'anclas que sostienen la venta y bajan'], i: ['Impulsar', 'bg-emerald-50 text-emerald-800 border-emerald-200', 'promesas que crecen desde abajo · confirmar stock antes de empujar'], r: ['Revisar', 'bg-amber-50 text-amber-900 border-amber-200', 'rezagados que pierden venta'], m: ['Mantener', 'bg-slate-100 text-slate-700 border-slate-200', 'estrellas y estables · asegurar el abasto'] };
     const grupoProdAbierto = g => (S.prodGrp && S.prodGrp[g] !== undefined) ? S.prodGrp[g] : g !== 'm';
+    function filtrarGrupoProd(g) { S.prodFiltro = S.prodFiltro === g ? null : g; renderTodo(); }
     function alternarGrupoProd(g) { S.prodGrp = S.prodGrp || {}; S.prodGrp[g] = !grupoProdAbierto(g); renderTodo(); }
     function rachasProd() {
         const out = new Map(), corte = S.corte; if (!corte) return out; const N = 12, t0 = Date.parse(corte), ini = addDias(corte, -(7 * N - 1)), ser = new Map();
@@ -1198,18 +1211,19 @@
     }
     function planProductos(A) {
         const L = (S._prodLista = clasificarProductos(A)), por = g => L.filter(x => x.gr === g), nom = a => a.slice(0, 3).map(x => esc(x.p.n)).join(', ') + (a.length > 3 ? ` y ${a.length - 3} más` : ''), pr = por('p'), im = por('i'), re = por('r'), ma = por('m'), sm = (A.sinMov && A.sinMov.lista) || [];
-        const bloque = (t, cu, vd) => `<div class="rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></div>`;
-        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
+        const GKP = ['p', 'r', 'i', 'm'], flp = S.prodFiltro || null;
+        const bloque = (t, cu, vd) => { const g = GKP[Number(t[0]) - 1], act = flp === g; return `<button type="button" onclick="filtrarGrupoProd('${g}')" aria-pressed="${act}" class="text-left rounded-xl border ${vd ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} px-3 py-2.5 min-w-0 ${act ? 'ring-2 ring-slate-900' : ''}"><div class="text-sm font-extrabold text-slate-900">${t}</div><div class="text-xs text-slate-700 mt-1 leading-relaxed">${cu}</div></button>`; };
+        const hoy = `<div class="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-white p-4" data-pdf-ocultar="true"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Qué hacer esta semana</h3><span class="text-xs text-slate-500">${flp ? `Mostrando solo ${GRUPOS_PROD[flp][0]} · <button type="button" onclick="filtrarGrupoProd(null)" class="underline font-bold text-blue-700">ver todos</button>` : 'Toca un grupo para filtrar la lista'}</span></div><div class="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
             ${bloque(`1 · Proteger: ${pr.length} ancla${pr.length === 1 ? '' : 's'}`, pr.length ? `${nom(pr)}. Sostienen la venta pero bajan: confirmar abasto y precio.` : 'Ninguna ancla pierde fuerza.')}
             ${bloque(`2 · Revisar: ${re.length} rezagado${re.length === 1 ? '' : 's'}`, re.length ? `${nom(re)}. Pierden venta: revisar precio y visibilidad; bundling si no repuntan.${sm.length ? ` Además hay ${sm.length} sin movimiento (pestaña «Sin movimiento»).` : ''}` : (sm.length ? `Hay ${sm.length} producto(s) sin movimiento: ver la pestaña «Sin movimiento».` : 'Ninguno.'))}
             ${bloque(`3 · Impulsar: ${im.length} promesa${im.length === 1 ? '' : 's'}`, im.length ? `${nom(im)}. Crecen desde abajo: candidatas a campaña y cross-selling.` : 'Ninguna promesa por impulsar.', true)}
             ${bloque(`4 · Mantener: ${ma.length} producto${ma.length === 1 ? '' : 's'}`, 'Estrellas y estables: sin cambios, asegurar el abasto.')}</div></div>`;
         const fila = x => { const t = textoProd(x), pri = x.gr === 'p' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'i' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Impulsar</span>' : x.gr === 'r' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Revisar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Mantener</span>';
-            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem]">${esc(x.p.n)}<div class="text-xs text-slate-500 font-normal">${esc(x.p.sku)} · ${esc(x.p.cat)}</div></td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('prod:' + x.p.sku, { g: x.p.g }, SEG_PROD))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.p.v)}</b><div class="text-xs text-slate-500">${g2(x.p.g)}</div></td><td class="px-2 py-2"><button type="button" onclick="accionProd(${L.indexOf(x)})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
+            return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem]">${esc(x.p.n)}<div class="text-xs text-slate-500 font-normal">${esc(x.p.sku)} · ${esc(x.p.cat)}</div></td><td data-l="Qué pasa" class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td data-l="Qué hacer" class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('prod:' + x.p.sku, { g: x.p.g }, SEG_PROD))}</td><td data-l="Prioridad y por qué" class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td data-l="Cifras" class="px-2 py-2 whitespace-nowrap"><b>${fmtM(x.p.v)}</b><div class="text-xs text-slate-500">${g2(x.p.g)}</div></td><td class="px-2 py-2"><button type="button" onclick="accionProd(${L.indexOf(x)})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button></td></tr>`; };
         const g2 = g => g === null || g === undefined ? 'sin base' : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(0)} %`;
-        const grupos = ['p', 'i', 'r', 'm'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoProdAbierto(g);
-            return `<tr class="cursor-pointer select-none" onclick="alternarGrupoProd('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_PROD[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_PROD[g][0]} · ${its.length} producto${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_PROD[g][2]}</span></td></tr>` + (ab ? its.sort((a, b) => b.p.v - a.p.v).slice(0, g === 'm' ? 25 : 60).map(fila).join('') : ''); }).join('');
-        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Productos por acción</h3><p class="text-xs text-slate-500">Se agrupan por su tipo (estrella, ancla, promesa, rezagado), su cambio contra el ritmo normal y su racha semanal. No hay inventario en los datos: se confirma con Abasto. Los umbrales son una propuesta por validar. La tabla completa está debajo.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Producto</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
+        const grupos = ['p', 'i', 'r', 'm'].filter(g => !flp || flp === g).map(g => { const its = por(g); if (!its.length) return ''; const ab = flp ? true : grupoProdAbierto(g);
+            return `<tr class="gh cursor-pointer select-none" onclick="alternarGrupoProd('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_PROD[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_PROD[g][0]} · ${its.length} producto${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${GRUPOS_PROD[g][2]}</span></td></tr>` + (ab ? its.sort((a, b) => b.p.v - a.p.v).slice(0, g === 'm' ? 25 : 60).map(fila).join('') : ''); }).join('');
+        return `${hoy}<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" data-pdf-ocultar="true"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Productos por acción</h3><p class="text-xs text-slate-500">Se agrupan por su tipo (estrella, ancla, promesa, rezagado), su cambio contra el ritmo normal y su racha semanal. No hay inventario en los datos: se confirma con Abasto. Los umbrales son una propuesta por validar. La tabla completa está debajo.</p></div><div class="overflow-x-auto"><table class="tabla-cards w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Producto</th><th class="px-2 py-2">Qué pasa</th><th class="px-2 py-2">Qué hacer</th><th class="px-2 py-2">Prioridad y por qué</th><th class="px-2 py-2">Cifras</th><th class="px-2 py-2"></th></tr></thead><tbody>${grupos}</tbody></table></div></div>`;
     }
     function planSinMov(A) {
         const sm = A.sinMov.lista; if (!sm.length) return '';
@@ -1485,7 +1499,7 @@
                     <div class="text-xs text-slate-500 mt-1">${esc(a.creada)}${a.responsable ? ' · ' + esc(a.responsable) : ''}${a.fechaCompromiso ? ' · Compromiso: ' + esc(a.fechaCompromiso) : ''}</div>${a.resultado ? `<div class="text-xs text-emerald-700 mt-0.5">Resultado: ${esc(a.resultado)}</div>` : ''}</div>
                 <div class="flex items-center gap-2 shrink-0"><select onchange="cambiarEstatus('${a.id}', this.value)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold ${color[a.estatus]}">${['Pendiente', 'En proceso', 'Completada'].map(e => `<option ${e === a.estatus ? 'selected' : ''}>${e}</option>`).join('')}</select>
                     <button type="button" onclick="editarAccion('${a.id}')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Editar</button>
-                    <button type="button" onclick="eliminarAccion('${a.id}')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs text-slate-500 hover:bg-slate-50" title="Eliminar">🗑</button></div></li>`).join('');
+                    <button type="button" onclick="eliminarAccion('${a.id}')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs text-slate-500 hover:bg-slate-50" title="Eliminar" aria-label="Eliminar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></li>`).join('');
         document.getElementById('panel-acciones').innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div class="space-y-3">${panelAlertas('Alertas activas · de mayor a menor impacto', A.alertas, 'Sin alertas activas.')}</div>
@@ -1586,7 +1600,7 @@
         const id = document.getElementById('acc-id').value, existente = id ? S.acciones.find(x => x.id === id) : null; accExtra(datos, existente);
         if (existente) Object.assign(existente, datos);
         else S.acciones.unshift({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), creada: hoyISO(), ...datos });
-        cerrarAccion(); persistirEstado(); renderTodo(); toast(existente ? '✅ Acción actualizada.' : '✅ Acción registrada.');
+        cerrarAccion(); persistirEstado(); renderTodo(); toast(existente ? 'Acción actualizada.' : 'Acción registrada.');
     }
     function cambiarEstatus(id, est) { const a = S.acciones.find(x => x.id === id); if (a) { a.estatus = est; accFecha(a); persistirEstado(); renderTodo(); } }
     function eliminarAccion(id) { if (!confirm('¿Eliminar esta acción?')) return; S.acciones = S.acciones.filter(a => a.id !== id); persistirEstado(); renderTodo(); }
@@ -1629,7 +1643,7 @@
                 ${S.mm.auto ? '<span class="ml-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-extrabold">PRESELECCIONADA</span>' : `<button type="button" onclick="usarRecomendadaMetas()" class="ml-1 px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Usar la recomendada</button>`}</div>
             ${r.errores ? `<div class="mt-3"><div class="text-xs font-bold text-slate-700 mb-1">¿Qué base habría acertado mejor? <span class="font-normal text-slate-500">Error = puntos de participación mal asignados (menos es mejor)</span></div>
                 <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-1.5 text-left">Mes</th><th class="px-3 py-1.5 text-right">Últimos 3 meses</th><th class="px-3 py-1.5 text-right">Mismo mes año ant.</th><th class="px-3 py-1.5 text-right">Mezcla 50/50</th></tr></thead><tbody class="divide-y divide-slate-100">
-                ${[...r.back.map(x => [etiquetaMes(x.mes), x.e3, x.ey, x.em]), ['Error medio', r.errores['3m'], r.errores.ly, r.errores.mezcla]].map((f, i, a) => { const mn = Math.min(f[1], f[2], f[3]); const c = v => `<td class="px-3 py-1.5 text-right ${v === mn ? 'font-bold text-emerald-700' : ''}">${v.toFixed(1)} pp${v === mn ? ' ✓' : ''}</td>`; return `<tr class="${i === a.length - 1 ? 'bg-slate-50 font-extrabold' : ''}"><td class="px-3 py-1.5">${f[0]}</td>${c(f[1])}${c(f[2])}${c(f[3])}</tr>`; }).join('')}</tbody></table></div></div>` : ''}`;
+                ${[...r.back.map(x => [etiquetaMes(x.mes), x.e3, x.ey, x.em]), ['Error medio', r.errores['3m'], r.errores.ly, r.errores.mezcla]].map((f, i, a) => { const mn = Math.min(f[1], f[2], f[3]); const c = v => `<td class="px-3 py-1.5 text-right ${v === mn ? 'font-bold text-emerald-700' : ''}">${v.toFixed(1)} pp${v === mn ? ' (mejor)' : ''}</td>`; return `<tr class="${i === a.length - 1 ? 'bg-slate-50 font-extrabold' : ''}"><td class="px-3 py-1.5">${f[0]}</td>${c(f[1])}${c(f[2])}${c(f[3])}</tr>`; }).join('')}</tbody></table></div></div>` : ''}`;
         document.getElementById('metas-tbody').innerHTML = nombres.map((n, i) => `<tr><td class="px-3 py-2 font-bold text-slate-900">${esc(n)}</td><td class="px-3 py-2 text-right num-tabular">${b.l3 ? fmtP(b.l3[i]) : '—'}</td><td class="px-3 py-2 text-right num-tabular">${b.ly ? fmtP(b.ly[i]) : '—'}</td><td class="px-3 py-2 text-right num-tabular" data-b="${i}"></td>
             <td class="px-3 py-2 text-right"><input type="number" step="0.1" data-i="${i}" value="${S.mm.aj[n] || 0}" oninput="editarAjusteMeta(${i}, this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right text-sm"></td>
             <td class="px-3 py-2 text-right num-tabular font-bold" data-f="${i}"></td><td class="px-3 py-2 text-right num-tabular font-bold" data-m="${i}"></td><td class="px-3 py-2 text-right num-tabular" data-v="${i}"></td><td class="px-3 py-2 text-right num-tabular font-bold" data-c="${i}"></td></tr>`).join('');
@@ -1654,7 +1668,7 @@
     function guardarMetas() {
         const aj = {}; Object.entries(S.mm.aj).forEach(([k, v]) => { if (v) aj[k] = v; }); if (Object.keys(aj).length) S.metas[S.mes] = aj; else delete S.metas[S.mes];
         if (S.mm.auto) delete S.metasCfg[S.mes]; else S.metasCfg[S.mes] = { modo: S.mm.modo, peso: S.mm.peso };
-        cerrarMetas(); persistirEstado(); renderTodo(); toast('🎯 Metas por categoría guardadas.');
+        cerrarMetas(); persistirEstado(); renderTodo(); toast('Metas por categoría guardadas.');
     }
     function descargarTopBottom() {
         const A = A_ULTIMO; const f = [['Grupo', 'SKU', 'Producto', 'Categoría', 'Venta', 'Venta_benchmark', 'Cambio']];
@@ -1686,7 +1700,7 @@
                 for (let a = ini; a <= fin; a = addDias(a, 31)) {
                     const b = addDias(a, 30) < fin ? addDias(a, 30) : fin;
                     for (const tabla of ['comercial_registros', 'comercial_dia', 'comercial_lineas']) { const { error } = await NUBE.client.from(tabla).delete().gte('fecha', a).lte('fecha', b); if (error) throw error; }
-                    nubeEstado(`☁️ Borrando hasta ${fechaCorta(b)}…`);
+                    nubeEstado(`Borrando hasta ${fechaCorta(b)}…`);
                 }
                 if (todo) { for (const tabla of ['comercial_registros', 'comercial_dia', 'comercial_lineas']) { const { error } = await NUBE.client.from(tabla).delete().lt('fecha', ini); if (error) throw error; const r2 = await NUBE.client.from(tabla).delete().gt('fecha', fin); if (r2.error) throw r2.error; } }
             }
@@ -1695,9 +1709,9 @@
             S.registros = S.registros.filter(r => !dentro(r)); S.dias = S.dias.filter(r => !dentro(r)); S.sinMov = null; S.shareBase = {}; S.shareMes = {}; S.shareMesCargado = {};
             if (todo) { S.snap = { cross: null, recompra: null }; S.rangoMin = null; S.rangoMax = null; S.mes = null; S.corte = null; }
             else if (S.dias.length) { S.rangoMin = S.dias.reduce((m, r) => r.f < m ? r.f : m, '9999'); S.rangoMax = S.dias.reduce((m, r) => r.f > m ? r.f : m, '0000'); }
-            IG.raw = null; COBC = null; guardarCacheLocal(); persistirEstado(); cerrarBorrar(); renderTodo(); nubeEstado(NUBE.activo ? '☁️ Sincronizado' : 'Modo local', 'ok');
+            IG.raw = null; COBC = null; guardarCacheLocal(); persistirEstado(); cerrarBorrar(); renderTodo(); nubeEstado(NUBE.activo ? 'Sincronizado' : 'Modo local', 'ok');
             if (NUBE.activo && !S.demo) { await cargarRegistrosNube(); renderTodo(); await cargarDerivados(); }
-            toast(todo ? '🗑 Se borraron todos los datos comerciales.' : `🗑 Se borraron los datos del ${fechaCorta(desde)} al ${fechaCorta(hasta)}.`);
+            toast(todo ? 'Se borraron todos los datos comerciales.' : `Se borraron los datos del ${fechaCorta(desde)} al ${fechaCorta(hasta)}.`);
         } catch (e) { console.error(e); err.textContent = 'No se pudo borrar. Revisa tu conexión e inténtalo de nuevo.'; }
         finally { btn.disabled = false; btn.textContent = 'Borrar definitivamente'; }
     }
@@ -1883,12 +1897,12 @@
                 let hechas = 0; const total = [...por.values()].reduce((s, a) => s + Math.ceil(a.length / 150), 0);
                 for (const [cat, skus] of por) for (let i = 0; i < skus.length; i += 150) {
                     let q = NUBE.client.from('comercial_registros').update({ categoria: cat }).in('sku', skus.slice(i, i + 150)); if (!sobre) q = q.eq('categoria', 'Sin categoría');
-                    const { error } = await q; if (error) throw error; nubeEstado(`☁️ Aplicando catálogo ${++hechas} / ${total}…`);
+                    const { error } = await q; if (error) throw error; nubeEstado(`Aplicando catálogo ${++hechas} / ${total}…`);
                 }
-                nubeEstado('☁️ Sincronizado', 'ok'); S.shareBase = {}; S.shareMes = {}; S.shareMesCargado = {}; await cargarRegistrosNube();
+                nubeEstado('Sincronizado', 'ok'); S.shareBase = {}; S.shareMes = {}; S.shareMesCargado = {}; await cargarRegistrosNube();
             }
-            cerrarCatalogo(); renderTodo(); await cargarDerivados(); toast('✅ Catálogo de categorías aplicado.');
-        } catch (e) { console.error(e); toast('❌ No se pudo aplicar el catálogo en la nube. Inténtalo de nuevo.'); }
+            cerrarCatalogo(); renderTodo(); await cargarDerivados(); toast('Catálogo de categorías aplicado.');
+        } catch (e) { console.error(e); toast('No se pudo aplicar el catálogo en la nube. Inténtalo de nuevo.'); }
         finally { btn.disabled = false; btn.textContent = 'Aplicar catálogo'; }
     }
         function procesarArchivo(ev) {
@@ -1910,10 +1924,10 @@
                 const catalogo = detectarCatalogo(wb);
                 if (catalogo) { window._catalogo = { nombre: file.name, ...catalogo }; abrirCatalogo(); return; }
                 const res = parsearLibro(wb);
-                if (!res.registros.length) { toast(`❌ Importación rechazada: ${res.advertencias[0] || 'no se encontraron filas válidas.'}`); return; }
+                if (!res.registros.length) { toast(`Importación rechazada: ${res.advertencias[0] || 'no se encontraron filas válidas.'}`); return; }
                 window._pendiente = { nombre: file.name, wb, manual: {}, ...res };
                 abrirImport();
-            } catch (err) { console.error(err); toast('❌ No se pudo leer el archivo (' + (err && err.message ? err.message : 'formato no válido') + '). Verifica que sea .csv o .xlsx válido.'); }
+            } catch (err) { console.error(err); toast('No se pudo leer el archivo (' + (err && err.message ? err.message : 'formato no válido') + '). Verifica que sea .csv o .xlsx válido.'); }
             finally { ev.target.value = ''; }
         };
         reader.readAsArrayBuffer(file);
@@ -1956,8 +1970,8 @@
             S.mes = fechas[fechas.length - 1].slice(0, 7); S.corte = fechas[fechas.length - 1];
             if (!S.rangoMin || fechas[0] < S.rangoMin) S.rangoMin = fechas[0]; if (!S.rangoMax || fechas[fechas.length - 1] > S.rangoMax) S.rangoMax = fechas[fechas.length - 1];
             S.sinMov = null; IG.raw = null; COBC = null; guardarCacheLocal(); persistirEstado(); cerrarImport(); renderTodo(); await cargarPlanNube(); await cargarDerivados();
-            toast(ok ? `✅ ${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} y guardados en la nube.` : `✅ ${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} (solo en este equipo).`);
-        } catch (e) { console.error(e); toast('❌ No se pudo guardar la importación en la nube. No se aplicó ningún cambio.'); }
+            toast(ok ? `${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} y guardados en la nube.` : `${fmtN(p.registros.length)} registros importados${solo ? ' (solo días nuevos)' : ''} (solo en este equipo).`);
+        } catch (e) { console.error(e); toast('No se pudo guardar la importación en la nube. No se aplicó ningún cambio.'); }
         finally { btn.disabled = false; btn.textContent = 'Confirmar e importar'; }
     }
 
@@ -2030,7 +2044,7 @@
         // Conciliación con la Revisión Diaria
         const C = M.conciliacion; C.titulo = 'Comercial y Revisión Diaria'; C.colA = 'Dato'; C.colB = 'Fuente';
         C.nota = 'Desde ahora la Revisión Diaria lee de Comercial la venta y los pedidos de cada día: no se capturan allá, así que no hay diferencias que conciliar. Lo que cargues aquí se refleja allá al abrirla.';
-        C.filas.push({ medida: 'Venta y pedidos', canal: 'Todos', a: 'Comercial', b: 'Revisión Diaria la lee', dif: '', tono: 'ok', estado: '✓ Unificado' });
+        C.filas.push({ medida: 'Venta y pedidos', canal: 'Todos', a: 'Comercial', b: 'Revisión Diaria la lee', dif: '', tono: 'ok', estado: 'Unificado' });
         const mp = [...new Set(Object.keys(S.planDia).map(k => k.split('|')[1].slice(0, 7)))].sort();
         C.hallazgos.push(mp.length ? { tono: 'ok', titulo: `Plan de ventas cargado en la Revisión Diaria: ${mp.length} mes(es)`, detalle: `${mp[0]} → ${mp[mp.length - 1]}. Las metas por categoría se calculan sobre ese plan.` } : { tono: 'warn', titulo: 'No hay plan de ventas en la Revisión Diaria', detalle: 'Sin plan no hay metas por categoría ni pacing.' });
         M.ajustes = [{ k: 'atrasoMax', etiqueta: 'Atraso máximo de carga', desc: 'La venta llega a día vencido: con 1, lo último cargado debe ser de ayer', valor: aj.atrasoMax, unidad: 'días' },
@@ -2043,7 +2057,7 @@
         reconocer(id) { igCfg().rec[id] = { f: hoyISO() }; persistirEstado(); igRepintar(); },
         quitarReconocido(id) { delete igCfg().rec[id]; persistirEstado(); igRepintar(); },
         crearAccion(p) { abrirAccion(JSON.stringify(p)); },
-        guardarAjustes(o) { const c = igCfg(); c.aj = { ...o }; persistirEstado(); IG.modelo = construirIntegridad(IG.raw); igRepintar(); toast('✅ Ajustes guardados.'); },
+        guardarAjustes(o) { const c = igCfg(); c.aj = { ...o }; persistirEstado(); IG.modelo = construirIntegridad(IG.raw); igRepintar(); toast('Ajustes guardados.'); },
         restablecer() { igCfg().aj = {}; persistirEstado(); IG.modelo = construirIntegridad(IG.raw); igRepintar(); },
         descargarCSV(nombre, filas) { descargarCSV(nombre, filas); },
         recalcular() { IG.raw = null; refrescarIntegridad(true); }
@@ -2079,8 +2093,8 @@
         const nombre = MES_C[Number(k.slice(5)) - 1]; if (!m) return ['no', nombre, 'Sin datos de este mes'];
         const hoy = hoyISO(), ayer = addDias(hoy, -1), esp = k === ayer.slice(0, 7) ? ayer : k > ayer.slice(0, 7) ? m.fin : finMes(k), d = f => Number(f.slice(8)), tol = 3, dd = n => String(n).padStart(2, '0');
         const fi = d(m.ini) > 1 + tol ? `del 01 al ${dd(d(m.ini) - 1)}` : null, ff = d(m.fin) < d(esp) - tol ? `del ${dd(d(m.fin) + 1)} al ${dd(d(esp))}` : null;
-        if (!fi && !ff) return ['ok', nombre + ' ✓', 'Completo'];
-        return ['par', `${nombre} ⚠ ${dd(d(m.ini))}–${dd(d(m.fin))}`, 'Faltan ' + [fi, ff].filter(Boolean).join(' y ') + ' de ' + MESES[Number(k.slice(5)) - 1].toLowerCase()];
+        if (!fi && !ff) return ['ok', nombre + ' completo', 'Completo'];
+        return ['par', `${nombre} incompleto ${dd(d(m.ini))}–${dd(d(m.fin))}`, 'Faltan ' + [fi, ff].filter(Boolean).join(' y ') + ' de ' + MESES[Number(k.slice(5)) - 1].toLowerCase()];
     }
     function pintarPanelDatosC() {
         if (S.vista !== 'config') return; const host = document.getElementById('panel-config'); if (!host) return; let d = host.querySelector(':scope > #datos-cargados'); if (!d) { d = document.createElement('div'); d.id = 'datos-cargados'; host.prepend(d); }
@@ -2091,7 +2105,7 @@
         const cuerpo = c.estado === 'cargando' ? '<p class="mt-2 text-xs text-slate-500">Consultando lo que hay cargado…</p>' : c.estado === 'error' ? '<p class="mt-2 text-xs text-rose-700">No se pudo consultar lo cargado. Intenta de nuevo.</p>' : !c.desde ? '<p class="mt-2 text-xs text-slate-600">Sin datos todavía. Carga un archivo para empezar.</p>'
             : `<p class="mt-1 text-sm font-extrabold text-slate-900">${fechaCorta(c.desde)}/${c.desde.slice(0, 4)} → ${fechaCorta(c.hasta)}/${c.hasta.slice(0, 4)}</p><p class="text-xs text-slate-500">${fmtN(c.filas)} registros día-canal</p><div class="mt-2 flex flex-wrap gap-1">${chips}</div>${faltan.length ? `<p class="mt-1 text-xs text-amber-800">${faltan.slice(0, 2).map(esc).join(' · ')}</p>` : ''}`;
         d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas y canales que trae.</p></div>
-            <div class="mt-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm max-w-xl"><h4 class="text-sm font-extrabold text-slate-900">🛒 Ventas de Comercial</h4>${cuerpo}<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="${abrir}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar ${c.desde ? 'más ' : ''}datos</button>${c.desde ? '<button type="button" onclick="abrirBorrar()" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">🗑 Borrar…</button>' : ''}</div></div></div>`;
+            <div class="mt-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm max-w-xl"><h4 class="text-sm font-extrabold text-slate-900"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.5 12h10L20 7H6M9 20h.01M17 20h.01"/></svg> Ventas de Comercial</h4>${cuerpo}<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="${abrir}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar ${c.desde ? 'más ' : ''}datos</button>${c.desde ? '<button type="button" onclick="abrirBorrar()" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Borrar…</button>' : ''}</div></div></div>`;
     }
 
 
@@ -2215,7 +2229,7 @@
         if (!m) {
             m = document.createElement('div'); m.id = 'modal-exportar'; m.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4';
             m.innerHTML = `<div class="w-full max-w-md rounded-3xl bg-white shadow-2xl p-5 sm:p-6 space-y-4">
-                <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold text-slate-900">📥 Exportar datos</h3><p class="text-xs text-slate-500 mt-0.5">${EXPORT_CFG.ayuda}</p></div><button type="button" onclick="cerrarExportar()" class="text-slate-500 hover:text-slate-700 text-xl leading-none" aria-label="Cerrar">✕</button></div>
+                <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold text-slate-900"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> Exportar datos</h3><p class="text-xs text-slate-500 mt-0.5">${EXPORT_CFG.ayuda}</p></div><button type="button" onclick="cerrarExportar()" class="text-slate-500 hover:text-slate-700 text-xl leading-none" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
                 <label class="block text-xs font-bold text-slate-600">Periodo
                     <select id="exp-rango" onchange="document.getElementById('exp-fechas').classList.toggle('hidden', this.value !== 'custom')" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"><option value="todo">Todo el historial en la nube</option><option value="mes">Mes activo</option><option value="custom">Rango de fechas…</option></select></label>
                 <div id="exp-fechas" class="hidden grid grid-cols-2 gap-3"><label class="block text-xs font-bold text-slate-600">Desde<input id="exp-desde" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></label><label class="block text-xs font-bold text-slate-600">Hasta<input id="exp-hasta" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></label></div>
@@ -2236,8 +2250,8 @@
         if (rango === 'mes') { if (!S.mes) { msg.textContent = 'No hay un mes activo.'; return; } desde = `${S.mes}-01`; hasta = finMes(S.mes); }
         if (rango === 'custom') { desde = document.getElementById('exp-desde').value; hasta = document.getElementById('exp-hasta').value; if (!desde || !hasta || desde > hasta) { msg.textContent = 'Indica un rango de fechas válido.'; return; } }
         btn.disabled = true; btn.textContent = 'Preparando…'; msg.textContent = 'Leyendo datos…';
-        try { const n = await EXPORT_CFG.exportar(desde, hasta, formato, msg); if (n === 0) msg.textContent = 'No hay datos en ese periodo.'; else { toast(`📥 Exportado: ${fmtN(n)} filas.${EXPORT_CFG.nota || ''}`); EXPORT_CFG.nota = ''; cerrarExportar(); } }
-        catch (e) { console.error(e); msg.textContent = '❌ No se pudo exportar' + (e && (e.message || e.code) ? ': ' + String(e.message || e.code).slice(0, 140) : '') + '. Si es un error de conexión, inténtalo de nuevo.'; }
+        try { const n = await EXPORT_CFG.exportar(desde, hasta, formato, msg); if (n === 0) msg.textContent = 'No hay datos en ese periodo.'; else { toast(`Exportado: ${fmtN(n)} filas.${EXPORT_CFG.nota || ''}`); EXPORT_CFG.nota = ''; cerrarExportar(); } }
+        catch (e) { console.error(e); msg.textContent = 'No se pudo exportar' + (e && (e.message || e.code) ? ': ' + String(e.message || e.code).slice(0, 140) : '') + '. Si es un error de conexión, inténtalo de nuevo.'; }
         finally { btn.disabled = false; btn.textContent = 'Descargar'; }
     }
     function hojaXlsx(wb, nombre, filas) { const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols'] = filas[0].map((h, i) => ({ wch: Math.min(40, Math.max(String(h).length + 2, ...filas.slice(1, 60).map(f => String(f[i] ?? '').length + 1))) })); XLSX.utils.book_append_sheet(wb, ws, nombre); }
@@ -2299,7 +2313,7 @@
             [base, 'Web', 'P-10002', 'C-77b2', 'MED-014', 'Analgésico 500 mg 20 tab', 'Medicamentos', 2, 60], [base, 'App', 'P-10003', 'C-1c9d', 'BEB-003', 'Pañal etapa 3 mega 80 pzas', 'Bebé y maternidad', 1, 360],
             [base, 'App', 'P-10003', 'C-1c9d', 'BEB-011', 'Toallitas húmedas 240 pzas', 'Bebé y maternidad', 2, 200], [base, 'WhatsApp', 'P-10004', 'C-5e44', 'VIT-005', 'Vitamina D3 2000 UI 60 cáps', 'Vitaminas y suplementos', 1, 190],
             [base, 'Llamadas', 'P-10005', 'C-90aa', 'DIS-008', 'Baumanómetro de brazo', 'Dispositivos médicos', 1, 1500]];
-        descargarCSV('Machote_Comercial.csv', filas); toast('🧾 Machote descargado: una fila por línea de pedido.');
+        descargarCSV('Machote_Comercial.csv', filas); toast('Machote descargado: una fila por línea de pedido.');
     }
 
     // =====================================================================
@@ -2389,10 +2403,10 @@
             if (!S.rangoMax) { S.registros = []; S.dias = []; return; }
             if (!S.mes) S.mes = S.rangoMax.slice(0, 7);
             const desde = addDias(`${S.mes}-01`, -35), hasta = finMes(S.mes);
-            nubeEstado('☁️ Cargando datos…');
+            nubeEstado('Cargando datos…');
             const [dias, regs] = await Promise.all([paginar('comercial_dia', desde, hasta, 'canal'), paginar('comercial_registros', desde, hasta, 'sku')]);
-            S.dias = dias.map(filaDiaDeBD); S.registros = regs.map(filaRegDeBD); nubeEstado('☁️ Sincronizado', 'ok');
-        } catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: no se pudieron cargar los datos', 'error'); }
+            S.dias = dias.map(filaDiaDeBD); S.registros = regs.map(filaRegDeBD); nubeEstado('Sincronizado', 'ok');
+        } catch (e) { console.error(e); nubeEstado('Sin conexión: no se pudieron cargar los datos', 'error'); }
     }
     // Plan de venta diario de la Revisión Diaria (tablero_estado.historico[mes][canal][día].ventaPlan)
     async function cargarPlanNube() {
@@ -2432,7 +2446,7 @@
     async function subirNube(p, solo) {
         if (!NUBE.activo) return false;
         const fechas = p.registros.map(r => r.f).sort(), canales = [...new Set(p.dias.map(d => d.c))];
-        nubeEstado('☁️ Preparando…');
+        nubeEstado('Preparando…');
         if (!solo) for (const tabla of ['comercial_registros', 'comercial_dia']) {
             const { error } = await NUBE.client.from(tabla).delete().gte('fecha', fechas[0]).lte('fecha', fechas[fechas.length - 1]).in('canal', canales); if (error) throw error;
         }
@@ -2444,17 +2458,17 @@
         for (let i = 0; i < lin.length; i += 1000) {
             const lote = lin.slice(i, i + 1000).map(([f, c, ped, sku, n, cat, u, v, cli]) => ({ fecha: f, canal: c, pedido_id: ped, cliente_id: cli || '', sku, producto: n || '', categoria: cat || 'Sin categoría', unidades: u, venta: v }));
             const { error } = await NUBE.client.from('comercial_lineas').insert(lote); if (error) throw error;
-            nubeEstado(`☁️ Guardando líneas ${Math.min(i + 1000, lin.length)} / ${lin.length}…`);
+            nubeEstado(`Guardando líneas ${Math.min(i + 1000, lin.length)} / ${lin.length}…`);
         }
         const filasD = p.dias.map(d => ({ fecha: d.f, canal: d.c, pedidos: d.p, unidades: d.u, venta: Math.round(d.v * 100) / 100 }));
         const { error: eD } = await NUBE.client.from('comercial_dia').upsert(filasD, { onConflict: 'fecha,canal' }); if (eD) throw eD;
         const filas = p.registros.map(r => ({ fecha: r.f, canal: r.c, sku: r.sku, producto: r.n, categoria: r.cat, unidades: r.u, venta: Math.round(r.v * 100) / 100, pedidos: r.p }));
         for (let i = 0; i < filas.length; i += 1000) {
             const { error } = await NUBE.client.from('comercial_registros').upsert(filas.slice(i, i + 1000), { onConflict: 'fecha,canal,sku' }); if (error) throw error;
-            nubeEstado(`☁️ Subiendo ${fmtN(Math.min(i + 1000, filas.length))} / ${fmtN(filas.length)}…`);
+            nubeEstado(`Subiendo ${fmtN(Math.min(i + 1000, filas.length))} / ${fmtN(filas.length)}…`);
         }
         if (!solo) TURSO.espejoComercial(NUBE.client, fechas[0], fechas[fechas.length - 1], canales);   // copia a Turso en segundo plano (solo si el modo es doble o turso)
-        nubeEstado('☁️ Sincronizado', 'ok'); return true;
+        nubeEstado('Sincronizado', 'ok'); return true;
     }
     async function cargarEstadoNube() {
         const { data, error } = await NUBE.client.from('comercial_estado').select('*').eq('id', 'principal').maybeSingle(); if (error) throw error;
@@ -2466,13 +2480,13 @@
     function persistirEstado() { guardarCacheLocal(); if (!NUBE.activo || S.demo) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800); }
     async function guardarEstadoNube() {
         NUBE.timer = null; if (NUBE.guardando) { NUBE.timer = setTimeout(guardarEstadoNube, 1500); return; }
-        NUBE.guardando = true; nubeEstado('☁️ Guardando…');
+        NUBE.guardando = true; nubeEstado('Guardando…');
         try {
             const { data, error } = await NUBE.client.from('comercial_estado').update({ acciones: S.acciones, config: { ...S.config, metas: S.metas, metasCfg: S.metasCfg }, snapshots: S.snap, version: NUBE.version + 1, actualizado_en: new Date().toISOString() })
                 .eq('id', 'principal').eq('version', NUBE.version).select('version'); if (error) throw error;
-            if (!data || !data.length) { await cargarEstadoNube(); renderTodo(); nubeEstado('⚠️ Otro usuario modificó los datos', 'error'); toast('⚠️ Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
-            else { NUBE.version = data[0].version; nubeEstado('☁️ Sincronizado', 'ok'); refrescarChipAcciones(); }
-        } catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
+            if (!data || !data.length) { await cargarEstadoNube(); renderTodo(); nubeEstado('Otro usuario modificó los datos', 'error'); toast('Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
+            else { NUBE.version = data[0].version; nubeEstado('Sincronizado', 'ok'); refrescarChipAcciones(); }
+        } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
     }
         function nubeOverlay(mostrar, error) {
         const o = document.getElementById('nube-overlay'); o.classList.toggle('hidden', !mostrar); o.classList.toggle('flex', mostrar);
@@ -2497,7 +2511,7 @@
     async function nubeEntrar() {
         NUBE.activo = true; nubeOverlay(false);
         await cargarEstadoNube(); await cargarRegistrosNube(); await cargarPlanNube(); renderTodo(); refrescarChipAcciones(); await cargarDerivados();
-        if (!S.dias.length) nubeEstado('☁️ Conectado (aún sin datos comerciales)', 'ok');
+        if (!S.dias.length) nubeEstado('Conectado (aún sin datos comerciales)', 'ok');
     }
         async function nubeArrancar() {
         if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
@@ -2583,7 +2597,7 @@
 
     async function descargarPDF() {
         const btn = document.getElementById('btn-pdf'), label = document.getElementById('btn-pdf-label');
-        if (!window.htmlToImage || !window.jspdf) { toast('⚠️ No se pudieron cargar las librerías del PDF. Revisa tu conexión.'); return; }
+        if (!window.htmlToImage || !window.jspdf) { toast('No se pudieron cargar las librerías del PDF. Revisa tu conexión.'); return; }
         if (!S.dias.length) { toast('Carga datos (o entra a la demostración) antes de descargar el PDF.'); return; }
         btn.disabled = true; label.textContent = 'Generando…';
         try {
@@ -2598,8 +2612,8 @@
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ orientation: ancho > altoFinal ? 'landscape' : 'portrait', unit: 'px', format: [ancho, altoFinal], compress: true });
             pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, ancho, altoFinal);
-            pdf.save(`Comercial_${S.mes}_corte_${S.corte}.pdf`); toast('📄 PDF descargado.');
-        } catch (e) { console.error(e); toast('❌ No se pudo generar el PDF.'); }
+            pdf.save(`Comercial_${S.mes}_corte_${S.corte}.pdf`); toast('PDF descargado.');
+        } catch (e) { console.error(e); toast('No se pudo generar el PDF.'); }
         finally { document.body.classList.remove('pdf-modo'); if (S.chart) S.chart.resize(); btn.disabled = false; label.textContent = 'Descargar PDF'; }
     }
 

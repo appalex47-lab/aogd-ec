@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 120 de 120 verificaciones aprobadas (ejecución del 2026-12-08).** Verificaciones fallidas: ninguna.
+**Resultado: 121 de 121 verificaciones aprobadas (ejecución del 2026-12-08).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -128,6 +128,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C118 | Comercial: «Últimos 7/14 días» solo se activa cuando el mes ya lleva esos días (antes, «Mes a la fecha») y la gráfica diaria sube debajo de las tarjetas |
 | C119 | Comercial: pronóstico de cierre homologado con la Revisión Diaria (ritmo mezclado con el plan y rango), día de corte incompleto detectado por día de la semana y sin texto ni código de integridad retirados |
 | C120 | Comercial: «ritmo normal» escalado por día de la semana, piso de volumen (menos de 1 % de la venta queda sin clasificar y sin alerta) y «Impulsar»/«Vigilar» contando categorías |
+| C121 | Comercial: acabado con iconos SVG sin emojis, recuadros que filtran la lista, cifras completas plegadas, tarjetas a 390 px y «Ver todas» en las alertas del Resumen |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -202,4 +203,4 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
 - C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos esté en una tarjeta visible con el detalle por driver cerrado.
-- Se agregan C106 a C120 para lo nuevo de la Revisión Diaria.
+- Se agregan C106 a C121 para lo nuevo de la Revisión Diaria.
