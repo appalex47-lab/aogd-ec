@@ -362,8 +362,11 @@
     const sumaDias = rows => rows.reduce((t, r) => { t.p += r.p; t.u += r.u; t.v += r.v; return t; }, { p: 0, u: 0, v: 0 });
     const deltaRel = (act, base) => (act === null || base === null || base === undefined || base === 0) ? null : ((act - base) / base) * 100;
 
+    // «Últimos N días» solo cuenta días del mes activo: mientras el mes lleve menos de N días se usa «Mes a la fecha» (no se mezclan días del mes anterior)
+    const diaDelCorte = () => S.corte && S.corte.slice(0, 7) === S.mes ? Number(S.corte.slice(8, 10)) : 99;
+    const VEN = () => (typeof S.ventana === 'number' && S.ventana > 1 && diaDelCorte() < S.ventana) ? 'mtd' : S.ventana;
     function ventanas() {
-        const mtd = S.ventana === 'mtd' && S.corte >= `${S.mes}-01`, ini = mtd ? `${S.mes}-01` : addDias(S.corte, -((S.ventana === 'mtd' ? 7 : S.ventana) - 1));
+        const mtd = VEN() === 'mtd' && S.corte >= `${S.mes}-01`, ini = mtd ? `${S.mes}-01` : addDias(S.corte, -((VEN() === 'mtd' ? 7 : VEN()) - 1));
         const fin = S.corte, bFin = addDias(ini, -1), bIni = addDias(ini, -28);
         const enA = r => r.f >= ini && r.f <= fin, enB = r => r.f >= bIni && r.f <= bFin && !Seguimiento.eventoEn(r.f);   // los días de eventos no entran al benchmark
         const dA = S.dias.filter(r => enA(r) && okC(r.c)), dB = S.dias.filter(r => enB(r) && okC(r.c));
@@ -692,7 +695,7 @@
         return out;
     }
     function resumenNarrativo(A) {
-        const partes = [], per = S.ventana === 'mtd' ? 'En lo que va del mes' : S.ventana === 1 ? 'En el día de corte' : `En los últimos ${S.ventana} días`;
+        const partes = [], per = VEN() === 'mtd' ? 'En lo que va del mes' : VEN() === 1 ? 'En el día de corte' : `En los últimos ${VEN()} días`;
         const M = A.mes, planV = A.planVent;
         if (M && planV > 0) {
             const cum = A.T.v / planV * 100;
@@ -786,7 +789,7 @@
             ${bajas.length ? `<details class="mt-3" data-pdf-ocultar="true"><summary class="cursor-pointer text-xs font-bold text-slate-500">Ver ${bajas.length} de impacto bajo (variaciones normales o muy pequeñas)</summary><ul class="space-y-2 mt-2">${bajas.map(itemAlerta).join('')}</ul></details>` : ''}</div>`;
     }
     function textoVentana(V) {
-        const n = S.ventana === 'mtd' ? 'Mes a la fecha' : S.ventana === 1 ? 'Día de corte' : `Últimos ${S.ventana} días`;
+        const n = VEN() === 'mtd' ? 'Mes a la fecha' : VEN() === 1 ? 'Día de corte' : `Últimos ${VEN()} días`;
         const full = `${n}: ${fechaCorta(V.ini)} – ${fechaCorta(V.fin)} · Benchmark propio: ${fechaCorta(V.bIni)} – ${fechaCorta(V.bFin)}`;
         return `<span class="max-sm:hidden">${full}</span><span class="sm:hidden" title="${full}">${n} · vs ${fechaCorta(V.bIni)}–${fechaCorta(V.bFin)}</span>`;
     }
@@ -800,8 +803,8 @@
     }
     const sinBase = A => A.hay ? '' : '<div class="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">Faltan datos de los 28 días previos (se necesitan al menos 7 con venta): por ahora no se pueden calcular comparativos ni alertas contra el benchmark.</div>';
 
-    const esMTD = () => S.ventana === 'mtd' && S.corte >= `${S.mes}-01`;   // en 'Mes a la fecha' la ventana ya ES el acumulado del mes: no se repite
-    function nombreVentana() { return S.ventana === 'mtd' ? 'Mes a la fecha' : S.ventana === 1 ? 'Día de corte' : `Últimos ${S.ventana} días`; }
+    const esMTD = () => VEN() === 'mtd' && S.corte >= `${S.mes}-01`;   // en 'Mes a la fecha' la ventana ya ES el acumulado del mes: no se repite
+    function nombreVentana() { return VEN() === 'mtd' ? 'Mes a la fecha' : VEN() === 1 ? 'Día de corte' : `Últimos ${VEN()} días`; }
     function bloqueMeta(A) {
         const M = A.mes;
         if (!M) return '<div class="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">Meta del mes: no hay plan de venta de la Revisión Diaria para este mes. Cárgalo allá (presupuesto diario por canal) y aparecerá aquí.</div>';
@@ -909,12 +912,12 @@
             <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 sm:p-5 text-xs sm:text-sm leading-relaxed"><strong class="text-white">Resumen:</strong> ${esc(resumenNarrativo(A))}</div>
             ${bloqueMeta(A)}
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
-            ${RS.html}${resumenBrecha(A)}${mov}${resumenMezcla(A)}${resumenProductos(A)}
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
                 <h3 class="text-sm font-extrabold text-slate-900">Venta diaria del mes</h3>
                 <p class="text-xs text-slate-500 mb-3">Venta real (barras) hasta el corte contra el plan de la Revisión Diaria (línea) de todo el mes</p>
                 <div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div>
             </div>
+            ${RS.html}${resumenBrecha(A)}${mov}${resumenMezcla(A)}${resumenProductos(A)}
             ${panelAlertas('Alertas activas · de mayor a menor impacto', A.alertas, 'Sin alertas: ninguna categoría, producto o componente del ticket cae más de lo normal.', 6)}
             ${A.oportunidades.length ? `<div class="rounded-2xl bg-white border border-emerald-200 p-4 sm:p-5 shadow-sm"><h3 class="text-sm font-extrabold text-slate-900 mb-3">Oportunidades <span class="text-slate-500 font-semibold">(${A.oportunidades.length})</span></h3><ul class="space-y-2">${A.oportunidades.map(itemAlerta).join('')}</ul></div>` : ''}`;
         dibujarGrafico();
@@ -1477,7 +1480,8 @@
         sub.classList.toggle('hidden', !multi); sub.classList.toggle('flex', !!multi);
         sub.innerHTML = multi ? pasoAct.vistas.map(id => `<button type="button" onclick="cambiarVista('${id}')" aria-pressed="${S.vista === id}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${S.vista === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">${nomVista(id)}</button>`).join('') : '';
         const bc = document.getElementById('btn-config-barra'); if (bc) bc.classList.toggle('ring-2', S.vista === 'config');
-        document.getElementById('sel-ventana').value = String(S.ventana);
+        const sv = document.getElementById('sel-ventana'); [...sv.options].forEach(op => { const k = Number(op.value); if (!k || k === 1) return; const base = k === 7 ? 'Últimos 7 días' : 'Últimos 14 días', corto = diaDelCorte() < k; op.disabled = corto; op.textContent = corto ? `${base} (desde el día ${k})` : base; });
+        sv.value = String(VEN());
         document.getElementById('cfg-umbral').value = S.config.umbral; document.getElementById('cfg-ialto').value = S.config.impactoAlto;
         document.getElementById('cfg-imedio').value = S.config.impactoMedio; document.getElementById('cfg-cabeza').value = S.config.cabeza;
         document.getElementById('cfg-crec').value = S.config.crec; document.getElementById('cfg-sinmov').value = S.config.sinMovDias;
@@ -2085,7 +2089,7 @@
     function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
     function publicarResumenHoy() {
         try {
-            if (!(NUBE.activo && !S.demo && S.canal === 'Total' && S.ventana === 7) || !(S.dias.length > 0 && S.corte)) return;
+            if (!(NUBE.activo && !S.demo && S.canal === 'Total' && VEN() === 7) || !(S.dias.length > 0 && S.corte)) return;
             const items = resumenHoyItems().slice(0, 6), prev = S.config.resumenHoy, igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
             if (igual && !viejo) return;
             S.config.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Últimos 7 días · Consolidado', items }; persistirEstado();
