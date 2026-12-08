@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 125 de 125 verificaciones aprobadas (ejecución del 2026-12-08).** Verificaciones fallidas: ninguna.
+**Resultado: 126 de 126 verificaciones aprobadas (ejecución del 2026-12-08).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -133,6 +133,7 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C123 | Comercial: Cross-selling con evidencia, «Qué hacer esta semana», impacto prellenado y foto vieja; Acciones con vencidas arriba y completadas plegadas |
 | C124 | Comercial: criterios vigentes y validación en Alertas, combo por pareja real, Sin movimiento en tarjetas móviles y confirmación propia al eliminar |
 | C125 | Integridad y Seguimiento: eventos con texto veraz y confirmación, descarga con clientes con nombre obligatorio, ajustes validados y «Restablecer» con confirmación |
+| C126 | Configuración e integridad: iconos SVG, chip que cuenta cada hueco, cifras tabulares, accesibilidad y fecha local |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -207,4 +208,4 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
 - C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos esté en una tarjeta visible con el detalle por driver cerrado.
-- Se agregan C106 a C125 para lo nuevo de la Revisión Diaria.
+- Se agregan C106 a C126 para lo nuevo de la Revisión Diaria.
