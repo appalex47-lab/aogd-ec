@@ -43,8 +43,9 @@
 
     // ───────── 1. MEDIR: perfil por producto y categoría ─────────
     function ventanas(regs, V) {
-        const nA = dias(V.ini, V.fin), nB = dias(V.bIni, V.bFin);
-        return { nA, nB, esc: nA / nB };
+        const nA = dias(V.ini, V.fin); let nB = 0;
+        for (let f = V.bIni; f <= V.bFin; f = mas(f, 1)) if (!V.baseOk || V.baseOk(f)) nB++;   // los días de evento no cuentan en la base
+        return { nA, nB, esc: V.esc > 0 ? V.esc : nB > 0 ? nA / nB : 0 };
     }
     function semanas(rows, fin, n) {   // n semanas (7 días) terminando en fin; la más reciente al final
         const out = Array(n).fill(0);
@@ -70,7 +71,7 @@
     function perfil(regs, V, cfg) {
         cfg = { ...CFG, ...(cfg || {}) };
         const w = ventanas(regs, V);
-        const A = regs.filter(r => r.f >= V.ini && r.f <= V.fin), B = regs.filter(r => r.f >= V.bIni && r.f <= V.bFin);
+        const A = regs.filter(r => r.f >= V.ini && r.f <= V.fin), B = regs.filter(r => r.f >= V.bIni && r.f <= V.bFin && (!V.baseOk || V.baseOk(r.f)));
         const hist = regs.filter(r => r.f <= V.fin && r.f >= mas(V.fin, -8 * 7 + 1));
         const totA = suma(A, 'v'), totB = suma(B, 'v') * w.esc;
         const canales = [...new Set(regs.map(r => r.c))].sort();
@@ -205,6 +206,10 @@
         faltantes.push('No hay inventario, margen, precio de competencia ni campañas por producto: las causas siguen siendo hipótesis.');
         if (cae) { validar.push('Revisar el canal y el periodo donde se concentra la caída.'); if (comp) validar.push('Comparar el precio publicado con el del periodo base.'); }
         if (it.cat && cfg.regulado.test(it.cat)) hechos.push('Categoría con regulación sanitaria: las acciones deben respetar sus restricciones.');
+        if (sube && !hipotesis.length) {
+            const H = { mas_pedidos: 'Más clientes compran el producto: puede ser mayor exposición, una promoción vigente o demanda estacional.', mas_profundidad: 'Se llevan más unidades por pedido: puede ser un paquete, una oferta por volumen o compra de abasto.', precio_mezcla_alta: 'El alza viene del precio por unidad: puede ser aumento de precio o cambio de presentación, no mayor demanda.' };
+            hipotesis.push(H[causa] || 'El alza no tiene una señal dominante: puede ser demanda, exposición o una promoción.'); validar.push('Confirmar si hubo promoción, cambio de precio o de exposición en el periodo, para repetir lo que funcionó.');
+        }
         if (!hipotesis.length && cae) hipotesis.push('Sin una señal dominante: puede ser demanda, competencia o ejecución; se necesita validar.');
         return { causa, confianza, hechos, senales, hipotesis, faltantes, validar, desabasto,
             lectura: 'Los hechos salen de las ventas; las señales son patrones observados; las hipótesis no están comprobadas.' };
@@ -251,7 +256,7 @@
         else sel = [...pool].sort((a, b) => (b.d > 0 ? b.d : 0) + b.v * 0.25 - ((a.d > 0 ? a.d : 0) + a.v * 0.25))[0];
         const otros = pool.filter(c => c.c !== sel.c).sort((a, b) => b.v - a.v), apoyo = otros[0] && otros[0].v / Math.max(sel.v, 1) >= 0.25 ? otros[0] : null;
         const peso = total > 0 ? Math.round(sel.v / total * 100) : 0;
-        const motivos = [`${etiquetaCanal(sel.c)} concentra ${peso}% de la venta del producto`];
+        const motivos = [`${etiquetaCanal(sel.c)} concentra ${peso}% de la venta ${it.tipo === 'cat' ? 'de la categoría' : 'del producto'}`];
         if (sel.g !== null) motivos.push(`su venta ahí ${signo(sel.g)}`);
         if (diag.causa === 'un_canal') motivos.push('es el canal donde se concentra la caída');
         if (sel.aur && aurMed && sel.aur > aurMed * 1.15) motivos.push('con precio por unidad por encima del promedio de sus canales');
