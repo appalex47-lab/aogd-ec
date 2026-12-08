@@ -2521,7 +2521,7 @@
         const ins = await NUBE.client.from('comercial_estado').insert({ id: 'principal', acciones: S.acciones, config: { ...S.config, metas: S.metas, metasCfg: S.metasCfg }, snapshots: S.snap, version: 1 });
         if (ins.error && ins.error.code !== '23505') throw ins.error; NUBE.version = 1;
     }
-    Seguimiento.init({ cfg: () => S.config, guardar: () => { persistirEstado(); renderTodo(); } });
+    Seguimiento.init({ cfg: () => S.config, guardar: () => { persistirEstado(); renderTodo(); }, nube: () => NUBE.activo && !S.demo ? NUBE.client : null });
     function persistirEstado() { guardarCacheLocal(); if (!NUBE.activo || S.demo) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800); }
     async function guardarEstadoNube() {
         NUBE.timer = null; if (NUBE.guardando) { NUBE.timer = setTimeout(guardarEstadoNube, 1500); return; }
@@ -2555,7 +2555,7 @@
 
     async function nubeEntrar() {
         NUBE.activo = true; nubeOverlay(false);
-        await cargarEstadoNube(); await cargarRegistrosNube(); await cargarPlanNube(); renderTodo(); refrescarChipAcciones(); await cargarDerivados();
+        await cargarEstadoNube(); await Seguimiento.sincronizar(); await cargarRegistrosNube(); await cargarPlanNube(); renderTodo(); refrescarChipAcciones(); await cargarDerivados();
         if (!S.dias.length) nubeEstado('Conectado (aún sin datos comerciales)', 'ok');
     }
         async function nubeArrancar() {

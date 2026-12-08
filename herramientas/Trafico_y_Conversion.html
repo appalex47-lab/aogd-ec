@@ -2692,7 +2692,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (ins.error && ins.error.code !== '23505') throw ins.error;
         NUBE.version = 1;
     }
-    Seguimiento.init({ cfg: () => S.config, guardar: () => { persistirEstado(); renderTodo(); } });
+    Seguimiento.init({ cfg: () => S.config, guardar: () => { persistirEstado(); renderTodo(); }, nube: () => NUBE.activo && !S.demo ? NUBE.client : null });
     function persistirEstado() {
         guardarCacheLocal(); if (!NUBE.activo || S.demo) return;
         clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800);
@@ -2731,7 +2731,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     document.addEventListener('click', e => document.querySelectorAll('header details[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }));
     async function nubeEntrar() {
         NUBE.activo = true; nubeOverlay(false);
-        await cargarEstadoNube(); await cargarRegistrosNube(); renderTodo(); refrescarChipAcciones();
+        await cargarEstadoNube(); await Seguimiento.sincronizar(); await cargarRegistrosNube(); renderTodo(); refrescarChipAcciones();
         if (!S.registros.length) nubeEstado('{cloud} Conectado (aún sin datos de tráfico)', 'ok');
     }
     async function nubeArrancar() {
