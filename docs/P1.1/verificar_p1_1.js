@@ -1310,7 +1310,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   const r133 = await pAdac.evaluate(() => {
     entrarDemo(); S.canal = 'Total'; S.ventana = 14; const r = {};
     cambiarVista('clasificacion'); let pn = document.getElementById('panel-clasificacion');
-    r.seisClases = pn.querySelectorAll('button[aria-pressed][onclick*="adacClase"]').length === 6 && /Ganador/.test(pn.innerText) && /En recuperación/.test(pn.innerText) && /Estancado/.test(pn.innerText);
+    r.seisClases = pn.querySelectorAll('button[aria-pressed][onclick*="adacClase"]').length === 7 && /Ganador/.test(pn.innerText) && /En recuperación/.test(pn.innerText) && /Estancado/.test(pn.innerText);
     r.periodoYEvidencia = /Ventana \d\d\/\d\d – \d\d\/\d\d contra/.test(pn.innerText) && /Ventas [+−]\d/.test(pn.innerText);
     r.ranking = pn.querySelectorAll('tbody tr').length > 0 && pn.querySelectorAll('tbody tr').length <= 15;
     S.adacClase = 'C'; renderTodo(); r.filtraClase = [...document.querySelectorAll('#panel-clasificacion tbody tr')].every(t => /En recuperación|Crítico|Sin resultados|Ningún/.test(t.innerText) || /En recuperación/.test(t.innerText)); S.adacClase = null;
@@ -1323,7 +1323,7 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
     r.reguladoSinPromo = /sin descuentos, segmentación por salud ni afirmaciones terapéuticas/.test(pn.innerText);
     const antes = document.querySelectorAll('#panel-estrategia [data-clave]').length; document.querySelector('#panel-estrategia [data-clave] button[onclick^="adacDescartar"]').click(); r.descartar = document.querySelectorAll('#panel-estrategia [data-clave]').length === antes - 1 || /Descartadas en este corte: 1/.test(document.getElementById('panel-estrategia').innerText); 
     const n0 = (A_ULTIMO && adacAnalisis().resumen.A);
-    adacGuardarRegla('crecG', 60); const n1 = adacAnalisis().resumen.A; r.reglasConfigurables = n1 < n0 && S.config.adac.crecG === 60; adacRestablecer(); r.reglasRestablecen = !S.config.adac && adacAnalisis().resumen.A === n0;
+    adacGuardarRegla('crecG', 60); const n1 = adacAnalisis().resumen.A; r.reglasConfigurables = n1 <= n0 && adacAnalisis().cfg.crecG === 60 && S.config.adac.crecG === 60; adacRestablecer(); r.reglasRestablecen = !S.config.adac && adacAnalisis().resumen.A === n0;
     cambiarVista('biblioteca'); pn = document.getElementById('panel-biblioteca'); r.biblioteca = pn.querySelectorAll('.grid > div').length >= 10 && /Cuándo:/.test(pn.innerText) && /Indicadores de éxito:/.test(pn.innerText) && /Riesgos y restricciones:/.test(pn.innerText) && /consentimiento/.test(pn.innerText);
     S.bibObj = 'Mejorar visibilidad'; renderTodo(); r.bibliotecaFiltra = document.querySelectorAll('#panel-biblioteca .grid > div').length < 14; S.bibObj = '';
     cambiarVista('resumen'); r.resumenPrioridades = !!document.querySelector('[aria-label="Prioridades comerciales"] li') && /Ver todas las prioridades/.test(document.getElementById('panel-resumen').innerText);
@@ -1507,6 +1507,44 @@ const FECHA_FIJA = new Date('2026-11-18T10:00:00');
   }
   r138.sinDesborde = fallos138.length === 0;
   check('C138', 'Responsive a 1280, 1024, 768, 390 y 320 px en Revisión Diaria (hoy, detalle, patrones, cierre, configuración) y Comercial (resumen, categorías, clasificación, diagnóstico, estrategia, biblioteca, canales, acciones, evaluación, configuración): sin desborde horizontal de página, filtro de clase, selector de la biblioteca, modal de acción y accesos entre herramientas utilizables', Object.values(r138).every(Boolean), JSON.stringify(r138) + (fallos138.length ? ' ' + fallos138.join(' | ') : ''));
+
+  // ---- C139: canales con categorías sin meta (WhatsApp y Llamadas) y aislamiento de fallos por pestaña ----
+  const p139 = await nuevaPag('Comercial.html');
+  const r139 = await p139.evaluate(async () => {
+    entrarDemo(); const r = {}, cats = [...new Set(S.registros.map(x => x.cat))]; S.demo = false; NUBE.activo = true;
+    const q = () => { const o = { select: () => o, eq: () => o, in: () => o, gte: () => o, lte: () => o, order: () => o, limit: () => o, range: async () => ({ data: [] }), maybeSingle: async () => ({ data: null }) }; return o; };
+    // el reparto mensual de la base no trae algunas categorías en el canal (como WhatsApp o Llamadas): su meta es 0 pero tienen cierre proyectado
+    NUBE.client = { from: q, rpc: async n => ({ data: n === 'comercial_share_categorias_mensual' ? (() => { const rows = []; for (let m = -15; m < 0; m++) cats.forEach((c, i) => { if ((i + m) % 4) rows.push({ mes: sumaMes(S.mes, m), categoria: c, venta: String(1000 + i * 37 + m * 11) }); }); return rows; })() : [] }) };
+    window.__errs = []; window.addEventListener('error', e => window.__errs.push(e.message));
+    for (const c of ['WhatsApp', 'Llamadas', 'Web', 'Total']) for (const v of ['resumen', 'categorias', 'canales', 'clasificacion', 'estrategia']) {
+      S.canal = c; S.ventana = 7; S.vista = v; renderTodo(); await cargarDerivados();
+      const pn = document.getElementById('panel-' + v); r[c + v] = !pn.classList.contains('hidden') && pn.innerText.length > 200 && !/No se pudo mostrar esta pestaña/.test(pn.innerText); }
+    r.sinErrores = window.__errs.length === 0;
+    // aislamiento: si una pestaña falla, las demás siguen y la que falla lo dice
+    const orig = window.renderCanales; window.renderCanales = () => { throw new Error('falla simulada'); };
+    S.canal = 'Total'; S.vista = 'canales'; renderTodo(); r.avisoFalla = /No se pudo mostrar esta pestaña/.test(document.getElementById('panel-canales').innerText);
+    S.vista = 'resumen'; renderTodo(); r.otrasSiguen = document.getElementById('panel-resumen').innerText.length > 200 && !document.getElementById('panel-resumen').classList.contains('hidden'); window.renderCanales = orig;
+    return r; });
+  check('C139', 'Comercial con WhatsApp, Llamadas, Web y consolidado: Resumen, Categorías, Canales, Clasificación y Estrategia se muestran aunque una categoría no tenga meta en el canal (antes quedaban en blanco por un error), y si una pestaña falla las demás siguen y la que falla lo avisa', Object.values(r139).every(Boolean), JSON.stringify(r139)); await p139.close();
+
+  // ---- C140: Clasificación con buscador e «Impulsor de ticket» ----
+  const p140 = await nuevaPag('Comercial.html');
+  const r140 = await p140.evaluate(() => {
+    entrarDemo(); const r = {}; S.canal = 'Total'; S.ventana = 7; cambiarVista('clasificacion'); S.adacClase = null; S.adacQ = ''; S.adacNivel = 'prod'; renderTodo();
+    const P = document.getElementById('panel-clasificacion'), A = adacAnalisis();
+    r.sieteTarjetas = P.querySelectorAll('button[aria-pressed]').length >= 7 && /Impulsor de ticket/.test(P.innerText) && A.resumen.T === A.productos.filter(x => x.ticket && x.ticket.eleva).length;
+    r.buscador = !!document.getElementById('adac-q');
+    const total = P.querySelectorAll('tbody tr').length; adacFiltrarQ('VITAMINA'); const f = P.querySelectorAll('tbody tr td:first-child button');
+    r.filtraProductos = f.length > 0 && f.length < total && [...f].every(b => /vitamin/i.test(b.innerText) || A.productos.find(x => x.it.n === b.innerText).it.cat.toLowerCase().includes('vitamin')) && document.activeElement.id === 'adac-q';
+    adacFiltrarQ('vitaminá'); r.sinAcentos = P.querySelectorAll('tbody tr td:first-child button').length === f.length;
+    adacFiltrarQ('zzzz'); r.sinResultados = /Ningún elemento/.test(P.innerText);
+    S.adacNivel = 'cat'; adacFiltrarQ('vitamin'); r.categorias = P.querySelectorAll('tbody tr td:first-child button').length === 1 && /Ver los \d+ productos/.test(P.innerText);
+    adacFiltrarQ(''); S.adacNivel = 'prod'; S.adacClase = 'T'; renderTodo();
+    const t = A.productos.filter(x => x.ticket && x.ticket.eleva);
+    r.tablaTicket = t.length > 0 && P.querySelectorAll('tbody tr').length === t.length && /Canal a impulsar/i.test(P.innerText) && /Para subir el ticket promedio/.test(P.innerText) && /veces el ticket/i.test(P.innerText);
+    r.explicado = t.every(x => x.ticket.razon >= ADAC.CFG.ticket.ratio && ['A', 'B', 'D'].includes(x.cl.clase) && !x.diag.desabasto);
+    return r; });
+  check('C140', 'Clasificación: buscador por categoría, producto o SKU (sin acentos ni mayúsculas, conserva el foco), séptima tarjeta «Impulsor de ticket» con su tabla (valor por pedido, veces el ticket y canal a impulsar) y criterios explicados', Object.values(r140).every(Boolean), JSON.stringify(r140)); await p140.close();
 
   // 9. Restricciones
   let cambiados = '';

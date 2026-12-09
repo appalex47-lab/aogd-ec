@@ -25,6 +25,7 @@
         picoMax: 0.6,         // si una sola semana concentra más de este % de la venta de la ventana, el alza es puntual
         concCanal: 0.6,       // un canal explica la caída si aporta al menos este % de ella
         caidaCanal: -10,      // % de caída por canal para decir que ese canal cayó
+        ticket: { ratio: 1.25, minPedidos: 8, minPedidosCanal: 3, clasesOk: ['A', 'B', 'D'] },   // impulsor de ticket: valor por pedido ≥ ratio × ticket promedio, con pedidos mínimos y clase sana
         desabasto: { minVeces: 3, subeMin: 50 },   // negados mínimos y % de alza contra su base para sospechar desabasto
         pesos: { tam: 0.35, contrib: 0.20, urg: 0.20, pot: 0.15, esf: 0.10 },
         regulado: /medic|farmac|receta|antibi[oó]t|controlad|insulin|psicotr|vacuna/i
@@ -263,6 +264,22 @@
         const prov = it.canales.some(c => c.v === 0 && c.vb === 0);
         return { principal: sel.c, apoyo: apoyo ? apoyo.c : null, justificacion: motivos.join('; ') + (apoyo ? `. ${etiquetaCanal(apoyo.c)} como apoyo (${Math.round(apoyo.v / Math.max(total, 1) * 100)}% de la venta).` : '.'), provisional: false, sin: prov };
     }
+    // Impulsor de ticket (segmento que se cruza con las clases A–E): productos o categorías que, cuando están en el pedido, valen más que el ticket promedio.
+    // Estimación con ventas y pedidos ya cargados; no mide si el cliente agregó el producto de más. Sin ticket de referencia (ctx.aov) no se calcula.
+    function ticketDe(it, cl, diag, regulado, ctx, cfg) {
+        const aov = ctx && ctx.aov; if (!aov || !(aov.Total > 0)) return null;
+        const T = cfg.ticket, vpp = it.p > 0 ? it.v / it.p : null, razon = vpp !== null ? vpp / aov.Total : null;
+        const sano = T.clasesOk.includes(cl.clase) && !diag.desabasto;
+        const eleva = vpp !== null && it.p >= T.minPedidos && razon >= T.ratio && sano;
+        let canal = null;
+        it.canales.filter(c => c.p >= T.minPedidosCanal && aov[c.c] > 0).forEach(c => { const r = (c.v / c.p) / aov[c.c]; if (r >= 1 && (!canal || r > canal.razon)) canal = { c: c.c, vpp: c.v / c.p, aov: aov[c.c], razon: r, pedidos: c.p }; });
+        let motivo;
+        if (vpp === null || it.p < T.minPedidos) motivo = `Solo ${Math.round(it.p)} pedidos en la ventana: no alcanza el mínimo (${T.minPedidos}) para estimar su aporte al ticket.`;
+        else if (razon < T.ratio) motivo = `Vale ${dinero(vpp)} por pedido, ${razon.toFixed(2)} veces el ticket promedio (${dinero(aov.Total)}): no lo eleva de forma relevante.`;
+        else if (!sano) motivo = `Vale ${razon.toFixed(2)} veces el ticket promedio, pero su clase (${cl.n})${diag.desabasto ? ' y la señal de posible desabasto' : ''} piden resolver eso antes de impulsarlo.`;
+        else motivo = `Vale ${dinero(vpp)} por pedido en que aparece, ${razon.toFixed(2)} veces el ticket promedio (${dinero(aov.Total)}).` + (canal ? ` Mejor canal: ${etiquetaCanal(canal.c)} (${dinero(canal.vpp)} por pedido contra un ticket de ${dinero(canal.aov)}).` : ' Sin canal con pedidos suficientes para recomendar uno.');
+        return { eleva, vpp, aov: aov.Total, razon, canal, motivo, restringido: !!regulado, puntaje: eleva ? (razon - 1) * Math.sqrt(it.p) : 0 };
+    }
     function elegirEstrategia(it, cl, diag, cfg) {
         const regulado = cfg.regulado.test(it.cat || '');
         if (diag.desabasto) return ESTRATEGIAS.resolver_abasto;
@@ -305,11 +322,11 @@
         const armar = it => {
             const cl = clasificar(it, cfg), diag = diagnosticar(it, P, ctx, cfg), estrategia = elegirEstrategia(it, cl, diag, cfg), canal = elegirCanal(it, diag, estrategia, cfg);
             const regulado = cfg.regulado.test(it.cat || '');
-            return { it, cl, diag, estrategia, canal, regulado, clave: (it.tipo === 'sku' ? 'sku:' : 'cat:') + it.clave };
+            return { it, cl, diag, estrategia, canal, regulado, ticket: ticketDe(it, cl, diag, regulado, ctx, cfg), clave: (it.tipo === 'sku' ? 'sku:' : 'cat:') + it.clave };
         };
         const productos = priorizar(P.skus.map(armar), cfg), categorias = priorizar(P.cats.map(armar), cfg);
-        const resumen = { A: 0, B: 0, C: 0, D: 0, E: 0, S: 0 }; productos.forEach(x => resumen[x.cl.clase]++);
-        return { P, productos, categorias, resumen, cfg, ctx: { negados: !!ctx.negados, embudo: !!ctx.embudo } };
+        const resumen = { A: 0, B: 0, C: 0, D: 0, E: 0, S: 0, T: 0 }; productos.forEach(x => { resumen[x.cl.clase]++; if (x.ticket && x.ticket.eleva) resumen.T++; });
+        return { P, productos, categorias, resumen, cfg, ctx: { negados: !!ctx.negados, embudo: !!ctx.embudo, aov: !!ctx.aov } };
     }
 
     // ───────── 7. EVALUAR una acción contra su línea base ─────────
@@ -348,5 +365,6 @@
         return [...m.values()].sort((a, b) => b.total - a.total);
     }
 
-    return { CFG, CLASES, ESTRATEGIAS, etiquetaCanal, perfil, clasificar, diagnosticar, priorizar, analizar, evaluarAccion, historial, descomponer, _util: { dias, mas, pct, signo, dinero } };
+    const CLASE_TICKET = { id: 'T', n: 'Impulsor de ticket', color: 'violet', desc: 'Producto sano cuyo valor por pedido supera el ticket promedio: impulsarlo en el canal indicado ayuda a subir el ticket.' };
+    return { CFG, CLASES, CLASE_TICKET, ESTRATEGIAS, etiquetaCanal, perfil, clasificar, diagnosticar, priorizar, analizar, evaluarAccion, historial, descomponer, _util: { dias, mas, pct, signo, dinero } };
 });

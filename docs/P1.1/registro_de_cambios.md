@@ -21,6 +21,15 @@ Resumen de archivos: `index.html` modificado (1 file changed, 2822 insertions(+)
 | Referencias cruzadas | Hub («altas/correcciones»), Excel Pestaña B («alta de sinónimos»), Deck («se revisa en el checkpoint quincenal»), encabezado de módulo («36 tareas») | Textos alineados: solicitud de corrección, solicitud de alta de sinónimos a Catálogo/SEO, ciclo quincenal de causas, modelo híbrido P1.1 |
 | Navegación | Pestaña «Agenda Semanal e Hitos Mensuales» | Pestaña «Agenda Híbrida y Cadencias»; pestañas del Gerente «Quincenal (Bloqueos)» y «Trimestral (Estrategia y Roadmap)» |
 
+## Comercial: WhatsApp, Llamadas, buscador e Impulsor de ticket (2026-12-09)
+
+| Sección | Antes | Ahora |
+|---|---|---|
+| Comercial con canal WhatsApp o Llamadas | Todas las pestañas en blanco | Se corrigió el error de cálculo (categoría sin meta en el canal) y cada pestaña falla de forma aislada y lo avisa |
+| 2 · Dónde y por qué → Clasificación | Sin buscador; seis clases | Buscador por categoría, producto o SKU (sin acentos) y segmento «Impulsor de ticket» con canal a impulsar |
+
+Archivos: `herramientas/Comercial.html`, `herramientas/adac.js`, `herramientas/tailwind.css`. Pruebas: C139 y C140, ADAC-15 a 17. Causa reproducida con cliente simulado, no con la sesión real.
+
 ## Decisiones de diseño
 
 - **36 actividades, 34 bloques de agenda.** Ninguna actividad se eliminó. Se consolidó solo la EJECUCIÓN de actividades equivalentes (todas siguen identificadas) (control diario: #27, #32, parte diaria de #33, #1, #11 y #8; tráfico y conversión semanal: #2, #4, #20; investigación quincenal de causas: #10, #12, #20; detección de catálogo/promociones: #5, #8). Se dividieron las que mezclaban cadencias o responsabilidades (#1, #7, #11, #20, #33, #34). Se agregó un bloque nuevo (C0) para materializar la capacidad de prioridades dinámicas. La justificación de cada fila está en la matriz.

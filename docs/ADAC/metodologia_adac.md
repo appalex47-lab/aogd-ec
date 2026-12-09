@@ -45,6 +45,16 @@ Entradas por elemento: variación de ventas, unidades y pedidos (% contra la bas
 | Alto potencial | Crece 10% o más pero con base pequeña, sin respaldo de unidades o pedidos, o con alza puntual. |
 | Estancado | Se mueve menos de ±5% o tiene un cambio moderado. |
 
+### Segmento transversal: «Impulsor de ticket»
+
+No es una séptima clase excluyente: es un segmento que se cruza con las seis clases y responde a «¿qué impulsar para subir el ticket promedio y en qué canal?». Se calcula solo con datos que el tablero ya tiene (ventas y pedidos por producto y canal).
+
+- **Ticket de referencia:** ventas ÷ pedidos del negocio en la misma ventana (Total) y de cada canal.
+- **Impulsor:** valor por pedido del producto (ventas ÷ pedidos) igual o mayor a 1.25 veces el ticket promedio, clase Ganador, Alto potencial o Estancado, sin señal de desabasto y con al menos 8 pedidos.
+- **Canal a impulsar:** el canal donde el valor por pedido del producto más supera el ticket de ese canal (con al menos 3 pedidos en ese canal).
+- **Regulados:** aparecen como informativos, sin promoción ni afirmaciones terapéuticas.
+- **Límite:** es una estimación; no demuestra que el cliente agregó el producto a un pedido más grande. Para eso haría falta el contenido de cada pedido, que el tablero no pide.
+
 Los umbrales se editan en **3 · Prioridades y estrategia → Reglas de clasificación y prioridad** y se guardan en la configuración (`config.adac`); «Restablecer reglas» vuelve a los valores por defecto. La estacionalidad solo podría evaluarse con un año de historia; el tablero no lo garantiza, así que no se afirma.
 
 ## Diagnóstico
@@ -107,8 +117,8 @@ El historial cuenta resultados reales por estrategia, categoría y canal. **No e
 
 ## Pruebas
 
-- `node docs/ADAC/verificar_adac.js`: 14 pruebas del motor con datos controlados. Escenarios A (ganador), B (caída por tráfico), C (caída por conversión), D (sin inventario), E (categoría que crece con producto rezagado), F (un canal pierde), G (información incompleta) y H (acción evaluada), además de base pequeña, productos regulados, descomposición exacta, prioridad ordenada, datos vacíos e historial.
-- `node docs/P1.1/verificar_p1_1.js`: C133 a C135 prueban la interfaz (clasificación, diagnóstico, estrategia, reglas, biblioteca, plan de acción, aprobación, evaluación, señales opcionales y su fallo) con la demostración y con una consulta simulada.
+- `node docs/ADAC/verificar_adac.js`: 17 pruebas (las 14 del motor más el segmento de ticket, el buscador y los canales sin meta) del motor con datos controlados. Escenarios A (ganador), B (caída por tráfico), C (caída por conversión), D (sin inventario), E (categoría que crece con producto rezagado), F (un canal pierde), G (información incompleta) y H (acción evaluada), además de base pequeña, productos regulados, descomposición exacta, prioridad ordenada, datos vacíos e historial.
+- `node docs/P1.1/verificar_p1_1.js`: C133 a C135, C139 y C140 prueban la interfaz (clasificación, diagnóstico, estrategia, reglas, biblioteca, plan de acción, aprobación, evaluación, señales opcionales y su fallo) con la demostración y con una consulta simulada.
 
 ## Limitaciones reales
 
@@ -121,3 +131,4 @@ El historial cuenta resultados reales por estrategia, categoría y canal. **No e
   - **Simulada (cliente falso en `verificar_p1_1.js`, C135):** selección de candidatos, consulta con `in(sku)`, periodos, escalado, negados en alza → «Resolver antes de promocionar», fallo de tabla, cobertura parcial.
   - **No validada:** la ruta del navegador con la sesión anónima y el dispositivo autorizado del tablero (RLS) no se puede ejecutar desde este entorno; la consulta del cliente real solo la verifica quien abra el tablero autorizado.
   - **Corrección derivada:** antes de usar cada fuente se consulta su primera y última fecha; si no cubre toda la ventana y su base, esa señal no se usa y el diagnóstico lo dice («Cobertura incompleta…»). No se interpreta como cero ni como ausencia de problema.
+- Corrección de WhatsApp y Llamadas sin información en Comercial (2026-12-09): la causa se reprodujo con un cliente simulado en modo real (una categoría sin meta en el canal producía `null.toFixed` y dejaba las pestañas en blanco); se corrigió y cada pestaña se renderiza ahora de forma aislada. **No se validó con la sesión real de la persona usuaria**: el sandbox no accede a ella.
