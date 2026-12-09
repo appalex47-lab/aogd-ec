@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar_p1_1.js` (Playwright + Chromium). Para repetirlo: `NODE_PATH=<ruta de playwright> node docs/P1.1/verificar_p1_1.js` (con `P11_INDEX=<ruta>` se puede apuntar a otra copia).
 
-**Resultado: 138 de 138 verificaciones aprobadas (ejecución del 2026-12-08).** Verificaciones fallidas: ninguna.
+**Resultado: 140 de 140 verificaciones aprobadas (ejecución del 2026-12-09).** Verificaciones fallidas: ninguna.
 
 > Nota del 2026-12-06: el resultado anterior es el de la ejecución original. Ver la sección 7: en la ejecución del 2026-12-06 el script original se interrumpe en el bloque de Demanda de C98, que depende de la fecha del día, antes de llegar a C99 a C105 (ninguno de esos bloques se modificó en este cambio).
 
@@ -146,6 +146,8 @@ Fecha: 2026-11-28. Objeto: `index.html` modificado. Script: `docs/P1.1/verificar
 | C136 | Navegación Revisión Diaria ↔ Comercial (accesos visibles, clic real a 1280 y 390 px) |
 | C137 | Acciones canceladas en Comercial y Acciones, y compatibilidad con acciones antiguas |
 | C138 | Responsive a 1280, 1024, 768, 390 y 320 px en ambos módulos, con filtro, selector, modal y accesos |
+| C139 | Comercial con WhatsApp, Llamadas, Web y consolidado: las pestañas se muestran aunque una categoría no tenga meta en el canal; si una pestaña falla, las demás siguen y se avisa |
+| C140 | Clasificación: buscador por categoría, producto o SKU y séptima tarjeta «Impulsor de ticket» con su tabla y canal a impulsar |
 | C29 | La página carga y navega sin errores de JavaScript | ✅ Aprobada | sin errores |
 | C30 | No se modificaron herramientas ni configuración de Supabase | ✅ Aprobada | archivos modificados: ocs/P1.1/verificar_p1_1.js, index.html |
 
@@ -220,5 +222,5 @@ Objeto: `herramientas/Trafico_y_Conversion.html` (commit `880dc5a` y ajustes pos
 
 - C85 fallaba entre las 00:00 y las 02:00 porque el caso fijaba «hace 2 horas» y esperaba «actualizado hoy»; ahora usa «hace unos segundos». También fallaba porque el tablero se quedaba a medias cuando no cargaban las librerías externas (XLSX, iconos y gráficas): ahora protege la suite QA del arranque y define sustitutos vacíos.
 - C108 también verifica que el bloque de clientes nuevos y recurrentes esté visible sin abrir y que Pedidos esté en una tarjeta visible con el detalle por driver cerrado.
-- Se agregan C106 a C138 para lo nuevo de la Revisión Diaria.
+- Se agregan C106 a C140 para lo nuevo de la Revisión Diaria.
 - El motor ADAC tiene su propio verificador: `node docs/ADAC/verificar_adac.js` (14 pruebas con los escenarios A–H y casos de borde).

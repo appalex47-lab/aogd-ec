@@ -71,6 +71,17 @@ const hallar = (A, sku) => A.productos.find(x => x.it.sku === sku);
 // Historial de estrategias
 { const h = ADAC.historial([{ estrategia: 'visibilidad_web', categoria: 'Cuidado', canal: 'Web', evaluacion: { veredicto: 'funciono' } }, { estrategia: 'visibilidad_web', categoria: 'Cuidado', canal: 'Web', evaluacion: { veredicto: 'no_funciono' } }, { estrategia: 'x', evaluacion: { veredicto: 'no_evaluable' } }]);
   check('ADAC-14', 'El historial cuenta resultados reales por estrategia, categoría y canal y no cuenta las no evaluables', h.length === 1 && h[0].total === 2 && h[0].funciono === 1 && h[0].no_funciono === 1, h); }
+// Impulsor de ticket (segmento que se cruza con las clases A–E)
+const AOV = { Total: 400, Web: 400, App: 300 };
+{ const A = analizar(gen({ sku: 'TKT', cat: 'Cuidado', p0: 5, canales: { Web: [4000, 0], App: [2000, 0] } }), { aov: AOV }), x = hallar(A, 'TKT');
+  check('ADAC-15', 'Impulsor de ticket: un producto sano que vale 2 veces el ticket promedio se marca, indica el canal donde más lo supera y explica por qué', x.ticket.eleva && Math.abs(x.ticket.razon - 1.6) < 0.5 && x.ticket.canal.c === 'Web' && /veces el ticket promedio/.test(x.ticket.motivo) && A.resumen.T >= 1, { t: x.ticket }); }
+{ const caida = hallar(analizar(gen({ sku: 'TC', cat: 'Cuidado', p0: 5, canales: { Web: [4000, -0.3] } }), { aov: AOV }), 'TC'),
+      pocos = hallar(analizar(gen({ sku: 'TP', cat: 'Cuidado', p0: 0.3, canales: { Web: [4000, 0] } }), { aov: AOV }), 'TP'),
+      desab = hallar(analizar(gen({ sku: 'TD', cat: 'Cuidado', p0: 5, canales: { Web: [4000, -0.3] } }), { aov: AOV, negados: new Map([['TD', { a: { veces: 40, piezas: 80 }, b: { veces: 6, piezas: 10 } }]]) }), 'TD'),
+      sinAov = analizar(gen({ sku: 'TN', cat: 'Cuidado', p0: 5, canales: { Web: [4000, 0] } }), {}), bajo = hallar(analizar(gen({ sku: 'TB', cat: 'Cuidado', p0: 20, canales: { Web: [4000, 0] } }), { aov: AOV }), 'TB');
+  check('ADAC-16', 'Impulsor de ticket: no se marca si el producto cae, tiene pocos pedidos, tiene posible desabasto o vale menos que el ticket; y sin ticket de referencia no se calcula (no es cero)', !caida.ticket.eleva && !pocos.ticket.eleva && /no alcanza el mínimo/.test(pocos.ticket.motivo) && !desab.ticket.eleva && !bajo.ticket.eleva && sinAov.productos.every(x => x.ticket === null) && sinAov.resumen.T === 0, { caida: caida.ticket.motivo, pocos: pocos.ticket.motivo, bajo: bajo.ticket.motivo }); }
+{ const x = hallar(analizar(gen({ sku: 'TR', cat: 'Medicamentos', p0: 5, canales: { Web: [4000, 0] } }), { aov: AOV }), 'TR');
+  check('ADAC-17', 'Impulsor de ticket regulado: aparece marcado como restringido (solo visibilidad informativa)', x.regulado && x.ticket.restringido === true, { r: x.ticket.restringido }); }
 const fall = res.filter(r => !r.ok);
 console.log(JSON.stringify({ total: res.length, ok: res.length - fall.length, fallidas: fall.map(f => f.id), resultados: res }, null, 1));
 process.exit(fall.length ? 1 : 0);
