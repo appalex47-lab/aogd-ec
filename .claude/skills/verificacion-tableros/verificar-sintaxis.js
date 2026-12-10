@@ -1,0 +1,22 @@
+// Revisa que todo el código del repo cargue: .js de herramientas/, el Worker y los <script> en línea de cada .html.
+// Atrapa errores como una declaración duplicada tras una fusión (el navegador o el despliegue fallarían). Uso: node verificar-sintaxis.js
+const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
+const RAIZ = path.resolve(__dirname, '../../..'); let mal = 0, n = 0;
+const falla = (id, e) => { mal++; console.log('FALLA', id, String(e).split('\n').slice(0, 3).join(' | ')); };
+const js = [...fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.js')).map(f => 'herramientas/' + f), 'worker/src/index.js'];
+// El Worker es un módulo (export default): se revisa como .mjs, porque `node --check` sobre un .js con «export» puede pasar por alto declaraciones repetidas
+const comoModulo = f => { const t = path.join(require('os').tmpdir(), 'chk-' + process.pid + '-' + path.basename(f, '.js') + '.mjs'); fs.copyFileSync(path.join(RAIZ, f), t); return t; };
+js.forEach(f => { n++; const ruta = f.startsWith('worker/') ? comoModulo(f) : path.join(RAIZ, f), r = spawnSync(process.execPath, ['--check', ruta], { encoding: 'utf8' }); if (ruta !== path.join(RAIZ, f)) fs.unlinkSync(ruta); if (r.status !== 0) falla(f, r.stderr); });
+fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html')).forEach(f => {
+  const h = fs.readFileSync(path.join(RAIZ, 'herramientas', f), 'utf8'); let i = 0;
+  for (const m of h.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc=/.test(m[1]) || /type=["'](?!text\/javascript)/i.test(m[1]) || !m[2].trim()) continue; i++; n++;
+    try { new vm.Script(m[2], { filename: `${f}#script${i}` }); } catch (e) { falla(`${f} (script en línea ${i})`, e); }
+  }
+});
+// Todo <script src="x.js?v=..."> local debe existir
+fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html')).forEach(f => {
+  const h = fs.readFileSync(path.join(RAIZ, 'herramientas', f), 'utf8');
+  for (const m of h.matchAll(/<script[^>]+src=["']([^"':]+?)(?:\?[^"']*)?["']/gi)) { n++; if (!fs.existsSync(path.join(RAIZ, 'herramientas', m[1]))) falla(f, `falta el archivo ${m[1]}`); }
+});
+console.log(`${n - mal} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);

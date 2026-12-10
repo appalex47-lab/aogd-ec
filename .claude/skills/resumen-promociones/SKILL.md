@@ -1,0 +1,19 @@
+---
+name: resumen-promociones
+description: Reglas de la pestaña «Resumen» de Promociones (herramientas/resumen-calculo.js y promociones-resumen.js): cambio neto de ofertas y banners, partes que cuadran con el total, venta en riesgo, lectura preliminar y alertas de calendario. Úsala al crear, modificar o auditar el resumen consolidado de promociones o cualquier KPI que junte ofertas y banners.
+---
+
+# Resumen consolidado de promociones
+
+Aplica a `herramientas/resumen-calculo.js` (cálculo sin dependencias salvo `ofertas-calculo.js`) y `herramientas/promociones-resumen.js` (vista). Depende de `ofertas-producto-medicion` y `promociones-onsite-medicion`; no redefine sus métodos, los junta.
+
+Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: usa lo que ya miden Ofertas de producto y Resultados (banners).
+
+- **Cambio en ofertas** = Σ unidades/día en oferta ÷ Σ unidades/día de la base − 1 (nunca promedio de porcentajes). **Unidades extra/día** y **venta extra** = sumas de las ofertas medidas.
+- **Partes que cuadran:** subieron + bajaron + sin cambio claro = neto; categorías, tramos de descuento y meses también suman el total (las categorías menores se juntan en «Otras N»). Se verifica con prueba numérica (tolerancia 1e-6).
+- **Cobertura** = ofertas con veredicto ÷ ofertas ya iniciadas. Sin base se dice «sin base», no un 0 %.
+- **Banners:** Σ incremento ÷ Σ venta esperada. **Nunca se suman a las ofertas** (comparten venta y se contaría doble).
+- **Por revisar:** «dejaron de vender» (venta diaria de los 28 días previos × días sin ventas) y «descuento alto sin efecto» (descuento estimado venta × d ÷ (100 − d), solo donde el precio bajó y d < 100); son dos cifras distintas y no se mezclan en una.
+- **Lectura preliminar** si la mediana de días medidos es < 15; aviso de concentración si ≤15 % de las ofertas reúnen el 80 % de las unidades.
+- **Calendario:** solo lee alertas de `/calc/temporada` y `/plan` (una vez por visita; no aparece en el ejemplo).
+- Máximo 6 tarjetas. Si se agregan más, van a detalle.

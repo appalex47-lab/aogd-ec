@@ -12,7 +12,7 @@ Combínala con `designing-ux-flows` (flujo y estados), `dashboard-logic-auditor`
 ## Reglas base
 
 1. **Cero insumos adicionales.** Todo funciona al 100 % con las columnas y datos que la herramienta ya recibe (en la Revisión Diaria, los 4 canales con sus denominadores propios). Los datos opcionales solo enriquecen; si faltan, la función se degrada sin error ni bloqueo.
-2. **Cero dependencias remotas nuevas.** Sin librerías ni servicios adicionales; sin referencias a Turso ni Cloudflare en los tableros.
+2. **Cero dependencias remotas nuevas.** Sin librerías ni servicios adicionales. Los tableros que guardan datos (Promociones, Calendario, Demanda) hablan solo con el Worker `demanda-api` mediante endpoints con nombre; nunca con SQL ni con Turso directamente, y un tablero nuevo no agrega otro servicio. Los tableros de solo lectura (Revisión Diaria, Tráfico) no tienen referencias a Turso ni a Cloudflare.
 3. **Compatibilidad.** Se conservan ids, funciones y textos que usan los verificadores y la suite de pruebas de la herramienta, y el esquema de los respaldos (en la Revisión Diaria, JSON v8.1). Un cambio de estructura se declara antes de hacerse.
 4. **Herramientas protegidas.** Un reporte de auditoría no modifica el HTML; se espera aprobación explícita antes de editar.
 5. **Una sola fuente de cifras.** Cada KPI tiene una definición y se calcula una vez; las demás vistas la reutilizan.
@@ -56,6 +56,18 @@ Documentar compromisos, revisar el seguimiento de acciones previas y generar la 
 6. **Cajas.** Sin cajas dentro de cajas, sin sombras ni degradados decorativos; dos radios y un acento, según `sistema-diseno/`.
 7. **Micro-copy.** Textos cortos que nombran la acción o el hallazgo; sin etiquetas en mayúsculas con espaciado amplio sobre un encabezado; los errores nombran el problema y la recuperación.
 8. **Móvil.** El recorrido completo funciona a 390 px sin desplazamiento horizontal; las tablas pasan a tarjetas apiladas.
+
+## Recorrido de Promociones (banners, ofertas de producto y calendario)
+
+La Revisión Diaria pregunta «¿cómo vamos contra la meta?». Promociones pregunta «¿qué corre, funcionó y qué hacemos?». Las cinco interacciones se adaptan así:
+
+1. **Apertura e integridad.** Una línea fija: ventas de Comercial hasta qué fecha, cuántas ofertas y banners tienen veredicto, y si el calendario se leyó. Los avisos de datos no van sueltos por vista.
+2. **Cómo vamos (pestaña Resumen).** Cambio neto de ofertas y de banners, lado a lado y sin sumarlos; máximo 6 tarjetas; lectura preliminar declarada cuando hay pocos días. Gestión por excepción: si nada requiere decisión, lo dice.
+3. **Aislamiento de excepciones.** Desde una alerta del Resumen se llega a la vista de detalle ya filtrada («dejaron de vender», «descuento alto sin efecto», «bajaron»), no a una pestaña paralela. El reparto por categoría, descuento y mes suma el total.
+4. **Patrones.** «Por mes» y «Por mes de oferta»: nunca concluir con menos de unos 15 días medidos; con poca base, decirlo.
+5. **Cierre y acción.** Lectura y decisión por banner, y acciones abiertas antes de crear nuevas; la síntesis copiable sigue `data-storytelling` (qué pasó, por qué, qué hacemos, qué decidimos).
+
+Pestañas actuales en orden: Hoy, Resumen, Resultados, Por mes, Ofertas de producto, Registro. Si una pestaña nueva repite datos de otra, se fusiona.
 
 ## Cómo auditar un tablero con esta skill
 

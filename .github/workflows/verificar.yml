@@ -1,0 +1,29 @@
+name: Verificar tableros
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  codigo:
+    name: Sintaxis, cálculo y Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash .claude/skills/verificacion-tableros/ejecutar.sh --sin-navegador
+
+  navegador:
+    name: Navegador (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g playwright
+      - run: npx playwright install --with-deps chromium
+      - run: bash .claude/skills/verificacion-tableros/ejecutar.sh
