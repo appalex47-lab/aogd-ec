@@ -493,7 +493,7 @@
             ${barraFiltros('reg', L.length, S.promos.length)}
             <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
                 <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm font-extrabold">Registro (${L.length}${L.length !== S.promos.length ? ' de ' + S.promos.length : ''})</h2>
-                    <button type="button" onclick="descargarCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Descargar CSV${filtrosActivos('reg') ? ' (filtrado)' : ''}</button></div>
+                    <button type="button" onclick="descargarCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Descargar CSV${filtrosActivos('reg') ? ' (filtrado)' : ''}</button>${L.length && L.length !== S.promos.length ? `<button type="button" onclick="quitarPromos(false)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-rose-700 hover:border-rose-400">Quitar las ${L.length} mostradas</button>` : ''}${S.promos.length ? `<button type="button" onclick="quitarPromos(true)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-rose-700 hover:border-rose-400">Quitar todas (${S.promos.length})</button>` : ''}</div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Promoción</th><th class="px-2 py-2">Espacio</th><th class="px-2 py-2">Canal</th><th class="px-2 py-2">Vigencia</th><th class="px-2 py-2">Estado</th><th class="px-2 py-2"><span class="sr-only">Acciones</span></th></tr></thead><tbody>
                 ${L.length ? L.map(p => `<tr class="border-t border-slate-100"><td data-label="Promoción" class="px-3 py-2"><div class="flex items-center gap-3 sm:justify-start justify-end">${miniatura(p, 'w-28 h-14')}<span><span class="block font-semibold text-slate-900">${esc(p.nombre)}</span><span class="block text-slate-500">${esc(p.oferta || '')}</span></span></div></td><td data-label="Espacio" class="px-2 py-2">${esc(p.tipo)} · ${esc(p.espacio)}</td><td data-label="Canal" class="px-2 py-2">${esc(p.canal)}</td><td data-label="Vigencia" class="px-2 py-2 whitespace-nowrap num-tabular">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</td><td data-label="Estado" class="px-2 py-2">${chip(ETQ[vigencia(p)][0], ETQ[vigencia(p)][1])}</td><td class="px-2 py-2 whitespace-nowrap"><button onclick="editarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-50" aria-label="Editar ${esc(p.nombre)}">Editar</button> <button onclick="quitarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700" aria-label="Quitar ${esc(p.nombre)}">Quitar</button></td></tr>`).join('') : `<tr><td colspan="6" class="px-3 py-4 text-slate-500">${S.promos.length ? 'Ninguna promoción cumple los filtros. <button type="button" onclick="limpiarFiltros()" class="font-bold text-blue-700 underline">Limpiar filtros</button>' : 'Aún no hay promociones registradas.'}</td></tr>`}
                 </tbody></table></div></div></section>`;
@@ -521,6 +521,11 @@
         const p = S.promos.find(x => x.id === id); if (!p) return;
         if (!await Seguimiento.dialogo({ titulo: `¿Quitar «${p.nombre}»?`, texto: 'Se borra del registro y deja de medirse. No se puede deshacer.', ok: 'Quitar', peligro: true })) return;
         S.promos = S.promos.filter(x => x.id !== id); if (S.editando === id) S.editando = null; persistir(); render();
+    }
+    async function quitarPromos(todas) {
+        const L = todas ? S.promos : listaFiltrada('reg'); if (!L.length) return;
+        if (!await Seguimiento.dialogo({ titulo: todas ? `¿Quitar las ${L.length} promociones?` : `¿Quitar las ${L.length} promociones que se muestran?`, texto: `Se borran del registro${S.demo ? '' : ' y de la nube, en todos los equipos'}, con su imagen y su lectura. No se puede deshacer.`, ok: 'Quitar', peligro: true })) return;
+        const ids = new Set(L.map(p => p.id)); S.promos = S.promos.filter(p => !ids.has(p.id)); if (S.editando && ids.has(S.editando)) S.editando = null; persistir(); render(); toast(`${L.length} promoción(es) quitada(s)${S.demo ? ' (solo en el ejemplo)' : ''}.`);
     }
     function guardarLectura(id, txt) { const p = S.promos.find(x => x.id === id); if (!p) return; p.lectura = txt.trim().slice(0, 400); persistir(); toast('Lectura guardada.'); }
     function descargarCSV() {
@@ -579,7 +584,12 @@
                 const cuerpo = cuerpoPromo(p), img = imgSig(p); if (p._img !== img && img !== 'f?') cuerpo.img = p.img || '';
                 const r = await api('PUT', '/' + encodeURIComponent(p.id), cuerpo); p.act = r.act; marcarSincronizada(p); NUBE.ids.add(p.id);
             }
-            for (const id of borradas) { await api('DELETE', '/' + encodeURIComponent(id)); NUBE.ids.delete(id); }
+            for (let i = 0; i < borradas.length; i += 500) {
+                const ids = borradas.slice(i, i + 500);
+                try { await api('POST', '/borrar', { ids }); }
+                catch (e) { if (e.estado === 404 || e.estado === 405) { for (const id of ids) await api('DELETE', '/' + encodeURIComponent(id)); } else throw e; }   // Worker anterior sin borrado en bloque
+                ids.forEach(id => NUBE.ids.delete(id));
+            }
             try { localStorage.removeItem('promos_pendiente'); } catch (e) {} guardarCacheLocal(); nubeEstado('Sincronizado', 'ok');
         } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); toast('No se pudo guardar en la nube' + (e.estado ? ` (${e.message})` : '') + '. Tus cambios siguen en este equipo y se reintentan al guardar de nuevo.'); }
         finally { NUBE.guardando = false; }
