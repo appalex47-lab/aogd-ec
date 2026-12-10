@@ -31,6 +31,8 @@
             .tabla-tarjetas tr { display: block; border-top: 1px solid #e2e8f0; padding: .5rem 0; }
             .tabla-tarjetas td { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem .75rem; text-align: right; }
             .tabla-tarjetas td::before { content: attr(data-label); font-weight: 700; color: #64748b; text-align: left; }
+            .tabla-tarjetas td[data-label="Promoción"], .tabla-tarjetas td[data-label="Total"] { justify-content: flex-start; text-align: left; }
+            .tabla-tarjetas td[data-label="Promoción"]::before, .tabla-tarjetas td[data-label="Total"]::before { display: none; }
         }
     </style>
 </head>
@@ -75,7 +77,7 @@
     const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
     const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['registro', 'Registro']];
     const CACHE_KEY = 'promociones_cache_v1';
-    const S = { promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' }, filtroAbierto: window.innerWidth >= 640, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '', demo: false, real: null, realDatos: null, realFiltro: null, demoLista: null };
+    const S = { ordRes: { k: 'desde', d: -1 }, promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' }, filtroAbierto: window.innerWidth >= 640, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '', demo: false, real: null, realDatos: null, realFiltro: null, demoLista: null };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, promosOk: false, ids: new Set(), timer: null, guardando: false };
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtM = v => (v === null || v === undefined || isNaN(v)) ? '—' : (v < 0 ? '−' : '') + '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)));
@@ -387,6 +389,31 @@
             </div>${act ? '<button type="button" onclick="limpiarFiltros()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Limpiar filtros</button>' : ''}</div></details>`;
     }
     const sinResultados = () => `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Ninguna promoción cumple los filtros. <button type="button" onclick="limpiarFiltros()" class="font-bold text-blue-700 underline">Limpiar filtros</button></div>`;
+
+    // ---- Panorama: todas las promociones medidas en una sola tabla, para no abrir banner por banner ----
+    function ordenarPanorama(k) { S.ordRes = { k, d: S.ordRes.k === k ? -S.ordRes.d : (k === 'nombre' ? 1 : -1) }; render(); const b = document.getElementById('ord-' + k); if (b) b.focus(); }
+    function ordenarSel(v) { const [k, d] = v.split(':'); S.ordRes = { k, d: +d }; render(); const e = document.getElementById('ord-sel'); if (e) e.focus(); }
+    function panorama(L) {
+        const filas = L.map(p => { const r = resultado(p), g = p.ga4, ok = r.estado === 'ok';
+            return { p, r, ok, venta: ok ? r.real.venta : null, inc: ok ? r.incremento : null, pct: ok ? r.pct : null,
+                ctr: g && g.imp > 0 && g.clics !== null ? g.clics / g.imp : null, cpc: g && g.clics > 0 && g.ped !== null ? g.ped / g.clics : null, ing: g && g.ing !== null ? g.ing : null, desde: p.desde, nombre: p.nombre.toLowerCase() }; });
+        const { k, d } = S.ordRes;
+        filas.sort((a, b) => { const x = a[k], y = b[k]; if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; });
+        const COL = [['nombre', 'Promoción', 'text-left'], ['venta', 'Venta', 'text-right'], ['inc', 'Incremento', 'text-right'], ['pct', '%', 'text-right'], ['ctr', 'CTR', 'text-right'], ['cpc', 'Pedidos por clic', 'text-right'], ['ing', 'Ingresos GA4', 'text-right']];
+        const th = ([c, n, al]) => `<th scope="col" aria-sort="${k === c ? (d > 0 ? 'ascending' : 'descending') : 'none'}" class="px-3 py-2 ${al} font-bold text-slate-600"><button type="button" id="ord-${c}" onclick="ordenarPanorama('${c}')" class="font-bold hover:text-slate-900 ${k === c ? 'text-slate-900' : ''}">${n}${k === c ? (d > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
+        const med = filas.filter(x => x.ok), sum = a => a.reduce((t, x) => t + (x || 0), 0), conGa = filas.filter(x => x.ing !== null);
+        const tonoCls = x => !x.ok ? 'bg-slate-100 text-slate-600 border-slate-300' : x.r.tono === 'bien' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : x.r.tono === 'mal' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-300';
+        const col = v => v < 0 ? 'text-rose-700' : v > 0 ? 'text-emerald-700' : '';
+        const fila = x => `<tr class="border-t border-slate-100 align-middle"><td class="px-3 py-2" data-label="Promoción"><div class="flex items-center gap-2 text-left">${miniatura(x.p, 'w-16 h-8')}<button type="button" onclick="verResultado('${esc(x.p.id)}')" class="text-left hover:underline"><strong class="text-sm text-slate-900">${esc(x.p.nombre)}</strong><br><span class="text-xs text-slate-500">${esc(x.p.canal)} · ${fechaCorta(x.p.desde)} – ${fechaCorta(x.p.hasta)}</span></button></div></td>
+            <td class="px-3 py-2 text-right num-tabular" data-label="Venta">${fmtM(x.venta)}</td><td class="px-3 py-2 text-right num-tabular font-semibold ${x.ok ? col(x.inc) : ''}" data-label="Incremento">${fmtM(x.inc)}</td>
+            <td class="px-3 py-2 text-right" data-label="%"><span class="num-tabular font-semibold">${x.ok ? fmtPct(x.pct) : ''}</span> ${chip(x.r.veredicto, tonoCls(x))}</td>
+            <td class="px-3 py-2 text-right num-tabular" data-label="CTR">${fmtTasa(x.ctr)}</td><td class="px-3 py-2 text-right num-tabular" data-label="Pedidos por clic">${fmtTasa(x.cpc)}</td><td class="px-3 py-2 text-right num-tabular" data-label="Ingresos GA4">${x.ing !== null ? fmtM(x.ing) : '—'}</td></tr>`;
+        const tot = `<tr class="border-t-2 border-slate-300 bg-slate-50 font-bold"><td class="px-3 py-2" data-label="Total">Total (${med.length} medidas${filas.length > med.length ? ` de ${filas.length}` : ''})</td><td class="px-3 py-2 text-right num-tabular" data-label="Venta">${fmtM(sum(med.map(x => x.venta)))}</td><td class="px-3 py-2 text-right num-tabular ${col(sum(med.map(x => x.inc)))}" data-label="Incremento">${fmtM(sum(med.map(x => x.inc)))}</td><td class="px-3 py-2" data-label="%"></td><td class="px-3 py-2" data-label="CTR"></td><td class="px-3 py-2" data-label="Pedidos por clic"></td><td class="px-3 py-2 text-right num-tabular" data-label="Ingresos GA4">${conGa.length ? fmtM(sum(conGa.map(x => x.ing))) : '—'}</td></tr>`;
+        return `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Panorama de resultados</h2><p class="text-xs text-slate-500">Todas las promociones de este filtro en una tabla. Ordena por cualquier columna y abre una para ver el detalle. El total suma solo las medidas.</p>
+            <label class="sm:hidden mt-2 block text-xs font-bold text-slate-600">Ordenar por<select id="ord-sel" onchange="ordenarSel(this.value)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal">${[['desde', 'Fecha de inicio'], ...COL.map(c => [c[0], c[1]])].flatMap(([c, n]) => [[c, -1, n + ' (mayor a menor)'], [c, 1, n + ' (menor a mayor)']]).map(([c, dd, n]) => `<option value="${c}:${dd}" ${k === c && d === dd ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+            <div class="overflow-x-auto"><table class="w-full text-xs tabla-tarjetas"><thead class="bg-slate-50"><tr>${COL.map(th).join('')}</tr></thead><tbody>${filas.map(fila).join('')}${tot}</tbody></table></div></div>`;
+    }
+
     function vistaResultados() {
         const L = listaFiltrada('res').filter(p => p.desde <= hoyISO()).sort((a, b) => b.desde.localeCompare(a.desde));
         const med = L.map(p => ({ p, r: resultado(p) })).filter(x => x.r.estado === 'ok');
@@ -396,7 +423,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${S.datos.listo ? `Ventas de Comercial y sesiones de Tráfico y Conversión, Web y App, hasta el ${fechaCorta(S.datos.ultima)}.` : ''}</p>
                 <label class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50 cursor-pointer" title="CSV de GA4 con Nombre, Impresiones, Clics, Pedidos e Ingresos. Se une por el nombre exacto de la promoción.">Importar totales de GA4 (CSV)<input type="file" accept=".csv,text/csv" class="sr-only" onchange="importarGA4(this)"></label></div>
             ${med.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Medidas', med.length, 'con datos suficientes')}${tarjeta('Funcionaron', buenas, 'sobre el umbral', buenas ? 'verde' : '')}${tarjeta('No funcionaron', malas, 'bajo el umbral', malas ? 'rojo' : '')}${tarjeta('Incremento sumado', fmtM(inc), 'puede incluir efectos que no son del banner')}</div>` : ''}
-            ${L.length ? L.map(tarjetaResultado).join('') : (S.promos.length && filtrosActivos('res') ? sinResultados() : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>')}</section>`;
+            ${L.length ? panorama(L) + '<h2 class="text-sm font-extrabold pt-1">Detalle por promoción</h2>' + L.map(tarjetaResultado).join('') : (S.promos.length && filtrosActivos('res') ? sinResultados() : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>')}</section>`;
     }
 
 
