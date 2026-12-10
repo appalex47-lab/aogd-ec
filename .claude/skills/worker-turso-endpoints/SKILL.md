@@ -25,6 +25,7 @@ Contexto: `worker/README.md` y `docs/turso_demanda_fase0.md`. El navegador **nun
 2. **Probar en local** con el arnés de esta skill (abajo). Cubrir como mínimo: lista vacía, crear, editar sin tocar el campo pesado, quitar el campo pesado, borrar, valores inválidos (400), id con caracteres raros, y sin sesión (401).
 3. Revisar el cambio con el propietario **antes** de tocar producción: aplicar esquema y desplegar cambian infraestructura compartida con Demanda.
 4. Con su aprobación: **primero el esquema, después el Worker** (un Worker nuevo sobre tablas ausentes devuelve 502).
+   - Si el cambio **agrega una columna a una tabla que ya existe**, SQLite no tiene `ADD COLUMN IF NOT EXISTS`: deja la columna en el `CREATE TABLE` de `schema.sql` (para bases nuevas) y la migración como `ALTER TABLE … ADD COLUMN …` comentada justo debajo, para ejecutarla una sola vez. Orden obligatorio: **ALTER, luego Worker, luego el tablero**. Un Worker que escribe una columna que no existe falla en cada guardado; un tablero que manda un campo que un Worker viejo ignora lo pierde sin avisar.
 5. Verificar lo que se pueda sin sesión: `/health`, preflight `OPTIONS` y 401 sin sesión. El guardado real de punta a punta requiere un dispositivo autorizado; pedirle al propietario que abra el tablero y confirme «Sincronizado».
 
 ## Producción: cómo aplicar (la sesión de Claude tiene credenciales de Cloudflare y de la API de Turso inyectadas por el proxy)

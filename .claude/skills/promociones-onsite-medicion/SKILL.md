@@ -44,6 +44,14 @@ Sin los totales de GA4 el tablero mide solo el canal y no bloquea nada.
 - **Cruce de lecturas:** si lo atribuido supera el incremento del canal, parte de esas compras habría ocurrido sin el banner; si cabe dentro, las lecturas son consistentes. Es el único juicio que se permite hacer entre ambas.
 - **Pendiente de confirmar con el propietario:** qué columna de GA4 trae pedidos. El reporte de promociones internas puede dar artículos comprados en vez de pedidos; mezclarlos infla «pedidos por clic» y el ticket. No cargar datos reales sin resolver esto.
 
+### Cómo se une el CSV de GA4 con el registro
+
+- **Clave de unión:** el campo «Nombre o ID en GA4» de la promoción; si está vacío, su nombre. Se compara sin mayúsculas, sin acentos, con espacios colapsados y con «×» igual a «x». No hay coincidencia aproximada, a propósito: un empate dudoso es peor que uno rechazado.
+- **Nombre repetido:** si dos promociones tienen la misma clave, ninguna se importa y el reporte lo dice. Se avisa también al registrar. Se resuelve dándole a una un «Nombre o ID en GA4» distinto.
+- **Rango de fechas:** los totales de GA4 son por banner, no por día, así que el CTR solo vale si el archivo cubre exactamente la vigencia. El CSV puede traer columnas `Desde` y `Hasta` (`YYYY-MM-DD`, `YYYYMMDD` o `DD/MM/YYYY`); si no coinciden con la vigencia registrada, **la fila se rechaza** y se muestra la diferencia. Sin esas columnas se importa, pero el reporte advierte que no se pudo validar el rango.
+- **Reporte:** toda importación termina con un diálogo que cuenta cuántas filas entraron y enumera, por motivo, las que no (rango distinto, nombre repetido, sin coincidencia, cifras o fechas inválidas, filas repetidas).
+- Cada tarjeta muestra con qué clave se une y qué rango espera.
+
 ## Tabla por mes («cuánto promocionamos»)
 
 Mide **exposición**, no inversión (no hay costo capturado). Por mes: promociones, días con al menos una promoción, cobertura, días por canal, espacios distintos y, con GA4, impresiones, CTR e ingresos.
