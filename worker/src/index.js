@@ -428,6 +428,36 @@ const PLAN = {
     async borrar(env, id) { if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.'); await uno(env, true, { sql: 'DELETE FROM plan_comercial WHERE id = ?', args: [id] }); return { ok: true }; }
 };
 
+// ---------- Plan comercial (Calendario comercial) ----------
+// Lo que se piensa promocionar y cuándo: por categoría, producto o fecha clave. Puede venir del archivo de marketing o capturarse a mano.
+const PLAN_NIVELES = ['Categoría', 'Producto', 'Fecha clave'], PLAN_MECANICAS = ['Descuento', 'Cupón', 'Envío gratis', 'Paquete', 'Preventa', 'Precio web', 'Otra'];
+const PLAN_CANALES = ['Todos', 'Web', 'App', 'Exclusivo e-commerce'], PLAN_ESTADOS = ['Idea', 'Planeado', 'Confirmado', 'Ejecutado', 'Cancelado'], PLAN_ORIGENES = ['marketing', 'propio'];
+const PLAN_COLS = ['nivel', 'categoria', 'sku', 'producto', 'accion', 'mecanica', 'descuento', 'canal', 'desde', 'hasta', 'objetivo', 'responsable', 'estado', 'notas', 'origen'];
+function planLimpio(b) {
+    const id = txtP(b.id, 24); if (!/^[A-Za-z0-9]{1,24}$/.test(id)) throw new Err(400, 'Identificador inválido.');
+    const o = { id, nivel: enLista(txtP(b.nivel, 20), PLAN_NIVELES, 'nivel'), categoria: txtP(b.categoria, 80), sku: txtP(b.sku, 40), producto: txtP(b.producto, 120), accion: txtP(b.accion, 160),
+        mecanica: enLista(txtP(b.mecanica, 20), PLAN_MECANICAS, 'mecánica', true), descuento: b.descuento === null || b.descuento === undefined || b.descuento === '' ? null : Number(b.descuento), canal: enLista(txtP(b.canal, 30) || 'Todos', PLAN_CANALES, 'canal'),
+        desde: txtP(b.desde, 10), hasta: txtP(b.hasta, 10), objetivo: txtP(b.objetivo, 80), responsable: txtP(b.responsable, 40), estado: enLista(txtP(b.estado, 20) || 'Planeado', PLAN_ESTADOS, 'estado'), notas: txtP(b.notas, 400), origen: enLista(txtP(b.origen, 20) || 'propio', PLAN_ORIGENES, 'origen') };
+    if (!o.accion) throw new Err(400, 'Falta la acción o el nombre.');
+    if (o.nivel === 'Categoría' && !o.categoria) throw new Err(400, 'Falta la categoría.');
+    if (o.nivel === 'Producto' && !o.sku) throw new Err(400, 'Falta el SKU.');
+    if (o.descuento !== null && (!isFinite(o.descuento) || o.descuento <= 0 || o.descuento > 100)) throw new Err(400, 'El descuento debe estar entre 1 y 100.');
+    if (!FECHA.test(o.desde) || isNaN(Date.parse(o.desde))) throw new Err(400, 'Fecha de inicio inválida.');
+    if (o.hasta && (!FECHA.test(o.hasta) || isNaN(Date.parse(o.hasta)))) throw new Err(400, 'Fecha de fin inválida.');
+    if (o.hasta && o.hasta < o.desde) throw new Err(400, 'La fecha de fin no puede ser anterior al inicio.');
+    return o;
+}
+const PLAN = {
+    async lista(env) { const { filas } = await uno(env, false, { sql: 'SELECT * FROM plan_comercial ORDER BY desde, accion LIMIT 5000' }); return { plan: filas.map(f => ({ ...f, act: f.actualizado_en, actualizado_en: undefined })) }; },
+    async guardar(env, lista) {
+        if (!Array.isArray(lista) || !lista.length) throw new Err(400, 'No hay acciones que guardar.');
+        if (lista.length > 500) throw new Err(400, 'Máximo 500 acciones por envío.');
+        const os = lista.map(planLimpio), stmts = os.map(o => ({ sql: `INSERT INTO plan_comercial (id, ${PLAN_COLS.join(', ')}, actualizado_en) VALUES (?, ${PLAN_COLS.map(() => '?').join(', ')}, ${AHORA}) ON CONFLICT(id) DO UPDATE SET ${PLAN_COLS.map(c => c + ' = excluded.' + c).join(', ')}, actualizado_en = ${AHORA}`, args: [o.id, ...PLAN_COLS.map(c => o[c])] }));
+        await sql(env, true, stmts); return { ok: true, guardadas: os.length };
+    },
+    async borrar(env, id) { if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.'); await uno(env, true, { sql: 'DELETE FROM plan_comercial WHERE id = ?', args: [id] }); return { ok: true }; }
+};
+
 const RUTAS = {
     async estado_get(env) {
         await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
