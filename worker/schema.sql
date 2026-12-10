@@ -94,3 +94,13 @@ CREATE TABLE IF NOT EXISTS ofertas_producto (
 );
 CREATE INDEX IF NOT EXISTS ix_oferta_sku ON ofertas_producto (sku);
 CREATE INDEX IF NOT EXISTS ix_oferta_desde ON ofertas_producto (desde);
+
+-- Plan comercial (tablero Calendario comercial): lo que se piensa promocionar y cuándo. Puede venir del archivo de marketing o capturarse a mano.
+CREATE TABLE IF NOT EXISTS plan_comercial (
+  id TEXT PRIMARY KEY, nivel TEXT NOT NULL, categoria TEXT NOT NULL DEFAULT '', sku TEXT NOT NULL DEFAULT '', producto TEXT NOT NULL DEFAULT '',
+  accion TEXT NOT NULL, mecanica TEXT NOT NULL DEFAULT '', descuento REAL, canal TEXT NOT NULL DEFAULT 'Todos', desde TEXT NOT NULL, hasta TEXT NOT NULL DEFAULT '',
+  objetivo TEXT NOT NULL DEFAULT '', responsable TEXT NOT NULL DEFAULT '', estado TEXT NOT NULL DEFAULT 'Planeado', notas TEXT NOT NULL DEFAULT '', origen TEXT NOT NULL DEFAULT 'propio',
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS ix_plan_desde ON plan_comercial (desde);
+

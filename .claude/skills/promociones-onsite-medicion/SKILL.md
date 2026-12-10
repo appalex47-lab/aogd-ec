@@ -90,3 +90,14 @@ Código: `herramientas/ofertas-calculo.js` (método y lectura del CSV, sin depen
 - **Carga:** pegar de Excel o CSV (encabezados tolerantes; `%`, coma decimal, 0.2 = 20 %; fechas día/mes/año, año-mes-día o serie de Excel). Siempre hay revisión antes de guardar; el id sale de SKU + fecha, así que volver a cargar actualiza en vez de duplicar.
 - Comparación antes y después, no causal. No se sube ningún resultado como si lo fuera.
 
+## Calendario comercial (`herramientas/Calendario.html`, `calendario-calculo.js`)
+
+Tablero de temporadas y plan. Todo el cálculo vive en `calendario-calculo.js` (sin dependencias salvo `ofertas-calculo.js`); lo verifica el Worker con `ejemplo-calendario.mjs`.
+
+- **Estacionalidad:** venta por día de cada mes **completo**; se descuenta el crecimiento anual (mediana del cambio entre el mismo mes de años consecutivos; si hay menos de 3 pares no se corrige) y el índice es el mes entre el promedio de todos los meses (1.00 = típico). No se usa el mes en curso.
+- **Honestidad sobre pocos años:** con 2 años cada mes tiene 1–2 observaciones. **Solo se marca pico o valle si se aleja ≥12 % y se repite en todos los años** (confianza media con 2, alta con 3 o más). Una sola observación o años que no coinciden = «?» atenuado, nunca un pico. No cambiar este criterio sin declararlo.
+- **Productos con temporada:** mejor mes ≥1.5× su promedio mensual en más de un año. Ventana recomendada: 3 semanas antes del mes pico.
+- **Avisos:** pico confiable sin plan (urgente si falta menos de 3 semanas), acción en un mes flojo, y dos acciones del mismo producto o categoría que se traslapan.
+- **Exclusivas e-commerce:** unidades por día de Web+App contra los mismos días previos, descontando lo que le pasó a WhatsApp+Llamadas (control); mismo umbral `max(10 %, 2·√(1/e1+1/e0+1/c1+1/c0))`. Supone que el control no recibió la oferta; con poca base dice «Sin base» o «Sin canal de control». Solo se mide a nivel producto (con SKU).
+- **Archivo de marketing:** se pega o sube; encabezados tolerantes (Mes, Categoría, Campaña, % Dcto, Canal…). Si solo trae el mes se toma el mes completo y, **sin año escrito, un mes que ya pasó (y no está ejecutada) se toma del año siguiente**, con aviso. El id sale de nivel·categoría·SKU·acción y fecha, así que reimportar actualiza y no duplica.
+- Describe cuándo se vendió más; no prueba que una promoción lo haya causado. El modo ejemplo nunca escribe en la nube ni en el equipo.
