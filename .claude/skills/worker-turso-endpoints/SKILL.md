@@ -66,4 +66,4 @@ El arnés copia `worker/src/index.js` a un `.mjs` temporal porque el repo no dec
 - No devolver al navegador mensajes de error crudos de la base; el Worker ya los recorta a 200 caracteres y los envuelve.
 - No ampliar el esquema de una tabla existente de Demanda sin un documento de diseño previo.
 
-Otro ejemplo, con carga por lotes (`PUT /ofertas` de hasta 500 filas, todo o nada): `node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-ofertas.mjs`.
+Otro ejemplo, con carga por lotes (`PUT /ofertas` de hasta 500 filas, todo o nada): `node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-ofertas.mjs`. Para cálculos de lectura (`/calc/temporada`, `/calc/ventas-sku`) junto con un CRUD (`/plan`): `ejemplo-calendario.mjs`.

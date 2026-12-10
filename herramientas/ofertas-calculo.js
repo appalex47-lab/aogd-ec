@@ -154,6 +154,6 @@
         return R;
     }
 
-    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN } };
+    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, filasDeTexto, fechaDe, descuentoDe, norm, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.OfertasCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

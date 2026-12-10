@@ -134,6 +134,7 @@
             <button type="button" onclick="setHerramienta('comercial')" id="tool-tab-comercial" class="tool-tab-btn ds-nav-item"><span>Comercial</span></button>
             <button type="button" onclick="setHerramienta('demanda')" id="tool-tab-demanda" class="tool-tab-btn ds-nav-item"><span>Demanda</span></button>
             <button type="button" onclick="setHerramienta('promociones')" id="tool-tab-promociones" class="tool-tab-btn ds-nav-item"><span>Promociones onsite</span></button>
+            <button type="button" onclick="setHerramienta('calendario')" id="tool-tab-calendario" class="tool-tab-btn ds-nav-item"><span>Calendario comercial</span></button>
             <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn ds-nav-item"><span>Acciones</span></button>
             <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn ds-nav-item"><span>Guía de uso</span></button>
         </nav>
@@ -751,6 +752,21 @@
                     </div>
                 </div>
             </section>
+            <section id="tool-panel-calendario" class="tool-panel hidden fade-in">
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Calendario comercial</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Qué meses vende más cada categoría (con qué confianza), qué productos tienen temporada, qué conviene promocionar en cada mes y qué ofertas son exclusivas del e-commerce. Lee el histórico de Comercial y el plan de acciones, que se captura aquí o se importa del archivo de marketing.</p>
+                        </div>
+                        <a href="herramientas/Calendario.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
+                    </div>
+                    <div class="ds-frame" style="min-height:0">
+                        <iframe id="calendario-frame" title="Calendario comercial" data-src="herramientas/Calendario.html"
+                                class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
+                    </div>
+                </div>
+            </section>
             <section id="tool-panel-acciones" class="tool-panel hidden fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
                     <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
@@ -875,7 +891,7 @@
 
         function setHerramienta(id, sinScroll) {
             window.herramientaActiva = id;
-            ['tablero', 'trafico', 'comercial', 'demanda', 'promociones', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
+            ['tablero', 'trafico', 'comercial', 'demanda', 'promociones', 'calendario', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
             marcarPestana('tool-tab-btn', 'tool-tab-' + id);
             const fr = document.getElementById(id + '-frame');
             if (fr && !fr.getAttribute('src')) { marcoCargando(id); fr.setAttribute('src', fr.dataset.src); }

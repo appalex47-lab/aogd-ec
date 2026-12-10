@@ -19,6 +19,16 @@ Una fila por promoción en Turso (`promociones`); la imagen subida como archivo 
 - `DELETE /promociones/{id}`.
 - `GET /promociones/{id}/imagen`: devuelve `{ img }` con el archivo.
 
+## Calendario comercial (`herramientas/Calendario.html`)
+
+Dos lecturas de solo consulta sobre el espejo `comercial_registros` y una tabla de plan.
+
+- `POST /calc/temporada` con `{ top_skus? }` (1–1000, por defecto 400): venta y unidades por categoría y mes, por canal y mes, y por SKU y mes para los SKU de mayor venta. Devuelve también `primera` y `ultima` fecha con datos. Se guarda en caché como los demás cálculos.
+- `POST /calc/ventas-sku` con `{ skus: [hasta 500], desde }`: unidades y venta por día, canal y SKU (máximo 60 000 filas). Sirve para medir las exclusivas e-commerce contra los canales de control.
+- `GET /plan`, `PUT /plan` con `{ plan: [{ id, nivel, categoria, sku, producto, accion, mecanica, descuento, canal, desde, hasta, objetivo, responsable, estado, notas, origen }] }` (hasta 500, todo o nada) y `DELETE /plan/{id}`. Tabla `plan_comercial` en `schema.sql` (aplicar antes de desplegar el Worker). Listas cerradas: nivel (Categoría / Producto / Fecha clave), mecánica, canal (Todos / Web / App / Exclusivo e-commerce), estado, origen (marketing / propio).
+
+Comprobaciones: `node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-calendario.mjs`.
+
 ## Ofertas de producto
 
 Una fila por producto en oferta en Turso (`ofertas_producto`: SKU, producto, categoría, % de descuento, fecha de oferta y fecha fin opcional). Las ventas no se guardan: el tablero las lee de Comercial. Esquema en `schema.sql` (idempotente: aplicarlo antes de desplegar el Worker).
