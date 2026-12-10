@@ -19,5 +19,13 @@ Una fila por promoción en Turso (`promociones`); la imagen subida como archivo 
 - `DELETE /promociones/{id}`.
 - `GET /promociones/{id}/imagen`: devuelve `{ img }` con el archivo.
 
+## Ofertas de producto
+
+Una fila por producto en oferta en Turso (`ofertas_producto`: SKU, producto, categoría, % de descuento, fecha de oferta y fecha fin opcional). Las ventas no se guardan: el tablero las lee de Comercial. Esquema en `schema.sql` (idempotente: aplicarlo antes de desplegar el Worker).
+
+- `GET /ofertas`: lista.
+- `PUT /ofertas` con `{ ofertas: [{ id, sku, producto, categoria, descuento, desde, hasta }] }`: crea o actualiza hasta 500 ofertas en un envío; si una fila es inválida se rechaza todo el lote.
+- `DELETE /ofertas/{id}`.
+
 Validación en el Worker: listas cerradas de tipo, canal y objetivo; fechas; clics no mayores que impresiones; ids alfanuméricos. Cada fila se guarda de forma independiente (gana el último en escribir); no hay control de versión global como en `/estado`.
 

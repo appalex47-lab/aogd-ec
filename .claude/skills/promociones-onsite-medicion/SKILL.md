@@ -76,3 +76,17 @@ Texto, estado, canal, tipo, ubicación, responsable, mes, GA4 y veredicto, compa
 2. Casos límite: promoción futura, 2 días de datos, base de 10 días, promoción en curso, mismo día de la semana ausente de la base, sesiones en cero.
 3. Si cambió un número visible, revisa también el CSV y la tabla por mes (una sola fuente de cifras, regla base de `board-review-methodology`).
 4. El método está en `promociones-calculo.js`; si se cambia una constante o una regla, se declara aquí en la misma entrega.
+
+## Ofertas de producto (vista «Ofertas de producto»)
+
+Código: `herramientas/ofertas-calculo.js` (método y lectura del CSV, sin dependencias) y `herramientas/promociones-ofertas.js` (pantalla, sincronización y ejemplo). Se guarda en Turso (`ofertas_producto`, rutas `/ofertas` del Worker); las ventas se leen de `comercial_registros` por SKU y no se duplican.
+
+- **Qué se mide:** unidades por día durante la oferta contra (1) los mismos días justo antes y (2) las mismas fechas del año pasado alineadas por día de la semana (364 días). Ventas del mes pasado, del mismo mes del año pasado y del mes de la oferta se muestran completas como referencia, nunca se comparan mes entero contra mes parcial.
+- **Veredicto:** solo por unidades por día contra los días previos. Umbral `max(10 %, 2·√(1/u_oferta + 1/u_previo))`, tope 95 %. Hacen falta 3 días de oferta y 5 unidades en la base; si no, «Muy pocos días» o «Sin base suficiente».
+- **Venta en pesos:** se muestra, pero no decide: un descuento puede subir unidades y bajar pesos. No hay costos, así que no se habla de margen.
+- **Alertas que no se omiten:** evento comercial en la oferta o en los días de comparación, otra oferta del mismo SKU en esas fechas, comparación que cae antes de la primera venta cargada, y precio medio que no bajó al menos la mitad del descuento declarado.
+- **SKU nuevo** (sin ventas el año pasado): «Sin base» contra el año pasado, nunca un porcentaje infinito.
+- **Resumen:** se pondera sumando unidades por día, no promediando porcentajes; por categoría y por tramo de descuento.
+- **Carga:** pegar de Excel o CSV (encabezados tolerantes; `%`, coma decimal, 0.2 = 20 %; fechas día/mes/año, año-mes-día o serie de Excel). Siempre hay revisión antes de guardar; el id sale de SKU + fecha, así que volver a cargar actualiza en vez de duplicar.
+- Comparación antes y después, no causal. No se sube ningún resultado como si lo fuera.
+

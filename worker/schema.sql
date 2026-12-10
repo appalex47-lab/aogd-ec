@@ -85,3 +85,12 @@ CREATE TABLE IF NOT EXISTS promociones_imagenes (
 
 -- Migración para bases que ya tenían `promociones` sin la columna (SQLite no admite ADD COLUMN IF NOT EXISTS: ejecutar una sola vez):
 -- ALTER TABLE promociones ADD COLUMN ga4_nombre TEXT NOT NULL DEFAULT '';
+
+-- Ofertas de producto (tablero Promociones, vista «Ofertas de producto»). Una fila por producto en oferta; las ventas se leen de Comercial.
+CREATE TABLE IF NOT EXISTS ofertas_producto (
+  id TEXT PRIMARY KEY, sku TEXT NOT NULL, producto TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT 'Sin categoría',
+  descuento REAL NOT NULL, desde TEXT NOT NULL, hasta TEXT NOT NULL DEFAULT '',
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS ix_oferta_sku ON ofertas_producto (sku);
+CREATE INDEX IF NOT EXISTS ix_oferta_desde ON ofertas_producto (desde);

@@ -343,6 +343,36 @@ const PROMOS = {
     }
 };
 
+// ---------- Ofertas de producto ----------
+// Una fila por producto en oferta (SKU, % de descuento, fecha de inicio y fin opcional). Las ventas no se guardan aquí: el tablero las lee de Comercial.
+const OFERTA_COLS = ['sku', 'producto', 'categoria', 'descuento', 'desde', 'hasta'];
+function ofertaLimpia(b) {
+    const id = txtP(b.id, 24); if (!/^[A-Za-z0-9]{1,24}$/.test(id)) throw new Err(400, 'Identificador inválido.');
+    const o = { id, sku: txtP(b.sku, 40), producto: txtP(b.producto, 120), categoria: txtP(b.categoria, 60) || 'Sin categoría', descuento: Number(b.descuento), desde: txtP(b.desde, 10), hasta: txtP(b.hasta, 10) };
+    if (!o.sku) throw new Err(400, 'Falta el SKU.');
+    if (!isFinite(o.descuento) || o.descuento <= 0 || o.descuento > 100) throw new Err(400, 'El descuento debe estar entre 1 y 100.');
+    if (!FECHA.test(o.desde) || isNaN(Date.parse(o.desde))) throw new Err(400, 'Fecha de oferta inválida.');
+    if (o.hasta && (!FECHA.test(o.hasta) || isNaN(Date.parse(o.hasta)))) throw new Err(400, 'Fecha de fin inválida.');
+    if (o.hasta && o.hasta < o.desde) throw new Err(400, 'La fecha de fin no puede ser anterior al inicio.');
+    return o;
+}
+const OFERTAS = {
+    async lista(env) {
+        const { filas } = await uno(env, false, { sql: 'SELECT * FROM ofertas_producto ORDER BY desde DESC, sku LIMIT 5000' });
+        return { ofertas: filas.map(f => ({ id: f.id, sku: f.sku, producto: f.producto, categoria: f.categoria, descuento: f.descuento, desde: f.desde, hasta: f.hasta, act: f.actualizado_en })) };
+    },
+    async guardar(env, lista) {
+        if (!Array.isArray(lista) || !lista.length) throw new Err(400, 'No hay ofertas que guardar.');
+        if (lista.length > 500) throw new Err(400, 'Máximo 500 ofertas por envío.');
+        const os = lista.map(ofertaLimpia), stmts = os.map(o => ({ sql: `INSERT INTO ofertas_producto (id, ${OFERTA_COLS.join(', ')}, actualizado_en) VALUES (?, ${OFERTA_COLS.map(() => '?').join(', ')}, ${AHORA}) ON CONFLICT(id) DO UPDATE SET ${OFERTA_COLS.map(c => c + ' = excluded.' + c).join(', ')}, actualizado_en = ${AHORA}`, args: [o.id, ...OFERTA_COLS.map(c => o[c])] }));
+        await sql(env, true, stmts); return { ok: true, guardadas: os.length };
+    },
+    async borrar(env, id) {
+        if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
+        await uno(env, true, { sql: 'DELETE FROM ofertas_producto WHERE id = ?', args: [id] }); return { ok: true };
+    }
+};
+
 const RUTAS = {
     async estado_get(env) {
         await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
@@ -440,6 +470,11 @@ export default {
                 if (r1 && !ruta[2] && req.method === 'PUT') return json(await PROMOS.guardar(env, r1, b), 200, h);
                 if (r1 && !ruta[2] && req.method === 'DELETE') return json(await PROMOS.borrar(env, r1), 200, h);
                 if (r1 && ruta[2] === 'imagen' && req.method === 'GET') return json(await PROMOS.imagen(env, r1), 200, h);
+            }
+            if (r0 === 'ofertas') {
+                if (!r1 && req.method === 'GET') return json(await OFERTAS.lista(env), 200, h);
+                if (!r1 && req.method === 'PUT') return json(await OFERTAS.guardar(env, b.ofertas), 200, h);
+                if (r1 && !ruta[2] && req.method === 'DELETE') return json(await OFERTAS.borrar(env, r1), 200, h);
             }
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
