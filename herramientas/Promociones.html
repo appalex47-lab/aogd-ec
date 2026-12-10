@@ -67,8 +67,8 @@
     const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
     const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['registro', 'Registro']];
     const CACHE_KEY = 'promociones_cache_v1';
-    const S = { promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas' }, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '' };
-    const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, version: 0, timer: null, guardando: false };
+    const S = { promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' }, filtroAbierto: window.innerWidth >= 640, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '' };
+    const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, promosOk: false, ids: new Set(), timer: null, guardando: false };
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtM = v => (v === null || v === undefined || isNaN(v)) ? '—' : (v < 0 ? '−' : '') + '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)));
     const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
@@ -255,23 +255,70 @@
         if (ok) { persistir(); render(); }
         toast(`${ok} banner${ok === 1 ? '' : 's'} actualizado${ok === 1 ? '' : 's'}.${sin.length ? ` Sin coincidir por nombre: ${sin.slice(0, 3).join(', ')}${sin.length > 3 ? '…' : ''}.` : ''}${malas.length ? ` Cifras inválidas: ${malas.slice(0, 3).join(', ')}.` : ''}`);
     }
+
+    // ---- Filtros compartidos (Registro, Resultados y Por mes) ----
+    const FILTRO_BASE = { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' };
+    const clave = t => String(t || '').trim().toLowerCase();
+    const SOLO = { mes: ['estado', 'mes', 'veredicto'], reg: ['veredicto'], res: [] };   // filtros que no aplican a cada vista
+    function pasaFiltros(p, vista) {
+        const f = S.filtro, t = clave(f.texto), omite = SOLO[vista] || [];
+        if (t && !clave([p.nombre, p.espacio, p.responsable, p.oferta, p.alcance, p.tipo].join(' ')).includes(t)) return false;
+        if (f.canal !== 'todos' && (f.canal === 'ambos' ? p.canal !== 'Web y App' : !(p.canal === f.canal || p.canal === 'Web y App'))) return false;
+        if (f.tipo !== 'todos' && p.tipo !== f.tipo) return false;
+        if (f.espacio !== 'todos' && clave(p.espacio) !== f.espacio) return false;
+        if (f.resp !== 'todos' && (f.resp === '(sin responsable)' ? !!p.responsable : p.responsable !== f.resp)) return false;
+        if (f.ga4 !== 'todos' && (f.ga4 === 'con') !== !!(p.ga4 && p.ga4.imp > 0)) return false;
+        if (!omite.includes('estado') && f.estado !== 'todas' && vigencia(p) !== f.estado) return false;
+        if (!omite.includes('mes') && f.mes !== 'todos' && !(p.desde.slice(0, 7) <= f.mes && p.hasta.slice(0, 7) >= f.mes)) return false;
+        if (!omite.includes('veredicto') && f.veredicto !== 'todos') { const r = resultado(p); if ((r.estado === 'ok' ? r.tono : 'sin') !== f.veredicto) return false; }
+        return true;
+    }
+    const listaFiltrada = vista => S.promos.filter(p => pasaFiltros(p, vista));
+    const filtrosActivos = vista => Object.entries(S.filtro).filter(([k, v]) => v !== FILTRO_BASE[k] && !(SOLO[vista] || []).includes(k)).length;
+    function guardarFiltros() { try { sessionStorage.setItem('promos_filtros', JSON.stringify(S.filtro)); } catch (e) {} }
+    function setFiltro(k, v) { S.filtro[k] = v; guardarFiltros(); render(); }
+    function limpiarFiltros() { S.filtro = { ...FILTRO_BASE }; guardarFiltros(); render(); }
+    function filtrarTexto(el) { S.filtro.texto = el.value; guardarFiltros(); const pos = el.selectionStart; render(); const i = document.getElementById('flt-texto'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
+    function barraFiltros(vista, n, total) {
+        const f = S.filtro, act = filtrosActivos(vista), omite = SOLO[vista] || [], inp = 'w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal';
+        const unicos = (fn) => { const m = new Map(); S.promos.forEach(p => { const v = fn(p); if (v && !m.has(clave(v))) m.set(clave(v), v); }); return m; };
+        const meses = new Set(); S.promos.forEach(p => { for (let k = p.desde.slice(0, 7); k <= p.hasta.slice(0, 7); k = PromoCalculo.suma(k + '-28', 4).slice(0, 7)) meses.add(k); });
+        const con = (lista, k) => (f[k] !== FILTRO_BASE[k] && !lista.some(o => o[0] === f[k])) ? [...lista, [f[k], f[k]]] : lista;
+        const sel = (k, et, ops) => omite.includes(k) ? '' : `<label class="text-xs font-bold text-slate-600">${et}<select onchange="setFiltro('${k}',this.value)" class="mt-1 ${inp}">${con(ops, k).map(([v, t]) => `<option value="${esc(v)}" ${f[k] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+        const resps = [...new Set(S.promos.map(p => p.responsable).filter(Boolean))].sort(); if (S.promos.some(p => !p.responsable)) resps.push('(sin responsable)');
+        return `<details class="rounded-2xl bg-white border border-slate-200" ${S.filtroAbierto ? 'open' : ''} ontoggle="S.filtroAbierto=this.open"><summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-extrabold text-slate-900">Filtros${act ? ` <span class="ml-1 px-2 py-0.5 rounded-lg bg-slate-900 text-white text-xs">${act} activo${act === 1 ? '' : 's'}</span>` : ''}</span><span class="text-xs text-slate-500 num-tabular">Mostrando ${n} de ${total}</span></summary>
+            <div class="px-4 pb-4 space-y-3"><div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <label class="text-xs font-bold text-slate-600 col-span-2">Buscar<input id="flt-texto" value="${esc(f.texto)}" oninput="filtrarTexto(this)" placeholder="Nombre, espacio, responsable u oferta" class="mt-1 ${inp}"></label>
+                ${sel('estado', 'Estado', [['todas', 'Todas'], ['activa', 'Activas'], ['proxima', 'Próximas'], ['finalizada', 'Finalizadas']])}
+                ${sel('canal', 'Canal', [['todos', 'Todos'], ['Web', 'Corre en Web'], ['App', 'Corre en App'], ['ambos', 'En Web y App']])}
+                ${sel('tipo', 'Tipo de espacio', [['todos', 'Todos'], ...[...new Set(S.promos.map(p => p.tipo))].sort().map(t => [t, t])])}
+                ${sel('espacio', 'Ubicación', [['todos', 'Todas'], ...[...unicos(p => p.espacio)].sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, v]) => [k, v])])}
+                ${sel('resp', 'Responsable', [['todos', 'Todos'], ...resps.map(r => [r, r])])}
+                ${sel('mes', 'Mes', [['todos', 'Todos'], ...[...meses].sort().reverse().map(k => [k, etqMes(k)])])}
+                ${sel('ga4', 'Totales de GA4', [['todos', 'Todos'], ['con', 'Con totales'], ['sin', 'Sin totales']])}
+                ${sel('veredicto', 'Veredicto', [['todos', 'Todos'], ['bien', 'Funcionó'], ['mal', 'No funcionó'], ['neutro', 'Sin efecto claro'], ['sin', 'Sin medir']])}
+            </div>${act ? '<button type="button" onclick="limpiarFiltros()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Limpiar filtros</button>' : ''}</div></details>`;
+    }
+    const sinResultados = () => `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Ninguna promoción cumple los filtros. <button type="button" onclick="limpiarFiltros()" class="font-bold text-blue-700 underline">Limpiar filtros</button></div>`;
     function vistaResultados() {
-        const L = S.promos.filter(p => p.desde <= hoyISO()).sort((a, b) => b.desde.localeCompare(a.desde));
+        const L = listaFiltrada('res').filter(p => p.desde <= hoyISO()).sort((a, b) => b.desde.localeCompare(a.desde));
         const med = L.map(p => ({ p, r: resultado(p) })).filter(x => x.r.estado === 'ok');
         const buenas = med.filter(x => x.r.tono === 'bien').length, malas = med.filter(x => x.r.tono === 'mal').length, inc = med.reduce((s, x) => s + x.r.incremento, 0);
         return `<section class="space-y-4">${avisosDatos()}
+            ${barraFiltros('res', L.length, S.promos.length)}
             <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${S.datos.listo ? `Ventas de Comercial y sesiones de Tráfico y Conversión, Web y App, hasta el ${fechaCorta(S.datos.ultima)}.` : ''}</p>
                 <label class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50 cursor-pointer" title="CSV de GA4 con Nombre, Impresiones, Clics, Pedidos e Ingresos. Se une por el nombre exacto de la promoción.">Importar totales de GA4 (CSV)<input type="file" accept=".csv,text/csv" class="sr-only" onchange="importarGA4(this)"></label></div>
             ${med.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Medidas', med.length, 'con datos suficientes')}${tarjeta('Funcionaron', buenas, 'sobre el umbral', buenas ? 'verde' : '')}${tarjeta('No funcionaron', malas, 'bajo el umbral', malas ? 'rojo' : '')}${tarjeta('Incremento sumado', fmtM(inc), 'puede incluir efectos que no son del banner')}</div>` : ''}
-            ${L.length ? L.map(tarjetaResultado).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>'}</section>`;
+            ${L.length ? L.map(tarjetaResultado).join('') : (S.promos.length && filtrosActivos('res') ? sinResultados() : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>')}</section>`;
     }
 
 
     const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const etqMes = k => { const [y, m] = k.split('-'); return `${MESES[Number(m) - 1]} ${y}`; };
     function vistaMes() {
-        const M = PromoCalculo.porMes(S.promos, hoyISO());
-        if (!M.length) return `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Aún no hay promociones registradas. Cuando las haya, aquí verás cuánto se promocionó cada mes.</div>`;
+        if (!S.promos.length) return `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Aún no hay promociones registradas. Cuando las haya, aquí verás cuánto se promocionó cada mes.</div>`;
+        const LM = listaFiltrada('mes'), M = PromoCalculo.porMes(LM, hoyISO());
+        if (!M.length) return `<section class="space-y-4">${barraFiltros('mes', LM.length, S.promos.length)}${sinResultados()}</section>`;
         const fila = m => `<tr class="border-t border-slate-100"><td data-label="Mes" class="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">${etqMes(m.k)}${m.programado ? ' <span class="text-xs font-normal text-sky-700">programado</span>' : ''}</td>
             <td data-label="Promociones" class="px-2 py-2 text-right num-tabular">${m.promos}</td>
             <td data-label="Días con promo" class="px-2 py-2 text-right num-tabular">${m.diasCon} de ${m.diasRef}</td>
@@ -285,20 +332,21 @@
             <td data-label="Con GA4" class="px-2 py-2 text-right num-tabular">${m.terminadas ? `${m.conGa4} de ${m.terminadas}` : '—'}</td></tr>`;
         const th = (t, d) => `<th class="px-2 py-2 text-right" ${d ? `title="${esc(d)}"` : ''}>${t}</th>`;
         return `<section class="space-y-4">
+            ${barraFiltros('mes', LM.length, S.promos.length)}
             <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-600 max-w-3xl">Cuánto se promocionó cada mes. La cobertura es el porcentaje de días del mes con al menos una promoción al aire; el mes en curso se cuenta hasta hoy. Los totales de GA4 son por banner, no por día, y se reparten entre los meses por los días que cada promoción cae en cada uno.</p>
                 <button type="button" onclick="descargarMes()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Descargar CSV</button></div>
             <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Mes</th>${th('Promociones', 'Promociones que estuvieron al aire al menos un día del mes')}${th('Días con promo', 'Días del mes con al menos una promoción')}${th('Cobertura')}${th('Días Web', 'Días con alguna promoción en Web')}${th('Días App', 'Días con alguna promoción en App')}${th('Espacios', 'Ubicaciones distintas usadas')}${th('Impresiones')}${th('CTR')}${th('Ingresos atribuidos')}${th('Con GA4', 'Promociones terminadas que ya tienen totales de GA4')}</tr></thead><tbody>${M.map(fila).join('')}</tbody></table></div></div>
             <p class="text-xs text-slate-500">Si una promoción dura varios meses, cuenta en cada mes que toca. «Con GA4» muestra cuántas de las terminadas ya tienen sus totales: mientras falten, impresiones, CTR e ingresos del mes están incompletos.</p></section>`;
     }
     function descargarMes() {
-        const M = PromoCalculo.porMes(S.promos, hoyISO()), cab = ['Mes', 'Programado', 'Días del mes considerados', 'Promociones', 'Días con promoción', 'Cobertura', 'Días Web', 'Días App', 'Espacios', 'Impresiones', 'Clics', 'CTR', 'Ingresos atribuidos', 'Terminadas con GA4', 'Terminadas'];
+        const M = PromoCalculo.porMes(listaFiltrada('mes'), hoyISO()), cab = ['Mes', 'Programado', 'Días del mes considerados', 'Promociones', 'Días con promoción', 'Cobertura', 'Días Web', 'Días App', 'Espacios', 'Impresiones', 'Clics', 'CTR', 'Ingresos atribuidos', 'Terminadas con GA4', 'Terminadas'];
         const f = M.map(m => [m.k, m.programado ? 'Sí' : 'No', m.diasRef, m.promos, m.diasCon, (m.cobertura * 100).toFixed(1) + '%', m.web, m.app, m.espacios, Math.round(m.imp), Math.round(m.clics), m.ctr === null ? '' : (m.ctr * 100).toFixed(2) + '%', Math.round(m.ing), m.conGa4, m.terminadas]);
         const csv = '﻿' + [cab, ...f].map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_por_mes_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
     }
     function vistaRegistro() {
-        const e = S.editando && S.promos.find(p => p.id === S.editando) || {}, f = S.filtro, t = f.texto.trim().toLowerCase();
-        const L = S.promos.filter(p => (f.estado === 'todas' || vigencia(p) === f.estado) && (!t || (p.nombre + ' ' + p.espacio + ' ' + p.responsable + ' ' + p.oferta).toLowerCase().includes(t))).sort((a, b) => b.desde.localeCompare(a.desde));
+        const e = S.editando && S.promos.find(p => p.id === S.editando) || {};
+        const L = listaFiltrada('reg').sort((a, b) => b.desde.localeCompare(a.desde));
         const opt = (A, v) => A.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
         const campo = (id, et, html, ancho) => `<label class="flex flex-col gap-0.5 text-xs font-bold text-slate-600 ${ancho || ''}">${et}${html}</label>`;
         const inp = 'rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal';
@@ -324,16 +372,15 @@
                 <p id="f-err" role="alert" class="hidden text-xs font-bold text-rose-700"></p>
                 <div class="flex flex-wrap gap-2"><button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">${e.id ? 'Guardar cambios' : 'Agregar'}</button>${e.id ? `<button type="button" onclick="S.editando=null;S.imgTmp='';render()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">Cancelar</button>` : ''}</div>
             </form>
+            ${barraFiltros('reg', L.length, S.promos.length)}
             <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
-                <div class="px-4 py-3 flex flex-wrap items-end justify-between gap-2"><h2 class="text-sm font-extrabold">Registro (${L.length})</h2>
-                    <div class="flex flex-wrap gap-2 items-end text-xs"><label class="flex flex-col gap-0.5 font-bold text-slate-600">Buscar<input id="b-texto" value="${esc(f.texto)}" oninput="filtrarRegistro()" class="${inp} w-40"></label>
-                    <label class="flex flex-col gap-0.5 font-bold text-slate-600">Estado<select onchange="S.filtro.estado=this.value;render()" class="${inp}">${[['todas', 'Todas'], ['activa', 'Activas'], ['proxima', 'Próximas'], ['finalizada', 'Finalizadas']].map(([k, n]) => `<option value="${k}" ${f.estado === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-                    <button type="button" onclick="descargarCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold hover:bg-slate-50">Descargar CSV</button></div></div>
+                <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm font-extrabold">Registro (${L.length}${L.length !== S.promos.length ? ' de ' + S.promos.length : ''})</h2>
+                    <button type="button" onclick="descargarCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Descargar CSV${filtrosActivos('reg') ? ' (filtrado)' : ''}</button></div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Promoción</th><th class="px-2 py-2">Espacio</th><th class="px-2 py-2">Canal</th><th class="px-2 py-2">Vigencia</th><th class="px-2 py-2">Estado</th><th class="px-2 py-2"><span class="sr-only">Acciones</span></th></tr></thead><tbody>
-                ${L.length ? L.map(p => `<tr class="border-t border-slate-100"><td data-label="Promoción" class="px-3 py-2"><div class="flex items-center gap-3 sm:justify-start justify-end">${miniatura(p, 'w-28 h-14')}<span><span class="block font-semibold text-slate-900">${esc(p.nombre)}</span><span class="block text-slate-500">${esc(p.oferta || '')}</span></span></div></td><td data-label="Espacio" class="px-2 py-2">${esc(p.tipo)} · ${esc(p.espacio)}</td><td data-label="Canal" class="px-2 py-2">${esc(p.canal)}</td><td data-label="Vigencia" class="px-2 py-2 whitespace-nowrap num-tabular">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</td><td data-label="Estado" class="px-2 py-2">${chip(ETQ[vigencia(p)][0], ETQ[vigencia(p)][1])}</td><td class="px-2 py-2 whitespace-nowrap"><button onclick="editarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-50" aria-label="Editar ${esc(p.nombre)}">Editar</button> <button onclick="quitarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700" aria-label="Quitar ${esc(p.nombre)}">Quitar</button></td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-4 text-slate-500">No hay promociones con ese filtro.</td></tr>'}
+                ${L.length ? L.map(p => `<tr class="border-t border-slate-100"><td data-label="Promoción" class="px-3 py-2"><div class="flex items-center gap-3 sm:justify-start justify-end">${miniatura(p, 'w-28 h-14')}<span><span class="block font-semibold text-slate-900">${esc(p.nombre)}</span><span class="block text-slate-500">${esc(p.oferta || '')}</span></span></div></td><td data-label="Espacio" class="px-2 py-2">${esc(p.tipo)} · ${esc(p.espacio)}</td><td data-label="Canal" class="px-2 py-2">${esc(p.canal)}</td><td data-label="Vigencia" class="px-2 py-2 whitespace-nowrap num-tabular">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</td><td data-label="Estado" class="px-2 py-2">${chip(ETQ[vigencia(p)][0], ETQ[vigencia(p)][1])}</td><td class="px-2 py-2 whitespace-nowrap"><button onclick="editarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-50" aria-label="Editar ${esc(p.nombre)}">Editar</button> <button onclick="quitarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700" aria-label="Quitar ${esc(p.nombre)}">Quitar</button></td></tr>`).join('') : `<tr><td colspan="6" class="px-3 py-4 text-slate-500">${S.promos.length ? 'Ninguna promoción cumple los filtros. <button type="button" onclick="limpiarFiltros()" class="font-bold text-blue-700 underline">Limpiar filtros</button>' : 'Aún no hay promociones registradas.'}</td></tr>`}
                 </tbody></table></div></div></section>`;
     }
-    function filtrarRegistro() { S.filtro.texto = document.getElementById('b-texto').value; const pos = document.getElementById('b-texto').selectionStart; render(); const i = document.getElementById('b-texto'); i.focus(); i.setSelectionRange(pos, pos); }
+    function _filtrarRegistroObsoleta() { S.filtro.texto = document.getElementById('b-texto').value; const pos = document.getElementById('b-texto').selectionStart; render(); const i = document.getElementById('b-texto'); i.focus(); i.setSelectionRange(pos, pos); }
 
     // =====================================================================
     // 4. ACCIONES DEL REGISTRO
@@ -344,7 +391,8 @@
         const p = { id: S.editando || 'p' + Date.now().toString(36), nombre: v('f-nombre'), tipo: v('f-tipo'), espacio: v('f-espacio'), canal: v('f-canal'), desde: v('f-desde'), hasta: v('f-hasta'), objetivo: v('f-obj'), oferta: v('f-oferta'), alcance: v('f-alcance'), responsable: v('f-resp') }; if (imgValida(S.imgTmp)) p.img = S.imgTmp;
         if (!p.nombre || !p.espacio || !p.desde || !p.hasta) return errForm('Completa nombre, ubicación y las dos fechas.');
         if (p.hasta < p.desde) return errForm('"Hasta" no puede ser anterior a "Desde". Corrige las fechas.');
-        const previa = S.promos.find(x => x.id === p.id); if (previa && previa.lectura) p.lectura = previa.lectura;
+        const previa = S.promos.find(x => x.id === p.id);
+        if (previa) { const mantener = !previa.img && previa.tieneArchivo && !imgValida(S.imgTmp); Object.assign(p, { lectura: previa.lectura || '', ga4: previa.ga4 || null, act: previa.act, _sig: previa._sig, _img: previa._img, tieneArchivo: previa.tieneArchivo }); if (mantener) delete p.img; else if (!imgValida(S.imgTmp)) { p.img = ''; p.tieneArchivo = false; } }
         S.imgTmp = ''; S.resp = p.responsable; try { localStorage.setItem('promos_resp', S.resp); } catch (e) {}
         S.promos = previa ? S.promos.map(x => x.id === p.id ? p : x) : [...S.promos, p]; S.editando = null;
         const choque = PromoCalculo.traslapes(S.promos).find(([a, b]) => a.id === p.id || b.id === p.id);
@@ -359,7 +407,7 @@
     function guardarLectura(id, txt) { const p = S.promos.find(x => x.id === id); if (!p) return; p.lectura = txt.trim().slice(0, 400); persistir(); toast('Lectura guardada.'); }
     function descargarCSV() {
         const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Impresiones', 'Clics', 'Pedidos atribuidos', 'Ingresos atribuidos', 'URL de imagen', 'Lectura'];
-        const f = S.promos.map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', ...(['imp', 'clics', 'ped', 'ing'].map(k => p.ga4 && p.ga4[k] !== null ? p.ga4[k] : '')), p.img && p.img.startsWith('https') ? p.img : '', p.lectura || '']; });
+        const f = listaFiltrada('reg').map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', ...(['imp', 'clics', 'ped', 'ing'].map(k => p.ga4 && p.ga4[k] !== null ? p.ga4[k] : '')), p.img && p.img.startsWith('https') ? p.img : '', p.lectura || '']; });
         const csv = '﻿' + [cab, ...f].map(r => r.map(c => { const s = String(c ?? '').replace(/^[=+\-@]/, "'$&"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_onsite_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
     }
@@ -373,26 +421,56 @@
     }
     function guardarCacheLocal() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(S.promos)); } catch (e) {} }
     function cargarCacheLocal() { try { const d = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (Array.isArray(d)) S.promos = d; S.resp = localStorage.getItem('promos_resp') || ''; } catch (e) {} }
-    async function cargarEstadoNube() {
-        const { data, error } = await NUBE.client.from('promociones_estado').select('*').eq('id', 'principal').maybeSingle(); if (error) throw error;
-        if (data) { S.promos = Array.isArray(data.promos) ? data.promos : []; NUBE.version = data.version; return; }
-        const ins = await NUBE.client.from('promociones_estado').insert({ id: 'principal', promos: S.promos, version: 1 }); if (ins.error && ins.error.code !== '23505') throw ins.error; NUBE.version = 1;
+    // Las promociones viven en Turso, una fila por promoción; el navegador habla con el Worker (nunca con Turso) usando su sesión de Supabase.
+    const API = 'https://demanda-api.appalex47.workers.dev';
+    async function api(metodo, ruta, cuerpo) {
+        const { data: { session } } = await NUBE.client.auth.getSession(); if (!session) throw new Error('sin sesión');
+        const r = await fetch(API + '/promociones' + ruta, { method: metodo, headers: { authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+        const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } return d;
     }
-    function persistir() { guardarCacheLocal(); if (!NUBE.activo) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800); }
-    async function guardarEstadoNube() {
-        NUBE.timer = null; if (NUBE.guardando) { NUBE.timer = setTimeout(guardarEstadoNube, 1500); return; } NUBE.guardando = true; nubeEstado('Guardando…');
+    const imgSig = p => !p.img ? (p.tieneArchivo ? 'f?' : '') : p.img.startsWith('data:') ? 'f:' + p.img.length + ':' + p.img.slice(-24) : p.img;   // 'f?' = hay archivo en la nube que aún no se descarga
+    const cuerpoPromo = p => ({ nombre: p.nombre, tipo: p.tipo, espacio: p.espacio, canal: p.canal, desde: p.desde, hasta: p.hasta, objetivo: p.objetivo || '', oferta: p.oferta || '', alcance: p.alcance || '', responsable: p.responsable || '', lectura: p.lectura || '', ga4: p.ga4 || null });
+    const sigDatos = p => JSON.stringify(cuerpoPromo(p));
+    const marcarSincronizada = p => { p._sig = sigDatos(p); p._img = imgSig(p); return p; };
+    const pendienteLocal = () => { try { return localStorage.getItem('promos_pendiente') === '1'; } catch (e) { return false; } };
+    async function cargarEstadoNube() {
+        const j = await api('GET', ''), local = new Map(S.promos.map(p => [p.id, p])), pend = pendienteLocal(); let migrar = false; try { migrar = !localStorage.getItem('promos_en_turso'); } catch (e) {}
+        const srv = j.promos.map(p => { const lc = local.get(p.id); if (p.tieneArchivo && lc && lc.img && lc.img.startsWith('data:') && lc.act === p.act) p.img = lc.img; return marcarSincronizada(p); });
+        NUBE.ids = new Set(srv.map(p => p.id));
+        if (migrar || pend) {   // primera vez o cambios sin enviar: lo de este equipo se conserva y se sube
+            const ids = new Set(srv.map(p => p.id)), enviar = [...local.values()].filter(p => !ids.has(p.id)).map(p => { p._sig = undefined; p._img = undefined; return p; });
+            S.promos = [...srv.map(p => (pend && local.has(p.id)) ? local.get(p.id) : p), ...enviar];
+        } else S.promos = srv;
+        try { localStorage.setItem('promos_en_turso', '1'); } catch (e) {}
+    }
+    async function cargarImagenes() {
+        const falta = S.promos.filter(p => p.tieneArchivo && !p.img); let i = 0, hechas = 0;
+        const uno = async () => { while (i < falta.length) { const p = falta[i++]; try { const r = await api('GET', '/' + encodeURIComponent(p.id) + '/imagen'); if (imgValida(r.img) && !p.img) { p.img = r.img; p._img = imgSig(p); hechas++; } } catch (e) { console.error(e); } } };
+        await Promise.all([uno(), uno(), uno()]);
+        if (hechas) { guardarCacheLocal(); if (!S.editando && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('form'))) render(); }
+    }
+    function persistir() { guardarCacheLocal(); try { localStorage.setItem('promos_pendiente', '1'); } catch (e) {} if (!NUBE.promosOk) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(sincronizarPromos, 800); }
+    async function sincronizarPromos() {
+        NUBE.timer = null; if (!NUBE.promosOk) return;
+        if (NUBE.guardando) { NUBE.timer = setTimeout(sincronizarPromos, 1500); return; } NUBE.guardando = true;
         try {
-            const { data, error } = await NUBE.client.from('promociones_estado').update({ promos: S.promos, version: NUBE.version + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', NUBE.version).select('version'); if (error) throw error;
-            if (!data || !data.length) { await cargarEstadoNube(); guardarCacheLocal(); render(); nubeEstado('Otro usuario modificó los datos', 'error'); toast('Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
-            else { NUBE.version = data[0].version; nubeEstado('Sincronizado', 'ok'); }
-        } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
+            const cambiadas = S.promos.filter(p => p._sig !== sigDatos(p) || p._img !== imgSig(p)), borradas = [...NUBE.ids].filter(id => !S.promos.some(p => p.id === id));
+            if (cambiadas.length || borradas.length) nubeEstado('Guardando…');
+            for (const p of cambiadas) {
+                const cuerpo = cuerpoPromo(p), img = imgSig(p); if (p._img !== img && img !== 'f?') cuerpo.img = p.img || '';
+                const r = await api('PUT', '/' + encodeURIComponent(p.id), cuerpo); p.act = r.act; marcarSincronizada(p); NUBE.ids.add(p.id);
+            }
+            for (const id of borradas) { await api('DELETE', '/' + encodeURIComponent(id)); NUBE.ids.delete(id); }
+            try { localStorage.removeItem('promos_pendiente'); } catch (e) {} guardarCacheLocal(); nubeEstado('Sincronizado', 'ok');
+        } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); toast('No se pudo guardar en la nube' + (e.estado ? ` (${e.message})` : '') + '. Tus cambios siguen en este equipo y se reintentan al guardar de nuevo.'); }
+        finally { NUBE.guardando = false; }
     }
     function nubeOverlay(mostrar, error) { const o = document.getElementById('nube-overlay'); o.classList.toggle('hidden', !mostrar); o.classList.toggle('flex', mostrar); const e = document.getElementById('nube-error'); e.textContent = error || ''; e.classList.toggle('hidden', !error); if (mostrar) document.getElementById('nube-clave').focus(); }
     async function nubeEntrar() {
         NUBE.activo = true; nubeOverlay(false);
-        try { await cargarEstadoNube(); guardarCacheLocal(); nubeEstado('Sincronizado', 'ok'); }
-        catch (e) { console.error(e); NUBE.activo = false; nubeEstado(/promociones_estado/.test(String(e && e.message)) ? 'La tabla de promociones aún no existe en la nube: se guarda solo en este equipo' : 'Sin conexión: se muestra lo guardado en este equipo', 'error'); }
-        render(); await cargarDatos(); render();
+        try { await cargarEstadoNube(); NUBE.promosOk = true; guardarCacheLocal(); nubeEstado('Sincronizado', 'ok'); sincronizarPromos(); }
+        catch (e) { console.error(e); NUBE.promosOk = false; nubeEstado(e.estado === 404 ? 'La base de promociones aún no está lista: se guarda solo en este equipo' : 'Sin conexión: se muestra lo guardado en este equipo', 'error'); }
+        render(); const im = NUBE.promosOk ? cargarImagenes() : null; await cargarDatos(); render(); if (im) await im;
     }
     async function nubeArrancar() {
         if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
@@ -415,8 +493,9 @@
     });
     window.addEventListener('load', () => {
         const h = (location.hash.match(/vista=(\w+)/) || [])[1]; if (VISTAS.some(v => v[0] === h)) S.vista = h;
+        try { Object.assign(S.filtro, JSON.parse(sessionStorage.getItem('promos_filtros') || '{}')); } catch (e) {}
         cargarCacheLocal(); render(); nubeArrancar();
-        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && !S.editando && !NUBE.timer) { try { await cargarEstadoNube(); guardarCacheLocal(); await cargarDatos(); render(); } catch (e) { console.error(e); } } });
+        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
 </body>

@@ -65,3 +65,20 @@ CREATE TABLE IF NOT EXISTS trafico_fuentes_dia (
 CREATE TABLE IF NOT EXISTS sync_meta (
   tabla TEXT PRIMARY KEY, filas INTEGER NOT NULL DEFAULT 0, fecha_max TEXT, sincronizado TEXT
 );
+
+-- Promociones onsite (herramientas/Promociones.html): una fila por promoción; la imagen subida como archivo va en otra tabla.
+CREATE TABLE IF NOT EXISTS promociones (
+  id TEXT PRIMARY KEY, nombre TEXT NOT NULL, tipo TEXT NOT NULL, espacio TEXT NOT NULL, canal TEXT NOT NULL,
+  desde TEXT NOT NULL, hasta TEXT NOT NULL, objetivo TEXT NOT NULL DEFAULT '', oferta TEXT NOT NULL DEFAULT '',
+  alcance TEXT NOT NULL DEFAULT '', responsable TEXT NOT NULL DEFAULT '', lectura TEXT NOT NULL DEFAULT '',
+  img_url TEXT, tiene_archivo INTEGER NOT NULL DEFAULT 0,
+  ga4_imp REAL, ga4_clics REAL, ga4_ped REAL, ga4_ing REAL, ga4_cap TEXT,
+  creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_promo_desde ON promociones (desde);
+
+CREATE TABLE IF NOT EXISTS promociones_imagenes (
+  id TEXT PRIMARY KEY, datos TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) WITHOUT ROWID;
