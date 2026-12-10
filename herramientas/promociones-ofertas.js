@@ -54,7 +54,7 @@
     }
 
     // ---------- Lectura de ventas por SKU (Comercial) ----------
-    window.ofertasAlRender = function () { if (S.vista === 'ofertas') asegurarVentas(); };
+    window.ofertasAlRender = function () { if (S.vista === 'ofertas' || S.vista === 'resumen') asegurarVentas(); };
     async function asegurarVentas() {
         const v = V(); if (S.demo || !S.ofertas.length || !S.datos.ultima || !NUBE.activo || !NUBE.client) return;
         const skus = [...new Set(S.ofertas.map(o => o.sku))].sort(), ultima = S.datos.ultima, ini = S.ofertas.map(o => OC.ventanaIni(o, ultima)).sort()[0], llave = skus.join('|') + '#' + ini + '#' + ultima;
@@ -274,7 +274,7 @@
             <ul class="text-xs text-slate-700 list-disc pl-5 space-y-0.5"><li><strong>${fmtN(cnt.sinv)}</strong> no han vendido nada durante la oferta${cnt.sinv ? ' (filtro «No han vendido nada en la oferta»)' : ''}.</li><li><strong>${fmtN(cnt.poca)}</strong> sí vendieron, pero antes vendían menos de 5 unidades en esos días: no hay base para decir si subió.</li>${cnt.fut ? `<li><strong>${fmtN(cnt.fut)}</strong> aún no inician.</li>` : ''}</ul>
             <p class="text-xs text-slate-500">La ventana va de la fecha de oferta a la última venta cargada${ult ? ' (' + fCorta(ult) + ')' : ''}; cada día que pasa se completa más. Mientras, los totales de abajo pueden sumar las unidades de las de poca venta para tener una lectura por categoría.</p>
             <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" ${S.incPoca ? 'checked' : ''} onchange="ofertasIncPoca(this.checked)"> Incluir en los totales las ofertas de poca venta (se suman sus unidades)</label></div>` : '';
-        const dej = L.filter(dejoDeVender), sef = L.filter(sinEfecto), dato = sef.filter(x => x.m.dPrecio !== null && x.m.dPrecio < -x.of.descuento / 200), regalado = dato.reduce((t, x) => t + x.m.oferta.v * x.of.descuento / (100 - x.of.descuento), 0);
+        const dej = L.filter(dejoDeVender), sef = L.filter(sinEfecto), dato = sef.filter(x => x.of.descuento < 100 && x.m.dPrecio !== null && x.m.dPrecio < -x.of.descuento / 200), regalado = dato.reduce((t, x) => t + x.m.oferta.v * x.of.descuento / (100 - x.of.descuento), 0);
         const fechas = {}; L.forEach(x => { fechas[x.of.desde] = (fechas[x.of.desde] || 0) + 1; }); const [fcomun, ncomun] = Object.entries(fechas).sort((a, b) => b[1] - a[1])[0] || ['', 0], masivas = ncomun >= 10 && ncomun >= L.length * 0.4;
         const aviso = (tono, html) => `<div class="rounded-2xl border ${tono === 'rojo' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'} px-4 py-3 text-xs" role="note">${html}</div>`;
         const avisos = [

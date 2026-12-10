@@ -13,7 +13,9 @@
     <script src="filtros-movil.js"></script>
     <script src="seguimiento.js"></script>
     <script src="promociones-calculo.js?v=20261210c"></script>
-    <script src="ofertas-calculo.js?v=20261210c"></script>
+    <script src="ofertas-calculo.js?v=20261211a"></script>
+    <script src="calendario-calculo.js?v=20261211a"></script>
+    <script src="resumen-calculo.js?v=20261211a"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -77,7 +79,7 @@
     const TIPOS = ['Banner principal', 'Carrusel', 'Ventana emergente', 'Barra de aviso', 'Página de categoría', 'Página de campaña', 'Otro'];
     const CANALES = ['Web', 'App', 'Web y App'];
     const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
-    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['ofertas', 'Ofertas de producto'], ['registro', 'Registro']];
+    const VISTAS = [['hoy', 'Hoy'], ['resumen', 'Resumen'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['ofertas', 'Ofertas de producto'], ['registro', 'Registro']];
     const CACHE_KEY = 'promociones_cache_v1';
     const S = { ordRes: { k: 'desde', d: -1 }, promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' }, filtroAbierto: window.innerWidth >= 640, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '', demo: false, real: null, realDatos: null, realFiltro: null, demoLista: null };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, promosOk: false, ids: new Set(), timer: null, guardando: false };
@@ -125,7 +127,7 @@
     }
     function renderTabs() {
         const t = document.getElementById('tabs');
-        t.innerHTML = VISTAS.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${S.vista === k}" aria-controls="main" tabindex="${S.vista === k ? 0 : -1}" onclick="irVista('${k}')" class="px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
+        t.innerHTML = VISTAS.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${S.vista === k}" aria-controls="main" tabindex="${S.vista === k ? 0 : -1}" onclick="irVista('${k}')" class="shrink-0 px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
         document.getElementById('main').setAttribute('aria-labelledby', 'tab-' + S.vista);
     }
     document.addEventListener('keydown', e => {
@@ -136,7 +138,7 @@
     });
     function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
     function avisoDemo() { return S.demo ? `<div role="status" class="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-amber-900 max-w-3xl"><strong>Estás viendo datos de ejemplo.</strong> Las promociones, las imágenes, los totales de GA4 y las ventas son inventados; no se guardan ni se mezclan con los reales. Puedes registrar, editar, filtrar e importar el CSV de ejemplo para practicar.</p><span class="flex flex-wrap gap-2"><button type="button" onclick="descargarCsvEjemplo()" class="px-3 py-1.5 rounded-xl border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">Descargar CSV de GA4 de ejemplo</button><button type="button" onclick="salirDemo()" class="px-3 py-1.5 rounded-xl bg-amber-900 text-white text-xs font-bold hover:bg-amber-800">Salir del ejemplo</button></span></div>` : ''; }
-    function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'ofertas' ? vistaOfertas() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); if (S.vista === 'ofertas') ofertasAlRender(); }
+    function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resumen' ? (window.vistaResumen ? vistaResumen() : '') : S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'ofertas' ? vistaOfertas() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); if (S.vista === 'ofertas' || S.vista === 'resumen') ofertasAlRender(); if (S.vista === 'resumen' && window.resumenAlRender) resumenAlRender(); }
 
     function avisosDatos() { return S.datos.error ? `<p role="status" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">${esc(S.datos.error)}</p>` : ''; }
     function alertas() {
@@ -628,6 +630,7 @@
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
-    <script src="promociones-ofertas.js?v=20261210c"></script>
+    <script src="promociones-ofertas.js?v=20261211a"></script>
+    <script src="promociones-resumen.js?v=20261211a"></script>
 </body>
 </html>

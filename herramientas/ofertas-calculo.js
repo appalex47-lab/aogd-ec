@@ -64,7 +64,7 @@
         // Verdict: unidades por día contra los mismos días previos
         // ¿Vendía antes? (28 días previos) y ¿lleva una semana o más sin una sola venta? Sirve para separar «no rota» de «dejó de vender con la oferta»
         const b28Ini = suma(of.desde, -BASE_LARGA), base28 = total(ctx.idx, of.sku, b28Ini, pFin), base28Ok = !ctx.primera || b28Ini >= ctx.primera;
-        out.vendiaAntes = base28.u > 0; out.alertaCero = oferta.u === 0 && dias >= DIAS_CERO ? { dias, vendiaAntes: base28.u > 0 } : null;
+        out.base28 = base28; out.base28Ok = base28Ok; out.vendiaAntes = base28.u > 0; out.alertaCero = oferta.u === 0 && dias >= DIAS_CERO ? { dias, vendiaAntes: base28.u > 0 } : null;
         if (out.alertaCero) out.alertas.push(out.alertaCero.vendiaAntes ? `Lleva ${dias} días sin una sola venta y antes vendía: revisa que la oferta esté publicada y el producto disponible.` : `Lleva ${dias} días sin ventas, y tampoco vendía en los 28 días previos: es un producto de muy baja rotación.`);
         if (dias < MIN_DIAS) { out.estado = 'pocos'; out.veredicto = 'Muy pocos días'; return out; }
         let base = previo, baseU = previo.u;
