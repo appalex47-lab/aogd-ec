@@ -33,4 +33,9 @@ t('banners: Σ real − Σ esperada = incremento', cerca(B.venta - B.esperada, B
 // Descuento 100 % no divide entre cero
 const of100 = [{ of: { id: 'x', sku: 'A', descuento: 100, desde: d(-9), categoria: 'Vit' }, nombre: '', m: { ...med[0].m, tono: 'neutro', dPrecio: -1 } }];
 t('descuento 100 %: finito', Number.isFinite(RC.consolidar(of100, [], {}).ofertas.sinEfecto.regalado));
+// Síntesis copiable: texto plano, sin emojis ni valores raros
+const C0 = RC.consolidar(med, [], {}), tx = RC.texto(C0, { corte: '30/06/2026', acciones: [{ t: 'Una acción', d: 'Detalle.' }], topCategorias: [{ k: 'Vit', extraDia: 1.5 }] });
+t('texto: secciones', ['RESUMEN DE PROMOCIONES', 'QUE PASO', 'POR QUE', 'QUE HACEMOS', 'QUE DECIDIMOS', 'NOTA DE LECTURA'].every(x => tx.includes(x)));
+t('texto: sin NaN, undefined ni emojis', !/NaN|undefined|Infinity|[\u{1F000}-\u{1FFFF}]/u.test(tx), tx.slice(0, 200));
+t('texto: vacío no revienta', !/NaN|undefined|Infinity/.test(RC.texto(RC.consolidar([], [], {}), {})));
 console.log(`${ok} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);

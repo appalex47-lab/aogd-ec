@@ -3,7 +3,7 @@
    y usa sus utilidades (S, NUBE, esc, fmtM, fmtN, fmtPct, chip, toast, render, nubeEstado, API). El cálculo vive en ofertas-calculo.js. */
 (function () {
     const OC = window.OfertasCalculo, CACHE_OF = 'ofertas_cache_v1';
-    if (!OC || !OC.CONST || !OC.CONST.BASE_LARGA) {   // el navegador guardó una versión vieja de ofertas-calculo.js: se pide recargar en vez de mostrar números mal
+    if (!OC || !OC.CONST || !OC.CONST.BASE_LARGA || !window.Formato) {   // el navegador guardó una versión vieja de ofertas-calculo.js: se pide recargar en vez de mostrar números mal
         window.vistaOfertas = () => '<section class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert"><strong>Hay una versión vieja guardada en el navegador.</strong> Recarga la página con Ctrl + F5 (o Cmd + Shift + R) para ver esta pestaña.</section>';
         window.ofertasCargarCache = window.ofertasCargarNube = window.ofertasAlRender = window.ofertasEntrarDemo = window.ofertasSalirDemo = () => {}; return;
     }
@@ -103,8 +103,7 @@
         return { mp, aa, dMes: mp ? o.descuento - mp.descuento : null, dAnio: aa ? o.descuento - aa.descuento : null };
     }
     const pp = d => d === null ? '' : ` (${d > 0 ? '+' : d < 0 ? '−' : ''}${dec1(Math.abs(d))} pp)`;
-    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    const nombreMes = ym => `${MESES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+    const { MESES, nombreMes, dec1 } = Formato;
     const fCorta = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
     const mval = (x, k) => x.m.estado === 'fechas' || x.m.estado === 'sindatos' ? null : ({ desde: x.of.desde, producto: (x.nombre || x.of.sku).toLowerCase(), descuento: x.of.descuento, vMesP: x.m.mesPasado.v, vMesA: x.m.mesAnioPasado.v, vMesO: x.m.mesOferta.v,
         dPrevio: x.m.dPrevio ?? null, dAnio: x.m.dAnio ?? null, extraDia: x.m.extraDia ?? null, uOferta: x.m.oferta ? x.m.oferta.u : null, difMes: dctoAntes(x.of).dMes, difAnio: dctoAntes(x.of).dAnio }[k] ?? null);
@@ -168,7 +167,6 @@
     const inp = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal';
     const tonoCls = x => x.m.estado !== 'ok' ? 'bg-slate-100 text-slate-600 border-slate-300' : x.m.tono === 'bien' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : x.m.tono === 'mal' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-300';
     const col = v => v < 0 ? 'text-rose-700' : v > 0 ? 'text-emerald-700' : '';
-    const dec1 = v => (v === null || v === undefined || isNaN(v)) ? '—' : v.toFixed(1).replace(/\.0$/, '');
 
     function panelCarga() {
         const c = S.cargaOf, p = c.previa, ed = S.editOf ? S.ofertas.find(o => o.id === S.editOf) : null;

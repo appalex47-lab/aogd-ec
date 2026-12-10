@@ -17,3 +17,9 @@ Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: 
 - **Lectura preliminar** si la mediana de días medidos es < 15; aviso de concentración si ≤15 % de las ofertas reúnen el 80 % de las unidades.
 - **Calendario:** solo lee alertas de `/calc/temporada` y `/plan` (una vez por visita; no aparece en el ejemplo).
 - Máximo 6 tarjetas. Si se agregan más, van a detalle.
+
+## Piezas de apoyo
+- **Iconos de estado:** SVG con texto al lado (nunca glifos ▲ ▼ ● como icono); el color solo no basta.
+- **`formato.js`:** decimales, signos y nombres de mes de la familia Promociones (Ofertas y Resumen). Los `*-calculo.js` no lo usan, para seguir corriendo solos en Node. Un formato nuevo se agrega ahí, no se copia.
+- **Copiar resumen:** `ResumenCalculo.texto()` arma la síntesis en texto plano (qué pasó, por qué, qué hacemos, qué decidimos; sin emojis) con las mismas cifras de la pantalla; «qué decidimos» queda para completar en la reunión.
+- **Glosario:** los términos de Promociones (veredicto, base de comparación, umbral de ruido, unidades extra por día, cobertura, lectura preliminar, ofertas por revisar) viven en `glosario.js`, compartido con los demás tableros; un término nuevo se agrega ahí.
