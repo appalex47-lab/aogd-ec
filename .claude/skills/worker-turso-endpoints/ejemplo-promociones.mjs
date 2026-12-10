@@ -20,5 +20,10 @@ for (const [n, b] of [['canal inválido', { ...base, canal: 'X' }], ['fechas inv
 [s] = await llamar('PUT', "/promociones/a'b", base); ok('id con comilla', s === 400);
 [s, j] = await llamar('GET', '/promociones'); ok('nada inválido se guardó', j.promos.length === 1);
 await llamar('DELETE', '/promociones/p1'); [s, j] = await llamar('GET', '/promociones'); ok('borrar quita la promoción y su imagen', j.promos.length === 0 && db.prepare('select count(*) n from promociones_imagenes').get().n === 0);
+await llamar('PUT', '/promociones/q1', { ...base, img: archivo }); await llamar('PUT', '/promociones/q2', base); await llamar('PUT', '/promociones/q3', base);
+[s, j] = await llamar('POST', '/promociones/borrar', { ids: ['q1', 'q2'] }); [, j] = await llamar('GET', '/promociones'); ok('borrar en bloque quita esas promociones y sus imágenes', s === 200 && j.promos.length === 1 && j.promos[0].id === 'q3' && db.prepare('select count(*) n from promociones_imagenes').get().n === 0);
+[s] = await llamar('POST', '/promociones/borrar', { ids: [] }); ok('borrar en bloque sin ids = 400', s === 400);
+[s] = await llamar('POST', '/promociones/borrar', { ids: ['q3'] }, { sesion: false }); ok('borrar en bloque sin sesión = 401', s === 401);
+await llamar('POST', '/promociones/borrar', { ids: ['q3'] });
 [s] = await llamar('GET', '/promociones', undefined, { sesion: false }); ok('sin sesión = 401', s === 401);
 process.exit(listo() ? 0 : 1);

@@ -356,6 +356,7 @@ const PROMOS = {
         if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
         await sql(env, true, [{ sql: 'DELETE FROM promociones_imagenes WHERE id = ?', args: [id] }, { sql: 'DELETE FROM promociones WHERE id = ?', args: [id] }]); return { ok: true };
     },
+    async borrarVarias(env, ids) { const L = idsLote(ids); await sql(env, true, [{ sql: `DELETE FROM promociones_imagenes WHERE id IN (${marcas(L.length)})`, args: L }, { sql: `DELETE FROM promociones WHERE id IN (${marcas(L.length)})`, args: L }]); return { ok: true, borradas: L.length }; },
     async imagen(env, id) {
         if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
         const { filas } = await uno(env, false, { sql: 'SELECT datos FROM promociones_imagenes WHERE id = ?', args: [id] });
@@ -376,6 +377,9 @@ function ofertaLimpia(b) {
     if (o.hasta && o.hasta < o.desde) throw new Err(400, 'La fecha de fin no puede ser anterior al inicio.');
     return o;
 }
+// Borrado en lote (hasta 500 ids por envío): evita una llamada por fila al limpiar la lista completa
+const idsLote = ids => { if (!Array.isArray(ids) || !ids.length) throw new Err(400, 'No hay identificadores que borrar.'); if (ids.length > 500) throw new Err(400, 'Máximo 500 por envío.'); ids.forEach(id => { if (!/^[A-Za-z0-9]{1,24}$/.test(String(id))) throw new Err(400, 'Identificador inválido.'); }); return ids.map(String); };
+const marcas = n => Array(n).fill('?').join(', ');
 const OFERTAS = {
     async lista(env) {
         const { filas } = await uno(env, false, { sql: 'SELECT * FROM ofertas_producto ORDER BY desde DESC, sku LIMIT 5000' });
@@ -390,7 +394,8 @@ const OFERTAS = {
     async borrar(env, id) {
         if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
         await uno(env, true, { sql: 'DELETE FROM ofertas_producto WHERE id = ?', args: [id] }); return { ok: true };
-    }
+    },
+    async borrarVarias(env, ids) { const L = idsLote(ids); await uno(env, true, { sql: `DELETE FROM ofertas_producto WHERE id IN (${marcas(L.length)})`, args: L }); return { ok: true, borradas: L.length }; }
 };
 
 // ---------- Plan comercial (Calendario comercial) ----------
@@ -516,12 +521,14 @@ export default {
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
             if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
             if (r0 === 'promociones') {
+                if (r1 === 'borrar' && !ruta[2] && req.method === 'POST') return json(await PROMOS.borrarVarias(env, b.ids), 200, h);
                 if (!r1 && req.method === 'GET') return json(await PROMOS.lista(env), 200, h);
                 if (r1 && !ruta[2] && req.method === 'PUT') return json(await PROMOS.guardar(env, r1, b), 200, h);
                 if (r1 && !ruta[2] && req.method === 'DELETE') return json(await PROMOS.borrar(env, r1), 200, h);
                 if (r1 && ruta[2] === 'imagen' && req.method === 'GET') return json(await PROMOS.imagen(env, r1), 200, h);
             }
             if (r0 === 'ofertas') {
+                if (r1 === 'borrar' && !ruta[2] && req.method === 'POST') return json(await OFERTAS.borrarVarias(env, b.ids), 200, h);
                 if (!r1 && req.method === 'GET') return json(await OFERTAS.lista(env), 200, h);
                 if (!r1 && req.method === 'PUT') return json(await OFERTAS.guardar(env, b.ofertas), 200, h);
                 if (r1 && !ruta[2] && req.method === 'DELETE') return json(await OFERTAS.borrar(env, r1), 200, h);

@@ -36,6 +36,7 @@ Una fila por producto en oferta en Turso (`ofertas_producto`: SKU, producto, cat
 - `GET /ofertas`: lista.
 - `PUT /ofertas` con `{ ofertas: [{ id, sku, producto, categoria, descuento, desde, hasta }] }`: crea o actualiza hasta 500 ofertas en un envío; si una fila es inválida se rechaza todo el lote.
 - `DELETE /ofertas/{id}`.
+- `POST /ofertas/borrar` con `{ ids: [hasta 500] }`: borra en bloque (para vaciar la lista sin una llamada por fila). Igual en `POST /promociones/borrar` (borra también las imágenes). Si el Worker es anterior, el tablero cae a `DELETE` por id.
 
 Validación en el Worker: listas cerradas de tipo, canal y objetivo; fechas; clics no mayores que impresiones; ids alfanuméricos. Cada fila se guarda de forma independiente (gana el último en escribir); no hay control de versión global como en `/estado`.
 

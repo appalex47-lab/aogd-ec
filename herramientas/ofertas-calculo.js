@@ -76,11 +76,12 @@
     }
 
     // Resumen ponderado: suma de unidades por día, no promedio de porcentajes
-    function resumen(med) {
-        const ok = med.filter(x => x.m.estado === 'ok');
+    function resumen(med, opts) {
+        const inc = !!(opts && opts.incluirPoca), ok = med.filter(x => x.m.estado === 'ok' || (inc && x.m.estado === 'sinbase' && x.m.previoOk && x.m.oferta && x.m.previo));
         const agr = L => { const uO = L.reduce((s, x) => s + x.m.oferta.u / x.m.dias, 0), uP = L.reduce((s, x) => s + x.m.previo.u / x.m.dias, 0);
-            return { n: L.length, subieron: L.filter(x => x.m.tono === 'bien').length, bajaron: L.filter(x => x.m.tono === 'mal').length, uOferta: uO, uPrevio: uP, pct: uP > 0 ? uO / uP - 1 : null, extraDia: uO - uP,
-                extraVenta: L.reduce((s, x) => s + x.m.extraVenta, 0) }; };
+            const tO = L.reduce((s, x) => s + x.m.oferta.u, 0), tP = L.reduce((s, x) => s + x.m.previo.u, 0), pct = uP > 0 ? uO / uP - 1 : null, umbral = Math.min(UMBRAL_MAX, Math.max(UMBRAL_MIN, 2 * Math.sqrt(1 / Math.max(tO, 1) + 1 / Math.max(tP, 1))));
+            return { n: L.length, medidas: L.filter(x => x.m.estado === 'ok').length, subieron: L.filter(x => x.m.tono === 'bien').length, bajaron: L.filter(x => x.m.tono === 'mal').length, uOferta: uO, uPrevio: uP, pct, extraDia: uO - uP,
+                extraVenta: L.reduce((s, x) => s + (x.m.extraVenta ?? (x.m.oferta.v - x.m.previo.v)), 0), claro: pct !== null && tP >= MIN_UNID_BASE && Math.abs(pct) > umbral }; };
         const por = f => { const g = new Map(); ok.forEach(x => { const k = f(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); }); return [...g].map(([k, L]) => ({ k, ...agr(L) })); };
         return { total: agr(ok), categorias: por(x => x.of.categoria || 'Sin categoría').sort((a, b) => b.n - a.n),
             tramos: TRAMOS.map(([n, lo, hi]) => ({ k: n, ...agr(ok.filter(x => x.of.descuento > lo && x.of.descuento <= hi)) })).filter(t => t.n) };

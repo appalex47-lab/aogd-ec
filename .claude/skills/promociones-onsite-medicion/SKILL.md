@@ -89,6 +89,9 @@ Código: `herramientas/ofertas-calculo.js` (método y lectura del CSV, sin depen
 - **Resumen:** se pondera sumando unidades por día, no promediando porcentajes; por categoría y por tramo de descuento.
 - **Carga:** pegar de Excel o CSV (encabezados tolerantes; `%`, coma decimal, 0.2 = 20 %; fechas día/mes/año, año-mes-día o serie de Excel). Siempre hay revisión antes de guardar; el id sale de SKU + fecha, así que volver a cargar actualiza en vez de duplicar.
 - Comparación antes y después, no causal. No se sube ningún resultado como si lo fuera.
+- **Por qué no todas tienen veredicto:** hacen falta 3 días de oferta y 5 unidades en la base; con productos de baja rotación y pocos días casi ninguno llega (con 245 ofertas de 8 días solo 34 llegaron). La pantalla lo explica con el desglose (no han vendido nada / vendieron pero sin base / aún no inician) y **nunca debe esconder** cuántas quedaron sin medir. Los totales por categoría y descuento pueden **sumar las unidades** de las de poca venta (opción desactivada por defecto) y marcan «no concluyente» si el cambio no supera el umbral sobre el total.
+- **Descuento vs. antes:** junto a cada oferta se muestra el descuento del mismo SKU en el mes calendario anterior y en el mismo mes del año pasado, si esas ofertas están cargadas, con la diferencia en puntos porcentuales; si no hay, dice «sin oferta». Una oferta se actualiza solo si coincide SKU y fecha de oferta; con otra fecha es una oferta nueva.
+- **Borrado:** «Borrar las mostradas» (respeta los filtros) y «Borrar todas», siempre con diálogo de confirmación y conteo; en el ejemplo no toca la nube. Igual para promociones.
 
 ## Calendario comercial (`herramientas/Calendario.html`, `calendario-calculo.js`)
 

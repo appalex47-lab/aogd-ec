@@ -5,7 +5,7 @@
     const OC = window.OfertasCalculo, CACHE_OF = 'ofertas_cache_v1';
     Object.assign(S, { ofertas: [], ordOf: { k: 'desde', d: -1 }, filtroOf: { texto: '', cat: 'todas', ver: 'todos', mes: 'todos' }, ventas: { idx: {}, primera: null, llave: '', estado: 'idle', nombres: {}, error: '' }, cargaOf: { texto: '', previa: null, abierto: false }, editOf: null });
     const V = () => S.ventas;
-    const FILTRO_VER = [['todos', 'Todos'], ['bien', 'Subieron'], ['mal', 'Bajaron'], ['neutro', 'Sin cambio claro'], ['sinbase', 'Sin base o pocos días'], ['futura', 'Aún no inician']];
+    const FILTRO_VER = [['todos', 'Todos'], ['bien', 'Subieron'], ['mal', 'Bajaron'], ['neutro', 'Sin cambio claro'], ['sinventas', 'No han vendido nada en la oferta'], ['pocaventa', 'Vendieron poco (sin base para medir)'], ['futura', 'Aún no inician']];
 
     // ---------- Persistencia: la lista vive en Turso (vía Worker); las ventas se leen de Comercial ----------
     const sigOf = o => JSON.stringify([o.sku, o.producto, o.categoria, o.descuento, o.desde, o.hasta || '']);
@@ -38,7 +38,12 @@
             const cambiadas = S.ofertas.filter(o => o._sig !== sigOf(o)), borradas = [...(NUBE.idsOf || [])].filter(id => !S.ofertas.some(o => o.id === id));
             if (cambiadas.length || borradas.length) nubeEstado('Guardando…');
             for (let i = 0; i < cambiadas.length; i += 200) { const lote = cambiadas.slice(i, i + 200); await apiOf('PUT', '', { ofertas: lote.map(cuerpoOf) }); lote.forEach(o => { marcarOf(o); NUBE.idsOf.add(o.id); }); }
-            for (const id of borradas) { await apiOf('DELETE', '/' + encodeURIComponent(id)); NUBE.idsOf.delete(id); }
+            for (let i = 0; i < borradas.length; i += 500) {
+                const ids = borradas.slice(i, i + 500);
+                try { await apiOf('POST', '/borrar', { ids }); }
+                catch (e) { if (e.estado === 404 || e.estado === 405) { for (const id of ids) await apiOf('DELETE', '/' + encodeURIComponent(id)); } else throw e; }   // Worker anterior sin borrado en bloque
+                ids.forEach(id => NUBE.idsOf.delete(id));
+            }
             try { localStorage.removeItem('ofertas_pendiente'); } catch (e) {} guardarCacheOf(); nubeEstado('Sincronizado', 'ok');
         } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); toast('No se pudieron guardar las ofertas en la nube' + (e.estado ? ` (${e.message})` : '') + '. Siguen en este equipo y se reintentan al guardar de nuevo.'); }
         finally { NUBE.guardandoOf = false; }
@@ -76,15 +81,25 @@
         return S.ofertas.map(o => { const n = v.nombres[o.sku] || {}; return { of: o, nombre: o.producto || n.producto || '', m: OC.medir(o, ctx) }; });
     }
     const grupo = x => x.m.estado === 'ok' ? x.m.tono : x.m.estado === 'futura' ? 'futura' : 'sinbase';
+    const sinVentas = x => !!x.m.oferta && x.m.estado !== 'futura' && x.m.oferta.u === 0;
+    function cumpleVer(x, v) { if (v === 'todos') return true; if (v === 'sinventas') return sinVentas(x); if (v === 'pocaventa') return (x.m.estado === 'sinbase' || x.m.estado === 'pocos') && !sinVentas(x); return grupo(x) === v; }
     function filtradas(med) {
         const f = S.filtroOf, t = f.texto.trim().toLowerCase();
-        return med.filter(x => (!t || (x.of.sku + ' ' + x.nombre + ' ' + x.of.categoria).toLowerCase().includes(t)) && (f.cat === 'todas' || x.of.categoria === f.cat) && (f.ver === 'todos' || grupo(x) === f.ver) && (f.mes === 'todos' || x.of.desde.slice(0, 7) === f.mes));
+        return med.filter(x => (!t || (x.of.sku + ' ' + x.nombre + ' ' + x.of.categoria).toLowerCase().includes(t)) && (f.cat === 'todas' || x.of.categoria === f.cat) && cumpleVer(x, f.ver) && (f.mes === 'todos' || x.of.desde.slice(0, 7) === f.mes));
     }
+    // Descuento de ese mismo SKU en el mes calendario anterior y en el mismo mes del año pasado (solo si esas ofertas están cargadas)
+    const ymMas = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
+    function dctoAntes(o) {
+        const ym = o.desde.slice(0, 7), buscar = y => S.ofertas.filter(x => x.sku === o.sku && x.id !== o.id && x.desde.slice(0, 7) === y).sort((a, b) => b.desde.localeCompare(a.desde))[0] || null;
+        const mp = buscar(ymMas(ym, -1)), aa = buscar(ymMas(ym, -12));
+        return { mp, aa, dMes: mp ? o.descuento - mp.descuento : null, dAnio: aa ? o.descuento - aa.descuento : null };
+    }
+    const pp = d => d === null ? '' : ` (${d > 0 ? '+' : d < 0 ? '−' : ''}${dec1(Math.abs(d))} pp)`;
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const nombreMes = ym => `${MESES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
     const fCorta = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
     const mval = (x, k) => x.m.estado === 'fechas' || x.m.estado === 'sindatos' ? null : ({ desde: x.of.desde, producto: (x.nombre || x.of.sku).toLowerCase(), descuento: x.of.descuento, vMesP: x.m.mesPasado.v, vMesA: x.m.mesAnioPasado.v, vMesO: x.m.mesOferta.v,
-        dPrevio: x.m.dPrevio ?? null, dAnio: x.m.dAnio ?? null }[k] ?? null);
+        dPrevio: x.m.dPrevio ?? null, dAnio: x.m.dAnio ?? null, extraDia: x.m.extraDia ?? null, uOferta: x.m.oferta ? x.m.oferta.u : null, difMes: dctoAntes(x.of).dMes, difAnio: dctoAntes(x.of).dAnio }[k] ?? null);
     function ordenar(L) { const { k, d } = S.ordOf; return [...L].sort((a, b) => { const x = mval(a, k), y = mval(b, k); if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; }); }
     window.ofertasOrdenar = function (k) { S.ordOf = { k, d: S.ordOf.k === k ? -S.ordOf.d : (k === 'producto' ? 1 : -1) }; render(); const b = document.getElementById('ordof-' + k); if (b) b.focus(); };
     window.ofertasOrdenarSel = function (val) { const [k, d] = val.split(':'); S.ordOf = { k, d: +d }; render(); const e = document.getElementById('ordof-sel'); if (e) e.focus(); };
@@ -109,6 +124,16 @@
         toast(`${r.nuevas} nueva(s) y ${r.actualizadas} actualizada(s)${S.demo ? ' (solo en el ejemplo, no se guarda)' : ''}.`);
     };
     window.ofertasBorrar = function (id) { const o = S.ofertas.find(x => x.id === id); if (!o) return; if (!confirm(`¿Borrar la oferta de ${o.producto || o.sku} del ${fCorta(o.desde)}?`)) return; S.ofertas = S.ofertas.filter(x => x.id !== id); persistirOf(); render(); };
+    window.ofertasBorrarVarias = async function (todas) {
+        const L = todas ? S.ofertas : filtradas(medirTodas()).map(x => x.of); if (!L.length) return;
+        const ok = await Seguimiento.dialogo({ titulo: todas ? `¿Borrar las ${L.length} ofertas?` : `¿Borrar las ${L.length} ofertas que se muestran?`, texto: `Se quitan de la lista${S.demo ? '' : ' y de la nube, en todos los equipos'}. Las ventas de Comercial no se tocan. No se puede deshacer.`, ok: 'Borrar', peligro: true });
+        if (!ok) return; const ids = new Set(L.map(o => o.id)); S.ofertas = S.ofertas.filter(o => !ids.has(o.id)); if (S.editOf && ids.has(S.editOf)) S.editOf = null; persistirOf(); render(); toast(`${L.length} oferta(s) borrada(s)${S.demo ? ' (solo en el ejemplo)' : ''}.`);
+    };
+    window.ofertasAtajo = function (a) {
+        const A = { todas: ['todos', 'desde', -1], mejores: ['bien', 'dPrevio', -1], extra: ['todos', 'extraDia', -1], peores: ['mal', 'dPrevio', 1], sinventas: ['sinventas', 'desde', -1], poca: ['pocaventa', 'uOferta', -1] }[a]; if (!A) return;
+        S.filtroOf = { ...S.filtroOf, ver: A[0], ...(a === 'todas' ? { texto: '', cat: 'todas', mes: 'todos' } : {}) }; S.ordOf = { k: A[1], d: A[2] }; render();
+    };
+    window.ofertasIncPoca = function (v) { S.incPoca = !!v; render(); };
     window.ofertasEditar = function (id) { S.editOf = id; S.cargaOf.abierto = true; render(); const e = document.getElementById('of-sku'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } };
     window.ofertasCancelarEdicion = function () { S.editOf = null; render(); };
     window.ofertasGuardarForm = function (ev) {
@@ -144,6 +169,7 @@
             const ex = p.filas.filter(f => S.ofertas.some(o => o.id === f.id || (o.sku === f.sku && o.desde === f.desde))).length;
             prev = `<div class="rounded-xl border ${p.errores.length ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} p-3 space-y-2" role="status">
                 <p class="text-sm font-bold text-slate-900">${p.filas.length} oferta(s) listas para guardar${p.filas.length ? ` (${p.filas.length - ex} nuevas, ${ex} que actualizan una ya registrada)` : ''}${p.errores.length ? ` · ${p.errores.length} fila(s) con error que no se guardan` : ''}.</p>
+                ${(() => { const cam = p.filas.map(f => { const o = S.ofertas.find(x => x.id === f.id || (x.sku === f.sku && x.desde === f.desde)); if (!o) return null; const t = []; if (o.descuento !== f.descuento) t.push(`${dec1(o.descuento)} % → ${dec1(f.descuento)} %`); if ((o.hasta || '') !== (f.hasta || '')) t.push(`fin ${o.hasta ? fCorta(o.hasta) : 'sin fecha'} → ${f.hasta ? fCorta(f.hasta) : 'sin fecha'}`); return t.length ? `${esc(f.sku)}: ${t.join(', ')}` : null; }).filter(Boolean); return `<p class="text-xs text-slate-600">Una oferta se <strong>actualiza</strong> cuando coincide el SKU y la fecha de oferta (se sobrescribe con lo nuevo); con otra fecha se agrega como oferta nueva.${cam.length ? ' Cambian: ' + cam.slice(0, 5).join(' · ') + (cam.length > 5 ? ` y ${cam.length - 5} más` : '') + '.' : ''}</p>`; })()}
                 ${p.errores.length ? `<ul class="text-xs text-amber-900 list-disc pl-5 space-y-0.5">${p.errores.slice(0, 12).map(e => `<li>${e.linea ? 'Línea ' + e.linea + ': ' : ''}${esc(e.msg)}</li>`).join('')}${p.errores.length > 12 ? `<li>…y ${p.errores.length - 12} más.</li>` : ''}</ul>` : ''}
                 ${p.avisos.length ? `<ul class="text-xs text-slate-700 list-disc pl-5 space-y-0.5">${p.avisos.slice(0, 6).map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
                 <div class="flex flex-wrap gap-2"><button type="button" onclick="ofertasGuardarCarga()" ${p.filas.length ? '' : 'disabled'} class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-40">Guardar ${p.filas.length} oferta(s)</button><button type="button" onclick="ofertasCancelar()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">Cancelar</button></div></div>`;
@@ -182,7 +208,7 @@
         if (!filas.length) return '';
         return `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">${titulo}</h2><p class="text-xs text-slate-500">${nota}</p></div>
             <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50"><tr><th scope="col" class="px-3 py-2 text-left font-bold text-slate-600">${titulo.startsWith('Por cat') ? 'Categoría' : 'Descuento'}</th><th scope="col" class="px-3 py-2 text-right font-bold text-slate-600">Ofertas</th><th scope="col" class="px-3 py-2 text-right font-bold text-slate-600">Subieron / bajaron</th><th scope="col" class="px-3 py-2 text-right font-bold text-slate-600">Unid./día antes → oferta</th><th scope="col" class="px-3 py-2 text-right font-bold text-slate-600">Cambio</th></tr></thead><tbody>
-            ${filas.map(r => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold">${esc(r.k)}</td><td class="px-3 py-2 text-right num-tabular">${r.n}</td><td class="px-3 py-2 text-right num-tabular">${r.subieron} / ${r.bajaron}</td><td class="px-3 py-2 text-right num-tabular">${dec1(r.uPrevio)} → ${dec1(r.uOferta)}</td><td class="px-3 py-2 text-right num-tabular font-bold ${col(r.pct)}">${fmtPct(r.pct)}</td></tr>`).join('')}</tbody></table></div></div>`;
+            ${filas.map(r => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold">${esc(r.k)}</td><td class="px-3 py-2 text-right num-tabular">${r.n}${S.incPoca && r.medidas !== r.n ? `<span class="block text-xs font-normal text-slate-500">${r.medidas} con veredicto</span>` : ''}</td><td class="px-3 py-2 text-right num-tabular">${r.subieron} / ${r.bajaron}</td><td class="px-3 py-2 text-right num-tabular">${dec1(r.uPrevio)} → ${dec1(r.uOferta)}</td><td class="px-3 py-2 text-right num-tabular font-bold ${r.claro ? col(r.pct) : 'text-slate-500'}">${fmtPct(r.pct)}${r.claro ? '' : '<span class="block text-xs font-normal">no concluyente</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function fila(x) {
@@ -192,7 +218,7 @@
         const nom = x.nombre || '', vm = (mv, ok2) => cal && ok2 !== false ? fmtM(mv) : '—';
         return `<tr class="border-t border-slate-100 align-top">
             <td class="px-3 py-2" data-label="Producto"><div class="min-w-0"><strong class="text-sm text-slate-900">${esc(nom || o.sku)}</strong><span class="block text-xs text-slate-500">${nom ? 'SKU ' + esc(o.sku) + ' · ' : ''}${esc(o.categoria)}</span>${det}${alertas}</div></td>
-            <td class="px-3 py-2 text-right num-tabular font-semibold" data-label="% descuento"><div class="min-w-0">${dec1(o.descuento)} %</div></td>
+            <td class="px-3 py-2 text-right num-tabular font-semibold" data-label="% descuento"><div class="min-w-0">${dec1(o.descuento)} %${(() => { const a = dctoAntes(o); return `<span class="block text-xs font-normal text-slate-500">Mes pasado: ${a.mp ? dec1(a.mp.descuento) + ' %' + pp(a.dMes) : 'sin oferta'}</span><span class="block text-xs font-normal text-slate-500">Año pasado: ${a.aa ? dec1(a.aa.descuento) + ' %' + pp(a.dAnio) : 'sin oferta'}</span>`; })()}</div></td>
             <td class="px-3 py-2 text-right" data-label="Fecha de oferta"><div class="min-w-0">${fCorta(o.desde)}<span class="block text-xs text-slate-500">${o.hasta ? 'al ' + fCorta(o.hasta) : 'sin fecha fin'}</span></div></td>
             <td class="px-3 py-2 text-right num-tabular" data-label="Venta mes pasado"><div class="min-w-0">${vm(cal ? m.mesPasado.v : 0)}${cal ? `<span class="block text-xs text-slate-500">${fmtN(m.mesPasado.u)} unid.</span>` : ''}</div></td>
             <td class="px-3 py-2 text-right num-tabular" data-label="Venta mismo mes año pasado"><div class="min-w-0">${vm(cal ? m.mesAnioPasado.v : 0)}${cal ? `<span class="block text-xs text-slate-500">${fmtN(m.mesAnioPasado.u)} unid.</span>` : ''}</div></td>
@@ -215,17 +241,26 @@
         return `<section class="space-y-4">${avisosDatos()}${estadoV}${panelCarga()}${cuerpo}</section>`;
     };
     function contenido() {
-        const med = medirTodas(), L = filtradas(med), R = OC.resumen(L), T = R.total, ult = S.datos.ultima;
-        const cards = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Ofertas medidas', R.total.n, `de ${L.length} en la lista`)}${tarjeta('Subieron', T.subieron, 'unidades por día sobre el umbral', T.subieron ? 'verde' : '')}${tarjeta('Bajaron', T.bajaron, 'bajo el umbral', T.bajaron ? 'rojo' : '')}${tarjeta('Unidades extra por día', T.n ? (T.extraDia > 0 ? '+' : T.extraDia < 0 ? '−' : '') + dec1(Math.abs(T.extraDia)) : '—', T.n ? `${fmtPct(T.pct)} · ${fmtM(T.extraVenta)} en venta frente a los días previos` : 'cuando haya ofertas medidas')}</div>`;
+        const med = medirTodas(), L = filtradas(med), R = OC.resumen(L, { incluirPoca: S.incPoca }), T = R.total, ult = S.datos.ultima;
+        const cards = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Ofertas con veredicto', R.total.medidas, `de ${L.length} en la lista`)}${tarjeta('Subieron', T.subieron, 'unidades por día sobre el umbral', T.subieron ? 'verde' : '')}${tarjeta('Bajaron', T.bajaron, 'bajo el umbral', T.bajaron ? 'rojo' : '')}${tarjeta('Unidades extra por día', T.n ? (T.extraDia > 0 ? '+' : T.extraDia < 0 ? '−' : '') + dec1(Math.abs(T.extraDia)) : '—', T.n ? `${fmtPct(T.pct)} · ${fmtM(T.extraVenta)} en venta frente a los días previos` : 'cuando haya ofertas medidas')}</div>`;
+        const cnt = { sinv: L.filter(sinVentas).length, poca: L.filter(x => cumpleVer(x, 'pocaventa')).length, fut: L.filter(x => x.m.estado === 'futura').length, sinMedir: L.filter(x => x.m.estado !== 'ok' && x.m.estado !== 'futura').length };
+        const diag = L.length > R.total.medidas ? `<div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2" role="note"><h2 class="text-sm font-extrabold text-slate-900">Por qué no todas tienen veredicto (${L.length - R.total.medidas} de ${L.length})</h2>
+            <p class="text-xs text-slate-700">Para dar un veredicto hacen falta <strong>3 días</strong> de oferta y al menos <strong>5 unidades</strong> vendidas en los mismos días justo antes. Con productos de poca rotación, una ventana corta casi nunca llega a 5.</p>
+            <ul class="text-xs text-slate-700 list-disc pl-5 space-y-0.5"><li><strong>${fmtN(cnt.sinv)}</strong> no han vendido nada durante la oferta${cnt.sinv ? ' (filtro «No han vendido nada en la oferta»)' : ''}.</li><li><strong>${fmtN(cnt.poca)}</strong> sí vendieron, pero antes vendían menos de 5 unidades en esos días: no hay base para decir si subió.</li>${cnt.fut ? `<li><strong>${fmtN(cnt.fut)}</strong> aún no inician.</li>` : ''}</ul>
+            <p class="text-xs text-slate-500">La ventana va de la fecha de oferta a la última venta cargada${ult ? ' (' + fCorta(ult) + ')' : ''}; cada día que pasa se completa más. Mientras, los totales de abajo pueden sumar las unidades de las de poca venta para tener una lectura por categoría.</p>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" ${S.incPoca ? 'checked' : ''} onchange="ofertasIncPoca(this.checked)"> Incluir en los totales las ofertas de poca venta (se suman sus unidades)</label></div>` : '';
+        const AT = [['todas', 'Todas'], ['mejores', 'Mejor cambio'], ['extra', 'Más unidades extra por día'], ['peores', 'Peor cambio'], ['sinventas', 'No han vendido nada'], ['poca', 'Vendieron poco']];
+        const atajos = `<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Atajos de lista"><span class="text-xs font-bold text-slate-600">Ver rápido:</span>${AT.map(([a, n]) => `<button type="button" onclick="ofertasAtajo('${a}')" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">${n}</button>`).join('')}</div>`;
         const ord = ordenar(L);
         const COL = [['producto', 'Producto', 'text-left'], ['descuento', '% desc.', 'text-right'], ['desde', 'Fecha de oferta', 'text-right'], ['vMesP', 'Venta mes pasado', 'text-right'], ['vMesA', 'Venta mismo mes año pasado', 'text-right'], ['vMesO', 'Venta del mes de la oferta', 'text-right'], ['dPrevio', 'Cambio vs. días previos', 'text-right'], ['dAnio', 'Cambio vs. año pasado', 'text-right']];
         const { k, d } = S.ordOf, th = ([c, n, al]) => `<th scope="col" aria-sort="${k === c ? (d > 0 ? 'ascending' : 'descending') : 'none'}" class="px-3 py-2 ${al} font-bold text-slate-600 align-bottom"><button type="button" id="ordof-${c}" onclick="ofertasOrdenar('${c}')" class="font-bold hover:text-slate-900 ${k === c ? 'text-slate-900' : ''}">${n}${k === c ? (d > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
-        const opcOrden = [['desde', 'Fecha de oferta'], ...COL.map(c => [c[0], c[1]])].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).flatMap(([c, n]) => [[c, -1, n + ' (mayor a menor)'], [c, 1, n + ' (menor a mayor)']]);
-        const tabla = `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Productos en oferta (${L.length}${L.length !== S.ofertas.length ? ' de ' + S.ofertas.length : ''})</h2>
+        const opcOrden = [['desde', 'Fecha de oferta'], ...COL.map(c => [c[0], c[1]]), ['extraDia', 'Unidades extra por día'], ['uOferta', 'Unidades vendidas en la oferta'], ['difMes', 'Cambio de descuento vs. mes pasado'], ['difAnio', 'Cambio de descuento vs. año pasado']].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).flatMap(([c, n]) => [[c, -1, n + ' (mayor a menor)'], [c, 1, n + ' (menor a mayor)']]);
+        const tabla = `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm font-extrabold">Productos en oferta (${L.length}${L.length !== S.ofertas.length ? ' de ' + S.ofertas.length : ''})</h2>
+            <div class="flex flex-wrap gap-2">${L.length !== S.ofertas.length && L.length ? `<button type="button" onclick="ofertasBorrarVarias(false)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-rose-700 hover:border-rose-400">Borrar las ${L.length} mostradas</button>` : ''}<button type="button" onclick="ofertasBorrarVarias(true)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-rose-700 hover:border-rose-400">Borrar todas (${S.ofertas.length})</button></div></div>
             <p class="text-xs text-slate-500">Las ventas son de Comercial${ult ? ' hasta el ' + fCorta(ult) : ''}. «Cambio» compara las unidades por día de la oferta contra los mismos días justo antes y contra las mismas fechas del año pasado (alineadas por día de la semana). Es una comparación antes y después: no prueba que la oferta sea la causa.</p>
-            <label class="sm:hidden mt-2 block text-xs font-bold text-slate-600">Ordenar por<select id="ordof-sel" onchange="ofertasOrdenarSel(this.value)" class="mt-1 ${inp}">${opcOrden.map(([c, dd, n]) => `<option value="${c}:${dd}" ${k === c && d === dd ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+            <label class="mt-2 block text-xs font-bold text-slate-600 sm:max-w-xs">Ordenar por<select id="ordof-sel" onchange="ofertasOrdenarSel(this.value)" class="mt-1 ${inp}">${opcOrden.map(([c, dd, n]) => `<option value="${c}:${dd}" ${k === c && d === dd ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
             ${L.length ? `<div class="overflow-x-auto"><table class="w-full text-xs tabla-tarjetas"><thead class="bg-slate-50"><tr>${COL.map(th).join('')}<th scope="col" class="px-3 py-2 text-right font-bold text-slate-600 align-bottom">Resultado</th><th scope="col" class="px-3 py-2 text-right font-bold text-slate-600 align-bottom"><span class="sr-only">Acciones</span></th></tr></thead><tbody>${ord.map(fila).join('')}</tbody></table></div>` : '<p class="px-4 pb-4 text-xs text-slate-600">Ninguna oferta coincide con los filtros.</p>'}</div>`;
-        return `${barraFiltros(med)}${cards}<div class="grid lg:grid-cols-2 gap-4">${tablaResumen('Por categoría', 'Unidades por día de las ofertas medidas, sumadas, contra los días previos.', R.categorias)}${tablaResumen('Por nivel de descuento', 'Qué tanto mueve la venta cada tramo de descuento.', R.tramos)}</div>${tabla}`;
+        return `${barraFiltros(med)}${atajos}${cards}${diag}<div class="grid lg:grid-cols-2 gap-4">${tablaResumen('Por categoría', 'Unidades por día de las ofertas medidas, sumadas, contra los días previos.', R.categorias)}${tablaResumen('Por nivel de descuento', 'Qué tanto mueve la venta cada tramo de descuento.', R.tramos)}</div>${tabla}`;
     }
 
     // ---------- Modo ejemplo: ofertas y ventas inventadas, sin tocar lo real ----------
