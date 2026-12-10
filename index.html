@@ -133,6 +133,7 @@
             <button type="button" onclick="setHerramienta('trafico')" id="tool-tab-trafico" class="tool-tab-btn ds-nav-item"><span>Tráfico y Conversión</span></button>
             <button type="button" onclick="setHerramienta('comercial')" id="tool-tab-comercial" class="tool-tab-btn ds-nav-item"><span>Comercial</span></button>
             <button type="button" onclick="setHerramienta('demanda')" id="tool-tab-demanda" class="tool-tab-btn ds-nav-item"><span>Demanda</span></button>
+            <button type="button" onclick="setHerramienta('promociones')" id="tool-tab-promociones" class="tool-tab-btn ds-nav-item"><span>Promociones onsite</span></button>
             <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn ds-nav-item"><span>Acciones</span></button>
             <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn ds-nav-item"><span>Guía de uso</span></button>
         </nav>
@@ -735,6 +736,21 @@
                     </div>
                 </div>
             </section>
+            <section id="tool-panel-promociones" class="tool-panel hidden fade-in">
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
+                    <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
+                        <div style="min-width:0;max-width:78ch">
+                            <h2 class="ds-t-h2">Promociones onsite</h2>
+                            <p class="ds-mut" style="margin:var(--ds-s-1) 0 0">Registro de banners y espacios del sitio (qué corre, dónde, en qué canal y por cuánto tiempo) y su resultado contra los 28 días previos: incremento de venta, conversión, ticket y de dónde vino. Lee las ventas de Comercial y las sesiones de Tráfico y Conversión.</p>
+                        </div>
+                        <a href="herramientas/Promociones.html" target="_blank" rel="noopener" class="ds-btn ds-btn-primary ds-link-ext">Abrir en otra pestaña</a>
+                    </div>
+                    <div class="ds-frame" style="min-height:0">
+                        <iframe id="promociones-frame" title="Promociones onsite" data-src="herramientas/Promociones.html"
+                                class="w-full block border-0" style="height: calc(100vh - 210px); min-height: 560px;" loading="lazy"></iframe>
+                    </div>
+                </div>
+            </section>
             <section id="tool-panel-acciones" class="tool-panel hidden fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
                     <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
@@ -859,7 +875,7 @@
 
         function setHerramienta(id, sinScroll) {
             window.herramientaActiva = id;
-            ['tablero', 'trafico', 'comercial', 'demanda', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
+            ['tablero', 'trafico', 'comercial', 'demanda', 'promociones', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
             marcarPestana('tool-tab-btn', 'tool-tab-' + id);
             const fr = document.getElementById(id + '-frame');
             if (fr && !fr.getAttribute('src')) { marcoCargando(id); fr.setAttribute('src', fr.dataset.src); }
@@ -5342,6 +5358,13 @@
                         detail: [["Qué muestra", "Calidad de fuentes de tráfico (calidad vs. baja intención), desempeño por campaña (tipo e intención), funnel PDP → Carrito → Checkout → Pedido y conversión por dispositivo, siempre contra el benchmark propio de los 28 días previos, con alertas y registro de acciones (uso recurrente)."], ["Cómo se carga", "Tablero propio con carga por CSV diario exportado de GA4."]],
                         tag: 'Tablero propio',
                         href: 'herramientas/Trafico_y_Conversion.html',
+                        linkLabel: 'Abrir tablero en otra pestaña'
+                    },
+                    {
+                        name: 'Promociones onsite', herramienta: 'promociones',
+                        detail: [["Qué muestra", "Registro de banners y espacios del sitio (tipo, ubicación, canal, vigencia, oferta y responsable) y su resultado contra el esperado de los 28 días previos, ajustado por día de la semana: incremento de venta, conversión, ticket y de dónde vino. Avisa de traslapes en el mismo espacio y de promociones por terminar."], ["Cómo se carga", "El registro se captura en el tablero. Las ventas las lee de Comercial y las sesiones de Tráfico y Conversión; no pide archivos nuevos."]],
+                        tag: 'Tablero propio',
+                        href: 'herramientas/Promociones.html',
                         linkLabel: 'Abrir tablero en otra pestaña'
                     },
                     {

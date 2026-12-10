@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promociones onsite - Registro y resultado</title>
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="accesibilidad.js"></script>
+    <script src="filtros-movil.js"></script>
+    <script src="seguimiento.js"></script>
+    <script src="promociones-calculo.js"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .num-tabular { font-variant-numeric: tabular-nums; }
+        main td, main th, main li, main p, main h3, main summary { overflow-wrap: break-word; }
+        @media (max-width: 639px) {
+            .tabla-tarjetas thead { display: none; }
+            .tabla-tarjetas tr { display: block; border-top: 1px solid #e2e8f0; padding: .5rem 0; }
+            .tabla-tarjetas td { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem .75rem; text-align: right; }
+            .tabla-tarjetas td::before { content: attr(data-label); font-weight: 700; color: #64748b; text-align: left; }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+    <header class="sm:sticky sm:top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Promociones onsite</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Banners y espacios del sitio: qué corre, dónde y si movió la venta contra los 28 días previos.</p>
+                </div>
+                <a href="Acciones.html" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Abrir Acciones</a>
+            </div>
+            <nav role="tablist" aria-label="Vistas" id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-1"></nav>
+        </div>
+    </header>
+
+    <main id="main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5" aria-live="polite"></main>
+
+    <div id="nube-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900 p-4">
+        <form id="nube-form" class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4" autocomplete="off">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Acceso</h2>
+                <p class="text-xs text-slate-500 mt-1">Escribe la clave de acceso compartida (es la misma del tablero de Revisión Diaria).</p>
+            </div>
+            <input id="nube-clave" type="password" required placeholder="Clave de acceso" autocomplete="current-password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p id="nube-error" class="hidden text-xs font-semibold text-rose-600"></p>
+            <button id="nube-boton" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">Entrar</button>
+        </form>
+    </div>
+    <div id="nube-estado" class="fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 hidden px-2.5 py-1 rounded-lg bg-white/90 border border-slate-200 text-xs font-semibold text-slate-600 shadow-sm"></div>
+    <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
+
+    <script>
+    // =====================================================================
+    // 1. CONSTANTES Y ESTADO
+    // =====================================================================
+    const TIPOS = ['Banner principal', 'Carrusel', 'Ventana emergente', 'Barra de aviso', 'Página de categoría', 'Página de campaña', 'Otro'];
+    const CANALES = ['Web', 'App', 'Web y App'];
+    const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
+    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['registro', 'Registro']];
+    const CACHE_KEY = 'promociones_cache_v1';
+    const S = { promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas' }, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '' };
+    const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, version: 0, timer: null, guardando: false };
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtM = v => (v === null || v === undefined || isNaN(v)) ? '—' : (v < 0 ? '−' : '') + '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)));
+    const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
+    const fmtPct = (v, d = 1) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(d)}%`;
+    const fmtPp = v => (v === null || v === undefined || isNaN(v)) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(2)} pp`;
+    const fmtTasa = v => (v === null || v === undefined || isNaN(v)) ? '—' : `${(v * 100).toFixed(2)}%`;
+    const fechaCorta = iso => { const [, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}` : '—'; };
+    const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
+    function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 4500); }
+    const vigencia = p => PromoCalculo.estadoVigencia(p, hoyISO());
+    const ETQ = { activa: ['Activa', 'bg-emerald-100 text-emerald-800 border-emerald-200'], proxima: ['Próxima', 'bg-sky-100 text-sky-800 border-sky-200'], finalizada: ['Finalizada', 'bg-slate-100 text-slate-600 border-slate-300'] };
+    const chip = (t, c) => `<span class="inline-block px-2 py-0.5 rounded-lg border text-xs font-bold ${c}">${esc(t)}</span>`;
+
+    // =====================================================================
+    // 2. DATOS DE RESULTADO (venta por día de Comercial, sesiones de Tráfico y eventos)
+    // =====================================================================
+    async function cargarDatos() {
+        if (!NUBE.activo || !NUBE.client) { S.datos = { dias: {}, ultima: null, eventos: [], listo: false, error: 'Sin conexión a la nube: se puede registrar, pero no medir resultados.' }; return; }
+        try {
+            const dias = {}; let ultima = null;
+            const ini = PromoCalculo.suma(hoyISO(), -400);
+            for (let pg = 0; ; pg++) {
+                const { data, error } = await NUBE.client.from('comercial_dia').select('fecha,canal,pedidos,venta').gte('fecha', ini).order('fecha').order('canal').range(pg * 1000, pg * 1000 + 999); if (error) throw error;
+                data.forEach(x => { if (x.canal !== 'Web' && x.canal !== 'App') return; dias[`${x.canal}|${x.fecha}`] = { venta: Number(x.venta), pedidos: Number(x.pedidos), ses: 0 }; if (!ultima || x.fecha > ultima) ultima = x.fecha; });
+                if (data.length < 1000) break;
+            }
+            const r = await NUBE.client.rpc('trafico_integridad'); if (r.error) throw r.error;
+            r.data.dias.forEach(x => { const c = x.c === 'Web' ? 'Web' : 'App', k = `${c}|${x.f}`; if (dias[k]) dias[k].ses += Number(x.ses); });
+            const ev = await NUBE.client.from('eventos_comerciales').select('nombre,desde,hasta'); if (ev.error) throw ev.error;
+            S.datos = { dias, ultima, eventos: ev.data || [], listo: !!ultima, error: ultima ? '' : 'Todavía no hay venta cargada en Comercial.' };
+        } catch (e) { console.error(e); S.datos = { dias: {}, ultima: null, eventos: [], listo: false, error: 'No se pudieron leer las ventas y el tráfico. Revisa tu conexión e inténtalo de nuevo.' }; }
+    }
+    const resultado = p => PromoCalculo.medir(p, { dias: S.datos.dias, ultimaFecha: S.datos.ultima || '0000-00-00', eventos: S.datos.eventos, otras: S.promos });
+
+    // =====================================================================
+    // 3. RENDER
+    // =====================================================================
+    function tarjeta(titulo, valor, sub, tono) {
+        const c = { rojo: 'border-rose-200 bg-rose-50/60', verde: 'border-emerald-200 bg-emerald-50/60', ambar: 'border-amber-200 bg-amber-50/60' }[tono] || 'border-slate-200 bg-white';
+        return `<div class="rounded-2xl border ${c} p-4 min-w-0"><div class="text-xs font-bold text-slate-500">${esc(titulo)}</div><div class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 num-tabular">${valor}</div><div class="mt-1 text-xs text-slate-500 break-words">${sub}</div></div>`;
+    }
+    function renderTabs() {
+        document.getElementById('tabs').innerHTML = VISTAS.map(([k, n]) => `<button role="tab" aria-selected="${S.vista === k}" onclick="irVista('${k}')" class="px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
+    }
+    function irVista(v) { S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
+    function render() { renderTabs(); const m = document.getElementById('main'); m.innerHTML = S.vista === 'resultados' ? vistaResultados() : S.vista === 'registro' ? vistaRegistro() : vistaHoy(); }
+
+    function avisosDatos() { return S.datos.error ? `<p role="status" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">${esc(S.datos.error)}</p>` : ''; }
+    function alertas() {
+        const A = [], hoy = hoyISO();
+        PromoCalculo.traslapes(S.promos).forEach(([a, b]) => A.push({ t: `«${a.nombre}» y «${b.nombre}» ocupan «${a.espacio}» al mismo tiempo`, d: 'Su efecto se mezcla: ajusta fechas o espacio para poder medirlas por separado.', tono: 'ambar' }));
+        S.promos.filter(p => vigencia(p) === 'activa' && p.hasta <= PromoCalculo.suma(hoy, 2)).forEach(p => A.push({ t: `«${p.nombre}» termina ${p.hasta === hoy ? 'hoy' : 'el ' + fechaCorta(p.hasta)}`, d: 'Decide si se retira, se renueva o se cambia el creativo.', tono: 'ambar' }));
+        S.promos.filter(p => vigencia(p) === 'activa' && !p.responsable).forEach(p => A.push({ t: `«${p.nombre}» no tiene responsable`, d: 'Asigna a quién retira o ajusta el banner.', tono: 'ambar' }));
+        return A;
+    }
+    function vistaHoy() {
+        const act = S.promos.filter(p => vigencia(p) === 'activa'), pro = S.promos.filter(p => vigencia(p) === 'proxima'), A = alertas();
+        const dosSem = PromoCalculo.suma(hoyISO(), 14), prox = pro.filter(p => p.desde <= dosSem).sort((a, b) => a.desde.localeCompare(b.desde));
+        const sinCerrar = S.promos.filter(p => vigencia(p) === 'finalizada' && !p.lectura && p.hasta >= PromoCalculo.suma(hoyISO(), -30));
+        if (!S.promos.length) return `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center"><h2 class="text-sm font-extrabold">Aún no hay promociones registradas</h2><p class="mt-1 text-xs text-slate-600">Registra el banner o espacio que está al aire para empezar a medir su resultado.</p><button onclick="irVista('registro')" class="mt-3 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Registrar promoción</button></div>`;
+        const fila = p => `<tr class="border-t border-slate-100"><td data-label="Promoción" class="px-3 py-2 font-semibold text-slate-900">${esc(p.nombre)}</td><td data-label="Espacio" class="px-2 py-2">${esc(p.tipo)} · ${esc(p.espacio)}</td><td data-label="Canal" class="px-2 py-2">${esc(p.canal)}</td><td data-label="Vigencia" class="px-2 py-2 whitespace-nowrap num-tabular">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</td><td data-label="Responsable" class="px-2 py-2">${esc(p.responsable || 'Sin responsable')}</td></tr>`;
+        const tabla = L => `<div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Promoción</th><th class="px-2 py-2">Espacio</th><th class="px-2 py-2">Canal</th><th class="px-2 py-2">Vigencia</th><th class="px-2 py-2">Responsable</th></tr></thead><tbody>${L.map(fila).join('')}</tbody></table></div>`;
+        return `<section class="space-y-4">${avisosDatos()}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Activas hoy', act.length, 'al aire en este momento')}${tarjeta('Próximas 14 días', prox.length, 'por salir')}${tarjeta('Por revisar', sinCerrar.length, 'terminaron y no tienen lectura', sinCerrar.length ? 'ambar' : '')}${tarjeta('Alertas', A.length, A.length ? 'requieren decisión' : 'todo en orden', A.length ? 'ambar' : 'verde')}</div>
+            ${A.length ? `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2"><h2 class="text-sm font-extrabold">Qué decidir</h2><ul class="divide-y divide-slate-100">${A.map(a => `<li class="py-2"><div class="text-sm font-semibold text-slate-900">${esc(a.t)}</div><div class="text-xs text-slate-500">${esc(a.d)}</div></li>`).join('')}</ul></div>` : ''}
+            <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Al aire hoy</h2></div>${act.length ? tabla(act) : '<p class="px-4 pb-4 text-xs text-slate-500">No hay promociones activas hoy.</p>'}</div>
+            ${prox.length ? `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Salen en los próximos 14 días</h2></div>${tabla(prox)}</div>` : ''}
+            ${sinCerrar.length ? `<div class="rounded-2xl bg-white border border-amber-200 p-4 space-y-2"><h2 class="text-sm font-extrabold">Terminaron y falta registrar la lectura</h2><ul class="divide-y divide-slate-100">${sinCerrar.map(p => `<li class="py-2 flex items-center justify-between gap-3 text-sm"><span class="font-semibold">${esc(p.nombre)} <span class="text-xs font-normal text-slate-500">terminó el ${fechaCorta(p.hasta)}</span></span><button onclick="verResultado('${esc(p.id)}')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50">Ver resultado</button></li>`).join('')}</ul></div>` : ''}</section>`;
+    }
+    function verResultado(id) { S.foco = id; irVista('resultados'); setTimeout(() => { const e = document.getElementById('res-' + id); if (e) { e.open = true; e.scrollIntoView({ block: 'center' }); } }, 0); }
+
+    function tarjetaResultado(p) {
+        const r = resultado(p), est = vigencia(p), tono = r.tono === 'bien' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : r.tono === 'mal' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-300';
+        const cab = `<summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2"><span><strong class="text-sm text-slate-900">${esc(p.nombre)}</strong> <span class="text-xs text-slate-500">${esc(p.espacio)} · ${esc(p.canal)} · ${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</span></span><span class="flex items-center gap-2">${r.estado === 'ok' ? `<span class="text-sm font-extrabold num-tabular">${fmtPct(r.pct)}</span>` : ''}${chip(r.veredicto, r.estado === 'ok' ? tono : 'bg-slate-100 text-slate-600 border-slate-300')}</span></summary>`;
+        let cuerpo;
+        if (r.estado !== 'ok') {
+            const why = { pocos: `Hay ${r.diasPromo} día(s) con datos en la vigencia; se necesitan al menos ${PromoCalculo.CONST.MIN_DIAS_PROMO}.`, sinbase: `Hay ${r.diasBase} día(s) comparables antes del inicio; se necesitan al menos ${PromoCalculo.CONST.MIN_DIAS_BASE}. ${r.excluidos ? `Se dejaron fuera ${r.excluidos} por eventos u otras promociones.` : ''}`, futura: 'Se medirá cuando tenga datos.', fechas: 'Corrige las fechas en el registro.' }[r.estado];
+            cuerpo = `<p class="px-4 pb-4 text-xs text-slate-600">${esc(why)}</p>`;
+        } else {
+            const d = r.desc, tot = Math.abs(d ? d.trafico : 0) + Math.abs(d ? d.conversion : 0) + Math.abs(d ? d.ticket : 0);
+            const lin = (n, v) => `<tr class="border-t border-slate-100"><td class="px-3 py-1.5">${n}</td><td class="px-2 py-1.5 text-right num-tabular font-semibold ${v < 0 ? 'text-rose-700' : v > 0 ? 'text-emerald-700' : ''}">${fmtM(v)}</td></tr>`;
+            cuerpo = `<div class="px-4 pb-4 space-y-3">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Venta en la vigencia', fmtM(r.real.venta), `esperado ${fmtM(r.esp.venta)}`)}${tarjeta('Incremento', fmtM(r.incremento), `${fmtPct(r.pct)} · umbral ±${(r.umbral * 100).toFixed(1)}%`, r.tono === 'bien' ? 'verde' : r.tono === 'mal' ? 'rojo' : '')}${tarjeta('Conversión', fmtTasa(r.cr.real), r.cr.esp !== null ? `esperada ${fmtTasa(r.cr.esp)} · ${fmtPp(r.cr.real - r.cr.esp)}` : 'sin sesiones')}${tarjeta('Ticket', fmtM(r.ticket.real), `esperado ${fmtM(r.ticket.esp)}`)}</div>
+                ${d ? `<div class="overflow-x-auto"><table class="w-full text-left text-xs"><caption class="text-left text-xs font-bold text-slate-600 pb-1">De dónde vino el incremento (suma ${fmtM(r.incremento)})</caption><tbody>${lin('Más o menos tráfico', d.trafico)}${lin('Conversión', d.conversion)}${lin('Ticket', d.ticket)}</tbody></table></div>` : '<p class="text-xs text-slate-500">No hay sesiones suficientes para repartir el incremento.</p>'}
+                <p class="text-xs text-slate-500">Base: ${r.diasBase} días comparables de los 28 previos${r.excluidos ? ` (se dejaron fuera ${r.excluidos} por eventos u otras promociones)` : ''}, ajustados por día de la semana. ${r.diasPromo} día(s) con datos${r.enCurso ? ' hasta ' + fechaCorta(r.fin) + ': lectura parcial' : ''}. Compara antes y durante: no prueba que el banner sea la causa.</p></div>`;
+        }
+        const lect = est === 'finalizada' || r.estado === 'ok' ? `<div class="px-4 pb-4"><label class="block text-xs font-bold text-slate-600">Lectura y decisión<textarea maxlength="400" rows="2" onchange="guardarLectura('${esc(p.id)}',this.value)" placeholder="Qué aprendimos y qué se hará: repetir, cambiar el creativo o retirar" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal">${esc(p.lectura || '')}</textarea></label></div>` : '';
+        return `<details id="res-${esc(p.id)}" class="rounded-2xl bg-white border border-slate-200" ${S.foco === p.id ? 'open' : ''}>${cab}${cuerpo}${lect}</details>`;
+    }
+    function vistaResultados() {
+        const L = S.promos.filter(p => p.desde <= hoyISO()).sort((a, b) => b.desde.localeCompare(a.desde));
+        const med = L.map(p => ({ p, r: resultado(p) })).filter(x => x.r.estado === 'ok');
+        const buenas = med.filter(x => x.r.tono === 'bien').length, malas = med.filter(x => x.r.tono === 'mal').length, inc = med.reduce((s, x) => s + x.r.incremento, 0);
+        return `<section class="space-y-4">${avisosDatos()}
+            ${S.datos.listo ? `<p class="text-xs text-slate-500">Ventas de Comercial y sesiones de Tráfico y Conversión, Web y App, hasta el ${fechaCorta(S.datos.ultima)}.</p>` : ''}
+            ${med.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Medidas', med.length, 'con datos suficientes')}${tarjeta('Funcionaron', buenas, 'sobre el umbral', buenas ? 'verde' : '')}${tarjeta('No funcionaron', malas, 'bajo el umbral', malas ? 'rojo' : '')}${tarjeta('Incremento sumado', fmtM(inc), 'puede incluir efectos que no son del banner')}</div>` : ''}
+            ${L.length ? L.map(tarjetaResultado).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>'}</section>`;
+    }
+
+    function vistaRegistro() {
+        const e = S.editando && S.promos.find(p => p.id === S.editando) || {}, f = S.filtro, t = f.texto.trim().toLowerCase();
+        const L = S.promos.filter(p => (f.estado === 'todas' || vigencia(p) === f.estado) && (!t || (p.nombre + ' ' + p.espacio + ' ' + p.responsable + ' ' + p.oferta).toLowerCase().includes(t))).sort((a, b) => b.desde.localeCompare(a.desde));
+        const opt = (A, v) => A.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+        const campo = (id, et, html, ancho) => `<label class="flex flex-col gap-0.5 text-xs font-bold text-slate-600 ${ancho || ''}">${et}${html}</label>`;
+        const inp = 'rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal';
+        return `<section class="space-y-4">
+            <form id="form-promo" onsubmit="guardarPromo(event)" class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+                <h2 class="text-sm font-extrabold">${e.id ? 'Editar promoción' : 'Registrar promoción'}</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    ${campo('f-nombre', 'Nombre', `<input id="f-nombre" required maxlength="80" value="${esc(e.nombre)}" placeholder="Hot Sale – banner principal" class="${inp}">`, 'lg:col-span-2')}
+                    ${campo('f-tipo', 'Tipo de espacio', `<select id="f-tipo" class="${inp}">${opt(TIPOS, e.tipo)}</select>`)}
+                    ${campo('f-espacio', 'Ubicación', `<input id="f-espacio" required maxlength="60" value="${esc(e.espacio)}" placeholder="Home – posición 1" class="${inp}">`)}
+                    ${campo('f-canal', 'Canal', `<select id="f-canal" class="${inp}">${opt(CANALES, e.canal || 'Web y App')}</select>`)}
+                    ${campo('f-desde', 'Desde', `<input id="f-desde" type="date" required value="${esc(e.desde)}" class="${inp}">`)}
+                    ${campo('f-hasta', 'Hasta', `<input id="f-hasta" type="date" required value="${esc(e.hasta)}" class="${inp}">`)}
+                    ${campo('f-obj', 'Objetivo', `<select id="f-obj" class="${inp}">${opt(OBJETIVOS, e.objetivo)}</select>`)}
+                    ${campo('f-oferta', 'Oferta o mecánica', `<input id="f-oferta" maxlength="120" value="${esc(e.oferta)}" placeholder="2x1 en vitaminas, envío gratis desde $499" class="${inp}">`, 'lg:col-span-2')}
+                    ${campo('f-alcance', 'SKUs o categorías', `<input id="f-alcance" maxlength="120" value="${esc(e.alcance)}" placeholder="Categoría Cuidado personal" class="${inp}">`, 'lg:col-span-2')}
+                    ${campo('f-resp', 'Responsable', `<input id="f-resp" maxlength="40" value="${esc(e.responsable || S.resp)}" class="${inp}">`)}
+                </div>
+                <p id="f-err" role="alert" class="hidden text-xs font-bold text-rose-700"></p>
+                <div class="flex flex-wrap gap-2"><button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">${e.id ? 'Guardar cambios' : 'Agregar'}</button>${e.id ? `<button type="button" onclick="S.editando=null;render()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">Cancelar</button>` : ''}</div>
+            </form>
+            <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div class="px-4 py-3 flex flex-wrap items-end justify-between gap-2"><h2 class="text-sm font-extrabold">Registro (${L.length})</h2>
+                    <div class="flex flex-wrap gap-2 items-end text-xs"><label class="flex flex-col gap-0.5 font-bold text-slate-600">Buscar<input id="b-texto" value="${esc(f.texto)}" oninput="filtrarRegistro()" class="${inp} w-40"></label>
+                    <label class="flex flex-col gap-0.5 font-bold text-slate-600">Estado<select onchange="S.filtro.estado=this.value;render()" class="${inp}">${[['todas', 'Todas'], ['activa', 'Activas'], ['proxima', 'Próximas'], ['finalizada', 'Finalizadas']].map(([k, n]) => `<option value="${k}" ${f.estado === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+                    <button type="button" onclick="descargarCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold hover:bg-slate-50">Descargar CSV</button></div></div>
+                <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Promoción</th><th class="px-2 py-2">Espacio</th><th class="px-2 py-2">Canal</th><th class="px-2 py-2">Vigencia</th><th class="px-2 py-2">Estado</th><th class="px-2 py-2"><span class="sr-only">Acciones</span></th></tr></thead><tbody>
+                ${L.length ? L.map(p => `<tr class="border-t border-slate-100"><td data-label="Promoción" class="px-3 py-2"><div class="font-semibold text-slate-900">${esc(p.nombre)}</div><div class="text-slate-500">${esc(p.oferta || '')}</div></td><td data-label="Espacio" class="px-2 py-2">${esc(p.tipo)} · ${esc(p.espacio)}</td><td data-label="Canal" class="px-2 py-2">${esc(p.canal)}</td><td data-label="Vigencia" class="px-2 py-2 whitespace-nowrap num-tabular">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)}</td><td data-label="Estado" class="px-2 py-2">${chip(ETQ[vigencia(p)][0], ETQ[vigencia(p)][1])}</td><td class="px-2 py-2 whitespace-nowrap"><button onclick="editarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-50" aria-label="Editar ${esc(p.nombre)}">Editar</button> <button onclick="quitarPromo('${esc(p.id)}')" class="px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-600 hover:border-rose-400 hover:text-rose-700" aria-label="Quitar ${esc(p.nombre)}">Quitar</button></td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-4 text-slate-500">No hay promociones con ese filtro.</td></tr>'}
+                </tbody></table></div></div></section>`;
+    }
+    function filtrarRegistro() { S.filtro.texto = document.getElementById('b-texto').value; const pos = document.getElementById('b-texto').selectionStart; render(); const i = document.getElementById('b-texto'); i.focus(); i.setSelectionRange(pos, pos); }
+
+    // =====================================================================
+    // 4. ACCIONES DEL REGISTRO
+    // =====================================================================
+    function errForm(m) { const e = document.getElementById('f-err'); e.textContent = m; e.classList.remove('hidden'); }
+    function guardarPromo(ev) {
+        ev.preventDefault(); const v = id => document.getElementById(id).value.trim();
+        const p = { id: S.editando || 'p' + Date.now().toString(36), nombre: v('f-nombre'), tipo: v('f-tipo'), espacio: v('f-espacio'), canal: v('f-canal'), desde: v('f-desde'), hasta: v('f-hasta'), objetivo: v('f-obj'), oferta: v('f-oferta'), alcance: v('f-alcance'), responsable: v('f-resp') };
+        if (!p.nombre || !p.espacio || !p.desde || !p.hasta) return errForm('Completa nombre, ubicación y las dos fechas.');
+        if (p.hasta < p.desde) return errForm('"Hasta" no puede ser anterior a "Desde". Corrige las fechas.');
+        const previa = S.promos.find(x => x.id === p.id); if (previa && previa.lectura) p.lectura = previa.lectura;
+        S.resp = p.responsable; try { localStorage.setItem('promos_resp', S.resp); } catch (e) {}
+        S.promos = previa ? S.promos.map(x => x.id === p.id ? p : x) : [...S.promos, p]; S.editando = null;
+        const choque = PromoCalculo.traslapes(S.promos).find(([a, b]) => a.id === p.id || b.id === p.id);
+        persistir(); render(); toast(choque ? `Guardada. Ojo: se traslapa con «${(choque[0].id === p.id ? choque[1] : choque[0]).nombre}» en el mismo espacio.` : 'Promoción guardada.');
+    }
+    function editarPromo(id) { S.editando = id; render(); document.getElementById('form-promo').scrollIntoView({ block: 'start' }); document.getElementById('f-nombre').focus(); }
+    async function quitarPromo(id) {
+        const p = S.promos.find(x => x.id === id); if (!p) return;
+        if (!await Seguimiento.dialogo({ titulo: `¿Quitar «${p.nombre}»?`, texto: 'Se borra del registro y deja de medirse. No se puede deshacer.', ok: 'Quitar', peligro: true })) return;
+        S.promos = S.promos.filter(x => x.id !== id); if (S.editando === id) S.editando = null; persistir(); render();
+    }
+    function guardarLectura(id, txt) { const p = S.promos.find(x => x.id === id); if (!p) return; p.lectura = txt.trim().slice(0, 400); persistir(); toast('Lectura guardada.'); }
+    function descargarCSV() {
+        const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Lectura'];
+        const f = S.promos.map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', p.lectura || '']; });
+        const csv = '﻿' + [cab, ...f].map(r => r.map(c => { const s = String(c ?? '').replace(/^[=+\-@]/, "'$&"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_onsite_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // =====================================================================
+    // 5. NUBE (clave compartida) con respaldo local
+    // =====================================================================
+    function nubeEstado(texto, tono) {
+        const el = document.getElementById('nube-estado'); el.textContent = texto;
+        el.className = 'fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 px-2.5 py-1 rounded-lg bg-white/90 border text-xs font-semibold shadow-sm ' + (tono === 'error' ? 'border-rose-300 text-rose-700' : tono === 'ok' ? 'border-emerald-300 text-emerald-700 max-sm:hidden' : 'border-slate-200 text-slate-600');
+    }
+    function guardarCacheLocal() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(S.promos)); } catch (e) {} }
+    function cargarCacheLocal() { try { const d = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (Array.isArray(d)) S.promos = d; S.resp = localStorage.getItem('promos_resp') || ''; } catch (e) {} }
+    async function cargarEstadoNube() {
+        const { data, error } = await NUBE.client.from('promociones_estado').select('*').eq('id', 'principal').maybeSingle(); if (error) throw error;
+        if (data) { S.promos = Array.isArray(data.promos) ? data.promos : []; NUBE.version = data.version; return; }
+        const ins = await NUBE.client.from('promociones_estado').insert({ id: 'principal', promos: S.promos, version: 1 }); if (ins.error && ins.error.code !== '23505') throw ins.error; NUBE.version = 1;
+    }
+    function persistir() { guardarCacheLocal(); if (!NUBE.activo) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(guardarEstadoNube, 800); }
+    async function guardarEstadoNube() {
+        NUBE.timer = null; if (NUBE.guardando) { NUBE.timer = setTimeout(guardarEstadoNube, 1500); return; } NUBE.guardando = true; nubeEstado('Guardando…');
+        try {
+            const { data, error } = await NUBE.client.from('promociones_estado').update({ promos: S.promos, version: NUBE.version + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', NUBE.version).select('version'); if (error) throw error;
+            if (!data || !data.length) { await cargarEstadoNube(); guardarCacheLocal(); render(); nubeEstado('Otro usuario modificó los datos', 'error'); toast('Otra persona guardó cambios antes que tú. Se cargó la versión más reciente; repite tu último cambio.'); }
+            else { NUBE.version = data[0].version; nubeEstado('Sincronizado', 'ok'); }
+        } catch (e) { console.error(e); nubeEstado('Sin conexión: guardado solo en este equipo', 'error'); } finally { NUBE.guardando = false; }
+    }
+    function nubeOverlay(mostrar, error) { const o = document.getElementById('nube-overlay'); o.classList.toggle('hidden', !mostrar); o.classList.toggle('flex', mostrar); const e = document.getElementById('nube-error'); e.textContent = error || ''; e.classList.toggle('hidden', !error); if (mostrar) document.getElementById('nube-clave').focus(); }
+    async function nubeEntrar() {
+        NUBE.activo = true; nubeOverlay(false);
+        try { await cargarEstadoNube(); guardarCacheLocal(); nubeEstado('Sincronizado', 'ok'); }
+        catch (e) { console.error(e); NUBE.activo = false; nubeEstado(/promociones_estado/.test(String(e && e.message)) ? 'La tabla de promociones aún no existe en la nube: se guarda solo en este equipo' : 'Sin conexión: se muestra lo guardado en este equipo', 'error'); }
+        render(); await cargarDatos(); render();
+    }
+    async function nubeArrancar() {
+        if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); return; }
+        try {
+            NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+            const { data: { session } } = await NUBE.client.auth.getSession();
+            if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
+            const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;
+            if (!ok) { nubeOverlay(true); return; }
+            await nubeEntrar();
+        } catch (e) { console.error(e); nubeEstado('Modo local (sin conexión a la nube)', 'error'); }
+    }
+    document.getElementById('nube-form').addEventListener('submit', async ev => {
+        ev.preventDefault(); const b = document.getElementById('nube-boton'); b.disabled = true;
+        try {
+            const { data, error } = await NUBE.client.rpc('tablero_activar', { codigo: document.getElementById('nube-clave').value }); if (error) throw error;
+            if (data === 'ok' || data === 'definida') { document.getElementById('nube-clave').value = ''; await nubeEntrar(); }
+            else nubeOverlay(true, { incorrecta: 'Clave incorrecta.', bloqueado: 'Demasiados intentos. Espera 15 minutos.', corta: 'La clave debe tener al menos 12 caracteres.' }[data] || 'No se pudo validar la clave.');
+        } catch (e) { console.error(e); nubeOverlay(true, 'No se pudo conectar. Revisa tu conexión.'); } finally { b.disabled = false; }
+    });
+    window.addEventListener('load', () => {
+        const h = (location.hash.match(/vista=(\w+)/) || [])[1]; if (VISTAS.some(v => v[0] === h)) S.vista = h;
+        cargarCacheLocal(); render(); nubeArrancar();
+        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && !S.editando && !NUBE.timer) { try { await cargarEstadoNube(); guardarCacheLocal(); await cargarDatos(); render(); } catch (e) { console.error(e); } } });
+    });
+    </script>
+</body>
+</html>
