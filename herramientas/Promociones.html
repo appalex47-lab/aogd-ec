@@ -12,8 +12,8 @@
     <script src="accesibilidad.js"></script>
     <script src="filtros-movil.js"></script>
     <script src="seguimiento.js"></script>
-    <script src="promociones-calculo.js?v=20261210b"></script>
-    <script src="ofertas-calculo.js?v=20261210b"></script>
+    <script src="promociones-calculo.js?v=20261210c"></script>
+    <script src="ofertas-calculo.js?v=20261210c"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -628,6 +628,6 @@
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
-    <script src="promociones-ofertas.js?v=20261210b"></script>
+    <script src="promociones-ofertas.js?v=20261210c"></script>
 </body>
 </html>

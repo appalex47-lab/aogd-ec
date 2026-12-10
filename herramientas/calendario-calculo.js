@@ -128,7 +128,7 @@
     function parsearPlan(texto, anioDef, origen, hoy) {
         const R = { filas: [], errores: [], avisos: [], columnas: {} }, F = OC.filasDeTexto(texto);
         if (F.length < 2) { R.errores.push({ linea: 0, msg: 'No hay filas: pega el encabezado y al menos una acción.' }); return R; }
-        const enc = F[0].map(norm), col = {}; Object.entries(ALIAS).forEach(([k, a]) => { const i = enc.findIndex(h => a.includes(h) || a.includes(h.replace(/%/g, ''))); if (i >= 0) col[k] = i; }); R.columnas = col;
+        const enc = F[0].map(OC.normEnc), col = {}; Object.entries(ALIAS).forEach(([k, a]) => { const i = enc.findIndex(h => a.includes(h) || a.includes(h.replace(/%/g, '')) || (k === 'hasta' && OC.HASTA_RE.test(h)) || (k === 'desde' && OC.DESDE_RE.test(h))); if (i >= 0) col[k] = i; }); R.columnas = col;
         if (col.accion === undefined && col.producto === undefined && col.categoria === undefined) { R.errores.push({ linea: 1, msg: `No encuentro la columna de la acción, el producto o la categoría. Encabezados leídos: ${F[0].map(x => String(x).trim()).filter(Boolean).join(', ') || '(vacío)'}.` }); return R; }
         if (col.desde === undefined && col.mes === undefined) { R.errores.push({ linea: 1, msg: `Falta la fecha de inicio o el mes. Encabezados leídos: ${F[0].map(x => String(x).trim()).filter(Boolean).join(', ')}.` }); return R; }
         const visto = new Map();

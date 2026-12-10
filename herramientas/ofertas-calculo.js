@@ -105,6 +105,10 @@
     const ALIAS = { producto: ['producto', 'nombre', 'descripcion', 'articulo', 'nombredelproducto'], sku: ['sku', 'codigo', 'clave', 'codigodebarras', 'idproducto', 'id'],
         categoria: ['categoria', 'linea', 'departamento', 'familia'], descuento: ['descuento', '%descuento', 'descuento%', 'pctdescuento', 'porcentaje', 'porcentajededescuento', 'dcto', 'desc', 'ofertapct'],
         desde: ['fechadeoferta', 'fechaoferta', 'fecha', 'desde', 'inicio', 'fechainicio', 'fechadeinicio', 'iniciodeoferta'], hasta: ['hasta', 'fin', 'fechafin', 'fechadefin', 'termino', 'finaldeoferta'] };
+    // Encabezados tolerantes: se ignora lo que va entre paréntesis («Fecha fin (opcional)») y se aceptan variantes de fin e inicio
+    const normEnc = h => norm(String(h ?? '').replace(/\([^)]*\)/g, ''));
+    const HASTA_RE = /^(fecha)?(de)?(fin|final|termino|terminacion|finalizacion|vencimiento|cierre)(de)?(la)?(oferta|promocion|vigencia|campana)?$|^(vigencia)?hasta(el)?(dia)?$/;
+    const DESDE_RE = /^(fecha)?(de)?(inicio|arranque|comienzo)(de)?(la)?(oferta|promocion|vigencia|campana)?$|^(vigencia)?desde$/;
     function filasDeTexto(t) {
         const txt = String(t ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n'), primera = txt.split('\n')[0] || '';
         const sep = [['\t', (primera.match(/\t/g) || []).length], [';', (primera.match(/;/g) || []).length], [',', (primera.match(/,/g) || []).length]].sort((a, b) => b[1] - a[1])[0][0];
@@ -144,8 +148,8 @@
     function parsear(texto) {
         const R = { filas: [], errores: [], avisos: [], columnas: {} }, F = filasDeTexto(texto);
         if (F.length < 2) { R.errores.push({ linea: 0, msg: 'No hay filas: pega el encabezado y al menos una oferta.' }); return R; }
-        const enc = F[0].map(norm), col = {};
-        Object.entries(ALIAS).forEach(([k, a]) => { const i = enc.findIndex(h => a.includes(h)); if (i >= 0) col[k] = i; });
+        const enc = F[0].map(normEnc), col = {};
+        Object.entries(ALIAS).forEach(([k, a]) => { const i = enc.findIndex(h => a.includes(h) || (k === 'hasta' && HASTA_RE.test(h)) || (k === 'desde' && DESDE_RE.test(h))); if (i >= 0) col[k] = i; });
         R.columnas = col;
         const faltan = ['sku', 'descuento', 'desde'].filter(k => col[k] === undefined);
         if (faltan.length) { R.errores.push({ linea: 1, msg: `Faltan columnas: ${faltan.map(k => ({ sku: 'SKU', descuento: '% de descuento', desde: 'Fecha de oferta' }[k])).join(', ')}. Encabezados leídos: ${F[0].map(x => String(x).trim()).filter(Boolean).join(', ') || '(vacío)'}.` }); return R; }
@@ -164,10 +168,13 @@
             visto.set(k, linea);
             R.filas.push({ id: idDe(sku, desde), sku, producto: producto.slice(0, 120), categoria: categoria.slice(0, 60), descuento: desc, desde, hasta: hasta || '' });
         });
+        if (col.hasta === undefined) R.avisos.push('No encontré una columna de fecha fin (por ejemplo «Fecha fin»): las ofertas se guardan sin fecha fin, es decir, abiertas hasta hoy.');
+        const usadas = new Set(Object.values(col)), sobran = F[0].map((x, i) => [String(x).trim(), i]).filter(([n, i]) => n && !usadas.has(i)).map(([n]) => n);
+        if (sobran.length) R.avisos.push(`Columnas que no se usan: ${sobran.slice(0, 8).join(', ')}.`);
         if (col.producto === undefined) R.avisos.push('No hay columna de Producto: se mostrará solo el SKU (se completa con el nombre del tablero comercial si existe).');
         return R;
     }
 
-    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, filasDeTexto, fechaDe, descuentoDe, norm, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN, BASE_LARGA, DIAS_CERO, DESC_ALTO } };
+    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, filasDeTexto, fechaDe, descuentoDe, norm, normEnc, HASTA_RE, DESDE_RE, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN, BASE_LARGA, DIAS_CERO, DESC_ALTO } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.OfertasCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
