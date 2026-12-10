@@ -65,7 +65,7 @@
     const TIPOS = ['Banner principal', 'Carrusel', 'Ventana emergente', 'Barra de aviso', 'Página de categoría', 'Página de campaña', 'Otro'];
     const CANALES = ['Web', 'App', 'Web y App'];
     const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
-    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['registro', 'Registro']];
+    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['registro', 'Registro']];
     const CACHE_KEY = 'promociones_cache_v1';
     const S = { promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas' }, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '' };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, version: 0, timer: null, guardando: false };
@@ -114,7 +114,7 @@
         document.getElementById('tabs').innerHTML = VISTAS.map(([k, n]) => `<button role="tab" aria-selected="${S.vista === k}" onclick="irVista('${k}')" class="px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
     }
     function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
-    function render() { renderTabs(); const m = document.getElementById('main'); m.innerHTML = S.vista === 'resultados' ? vistaResultados() : S.vista === 'registro' ? vistaRegistro() : vistaHoy(); if (S.vista === 'registro') vistaPreviaImg(); }
+    function render() { renderTabs(); const m = document.getElementById('main'); m.innerHTML = S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'registro' ? vistaRegistro() : vistaHoy(); if (S.vista === 'registro') vistaPreviaImg(); }
 
     function avisosDatos() { return S.datos.error ? `<p role="status" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">${esc(S.datos.error)}</p>` : ''; }
     function alertas() {
@@ -266,6 +266,36 @@
             ${L.length ? L.map(tarjetaResultado).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>'}</section>`;
     }
 
+
+    const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const etqMes = k => { const [y, m] = k.split('-'); return `${MESES[Number(m) - 1]} ${y}`; };
+    function vistaMes() {
+        const M = PromoCalculo.porMes(S.promos, hoyISO());
+        if (!M.length) return `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Aún no hay promociones registradas. Cuando las haya, aquí verás cuánto se promocionó cada mes.</div>`;
+        const fila = m => `<tr class="border-t border-slate-100"><td data-label="Mes" class="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">${etqMes(m.k)}${m.programado ? ' <span class="text-xs font-normal text-sky-700">programado</span>' : ''}</td>
+            <td data-label="Promociones" class="px-2 py-2 text-right num-tabular">${m.promos}</td>
+            <td data-label="Días con promo" class="px-2 py-2 text-right num-tabular">${m.diasCon} de ${m.diasRef}</td>
+            <td data-label="Cobertura" class="px-2 py-2 text-right num-tabular font-semibold">${(m.cobertura * 100).toFixed(0)}%</td>
+            <td data-label="Días Web" class="px-2 py-2 text-right num-tabular">${m.web}</td>
+            <td data-label="Días App" class="px-2 py-2 text-right num-tabular">${m.app}</td>
+            <td data-label="Espacios" class="px-2 py-2 text-right num-tabular">${m.espacios}</td>
+            <td data-label="Impresiones" class="px-2 py-2 text-right num-tabular">${m.imp ? fmtN(m.imp) : '—'}</td>
+            <td data-label="CTR" class="px-2 py-2 text-right num-tabular">${fmtTasa(m.ctr)}</td>
+            <td data-label="Ingresos atribuidos" class="px-2 py-2 text-right num-tabular">${m.ing ? fmtM(m.ing) : '—'}</td>
+            <td data-label="Con GA4" class="px-2 py-2 text-right num-tabular">${m.terminadas ? `${m.conGa4} de ${m.terminadas}` : '—'}</td></tr>`;
+        const th = (t, d) => `<th class="px-2 py-2 text-right" ${d ? `title="${esc(d)}"` : ''}>${t}</th>`;
+        return `<section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-600 max-w-3xl">Cuánto se promocionó cada mes. La cobertura es el porcentaje de días del mes con al menos una promoción al aire; el mes en curso se cuenta hasta hoy. Los totales de GA4 son por banner, no por día, y se reparten entre los meses por los días que cada promoción cae en cada uno.</p>
+                <button type="button" onclick="descargarMes()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">Descargar CSV</button></div>
+            <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Mes</th>${th('Promociones', 'Promociones que estuvieron al aire al menos un día del mes')}${th('Días con promo', 'Días del mes con al menos una promoción')}${th('Cobertura')}${th('Días Web', 'Días con alguna promoción en Web')}${th('Días App', 'Días con alguna promoción en App')}${th('Espacios', 'Ubicaciones distintas usadas')}${th('Impresiones')}${th('CTR')}${th('Ingresos atribuidos')}${th('Con GA4', 'Promociones terminadas que ya tienen totales de GA4')}</tr></thead><tbody>${M.map(fila).join('')}</tbody></table></div></div>
+            <p class="text-xs text-slate-500">Si una promoción dura varios meses, cuenta en cada mes que toca. «Con GA4» muestra cuántas de las terminadas ya tienen sus totales: mientras falten, impresiones, CTR e ingresos del mes están incompletos.</p></section>`;
+    }
+    function descargarMes() {
+        const M = PromoCalculo.porMes(S.promos, hoyISO()), cab = ['Mes', 'Programado', 'Días del mes considerados', 'Promociones', 'Días con promoción', 'Cobertura', 'Días Web', 'Días App', 'Espacios', 'Impresiones', 'Clics', 'CTR', 'Ingresos atribuidos', 'Terminadas con GA4', 'Terminadas'];
+        const f = M.map(m => [m.k, m.programado ? 'Sí' : 'No', m.diasRef, m.promos, m.diasCon, (m.cobertura * 100).toFixed(1) + '%', m.web, m.app, m.espacios, Math.round(m.imp), Math.round(m.clics), m.ctr === null ? '' : (m.ctr * 100).toFixed(2) + '%', Math.round(m.ing), m.conGa4, m.terminadas]);
+        const csv = '﻿' + [cab, ...f].map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_por_mes_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    }
     function vistaRegistro() {
         const e = S.editando && S.promos.find(p => p.id === S.editando) || {}, f = S.filtro, t = f.texto.trim().toLowerCase();
         const L = S.promos.filter(p => (f.estado === 'todas' || vigencia(p) === f.estado) && (!t || (p.nombre + ' ' + p.espacio + ' ' + p.responsable + ' ' + p.oferta).toLowerCase().includes(t))).sort((a, b) => b.desde.localeCompare(a.desde));

@@ -64,6 +64,33 @@
     }
     function estadoVigencia(p, hoy) { return p.hasta < hoy ? 'finalizada' : p.desde > hoy ? 'proxima' : 'activa'; }
 
-    const API = { medir, traslapes, estadoVigencia, suma, rango, canalesDe, CONST: { MIN_DIAS_PROMO, MIN_DIAS_BASE, VENTANA, UMBRAL_MIN } };
+
+    // Cuánto se promociona cada mes: exposición (promociones, días con promo, cobertura, canales, espacios) y, si hay totales de GA4,
+    // lo que dejaron. Los totales de GA4 son por banner y no por día, así que se reparten por los días de calendario que cada promo cae en el mes.
+    function porMes(promos, hoy) {
+        const L = (promos || []).filter(p => p.desde && p.hasta && p.hasta >= p.desde);
+        if (!L.length) return [];
+        const mes = f => f.slice(0, 7), ultimoDia = k => { const [y, m] = k.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
+        let k = L.map(p => mes(p.desde)).sort()[0]; const fin = L.map(p => mes(p.hasta)).sort().slice(-1)[0], out = [];
+        for (; k <= fin; k = mes(suma(k + '-28', 4).slice(0, 7) + '-01') ) {
+            const ini = k + '-01', finMes = k + '-' + String(ultimoDia(k)).padStart(2, '0'), prog = ini > hoy, tope = prog || finMes < hoy ? finMes : hoy;
+            const dias = new Set(), web = new Set(), app = new Set(), esp = new Set(); let diasBanner = 0, n = 0, imp = 0, clics = 0, ped = 0, ing = 0, conGa4 = 0, termin = 0;
+            L.forEach(p => {
+                const a = p.desde > ini ? p.desde : ini, z = p.hasta < tope ? p.hasta : tope; if (z < a) return;
+                n++; esp.add((p.espacio || '').trim().toLowerCase());
+                rango(a, z).forEach(f => { dias.add(f); diasBanner++; if (p.canal !== 'App') web.add(f); if (p.canal !== 'Web') app.add(f); });
+                if (p.hasta < hoy) { termin++; if (p.ga4 && p.ga4.imp > 0) conGa4++; }
+                if (p.ga4 && p.ga4.imp > 0) {
+                    const total = rango(p.desde, p.hasta).length, a2 = p.desde > ini ? p.desde : ini, z2 = p.hasta < finMes ? p.hasta : finMes, part = z2 >= a2 ? rango(a2, z2).length / total : 0;
+                    imp += p.ga4.imp * part; clics += (p.ga4.clics || 0) * part; ped += (p.ga4.ped || 0) * part; ing += (p.ga4.ing || 0) * part;
+                }
+            });
+            const diasRef = rango(ini, tope).length;
+            out.push({ k, programado: prog, diasRef, promos: n, diasBanner, diasCon: dias.size, cobertura: diasRef ? dias.size / diasRef : 0, web: web.size, app: app.size, espacios: esp.size, imp, clics, ctr: imp > 0 ? clics / imp : null, ped, ing, conGa4, terminadas: termin });
+        }
+        return out.reverse();
+    }
+
+    const API = { medir, traslapes, porMes, estadoVigencia, suma, rango, canalesDe, CONST: { MIN_DIAS_PROMO, MIN_DIAS_BASE, VENTANA, UMBRAL_MIN } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PromoCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
