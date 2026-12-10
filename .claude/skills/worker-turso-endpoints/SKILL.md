@@ -22,7 +22,7 @@ Contexto: `worker/README.md` y `docs/turso_demanda_fase0.md`. El navegador **nun
 ## Flujo de cambio
 
 1. Escribir las tablas en `worker/schema.sql` y la ruta en `worker/src/index.js`.
-2. **Probar en local** con el arnés de esta skill (abajo). Cubrir como mínimo: lista vacía, crear, editar sin tocar el campo pesado, quitar el campo pesado, borrar, valores inválidos (400), id con caracteres raros, y sin sesión (401).
+2. **Probar en local** con el arnés de esta skill (abajo) y correr `bash .claude/skills/verificacion-tableros/ejecutar.sh`: revisa el Worker como módulo (`node --check` sobre un `.js` con `export` puede pasar por alto una declaración repetida tras una fusión). Cubrir como mínimo: lista vacía, crear, editar sin tocar el campo pesado, quitar el campo pesado, borrar, valores inválidos (400), id con caracteres raros, y sin sesión (401).
 3. Revisar el cambio con el propietario **antes** de tocar producción: aplicar esquema y desplegar cambian infraestructura compartida con Demanda.
 4. Con su aprobación: **primero el esquema, después el Worker** (un Worker nuevo sobre tablas ausentes devuelve 502).
    - Si el cambio **agrega una columna a una tabla que ya existe**, SQLite no tiene `ADD COLUMN IF NOT EXISTS`: deja la columna en el `CREATE TABLE` de `schema.sql` (para bases nuevas) y la migración como `ALTER TABLE … ADD COLUMN …` comentada justo debajo, para ejecutarla una sola vez. Orden obligatorio: **ALTER, luego Worker, luego el tablero**. Un Worker que escribe una columna que no existe falla en cada guardado; un tablero que manda un campo que un Worker viejo ignora lo pierde sin avisar.

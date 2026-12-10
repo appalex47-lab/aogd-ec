@@ -1,0 +1,51 @@
+const RAIZ = require('path').resolve(__dirname, '../../../..');
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => {
+  const b = await chromium.launch(), T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : (x ?? '')); };
+  const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const log = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'content-type': 'application/json' };
+  await ctx.route(/^https?:\/\/(?!file)/, async r => { const u = new URL(r.request().url()), m = r.request().method(); if (u.host !== 'demanda-api.appalex47.workers.dev') return r.abort(); if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); log.push(m + ' ' + u.pathname); r.fulfill({ status: 200, headers: cors, body: JSON.stringify(u.pathname === '/ofertas' && m === 'GET' ? { ofertas: [{ id: 'real1', sku: 'R-1', producto: 'Real uno', categoria: 'Real', descuento: 10, desde: '2026-11-01', hasta: '', act: 't' }] } : u.pathname === '/promociones' ? { promos: [] } : { ok: true }) }); });
+  await ctx.addInitScript(() => { const q = new Proxy({}, { get: (t, k) => k === 'then' ? res => res({ data: [], error: null }) : () => q }); window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } } }), signInAnonymously: async () => ({}) }, rpc: async n => ({ data: n === 'tablero_es_dispositivo_autorizado' ? true : { dias: [] }, error: null }), from: () => q }) }; });
+  const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
+  await pg.goto('file://' + RAIZ + '/herramientas/Promociones.html'); await pg.waitForTimeout(1200);
+  ok('pestaña Resumen existe y va después de Hoy', await pg.evaluate(() => VISTAS[1][0] === 'resumen'));
+  await pg.click('#btn-demo'); await pg.waitForTimeout(300);
+  await pg.click('#tab-resumen'); await pg.waitForTimeout(400);
+  const txt = await pg.evaluate(() => document.getElementById('main').innerText);
+  console.log(txt.slice(0, 2500));
+  ok('sin undefined/NaN/Infinity', !/undefined|NaN|Infinity/.test(txt), txt.match(/.{30}(undefined|NaN|Infinity).{30}/));
+  const C = await pg.evaluate(() => { const c = ResumenCalculo.consolidar(ofertasMedidas(), S.promos.filter(p => p.desde <= hoyISO()).map(p => ({ p, r: resultado(p) })), { incluirPoca: false }); return c; });
+  const O = C.ofertas;
+  const sum = (a, f) => a.reduce((t, x) => t + x[f], 0), cerca = (a, b) => Math.abs(a - b) < 1e-6;
+  ok('partes cuadran: extraDia', cerca(O.partes.subieron.extraDia + O.partes.bajaron.extraDia + O.partes.sinCambio.extraDia, O.extraDia));
+  ok('partes cuadran: extraVenta', cerca(O.partes.subieron.extraVenta + O.partes.bajaron.extraVenta + O.partes.sinCambio.extraVenta, O.extraVenta));
+  ok('partes cuadran: n', O.partes.subieron.n + O.partes.bajaron.n + O.partes.sinCambio.n === O.incluidas);
+  ok('categorías cuadran', cerca(sum(O.categorias, 'extraDia'), O.extraDia) && sum(O.categorias, 'n') === O.incluidas);
+  ok('tramos cuadran', cerca(sum(O.tramos, 'extraDia'), O.extraDia) && sum(O.tramos, 'n') === O.incluidas);
+  ok('meses cuadran', cerca(sum(O.meses, 'extraDia'), O.extraDia) && sum(O.meses, 'n') === O.incluidas);
+  ok('pct = Σ oferta ÷ Σ previo − 1', cerca(O.pct, O.uOferta / O.uPrevio - 1));
+  ok('cobertura = medidas / vivas', cerca(O.cobertura, O.medidas / O.vivas));
+  console.log(JSON.stringify({ n: O.total, vivas: O.vivas, med: O.medidas, sub: O.subieron, baj: O.bajaron, pct: O.pct, extra: O.extraDia, dej: O.dejaron, sef: O.sinEfecto, conc: O.concentracion, ban: C.banners }));
+  ok('tarjetas de KPI ≤ 6', await pg.evaluate(() => document.querySelectorAll('#main .grid.lg\\:grid-cols-3 > div').length) <= 6);
+  ok('hay secciones Cómo vamos / Por qué / Qué hacer primero', ['Cómo vamos', 'Por qué', 'Qué hacer primero', 'Cómo se calcula'].every(t => txt.includes(t)));
+  ok('demo: no llama al calendario', !log.some(l => /temporada|\/plan/.test(l)));
+  // botón del detalle abre Ofertas con el filtro
+  await pg.evaluate(() => resumenIr('dejaron')); await pg.waitForTimeout(300);
+  ok('Ver el detalle lleva a Ofertas filtradas', await pg.evaluate(() => S.vista === 'ofertas' && S.filtroOf.ver === 'dejaron'), await pg.evaluate(() => S.vista + S.filtroOf.ver));
+  await pg.click('#tab-resumen'); await pg.waitForTimeout(200);
+  // incluir poca venta
+  await pg.evaluate(() => ofertasIncPoca(true)); await pg.waitForTimeout(200);
+  const C2 = await pg.evaluate(() => ResumenCalculo.consolidar(ofertasMedidas(), [], { incluirPoca: true }).ofertas);
+  ok('con poca venta: partes siguen cuadrando', cerca(C2.partes.subieron.extraDia + C2.partes.bajaron.extraDia + C2.partes.sinCambio.extraDia, C2.extraDia) && C2.incluidas >= O.incluidas);
+  await pg.evaluate(() => ofertasIncPoca(false));
+  await pg.screenshot({ path: require('path').join(require('os').tmpdir(), 'res_desk.png'), fullPage: true });
+  await pg.setViewportSize({ width: 390, height: 800 }); await pg.waitForTimeout(300);
+  const mv = await pg.evaluate(() => ({ sx: document.documentElement.scrollWidth > innerWidth + 1, chicos: [...document.querySelectorAll('#main button, #main summary, #main label')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 24); }).length }));
+  ok('móvil: sin scroll horizontal', !mv.sx); console.log('controles <24px:', mv.chicos);
+  await pg.screenshot({ path: require('path').join(require('os').tmpdir(), 'res_movil.png'), fullPage: true });
+  // salir del ejemplo: vuelve a lo real y el resumen no revienta
+  await pg.setViewportSize({ width: 1200, height: 900 }); await pg.click('#btn-demo'); await pg.waitForTimeout(300); await pg.click('#tab-resumen'); await pg.waitForTimeout(400);
+  ok('real sin datos: no revienta', await pg.evaluate(() => document.getElementById('main').innerText.length) > 20);
+  ok('sin errores de página', errs.length === 0, errs.join('|'));
+  console.log(T.every(Boolean) ? 'TODO OK' : 'HAY FALLAS'); await b.close();
+})();

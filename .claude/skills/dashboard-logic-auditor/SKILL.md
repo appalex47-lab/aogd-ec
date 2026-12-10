@@ -29,15 +29,25 @@ Esta skill es solo de revisión y formulación. No modifica archivos por sí sol
 ## 3. Cero insumos extra (regla base)
 
 1. Toda fórmula, filtro o alerta debe funcionar únicamente con los datos y columnas que la herramienta ya recibe. Para Tráfico y Conversión, los insumos base son `Fecha, Canal, Fuente / medio, Campaña, Disp., Sesiones, Pedidos`. No exigir cargas manuales, archivos o columnas adicionales.
-2. Los datos opcionales solo enriquecen el resultado. Si faltan, la función se degrada sin error ni bloqueo (por ejemplo, alertas sin dinero en riesgo) y, como máximo, muestra un aviso informativo.
-3. Antes de aprobar una fórmula nueva, comprobar que se pueda calcular con las columnas base de esa herramienta. Si no se puede, no entra.
-4. Revisar que los machotes CSV y los modos de demostración no pidan más columnas que las ya documentadas, y que los nombres antiguos sigan aceptándose.
+2. Insumos base de las demás herramientas: **Promociones, Ofertas y Resumen** usan la venta diaria por canal de Comercial (Web y App), las sesiones de Tráfico y Conversión, la lista de promociones u ofertas que el usuario registra (SKU, descuento, fecha de oferta; fecha fin opcional) y las ventas por SKU de Comercial. **Calendario** usa el histórico mensual por categoría y el plan que el usuario carga (opcional). Una vista nueva no puede exigir más columnas.
+3. Los datos opcionales solo enriquecen el resultado. Si faltan, la función se degrada sin error ni bloqueo (por ejemplo, alertas sin dinero en riesgo) y, como máximo, muestra un aviso informativo.
+4. Antes de aprobar una fórmula nueva, comprobar que se pueda calcular con las columnas base de esa herramienta. Si no se puede, no entra.
+5. Revisar que los machotes CSV y los modos de demostración no pidan más columnas que las ya documentadas, y que los nombres antiguos sigan aceptándose.
+
+## 3 bis. Reglas aprendidas en Promociones
+
+1. **No sumar lo que se solapa.** Banners y ofertas de producto comparten venta; se muestran lado a lado, nunca en un total único. Antes de sumar dos métricas, preguntar si miden las mismas compras.
+2. **Ruido contra efecto.** Un cambio solo se llama «subió» o «bajó» si supera un umbral que depende del volumen (en ofertas `max(10 %, 2√(1/u_oferta + 1/u_base))`); lo demás es «sin cambio claro». Sin base mínima, «sin base», no un porcentaje.
+3. **Partes que cuadran, con prueba numérica.** Todo reparto (subieron + bajaron + igual; categorías; tramos; meses; «Otras N») suma el total a 1e-6 y tiene su prueba en `verificacion-tableros`.
+4. **Lectura preliminar.** Con una mediana de menos de ~15 días medidos, la pantalla lo dice y no afirma tendencia.
+5. **Cada cifra de dinero dice qué es.** «Venta que dejó de entrar» y «descuento estimado sin efecto» son conceptos distintos y no se mezclan en una sola cifra.
+6. **Cuando se crea o cambia un cálculo, sale con su prueba** (`verificacion-tableros`) y con el `?v=` subido (`publicar-cambios-tableros`).
 
 ## 4. Homologación entre herramientas y contra la documentación
 
 Comparar todas las herramientas de `herramientas/` y reportar cualquier diferencia no justificada en:
 
-1. **Criterios:** definición de cada KPI (sesión, pedido, CR, ticket, venta, demanda), umbrales de alerta, volúmenes mínimos y nombres de las métricas.
+1. **Criterios:** definición de cada KPI (sesión, pedido, CR, ticket, venta, demanda), umbrales de alerta, volúmenes mínimos y nombres de las métricas. Incluir los de Promociones: base de 28 días, mínimo de 3 días de oferta y 5 unidades de base, umbral mínimo de 10 %, y los nombres «veredicto», «sin base» y «sin cambio claro».
 2. **Fechas:** fecha de corte, zona horaria, inicio de semana, definición de «mes a la fecha» y de las ventanas (7, 14, 30 días), formato de fecha mostrado y exportado.
 3. **Moneda:** moneda única (MXN), símbolo, separadores de miles y decimales, y si el monto lleva IVA o no, consistente entre herramientas y exportaciones.
 4. **Canales:** mismos nombres y agrupaciones (Web, App, Marketplace u otros) y misma regla de «Total» o «Consolidado» en todas las herramientas.
