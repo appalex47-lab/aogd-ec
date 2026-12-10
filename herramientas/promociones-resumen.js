@@ -2,14 +2,13 @@
    Se carga después de promociones-ofertas.js y usa sus utilidades (S, NUBE, API, esc, fmtM, fmtN, fmtPct, chip, tarjeta, render, resultado).
    El cálculo vive en resumen-calculo.js (sumas ponderadas, partes que cuadran). No pide datos nuevos. */
 (function () {
-    const RC = window.ResumenCalculo, CC = window.CalendarioCalculo;
-    if (!RC) { window.vistaResumen = () => '<section class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert"><strong>Hay una versión vieja guardada en el navegador.</strong> Recarga la página con Ctrl + F5 (o Cmd + Shift + R) para ver esta pestaña.</section>'; window.resumenAlRender = () => {}; return; }
+    const RC = window.ResumenCalculo, CC = window.CalendarioCalculo, F = window.Formato;
+    if (!RC || !F) { window.vistaResumen = () => '<section class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert"><strong>Hay una versión vieja guardada en el navegador.</strong> Recarga la página con Ctrl + F5 (o Cmd + Shift + R) para ver esta pestaña.</section>'; window.resumenAlRender = () => {}; return; }
     S.cal = { estado: 'idle', alertas: [], nPlan: 0 };
-    const dec1 = v => (v === null || v === undefined || isNaN(v)) ? '—' : v.toFixed(1).replace(/\.0$/, '');
-    const sg = v => v > 0 ? '+' : v < 0 ? '−' : '';
-    const u = v => (v === null || v === undefined || isNaN(v)) ? '—' : sg(v) + dec1(Math.abs(v));
-    const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const nMes = ym => `${MES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+    const { dec1, conSigno: u, mesCorto: nMes } = F;
+    // Iconos de estado (SVG, una sola familia); siempre van con texto al lado
+    const ICO = { sube: '<path d="M8 3 14 13H2z"/>', baja: '<path d="M8 13 2 3h12z"/>', igual: '<circle cx="8" cy="8" r="4.5"/>' };
+    const ico = k => `<svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true" class="inline-block align-[-1px]">${ICO[k]}</svg>`;
     const col = v => v < 0 ? 'text-rose-700' : v > 0 ? 'text-emerald-700' : 'text-slate-700';
     const BTN = 'px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50';
 
@@ -32,6 +31,12 @@
     }
     window.resumenReintentarCal = function () { S.cal.estado = 'idle'; render(); };
     window.resumenAlRender = function () { cargarCal(); };
+    window.resumenCopiar = async function () {
+        const t = window._resumenTxt || ''; if (!t) return;
+        try { await navigator.clipboard.writeText(t); }
+        catch (e) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e2) {} a.remove(); }
+        toast('Resumen copiado. Pégalo en un correo o en la minuta.');
+    };
     window.resumenIr = function (donde) {
         if (donde === 'resultados') { irVista('resultados'); return; }
         ofertasAtajo(donde); irVista('ofertas');
@@ -77,7 +82,7 @@
 
         // ---- 1. Cómo vamos ----
         const tonoO = !verO ? '' : O.claro ? (O.pct > 0 ? 'verde' : 'rojo') : 'ambar';
-        const etqO = !verO ? '' : O.claro ? (O.pct > 0 ? '▲ Subieron' : '▼ Bajaron') : '● Sin cambio claro';
+        const etqO = !verO ? '' : O.claro ? (O.pct > 0 ? ico('sube') + ' Subieron' : ico('baja') + ' Bajaron') : ico('igual') + ' Sin cambio claro';
         const tonoB = B.medidas === 0 || B.pct === null ? '' : B.incremento > 0 && B.funcionaron >= B.noFuncionaron ? 'verde' : B.incremento < 0 ? 'rojo' : 'ambar';
         const cards = [
             hayOf ? tarjeta('Cambio en ofertas de producto', verO ? `${fmtPct(O.pct)}` : '—', verO ? `${etqO} · ${dec1(O.uOferta)} u/día en oferta contra ${dec1(O.uPrevio)} antes (${O.incluidas} ofertas)` : 'cuando haya ofertas con veredicto', tonoO) : '',
@@ -97,7 +102,7 @@
         const P = O.partes, parte = (n, g, cls) => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold" data-label="Parte">${n}</td><td class="px-2 py-2 text-right num-tabular" data-label="Ofertas">${fmtN(g.n)}</td><td class="px-2 py-2 text-right num-tabular font-semibold ${cls}" data-label="Unidades extra por día">${u(g.extraDia)}</td><td class="px-2 py-2 text-right num-tabular ${cls}" data-label="Venta extra">${fmtM(g.extraVenta)}</td></tr>`;
         const descomp = verO ? `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden"><div class="px-4 pt-3"><h3 class="text-sm font-extrabold">De dónde sale el cambio neto</h3><p class="text-xs text-slate-500">Lo que ganaron unas ofertas se compensa con lo que perdieron otras. Las tres partes suman el total.</p></div>
             <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th scope="col" class="px-3 py-2">Parte</th><th scope="col" class="px-2 py-2 text-right">Ofertas</th><th scope="col" class="px-2 py-2 text-right">Unidades extra por día</th><th scope="col" class="px-2 py-2 text-right">Venta extra</th></tr></thead><tbody>
-            ${parte('▲ Subieron', P.subieron, 'text-emerald-700')}${parte('▼ Bajaron', P.bajaron, 'text-rose-700')}${parte('● Sin cambio claro', P.sinCambio, 'text-slate-700')}
+            ${parte(ico('sube') + ' Subieron', P.subieron, 'text-emerald-700')}${parte(ico('baja') + ' Bajaron', P.bajaron, 'text-rose-700')}${parte(ico('igual') + ' Sin cambio claro', P.sinCambio, 'text-slate-700')}
             <tr class="border-t-2 border-slate-300 bg-slate-50 font-bold"><td class="px-3 py-2" data-label="Neto">Neto</td><td class="px-2 py-2 text-right num-tabular" data-label="Ofertas">${fmtN(O.incluidas)}</td><td class="px-2 py-2 text-right num-tabular ${col(O.extraDia)}" data-label="Unidades extra por día">${u(O.extraDia)}</td><td class="px-2 py-2 text-right num-tabular ${col(O.extraVenta)}" data-label="Venta extra">${fmtM(O.extraVenta)}</td></tr></tbody></table></div>
             ${O.concentracion.uTot > 0 ? `<p class="px-4 pb-3 text-xs text-slate-600"><strong>Concentración:</strong> ${O.concentracion.n80} de ${O.concentracion.total} ofertas con ventas reúnen el 80 % de las unidades vendidas en oferta.</p>` : ''}</div>` : '';
         const reparto = verO ? tablaReparto('Por categoría', 'Cambio en unidades por día de cada categoría contra sus días previos. Las de menor movimiento se juntan en «Otras».', O.categorias, { n: O.incluidas, extraDia: O.extraDia, extraVenta: O.extraVenta, pct: O.pct }, 'Categoría')
@@ -118,6 +123,7 @@
         const accHtml = acc.length ? `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2"><h3 class="text-sm font-extrabold">Qué hacer primero</h3><p class="text-xs text-slate-500">Ordenado por el dinero que está en juego.</p><ul class="divide-y divide-slate-100">${acc.map(a => `<li class="py-2 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 basis-64 grow"><div class="text-sm font-semibold text-slate-900">${esc(a.t)}</div><div class="text-xs text-slate-500">${esc(a.d)}</div></div><button type="button" class="${BTN} shrink-0" onclick="resumenIr('${a.ir}')">Ver el detalle</button></li>`).join('')}</ul></div>` : '';
 
         const cal = bloqueCal();
+        window._resumenTxt = RC.texto(C, { corte: ult ? `${ult.slice(8, 10)}/${ult.slice(5, 7)}/${ult.slice(0, 4)}` : '', acciones: acc.map(a => ({ t: a.t, d: a.d })), topCategorias: RC.topConResto(O.categorias, 3).filas.map(g => ({ k: g.k, extraDia: g.extraDia })) });
         const metodo = `<details class="rounded-2xl bg-white border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-extrabold">Cómo se calcula</summary><ul class="mt-2 list-disc pl-5 space-y-1 text-xs text-slate-700">
             <li><strong>Ofertas de producto:</strong> cada oferta se compara en unidades por día contra los mismos días justo antes (o contra los 28 días previos si el producto vende poco). El cambio total es Σ unidades por día en oferta ÷ Σ unidades por día de la base − 1; no es un promedio de porcentajes.</li>
             <li><strong>Unidades extra por día</strong> = Σ (unidades por día en oferta − en la base). <strong>Venta extra</strong> = Σ (venta en oferta − venta esperada de la base).</li>
@@ -128,7 +134,8 @@
             ${hayOf ? `<label class="mt-3 inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" ${S.incPoca ? 'checked' : ''} onchange="ofertasIncPoca(this.checked)"> Incluir ofertas de poca venta (sin base suficiente) en los totales: son lecturas no concluyentes</label>` : ''}</details>`;
 
         return `<section class="space-y-4">${avisosDatos()}${estado}
-            <div><h2 class="text-sm font-extrabold">Cómo vamos</h2><p class="text-xs text-slate-500">¿Las promociones suman o restan, en total? Ofertas de producto y banners, lado a lado.</p></div>
+            <div class="flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-sm font-extrabold">Cómo vamos</h2><p class="text-xs text-slate-500">¿Las promociones suman o restan, en total? Ofertas de producto y banners, lado a lado.</p></div>
+                <div class="flex flex-wrap gap-2"><button type="button" class="${BTN}" onclick="resumenCopiar()" title="Copia un resumen en texto plano para pegarlo en un correo o una minuta">Copiar resumen</button>${window.Glosario ? `<button type="button" class="${BTN}" onclick="Glosario.abrir()">Glosario</button>` : ''}</div></div>
             ${dentro}
             ${verO || B.medidas ? `<h2 class="text-sm font-extrabold pt-1">Por qué</h2>${descomp}${reparto}${ban}` : ''}
             ${accHtml}${cal}${metodo}</section>`;

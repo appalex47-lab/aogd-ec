@@ -65,6 +65,38 @@
         return { filas: g.slice(0, n), resto: { k: `Otras ${r.length}`, n: sum('n'), medidas: sum('medidas'), subieron: sum('subieron'), bajaron: sum('bajaron'), uOferta: sum('uOferta'), uPrevio: sum('uPrevio'), extraDia: sum('extraDia'), extraVenta: sum('extraVenta'), pct: sum('uPrevio') > 0 ? sum('uOferta') / sum('uPrevio') - 1 : null } };
     }
 
-    const API = { consolidar, topConResto, DIAS_FIRME };
+
+    // Síntesis en texto plano (qué pasó, por qué, qué hacemos, qué decidimos) para pegar en un correo o una minuta. Sin emojis.
+    const nf = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 });
+    const $ = v => (v < 0 ? '-' : '') + '$' + nf.format(Math.abs(Math.round(v)));
+    const pc = v => v === null || v === undefined || isNaN(v) ? 'sin base' : (v > 0 ? '+' : v < 0 ? '-' : '') + (Math.abs(v) * 100).toFixed(1) + ' %';
+    const d1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    const un = v => (v > 0 ? '+' : v < 0 ? '-' : '') + d1(Math.abs(v));
+    /* C = consolidar(...); ctx: { corte: 'DD/MM/AAAA', acciones: [{ t, d }], topCategorias: [{k, extraDia}] } */
+    function texto(C, ctx) {
+        const O = C.ofertas, B = C.banners, L = [], c = ctx || {}, hayO = O.incluidas > 0, hayB = B.medidas > 0;
+        L.push(`RESUMEN DE PROMOCIONES${c.corte ? ' - ventas hasta el ' + c.corte : ''}`, '');
+        L.push('QUE PASO');
+        if (hayO) L.push(`- Ofertas de producto: ${pc(O.pct)} en unidades por día (${d1(O.uOferta)} contra ${d1(O.uPrevio)} antes), ${un(O.extraDia)} unidades extra por día y ${$(O.extraVenta)} de venta frente a la base. ${O.subieron} subieron, ${O.bajaron} bajaron y ${O.sinCambio} sin cambio claro${O.claro ? '' : ' (el total no supera el ruido esperado)'}.`);
+        else L.push('- Ofertas de producto: todavía sin ofertas con veredicto.');
+        if (O.vivas) L.push(`- Cobertura: ${O.medidas} de ${O.vivas} ofertas iniciadas tienen veredicto${O.futuras ? ', ' + O.futuras + ' aún no inician' : ''}.`);
+        if (hayB) L.push(`- Banners y espacios: ${pc(B.pct)} (${$(B.incremento)} sobre lo esperado); ${B.funcionaron} funcionaron, ${B.noFuncionaron} no y ${B.sinCambio} sin efecto claro, de ${B.medidas} medidos. No se suma a las ofertas: comparten venta.`);
+        L.push('', 'POR QUE');
+        if (hayO) {
+            const P = O.partes;
+            L.push(`- Subieron: ${un(P.subieron.extraDia)} unidades por día (${$(P.subieron.extraVenta)}); bajaron: ${un(P.bajaron.extraDia)} (${$(P.bajaron.extraVenta)}); sin cambio claro: ${un(P.sinCambio.extraDia)} (${$(P.sinCambio.extraVenta)}). Neto: ${un(O.extraDia)}.`);
+            if (c.topCategorias && c.topCategorias.length) L.push('- Mayor movimiento por categoría: ' + c.topCategorias.map(x => `${x.k} (${un(x.extraDia)} u/día)`).join(', ') + '.');
+            if (O.concentracion.uTot > 0) L.push(`- ${O.concentracion.n80} de ${O.concentracion.total} ofertas con ventas reúnen el 80 % de las unidades vendidas en oferta.`);
+        }
+        if (!hayO && !hayB) L.push('- Sin datos suficientes para explicar un cambio.');
+        L.push('', 'QUE HACEMOS');
+        const A = c.acciones || [];
+        if (A.length) A.slice(0, 5).forEach((a, i) => L.push(`${i + 1}. ${a.t}. ${a.d}`)); else L.push('- Nada urgente: ninguna alerta requiere decisión.');
+        L.push('', 'QUE DECIDIMOS', '- (completar en la reunión)', '', 'NOTA DE LECTURA');
+        L.push(`- Compara antes y después; no prueba que la promoción sea la causa. ${O.preliminar || B.preliminar ? 'Lectura preliminar: las ofertas o banners medidos llevan pocos días (se afirma a partir de unos ' + DIAS_FIRME + ').' : ''}`.trim());
+        return L.join('\n');
+    }
+
+    const API = { consolidar, topConResto, texto, DIAS_FIRME };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ResumenCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

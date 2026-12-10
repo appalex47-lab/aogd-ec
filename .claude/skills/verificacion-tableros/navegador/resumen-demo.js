@@ -29,6 +29,13 @@ const { chromium } = require('playwright'); const fs = require('fs');
   ok('tarjetas de KPI ≤ 6', await pg.evaluate(() => document.querySelectorAll('#main .grid.lg\\:grid-cols-3 > div').length) <= 6);
   ok('hay secciones Cómo vamos / Por qué / Qué hacer primero', ['Cómo vamos', 'Por qué', 'Qué hacer primero', 'Cómo se calcula'].every(t => txt.includes(t)));
   ok('demo: no llama al calendario', !log.some(l => /temporada|\/plan/.test(l)));
+  ok('sin glifos ▲ ▼ ● como icono: usa SVG con texto', !/[▲▼●]/.test(txt) && await pg.evaluate(() => document.querySelectorAll('#main svg[aria-hidden="true"]').length) >= 4);
+  await pg.evaluate(() => { window.__copiado = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copiado = t; } }, configurable: true }); });
+  await pg.click('button:has-text("Copiar resumen")'); await pg.waitForTimeout(200);
+  const copiado = await pg.evaluate(() => window.__copiado);
+  ok('Copiar resumen entrega texto plano con las 4 secciones', ['QUE PASO', 'POR QUE', 'QUE HACEMOS', 'QUE DECIDIMOS'].every(x => copiado.includes(x)) && !/NaN|undefined/.test(copiado), copiado.slice(0, 120));
+  ok('el glosario abre y trae los términos de Promociones', await pg.evaluate(() => { Glosario.abrir(); const t = document.getElementById('glo-lista').innerText; document.getElementById('glo-x').click(); return t.includes('Veredicto de una oferta o banner') && t.includes('Umbral de ruido'); }));
+  ok('Formato compartido cargado', await pg.evaluate(() => typeof Formato === 'object' && Formato.dec1(2.0) === '2' && Formato.conSigno(-1.25) === '−1.3' || Formato.conSigno(-1.25) === '−1.2'));
   // botón del detalle abre Ofertas con el filtro
   await pg.evaluate(() => resumenIr('dejaron')); await pg.waitForTimeout(300);
   ok('Ver el detalle lleva a Ofertas filtradas', await pg.evaluate(() => S.vista === 'ofertas' && S.filtroOf.ver === 'dejaron'), await pg.evaluate(() => S.vista + S.filtroOf.ver));
