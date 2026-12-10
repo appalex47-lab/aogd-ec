@@ -9,3 +9,15 @@ Intermediario entre `Demanda.html` y Turso. Diseño y decisiones: `docs/turso_de
 - `ORIGENES`: lista de orígenes permitidos por CORS separada por comas. Hoy `*` (la protección real es el JWT); conviene fijarla al dominio donde se publica el tablero.
 
 Endpoints (todos piden `Authorization: Bearer <JWT de Supabase>`): `GET /estado`, `PUT /estado`, `POST /lote|limpiar|cobertura|contar|existentes|filas|borrar|resumen/{ga4|negados|busquedas}`, `GET /conteos`, `GET /health` (sin sesión).
+
+## Promociones onsite (`herramientas/Promociones.html`)
+
+Una fila por promoción en Turso (`promociones`); la imagen subida como archivo va aparte (`promociones_imagenes`) para que la lista sea ligera. Esquema en `schema.sql` (idempotente: aplicarlo antes de desplegar el Worker).
+
+- `GET /promociones`: lista (sin los datos de las imágenes subidas como archivo; solo la bandera `tieneArchivo`).
+- `PUT /promociones/{id}`: crea o actualiza una promoción. La imagen solo se toca si el cuerpo trae `img` (`''` la quita; URL `https`; o archivo `data:image/jpeg|png|webp;base64,…` de hasta 400 000 caracteres).
+- `DELETE /promociones/{id}`.
+- `GET /promociones/{id}/imagen`: devuelve `{ img }` con el archivo.
+
+Validación en el Worker: listas cerradas de tipo, canal y objetivo; fechas; clics no mayores que impresiones; ids alfanuméricos. Cada fila se guarda de forma independiente (gana el último en escribir); no hay control de versión global como en `/estado`.
+

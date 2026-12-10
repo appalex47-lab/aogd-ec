@@ -284,6 +284,65 @@ const CALC = {
 };
 
 
+// ---------- Promociones onsite (herramientas/Promociones.html) ----------
+// Una fila por promoción; la imagen subida como archivo vive aparte para que la lista sea ligera. El navegador sigue sin mandar SQL.
+const PROMO_TIPOS = ['Banner principal', 'Carrusel', 'Ventana emergente', 'Barra de aviso', 'Página de categoría', 'Página de campaña', 'Otro'];
+const PROMO_CANALES = ['Web', 'App', 'Web y App'], PROMO_OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
+const IMG_DATOS = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/, IMG_URL = /^https:\/\/[^\s"'<>]+$/i, MAX_IMG = 400000;
+const txtP = (v, max) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
+const numP = (v, nombre) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); if (!isFinite(n) || n < 0 || n > 1e12) throw new Err(400, 'Valor inválido: ' + nombre); return n; };
+const enLista = (v, L, nombre, vacioOk) => { if (!v && vacioOk) return ''; if (!L.includes(v)) throw new Err(400, 'Valor inválido: ' + nombre); return v; };
+function promoLimpia(id, b) {
+    if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
+    const o = { id, nombre: txtP(b.nombre, 80), tipo: enLista(txtP(b.tipo, 40), PROMO_TIPOS, 'tipo'), espacio: txtP(b.espacio, 60), canal: enLista(txtP(b.canal, 20), PROMO_CANALES, 'canal'),
+        desde: txtP(b.desde, 10), hasta: txtP(b.hasta, 10), objetivo: enLista(txtP(b.objetivo, 20), PROMO_OBJETIVOS, 'objetivo', true), oferta: txtP(b.oferta, 120), alcance: txtP(b.alcance, 120), responsable: txtP(b.responsable, 40), lectura: txtP(b.lectura, 400) };
+    if (!o.nombre || !o.espacio) throw new Err(400, 'Faltan el nombre o la ubicación.');
+    for (const c of ['desde', 'hasta']) if (!FECHA.test(o[c]) || isNaN(Date.parse(o[c]))) throw new Err(400, 'Fecha inválida: ' + c);
+    if (o.hasta < o.desde) throw new Err(400, '"Hasta" no puede ser anterior a "Desde".');
+    const g = b.ga4 && typeof b.ga4 === 'object' ? b.ga4 : null;
+    if (g) {
+        const imp = numP(g.imp, 'impresiones'), clics = numP(g.clics, 'clics'), ped = numP(g.ped, 'pedidos'), ing = numP(g.ing, 'ingresos');
+        if (!imp) throw new Err(400, 'Las impresiones deben ser mayores que cero.');
+        if (clics !== null && clics > imp) throw new Err(400, 'Los clics no pueden ser más que las impresiones.');
+        o.ga4_imp = imp; o.ga4_clics = clics; o.ga4_ped = ped; o.ga4_ing = ing; o.ga4_cap = FECHA.test(g.cap || '') ? g.cap : null;
+    } else { o.ga4_imp = o.ga4_clics = o.ga4_ped = o.ga4_ing = o.ga4_cap = null; }
+    return o;
+}
+const PROMO_COLS = ['nombre', 'tipo', 'espacio', 'canal', 'desde', 'hasta', 'objetivo', 'oferta', 'alcance', 'responsable', 'lectura', 'ga4_imp', 'ga4_clics', 'ga4_ped', 'ga4_ing', 'ga4_cap'];
+const AHORA = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+const PROMOS = {
+    async lista(env) {
+        const { filas } = await uno(env, false, { sql: 'SELECT * FROM promociones ORDER BY desde DESC, nombre LIMIT 2000' });
+        return { promos: filas.map(f => ({ id: f.id, nombre: f.nombre, tipo: f.tipo, espacio: f.espacio, canal: f.canal, desde: f.desde, hasta: f.hasta, objetivo: f.objetivo, oferta: f.oferta, alcance: f.alcance, responsable: f.responsable, lectura: f.lectura,
+            img: f.img_url || '', tieneArchivo: !!f.tiene_archivo, act: f.actualizado_en, ga4: f.ga4_imp ? { imp: f.ga4_imp, clics: f.ga4_clics, ped: f.ga4_ped, ing: f.ga4_ing, cap: f.ga4_cap } : null })) };
+    },
+    async guardar(env, id, b) {
+        const o = promoLimpia(id, b), cols = [...PROMO_COLS], vals = PROMO_COLS.map(c => o[c]), stmts = [];
+        let imagen = null;   // undefined = no tocar; '' = quitar; URL https; o archivo en base64
+        if (Object.prototype.hasOwnProperty.call(b, 'img')) {
+            const v = typeof b.img === 'string' ? b.img : '';
+            if (v === '') imagen = { url: null, archivo: null };
+            else if (IMG_URL.test(v) && v.length <= 500) imagen = { url: v, archivo: null };
+            else if (IMG_DATOS.test(v) && v.length <= MAX_IMG) imagen = { url: null, archivo: v };
+            else throw new Err(400, 'Imagen inválida o demasiado pesada.');
+            cols.push('img_url', 'tiene_archivo'); vals.push(imagen.url, imagen.archivo ? 1 : 0);
+        }
+        stmts.push({ sql: `INSERT INTO promociones (id, ${cols.join(', ')}, actualizado_en) VALUES (?, ${cols.map(() => '?').join(', ')}, ${AHORA}) ON CONFLICT(id) DO UPDATE SET ${cols.map(c => c + ' = excluded.' + c).join(', ')}, actualizado_en = ${AHORA}`, args: [id, ...vals] });
+        if (imagen) stmts.push(imagen.archivo ? { sql: `INSERT INTO promociones_imagenes (id, datos, actualizado_en) VALUES (?, ?, ${AHORA}) ON CONFLICT(id) DO UPDATE SET datos = excluded.datos, actualizado_en = ${AHORA}`, args: [id, imagen.archivo] } : { sql: 'DELETE FROM promociones_imagenes WHERE id = ?', args: [id] });
+        await sql(env, true, stmts);
+        return { ok: true, act: (await uno(env, false, { sql: 'SELECT actualizado_en FROM promociones WHERE id = ?', args: [id] })).filas[0].actualizado_en };
+    },
+    async borrar(env, id) {
+        if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
+        await sql(env, true, [{ sql: 'DELETE FROM promociones_imagenes WHERE id = ?', args: [id] }, { sql: 'DELETE FROM promociones WHERE id = ?', args: [id] }]); return { ok: true };
+    },
+    async imagen(env, id) {
+        if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
+        const { filas } = await uno(env, false, { sql: 'SELECT datos FROM promociones_imagenes WHERE id = ?', args: [id] });
+        if (!filas[0]) throw new Err(404, 'Sin imagen.'); return { img: filas[0].datos };
+    }
+};
+
 const RUTAS = {
     async estado_get(env) {
         await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
@@ -359,7 +418,7 @@ const RUTAS = {
 function cabeceras(req, env) {
     const lista = (env.ORIGENES || '*').split(',').map(s => s.trim()), o = req.headers.get('origin') || '';
     const permitido = lista.includes('*') ? '*' : lista.includes(o) ? o : lista[0];
-    return { 'access-control-allow-origin': permitido, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-max-age': '86400', vary: 'origin', 'cache-control': 'no-store' };
+    return { 'access-control-allow-origin': permitido, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '86400', vary: 'origin', 'cache-control': 'no-store' };
 }
 const json = (d, estado, h) => new Response(JSON.stringify(d), { status: estado, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } });
 
@@ -376,6 +435,12 @@ export default {
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
             if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
+            if (r0 === 'promociones') {
+                if (!r1 && req.method === 'GET') return json(await PROMOS.lista(env), 200, h);
+                if (r1 && !ruta[2] && req.method === 'PUT') return json(await PROMOS.guardar(env, r1, b), 200, h);
+                if (r1 && !ruta[2] && req.method === 'DELETE') return json(await PROMOS.borrar(env, r1), 200, h);
+                if (r1 && ruta[2] === 'imagen' && req.method === 'GET') return json(await PROMOS.imagen(env, r1), 200, h);
+            }
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);
             throw new Err(404, 'Ruta no encontrada.');
