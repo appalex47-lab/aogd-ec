@@ -155,15 +155,70 @@
                 ${d ? `<div class="overflow-x-auto"><table class="w-full text-left text-xs"><caption class="text-left text-xs font-bold text-slate-600 pb-1">De dónde vino el incremento (suma ${fmtM(r.incremento)})</caption><tbody>${lin('Más o menos tráfico', d.trafico)}${lin('Conversión', d.conversion)}${lin('Ticket', d.ticket)}</tbody></table></div>` : '<p class="text-xs text-slate-500">No hay sesiones suficientes para repartir el incremento.</p>'}
                 <p class="text-xs text-slate-500">Base: ${r.diasBase} días comparables de los 28 previos${r.excluidos ? ` (se dejaron fuera ${r.excluidos} por eventos u otras promociones)` : ''}, ajustados por día de la semana. ${r.diasPromo} día(s) con datos${r.enCurso ? ' hasta ' + fechaCorta(r.fin) + ': lectura parcial' : ''}. Compara antes y durante: no prueba que el banner sea la causa.</p></div>`;
         }
+        const ban = bloqueBanner(p, r);
         const lect = est === 'finalizada' || r.estado === 'ok' ? `<div class="px-4 pb-4"><label class="block text-xs font-bold text-slate-600">Lectura y decisión<textarea maxlength="400" rows="2" onchange="guardarLectura('${esc(p.id)}',this.value)" placeholder="Qué aprendimos y qué se hará: repetir, cambiar el creativo o retirar" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal">${esc(p.lectura || '')}</textarea></label></div>` : '';
-        return `<details id="res-${esc(p.id)}" class="rounded-2xl bg-white border border-slate-200" ${S.foco === p.id ? 'open' : ''}>${cab}${cuerpo}${lect}</details>`;
+        return `<details id="res-${esc(p.id)}" class="rounded-2xl bg-white border border-slate-200" ${S.foco === p.id ? 'open' : ''}>${cab}${cuerpo}${ban}${lect}</details>`;
+    }
+
+    // ---- Resultado del propio banner: totales de GA4 al terminar la promoción (impresiones, clics, pedidos e ingresos atribuidos) ----
+    const num = v => { const n = Number(String(v ?? '').replace(/[$,\s]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
+    function medianaCTR(excluir) {
+        const a = S.promos.filter(p => p.id !== excluir && p.ga4 && p.ga4.imp > 0 && p.ga4.clics !== null).map(p => p.ga4.clics / p.ga4.imp).sort((x, y) => x - y);
+        if (a.length < 3) return null; const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+    }
+    function bloqueBanner(p, r) {
+        const g = p.ga4, inp = 'w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal';
+        const val = k => g && g[k] !== null && g[k] !== undefined ? g[k] : '';
+        const form = `<form onsubmit="guardarGA4(event,'${esc(p.id)}')" class="space-y-2"><div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            ${[['imp', 'Impresiones'], ['clics', 'Clics'], ['ped', 'Pedidos atribuidos'], ['ing', 'Ingresos atribuidos ($)']].map(([k, n]) => `<label class="text-xs font-bold text-slate-600">${n}<input name="${k}" inputmode="decimal" value="${esc(val(k))}" class="mt-1 ${inp}"></label>`).join('')}</div>
+            <p class="hidden text-xs font-bold text-rose-700" role="alert" data-err></p>
+            <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50">${g ? 'Actualizar totales' : 'Guardar totales'}</button></form>`;
+        let res = '';
+        if (g && g.imp > 0) {
+            const ctr = g.clics !== null ? g.clics / g.imp : null, med = medianaCTR(p.id), cr = g.clics > 0 && g.ped !== null ? g.ped / g.clics : null, tk = g.ped > 0 && g.ing !== null ? g.ing / g.ped : null;
+            const inc = r.estado === 'ok' ? r.incremento : null;
+            res = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('CTR', fmtTasa(ctr), med !== null ? `mediana de tus banners ${fmtTasa(med)}` : 'se compara con la mediana cuando haya 3 banners con datos')}${tarjeta('Pedidos por clic', fmtTasa(cr), g.ped !== null ? `${fmtN(g.ped)} pedidos de ${fmtN(g.clics)} clics` : 'sin pedidos capturados')}${tarjeta('Ticket del banner', fmtM(tk), r.estado === 'ok' && r.ticket.real ? `ticket del canal ${fmtM(r.ticket.real)}` : 'del banner')}${tarjeta('Ingresos atribuidos', fmtM(g.ing), inc !== null && g.ing !== null ? `incremento del canal ${fmtM(inc)}` : 'por clic en el banner')}</div>
+                ${inc !== null && g.ing !== null ? `<p class="text-xs text-slate-600">${g.ing > Math.max(inc, 0) ? 'Lo atribuido supera el incremento del canal: parte de esas compras probablemente habría ocurrido sin el banner.' : 'Lo atribuido cabe dentro del incremento del canal: las dos lecturas son consistentes.'} La atribución cuenta solo a quien hizo clic; no incluye a quien vio el banner y compró después.</p>` : ''}`;
+        }
+        return `<div class="px-4 pb-4 space-y-3"><h3 class="text-sm font-extrabold text-slate-900">Resultado del banner (GA4)</h3>${g ? res : '<p class="text-xs text-slate-500">Captura los totales de GA4 al terminar la promoción para ver CTR, pedidos por clic y lo atribuido.</p>'}${form}</div>`;
+    }
+    function guardarGA4(ev, id) {
+        ev.preventDefault(); const f = ev.target, p = S.promos.find(x => x.id === id); if (!p) return;
+        const g = { imp: num(f.imp.value), clics: num(f.clics.value), ped: num(f.ped.value), ing: num(f.ing.value), cap: hoyISO() }, er = f.querySelector('[data-err]');
+        const mal = m => { er.textContent = m; er.classList.remove('hidden'); };
+        if (!g.imp || g.imp <= 0) return mal('Escribe las impresiones: sin ellas no se puede calcular el CTR.');
+        if ([g.imp, g.clics, g.ped, g.ing].some(v => v !== null && v < 0)) return mal('Los totales no pueden ser negativos.');
+        if (g.clics !== null && g.clics > g.imp) return mal('Los clics no pueden ser más que las impresiones. Revisa las cifras.');
+        p.ga4 = g; persistir(); S.foco = id; render(); const e = document.getElementById('res-' + id); if (e) e.open = true; toast(g.ped !== null && g.clics !== null && g.ped > g.clics ? 'Guardado. Ojo: hay más pedidos que clics; revisa la atribución en GA4.' : 'Totales del banner guardados.');
+    }
+    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+    const COLS = { nombre: ['nombre', 'promocion', 'nombre de la promocion', 'item promotion name', 'banner'], imp: ['impresiones', 'vistas', 'vistas de promocion', 'promotion views', 'views'], clics: ['clics', 'clicks', 'clics en promocion', 'promotion clicks'], ped: ['pedidos', 'compras', 'transacciones', 'purchases', 'transactions'], ing: ['ingresos', 'revenue', 'ingresos por articulos', 'item revenue', 'ingresos de comercio electronico'] };
+    function filaCSV(l, d) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (ch === d && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o; }
+    async function importarGA4(inp) {
+        const file = inp.files[0]; inp.value = ''; if (!file) return;
+        const txt = (await file.text()).replace(/^﻿/, ''), lin = txt.split(/\r?\n/).filter(x => x.trim() && !x.startsWith('#'));
+        if (lin.length < 2) return toast('El archivo no tiene filas para importar.');
+        const d = (lin[0].match(/;/g) || []).length > (lin[0].match(/,/g) || []).length ? ';' : ',', cab = filaCSV(lin[0], d).map(norm), idx = {};
+        Object.entries(COLS).forEach(([k, al]) => { idx[k] = cab.findIndex(c => al.includes(c)); });
+        if (idx.nombre < 0 || idx.imp < 0) return toast('El archivo necesita al menos las columnas Nombre e Impresiones.');
+        let ok = 0; const sin = [], malas = [];
+        lin.slice(1).forEach(l => {
+            const c = filaCSV(l, d), n = norm(c[idx.nombre]), p = S.promos.find(x => norm(x.nombre) === n);
+            if (!p) { if (n) sin.push(c[idx.nombre]); return; }
+            const g = { imp: num(c[idx.imp]), clics: idx.clics >= 0 ? num(c[idx.clics]) : null, ped: idx.ped >= 0 ? num(c[idx.ped]) : null, ing: idx.ing >= 0 ? num(c[idx.ing]) : null, cap: hoyISO() };
+            if (!g.imp || g.imp <= 0 || (g.clics !== null && g.clics > g.imp) || [g.clics, g.ped, g.ing].some(v => v !== null && v < 0)) { malas.push(p.nombre); return; }
+            p.ga4 = g; ok++;
+        });
+        if (ok) { persistir(); render(); }
+        toast(`${ok} banner${ok === 1 ? '' : 's'} actualizado${ok === 1 ? '' : 's'}.${sin.length ? ` Sin coincidir por nombre: ${sin.slice(0, 3).join(', ')}${sin.length > 3 ? '…' : ''}.` : ''}${malas.length ? ` Cifras inválidas: ${malas.slice(0, 3).join(', ')}.` : ''}`);
     }
     function vistaResultados() {
         const L = S.promos.filter(p => p.desde <= hoyISO()).sort((a, b) => b.desde.localeCompare(a.desde));
         const med = L.map(p => ({ p, r: resultado(p) })).filter(x => x.r.estado === 'ok');
         const buenas = med.filter(x => x.r.tono === 'bien').length, malas = med.filter(x => x.r.tono === 'mal').length, inc = med.reduce((s, x) => s + x.r.incremento, 0);
         return `<section class="space-y-4">${avisosDatos()}
-            ${S.datos.listo ? `<p class="text-xs text-slate-500">Ventas de Comercial y sesiones de Tráfico y Conversión, Web y App, hasta el ${fechaCorta(S.datos.ultima)}.</p>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${S.datos.listo ? `Ventas de Comercial y sesiones de Tráfico y Conversión, Web y App, hasta el ${fechaCorta(S.datos.ultima)}.` : ''}</p>
+                <label class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold hover:bg-slate-50 cursor-pointer" title="CSV de GA4 con Nombre, Impresiones, Clics, Pedidos e Ingresos. Se une por el nombre exacto de la promoción.">Importar totales de GA4 (CSV)<input type="file" accept=".csv,text/csv" class="sr-only" onchange="importarGA4(this)"></label></div>
             ${med.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Medidas', med.length, 'con datos suficientes')}${tarjeta('Funcionaron', buenas, 'sobre el umbral', buenas ? 'verde' : '')}${tarjeta('No funcionaron', malas, 'bajo el umbral', malas ? 'rojo' : '')}${tarjeta('Incremento sumado', fmtM(inc), 'puede incluir efectos que no son del banner')}</div>` : ''}
             ${L.length ? L.map(tarjetaResultado).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-xs text-slate-600">Todavía no hay promociones que hayan iniciado. Regístralas en la vista Registro.</div>'}</section>`;
     }
@@ -226,8 +281,8 @@
     }
     function guardarLectura(id, txt) { const p = S.promos.find(x => x.id === id); if (!p) return; p.lectura = txt.trim().slice(0, 400); persistir(); toast('Lectura guardada.'); }
     function descargarCSV() {
-        const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Lectura'];
-        const f = S.promos.map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', p.lectura || '']; });
+        const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Impresiones', 'Clics', 'Pedidos atribuidos', 'Ingresos atribuidos', 'Lectura'];
+        const f = S.promos.map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', ...(['imp', 'clics', 'ped', 'ing'].map(k => p.ga4 && p.ga4[k] !== null ? p.ga4[k] : '')), p.lectura || '']; });
         const csv = '﻿' + [cab, ...f].map(r => r.map(c => { const s = String(c ?? '').replace(/^[=+\-@]/, "'$&"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_onsite_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
     }
