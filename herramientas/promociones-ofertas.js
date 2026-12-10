@@ -3,6 +3,10 @@
    y usa sus utilidades (S, NUBE, esc, fmtM, fmtN, fmtPct, chip, toast, render, nubeEstado, API). El cálculo vive en ofertas-calculo.js. */
 (function () {
     const OC = window.OfertasCalculo, CACHE_OF = 'ofertas_cache_v1';
+    if (!OC || !OC.CONST || !OC.CONST.BASE_LARGA) {   // el navegador guardó una versión vieja de ofertas-calculo.js: se pide recargar en vez de mostrar números mal
+        window.vistaOfertas = () => '<section class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert"><strong>Hay una versión vieja guardada en el navegador.</strong> Recarga la página con Ctrl + F5 (o Cmd + Shift + R) para ver esta pestaña.</section>';
+        window.ofertasCargarCache = window.ofertasCargarNube = window.ofertasAlRender = window.ofertasEntrarDemo = window.ofertasSalirDemo = () => {}; return;
+    }
     Object.assign(S, { ofertas: [], ordOf: { k: 'desde', d: -1 }, filtroOf: { texto: '', cat: 'todas', ver: 'todos', mes: 'todos' }, ventas: { idx: {}, primera: null, llave: '', estado: 'idle', nombres: {}, error: '' }, cargaOf: { texto: '', previa: null, abierto: false }, editOf: null });
     const V = () => S.ventas;
     const FILTRO_VER = [['todos', 'Todos'], ['bien', 'Subieron'], ['mal', 'Bajaron'], ['neutro', 'Sin cambio claro'], ['sinventas', 'No han vendido nada en la oferta'], ['dejaron', 'Vendían antes y dejaron de vender'], ['sinefecto', 'Descuento alto que no subió'], ['pocaventa', 'Vendieron poco (sin base para medir)'], ['futura', 'Aún no inician']];
