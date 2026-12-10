@@ -18,6 +18,13 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .num-tabular { font-variant-numeric: tabular-nums; }
+        input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        main .text-xs, #tabs .text-xs { font-size: .8125rem; line-height: 1.25rem; }
+        @media (max-width: 639px), (pointer: coarse) {
+            header button, header a, #tabs button, main button, main summary, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]), main label.cursor-pointer, #nube-boton { min-height: 44px; }
+            main button, main label.cursor-pointer, header button, header a { display: inline-flex; align-items: center; justify-content: center; }
+            #tabs button { min-width: 44px; }
+        }
         main td, main th, main li, main p, main h3, main summary { overflow-wrap: break-word; }
         @media (max-width: 639px) {
             .tabla-tarjetas thead { display: none; }
@@ -43,7 +50,7 @@
         </div>
     </header>
 
-    <main id="main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5" aria-live="polite"></main>
+    <main id="main" role="tabpanel" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5"></main>
 
     <div id="nube-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900 p-4">
         <form id="nube-form" class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4" autocomplete="off">
@@ -113,8 +120,16 @@
         return `<div class="rounded-2xl border ${c} p-4 min-w-0"><div class="text-xs font-bold text-slate-500">${esc(titulo)}</div><div class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 num-tabular">${valor}</div><div class="mt-1 text-xs text-slate-500 break-words">${sub}</div></div>`;
     }
     function renderTabs() {
-        document.getElementById('tabs').innerHTML = VISTAS.map(([k, n]) => `<button role="tab" aria-selected="${S.vista === k}" onclick="irVista('${k}')" class="px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
+        const t = document.getElementById('tabs');
+        t.innerHTML = VISTAS.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${S.vista === k}" aria-controls="main" tabindex="${S.vista === k ? 0 : -1}" onclick="irVista('${k}')" class="px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
+        document.getElementById('main').setAttribute('aria-labelledby', 'tab-' + S.vista);
     }
+    document.addEventListener('keydown', e => {
+        const t = e.target; if (!t || t.getAttribute('role') !== 'tab') return;
+        const ks = VISTAS.map(v => v[0]); let i = ks.indexOf(S.vista);
+        if (e.key === 'ArrowRight') i = (i + 1) % ks.length; else if (e.key === 'ArrowLeft') i = (i - 1 + ks.length) % ks.length; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = ks.length - 1; else return;
+        e.preventDefault(); irVista(ks[i]); const n = document.getElementById('tab-' + ks[i]); if (n) n.focus();
+    });
     function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
     function avisoDemo() { return S.demo ? `<div role="status" class="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-amber-900 max-w-3xl"><strong>Estás viendo datos de ejemplo.</strong> Las promociones, las imágenes, los totales de GA4 y las ventas son inventados; no se guardan ni se mezclan con los reales. Puedes registrar, editar, filtrar e importar el CSV de ejemplo para practicar.</p><span class="flex flex-wrap gap-2"><button type="button" onclick="descargarCsvEjemplo()" class="px-3 py-1.5 rounded-xl border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">Descargar CSV de GA4 de ejemplo</button><button type="button" onclick="salirDemo()" class="px-3 py-1.5 rounded-xl bg-amber-900 text-white text-xs font-bold hover:bg-amber-800">Salir del ejemplo</button></span></div>` : ''; }
     function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); }
