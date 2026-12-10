@@ -223,7 +223,7 @@
             res = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('CTR', fmtTasa(ctr), med !== null ? `mediana de tus banners ${fmtTasa(med)}` : 'se compara con la mediana cuando haya 3 banners con datos')}${tarjeta('Pedidos por clic', fmtTasa(cr), g.ped !== null ? `${fmtN(g.ped)} pedidos de ${fmtN(g.clics)} clics` : 'sin pedidos capturados')}${tarjeta('Ticket del banner', fmtM(tk), r.estado === 'ok' && r.ticket.real ? `ticket del canal ${fmtM(r.ticket.real)}` : 'del banner')}${tarjeta('Ingresos atribuidos', fmtM(g.ing), inc !== null && g.ing !== null ? `incremento del canal ${fmtM(inc)}` : 'por clic en el banner')}</div>
                 ${inc !== null && g.ing !== null ? `<p class="text-xs text-slate-600">${g.ing > Math.max(inc, 0) ? 'Lo atribuido supera el incremento del canal: parte de esas compras probablemente habría ocurrido sin el banner.' : 'Lo atribuido cabe dentro del incremento del canal: las dos lecturas son consistentes.'} La atribución cuenta solo a quien hizo clic; no incluye a quien vio el banner y compró después.</p>` : ''}`;
         }
-        return `<div class="px-4 pb-4 space-y-3"><h3 class="text-sm font-extrabold text-slate-900">Resultado del banner (GA4)</h3>${g ? res : '<p class="text-xs text-slate-500">Captura los totales de GA4 al terminar la promoción para ver CTR, pedidos por clic y lo atribuido.</p>'}${form}</div>`;
+        return `<div class="px-4 pb-4 space-y-3"><h3 class="text-sm font-extrabold text-slate-900">Resultado del banner (GA4)</h3><p class="text-xs text-slate-500">Se une al CSV por: «${esc(p.ga4Nombre || p.nombre)}», con rango ${fechaCorta(p.desde)}–${fechaCorta(p.hasta)}.</p>${g ? res : '<p class="text-xs text-slate-500">Captura los totales de GA4 al terminar la promoción para ver CTR, pedidos por clic y lo atribuido.</p>'}${form}</div>`;
     }
     function guardarGA4(ev, id) {
         ev.preventDefault(); const f = ev.target, p = S.promos.find(x => x.id === id); if (!p) return;
@@ -234,8 +234,11 @@
         if (g.clics !== null && g.clics > g.imp) return mal('Los clics no pueden ser más que las impresiones. Revisa las cifras.');
         p.ga4 = g; persistir(); S.foco = id; render(); const e = document.getElementById('res-' + id); if (e) e.open = true; toast(g.ped !== null && g.clics !== null && g.ped > g.clics ? 'Guardado. Ojo: hay más pedidos que clics; revisa la atribución en GA4.' : 'Totales del banner guardados.');
     }
-    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
-    const COLS = { nombre: ['nombre', 'promocion', 'nombre de la promocion', 'item promotion name', 'banner'], imp: ['impresiones', 'vistas', 'vistas de promocion', 'promotion views', 'views'], clics: ['clics', 'clicks', 'clics en promocion', 'promotion clicks'], ped: ['pedidos', 'compras', 'transacciones', 'purchases', 'transactions'], ing: ['ingresos', 'revenue', 'ingresos por articulos', 'item revenue', 'ingresos de comercio electronico'] };
+    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/×/g, 'x').toLowerCase().trim().replace(/\s+/g, ' ');   // «2×1» y «2x1» son el mismo nombre
+    const claveGa4 = p => norm(p.ga4Nombre || p.nombre);
+    const COLS = { nombre: ['nombre', 'promocion', 'nombre de la promocion', 'item promotion name', 'banner', 'id', 'id de la promocion', 'promotion id', 'item promotion id', 'creative name', 'nombre del creativo'], imp: ['impresiones', 'vistas', 'vistas de promocion', 'promotion views', 'views'], clics: ['clics', 'clicks', 'clics en promocion', 'promotion clicks'], ped: ['pedidos', 'compras', 'transacciones', 'purchases', 'transactions'], ing: ['ingresos', 'revenue', 'ingresos por articulos', 'item revenue', 'ingresos de comercio electronico'], desde: ['desde', 'fecha desde', 'fecha de inicio', 'inicio', 'start date', 'fecha inicio'], hasta: ['hasta', 'fecha hasta', 'fecha de fin', 'fin', 'end date', 'fecha fin'] };
+    // Fechas del archivo: YYYY-MM-DD, YYYYMMDD (formato de GA4) o DD/MM/YYYY
+    function fechaCsv(v) { v = String(v || '').trim(); let m; if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return v; if ((m = v.match(/^(\d{4})(\d{2})(\d{2})$/))) return `${m[1]}-${m[2]}-${m[3]}`; if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return ''; }
     function filaCSV(l, d) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (ch === d && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o; }
     async function importarGA4(inp) {
         const file = inp.files[0]; inp.value = ''; if (!file) return;
@@ -244,16 +247,26 @@
         const d = (lin[0].match(/;/g) || []).length > (lin[0].match(/,/g) || []).length ? ';' : ',', cab = filaCSV(lin[0], d).map(norm), idx = {};
         Object.entries(COLS).forEach(([k, al]) => { idx[k] = cab.findIndex(c => al.includes(c)); });
         if (idx.nombre < 0 || idx.imp < 0) return toast('El archivo necesita al menos las columnas Nombre e Impresiones.');
-        let ok = 0; const sin = [], malas = [];
+        const conFechas = idx.desde >= 0 && idx.hasta >= 0, porClave = new Map(); S.promos.forEach(p => { const k = claveGa4(p); porClave.set(k, [...(porClave.get(k) || []), p]); });
+        const R = { ok: 0, sin: [], malas: [], ambiguas: [], rango: [], repetidas: [] }, vistas = new Set();
         lin.slice(1).forEach(l => {
-            const c = filaCSV(l, d), n = norm(c[idx.nombre]), p = S.promos.find(x => norm(x.nombre) === n);
-            if (!p) { if (n) sin.push(c[idx.nombre]); return; }
+            const c = filaCSV(l, d), n = norm(c[idx.nombre]); if (!n) return;
+            const cand = porClave.get(n) || [];
+            if (!cand.length) { R.sin.push(c[idx.nombre]); return; }
+            if (cand.length > 1) { R.ambiguas.push(`${c[idx.nombre]} (${cand.length} promociones)`); return; }
+            const p = cand[0];
+            if (conFechas) { const fd = fechaCsv(c[idx.desde]), fh = fechaCsv(c[idx.hasta]); if (!fd || !fh) { R.malas.push(`${p.nombre} (fechas ilegibles)`); return; } if (fd !== p.desde || fh !== p.hasta) { R.rango.push(`${p.nombre}: archivo ${fechaCorta(fd)}–${fechaCorta(fh)}, registro ${fechaCorta(p.desde)}–${fechaCorta(p.hasta)}`); return; } }
             const g = { imp: num(c[idx.imp]), clics: idx.clics >= 0 ? num(c[idx.clics]) : null, ped: idx.ped >= 0 ? num(c[idx.ped]) : null, ing: idx.ing >= 0 ? num(c[idx.ing]) : null, cap: hoyISO() };
-            if (!g.imp || g.imp <= 0 || (g.clics !== null && g.clics > g.imp) || [g.clics, g.ped, g.ing].some(v => v !== null && v < 0)) { malas.push(p.nombre); return; }
-            p.ga4 = g; ok++;
+            if (!g.imp || g.imp <= 0 || (g.clics !== null && g.clics > g.imp) || [g.clics, g.ped, g.ing].some(v => v !== null && v < 0)) { R.malas.push(p.nombre); return; }
+            if (vistas.has(p.id)) R.repetidas.push(p.nombre); vistas.add(p.id);
+            p.ga4 = g; R.ok++;
         });
-        if (ok) { persistir(); render(); }
-        toast(`${ok} banner${ok === 1 ? '' : 's'} actualizado${ok === 1 ? '' : 's'}.${sin.length ? ` Sin coincidir por nombre: ${sin.slice(0, 3).join(', ')}${sin.length > 3 ? '…' : ''}.` : ''}${malas.length ? ` Cifras inválidas: ${malas.slice(0, 3).join(', ')}.` : ''}`);
+        if (R.ok) { persistir(); render(); }
+        const parte = (t, L) => L.length ? `${t}: ${L.slice(0, 4).join('; ')}${L.length > 4 ? ` y ${L.length - 4} más` : ''}.` : '';
+        await Seguimiento.dialogo({ titulo: `${R.ok} banner${R.ok === 1 ? '' : 's'} actualizado${R.ok === 1 ? '' : 's'}`, ok: 'Entendido', texto: [
+            conFechas ? '' : 'El archivo no trae las columnas Desde y Hasta: no se pudo validar que el rango sea el de la vigencia. Revísalo antes de confiar en el CTR.',
+            parte('Rango distinto a la vigencia, no importadas', R.rango), parte('Nombre repetido en el registro, no importadas (agrega un «Nombre o ID en GA4» distinto a cada una)', R.ambiguas),
+            parte('Sin coincidencia por nombre', R.sin), parte('Cifras o fechas inválidas', R.malas), parte('Aparecían más de una vez, quedó la última fila', R.repetidas)].filter(Boolean).join(' ') || 'Todas las filas coincidieron y el rango cuadra con la vigencia.' });
     }
 
     // ---- Filtros compartidos (Registro, Resultados y Por mes) ----
@@ -362,6 +375,7 @@
                     ${campo('f-hasta', 'Hasta', `<input id="f-hasta" type="date" required value="${esc(e.hasta)}" class="${inp}">`)}
                     ${campo('f-obj', 'Objetivo', `<select id="f-obj" class="${inp}">${opt(OBJETIVOS, e.objetivo)}</select>`)}
                     ${campo('f-oferta', 'Oferta o mecánica', `<input id="f-oferta" maxlength="120" value="${esc(e.oferta)}" placeholder="2x1 en vitaminas, envío gratis desde $499" class="${inp}">`, 'lg:col-span-2')}
+                    ${campo('f-ga4n', 'Nombre o ID en GA4', `<input id="f-ga4n" maxlength="120" value="${esc(e.ga4Nombre)}" placeholder="Como lo manda el sitio (promotion_name o promotion_id). Vacío = se usa el nombre" class="${inp}">`, 'sm:col-span-2 lg:col-span-2')}
                     ${campo('f-alcance', 'SKUs o categorías', `<input id="f-alcance" maxlength="120" value="${esc(e.alcance)}" placeholder="Categoría Cuidado personal" class="${inp}">`, 'lg:col-span-2')}
                     <div class="sm:col-span-2 lg:col-span-4 space-y-2"><div class="flex flex-wrap items-end gap-3">
                         <label class="text-xs font-bold text-slate-600">Imagen del banner (JPG, PNG o WebP)<input type="file" accept="image/jpeg,image/png,image/webp" onchange="subirImagen(this)" class="mt-1 block text-xs font-normal"></label>
@@ -388,15 +402,15 @@
     function errForm(m) { const e = document.getElementById('f-err'); e.textContent = m; e.classList.remove('hidden'); }
     function guardarPromo(ev) {
         ev.preventDefault(); const v = id => document.getElementById(id).value.trim();
-        const p = { id: S.editando || 'p' + Date.now().toString(36), nombre: v('f-nombre'), tipo: v('f-tipo'), espacio: v('f-espacio'), canal: v('f-canal'), desde: v('f-desde'), hasta: v('f-hasta'), objetivo: v('f-obj'), oferta: v('f-oferta'), alcance: v('f-alcance'), responsable: v('f-resp') }; if (imgValida(S.imgTmp)) p.img = S.imgTmp;
+        const p = { id: S.editando || 'p' + Date.now().toString(36), nombre: v('f-nombre'), tipo: v('f-tipo'), espacio: v('f-espacio'), canal: v('f-canal'), desde: v('f-desde'), hasta: v('f-hasta'), objetivo: v('f-obj'), oferta: v('f-oferta'), alcance: v('f-alcance'), ga4Nombre: v('f-ga4n'), responsable: v('f-resp') }; if (imgValida(S.imgTmp)) p.img = S.imgTmp;
         if (!p.nombre || !p.espacio || !p.desde || !p.hasta) return errForm('Completa nombre, ubicación y las dos fechas.');
         if (p.hasta < p.desde) return errForm('"Hasta" no puede ser anterior a "Desde". Corrige las fechas.');
         const previa = S.promos.find(x => x.id === p.id);
         if (previa) { const mantener = !previa.img && previa.tieneArchivo && !imgValida(S.imgTmp); Object.assign(p, { lectura: previa.lectura || '', ga4: previa.ga4 || null, act: previa.act, _sig: previa._sig, _img: previa._img, tieneArchivo: previa.tieneArchivo }); if (mantener) delete p.img; else if (!imgValida(S.imgTmp)) { p.img = ''; p.tieneArchivo = false; } }
         S.imgTmp = ''; S.resp = p.responsable; try { localStorage.setItem('promos_resp', S.resp); } catch (e) {}
         S.promos = previa ? S.promos.map(x => x.id === p.id ? p : x) : [...S.promos, p]; S.editando = null;
-        const choque = PromoCalculo.traslapes(S.promos).find(([a, b]) => a.id === p.id || b.id === p.id);
-        persistir(); render(); toast(choque ? `Guardada. Ojo: se traslapa con «${(choque[0].id === p.id ? choque[1] : choque[0]).nombre}» en el mismo espacio.` : 'Promoción guardada.');
+        const choque = PromoCalculo.traslapes(S.promos).find(([a, b]) => a.id === p.id || b.id === p.id), repetida = S.promos.find(x => x.id !== p.id && claveGa4(x) === claveGa4(p));
+        persistir(); render(); toast(repetida ? `Guardada. Ojo: «${repetida.nombre}» usa el mismo nombre en GA4; la importación por CSV las tratará como ambiguas. Dale un «Nombre o ID en GA4» distinto a una.` : choque ? `Guardada. Ojo: se traslapa con «${(choque[0].id === p.id ? choque[1] : choque[0]).nombre}» en el mismo espacio.` : 'Promoción guardada.');
     }
     function editarPromo(id) { S.editando = id; S.imgTmp = (S.promos.find(x => x.id === id) || {}).img || ''; render(); document.getElementById('form-promo').scrollIntoView({ block: 'start' }); document.getElementById('f-nombre').focus(); }
     async function quitarPromo(id) {
@@ -406,8 +420,8 @@
     }
     function guardarLectura(id, txt) { const p = S.promos.find(x => x.id === id); if (!p) return; p.lectura = txt.trim().slice(0, 400); persistir(); toast('Lectura guardada.'); }
     function descargarCSV() {
-        const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Impresiones', 'Clics', 'Pedidos atribuidos', 'Ingresos atribuidos', 'URL de imagen', 'Lectura'];
-        const f = listaFiltrada('reg').map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', ...(['imp', 'clics', 'ped', 'ing'].map(k => p.ga4 && p.ga4[k] !== null ? p.ga4[k] : '')), p.img && p.img.startsWith('https') ? p.img : '', p.lectura || '']; });
+        const cab = ['Nombre', 'Tipo', 'Ubicación', 'Canal', 'Desde', 'Hasta', 'Objetivo', 'Oferta', 'SKUs o categorías', 'Nombre en GA4', 'Responsable', 'Estado', 'Veredicto', 'Incremento de venta', 'Impresiones', 'Clics', 'Pedidos atribuidos', 'Ingresos atribuidos', 'URL de imagen', 'Lectura'];
+        const f = listaFiltrada('reg').map(p => { const r = resultado(p); return [p.nombre, p.tipo, p.espacio, p.canal, p.desde, p.hasta, p.objetivo, p.oferta, p.alcance, p.ga4Nombre || '', p.responsable, ETQ[vigencia(p)][0], r.veredicto, r.estado === 'ok' ? Math.round(r.incremento) : '', ...(['imp', 'clics', 'ped', 'ing'].map(k => p.ga4 && p.ga4[k] !== null ? p.ga4[k] : '')), p.img && p.img.startsWith('https') ? p.img : '', p.lectura || '']; });
         const csv = '﻿' + [cab, ...f].map(r => r.map(c => { const s = String(c ?? '').replace(/^[=+\-@]/, "'$&"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Promociones_onsite_${hoyISO()}.csv`; document.body.appendChild(a); a.click(); a.remove();
     }
@@ -429,7 +443,7 @@
         const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } return d;
     }
     const imgSig = p => !p.img ? (p.tieneArchivo ? 'f?' : '') : p.img.startsWith('data:') ? 'f:' + p.img.length + ':' + p.img.slice(-24) : p.img;   // 'f?' = hay archivo en la nube que aún no se descarga
-    const cuerpoPromo = p => ({ nombre: p.nombre, tipo: p.tipo, espacio: p.espacio, canal: p.canal, desde: p.desde, hasta: p.hasta, objetivo: p.objetivo || '', oferta: p.oferta || '', alcance: p.alcance || '', responsable: p.responsable || '', lectura: p.lectura || '', ga4: p.ga4 || null });
+    const cuerpoPromo = p => ({ nombre: p.nombre, tipo: p.tipo, espacio: p.espacio, canal: p.canal, desde: p.desde, hasta: p.hasta, objetivo: p.objetivo || '', oferta: p.oferta || '', alcance: p.alcance || '', ga4Nombre: p.ga4Nombre || '', responsable: p.responsable || '', lectura: p.lectura || '', ga4: p.ga4 || null });
     const sigDatos = p => JSON.stringify(cuerpoPromo(p));
     const marcarSincronizada = p => { p._sig = sigDatos(p); p._img = imgSig(p); return p; };
     const pendienteLocal = () => { try { return localStorage.getItem('promos_pendiente') === '1'; } catch (e) { return false; } };

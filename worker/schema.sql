@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS sync_meta (
 CREATE TABLE IF NOT EXISTS promociones (
   id TEXT PRIMARY KEY, nombre TEXT NOT NULL, tipo TEXT NOT NULL, espacio TEXT NOT NULL, canal TEXT NOT NULL,
   desde TEXT NOT NULL, hasta TEXT NOT NULL, objetivo TEXT NOT NULL DEFAULT '', oferta TEXT NOT NULL DEFAULT '',
-  alcance TEXT NOT NULL DEFAULT '', responsable TEXT NOT NULL DEFAULT '', lectura TEXT NOT NULL DEFAULT '',
+  alcance TEXT NOT NULL DEFAULT '', ga4_nombre TEXT NOT NULL DEFAULT '', responsable TEXT NOT NULL DEFAULT '', lectura TEXT NOT NULL DEFAULT '',
   img_url TEXT, tiene_archivo INTEGER NOT NULL DEFAULT 0,
   ga4_imp REAL, ga4_clics REAL, ga4_ped REAL, ga4_ing REAL, ga4_cap TEXT,
   creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -82,3 +82,6 @@ CREATE TABLE IF NOT EXISTS promociones_imagenes (
   id TEXT PRIMARY KEY, datos TEXT NOT NULL,
   actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 ) WITHOUT ROWID;
+
+-- Migración para bases que ya tenían `promociones` sin la columna (SQLite no admite ADD COLUMN IF NOT EXISTS: ejecutar una sola vez):
+-- ALTER TABLE promociones ADD COLUMN ga4_nombre TEXT NOT NULL DEFAULT '';

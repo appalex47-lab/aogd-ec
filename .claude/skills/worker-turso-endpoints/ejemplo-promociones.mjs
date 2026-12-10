@@ -6,8 +6,9 @@ const base = { nombre: 'Hot Sale', tipo: 'Carrusel', espacio: 'Home 1', canal: '
 const archivo = 'data:image/jpeg;base64,' + Buffer.from('imagen-de-prueba').toString('base64');
 let s, j;
 [s, j] = await llamar('GET', '/promociones'); ok('lista vacía', s === 200 && j.promos.length === 0);
-[s, j] = await llamar('PUT', '/promociones/p1', { ...base, img: archivo, ga4: { imp: 1000, clics: 20, ped: 2, ing: 900, cap: '2026-12-10' } }); ok('crear con archivo y GA4', s === 200 && !!j.act);
+[s, j] = await llamar('PUT', '/promociones/p1', { ...base, ga4Nombre: 'HOT_SALE_2X1', img: archivo, ga4: { imp: 1000, clics: 20, ped: 2, ing: 900, cap: '2026-12-10' } }); ok('crear con archivo y GA4', s === 200 && !!j.act);
 [s, j] = await llamar('GET', '/promociones'); const p = j.promos[0];
+ok('el nombre en GA4 se guarda y vuelve en la lista', p.ga4Nombre === 'HOT_SALE_2X1');
 ok('la lista no trae los datos de la imagen, solo la bandera', j.promos.length === 1 && p.tieneArchivo === true && p.img === '' && p.ga4.clics === 20 && !JSON.stringify(j).includes(archivo.slice(30)));
 [s, j] = await llamar('GET', '/promociones/p1/imagen'); ok('imagen por id', s === 200 && j.img === archivo);
 [s] = await llamar('PUT', '/promociones/p1', { ...base, nombre: 'Hot Sale v2', lectura: 'repetir', ga4: { imp: 1000, clics: 20, ped: 2, ing: 900 } });

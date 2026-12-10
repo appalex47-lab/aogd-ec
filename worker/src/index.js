@@ -295,7 +295,7 @@ const enLista = (v, L, nombre, vacioOk) => { if (!v && vacioOk) return ''; if (!
 function promoLimpia(id, b) {
     if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.');
     const o = { id, nombre: txtP(b.nombre, 80), tipo: enLista(txtP(b.tipo, 40), PROMO_TIPOS, 'tipo'), espacio: txtP(b.espacio, 60), canal: enLista(txtP(b.canal, 20), PROMO_CANALES, 'canal'),
-        desde: txtP(b.desde, 10), hasta: txtP(b.hasta, 10), objetivo: enLista(txtP(b.objetivo, 20), PROMO_OBJETIVOS, 'objetivo', true), oferta: txtP(b.oferta, 120), alcance: txtP(b.alcance, 120), responsable: txtP(b.responsable, 40), lectura: txtP(b.lectura, 400) };
+        desde: txtP(b.desde, 10), hasta: txtP(b.hasta, 10), objetivo: enLista(txtP(b.objetivo, 20), PROMO_OBJETIVOS, 'objetivo', true), oferta: txtP(b.oferta, 120), alcance: txtP(b.alcance, 120), ga4_nombre: txtP(b.ga4Nombre, 120), responsable: txtP(b.responsable, 40), lectura: txtP(b.lectura, 400) };
     if (!o.nombre || !o.espacio) throw new Err(400, 'Faltan el nombre o la ubicación.');
     for (const c of ['desde', 'hasta']) if (!FECHA.test(o[c]) || isNaN(Date.parse(o[c]))) throw new Err(400, 'Fecha inválida: ' + c);
     if (o.hasta < o.desde) throw new Err(400, '"Hasta" no puede ser anterior a "Desde".');
@@ -308,12 +308,12 @@ function promoLimpia(id, b) {
     } else { o.ga4_imp = o.ga4_clics = o.ga4_ped = o.ga4_ing = o.ga4_cap = null; }
     return o;
 }
-const PROMO_COLS = ['nombre', 'tipo', 'espacio', 'canal', 'desde', 'hasta', 'objetivo', 'oferta', 'alcance', 'responsable', 'lectura', 'ga4_imp', 'ga4_clics', 'ga4_ped', 'ga4_ing', 'ga4_cap'];
+const PROMO_COLS = ['nombre', 'tipo', 'espacio', 'canal', 'desde', 'hasta', 'objetivo', 'oferta', 'alcance', 'ga4_nombre', 'responsable', 'lectura', 'ga4_imp', 'ga4_clics', 'ga4_ped', 'ga4_ing', 'ga4_cap'];
 const AHORA = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const PROMOS = {
     async lista(env) {
         const { filas } = await uno(env, false, { sql: 'SELECT * FROM promociones ORDER BY desde DESC, nombre LIMIT 2000' });
-        return { promos: filas.map(f => ({ id: f.id, nombre: f.nombre, tipo: f.tipo, espacio: f.espacio, canal: f.canal, desde: f.desde, hasta: f.hasta, objetivo: f.objetivo, oferta: f.oferta, alcance: f.alcance, responsable: f.responsable, lectura: f.lectura,
+        return { promos: filas.map(f => ({ id: f.id, nombre: f.nombre, tipo: f.tipo, espacio: f.espacio, canal: f.canal, desde: f.desde, hasta: f.hasta, objetivo: f.objetivo, oferta: f.oferta, alcance: f.alcance, ga4Nombre: f.ga4_nombre || '', responsable: f.responsable, lectura: f.lectura,
             img: f.img_url || '', tieneArchivo: !!f.tiene_archivo, act: f.actualizado_en, ga4: f.ga4_imp ? { imp: f.ga4_imp, clics: f.ga4_clics, ped: f.ga4_ped, ing: f.ga4_ing, cap: f.ga4_cap } : null })) };
     },
     async guardar(env, id, b) {
