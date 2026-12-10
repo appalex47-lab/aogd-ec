@@ -65,3 +65,5 @@ El arnés copia `worker/src/index.js` a un `.mjs` temporal porque el repo no dec
 - No usar `INSERT OR REPLACE` sobre entidades con columnas que el cuerpo puede omitir: borra lo omitido.
 - No devolver al navegador mensajes de error crudos de la base; el Worker ya los recorta a 200 caracteres y los envuelve.
 - No ampliar el esquema de una tabla existente de Demanda sin un documento de diseño previo.
+
+Otro ejemplo, con carga por lotes (`PUT /ofertas` de hasta 500 filas, todo o nada): `node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-ofertas.mjs`.

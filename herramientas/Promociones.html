@@ -13,6 +13,7 @@
     <script src="filtros-movil.js"></script>
     <script src="seguimiento.js"></script>
     <script src="promociones-calculo.js"></script>
+    <script src="ofertas-calculo.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -31,8 +32,9 @@
             .tabla-tarjetas tr { display: block; border-top: 1px solid #e2e8f0; padding: .5rem 0; }
             .tabla-tarjetas td { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem .75rem; text-align: right; }
             .tabla-tarjetas td::before { content: attr(data-label); font-weight: 700; color: #64748b; text-align: left; }
-            .tabla-tarjetas td[data-label="Promoción"], .tabla-tarjetas td[data-label="Total"] { justify-content: flex-start; text-align: left; }
-            .tabla-tarjetas td[data-label="Promoción"]::before, .tabla-tarjetas td[data-label="Total"]::before { display: none; }
+            .tabla-tarjetas td[data-label="Promoción"], .tabla-tarjetas td[data-label="Total"], .tabla-tarjetas td[data-label="Producto"] { justify-content: flex-start; text-align: left; }
+            .tabla-tarjetas td[data-label="Promoción"]::before, .tabla-tarjetas td[data-label="Total"]::before, .tabla-tarjetas td[data-label="Producto"]::before { display: none; }
+            .tabla-tarjetas td > div { min-width: 0; }
         }
     </style>
 </head>
@@ -43,7 +45,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Promociones onsite</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Banners y espacios del sitio: qué corre, dónde y si movió la venta contra los 28 días previos.</p>
+                    <p class="text-xs text-slate-500 hidden sm:block">Banners, espacios del sitio y productos en oferta: qué corre, dónde y si movió la venta.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 max-sm:w-full"><button type="button" id="btn-demo" class="inline-flex items-center px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Ver con datos de ejemplo</button>
                                 <a href="Acciones.html" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Abrir Acciones</a></div>
@@ -75,7 +77,7 @@
     const TIPOS = ['Banner principal', 'Carrusel', 'Ventana emergente', 'Barra de aviso', 'Página de categoría', 'Página de campaña', 'Otro'];
     const CANALES = ['Web', 'App', 'Web y App'];
     const OBJETIVOS = ['Venta', 'Conversión', 'Ticket', 'Tráfico'];
-    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['registro', 'Registro']];
+    const VISTAS = [['hoy', 'Hoy'], ['resultados', 'Resultados'], ['mes', 'Por mes'], ['ofertas', 'Ofertas de producto'], ['registro', 'Registro']];
     const CACHE_KEY = 'promociones_cache_v1';
     const S = { ordRes: { k: 'desde', d: -1 }, promos: [], vista: 'hoy', cargado: false, editando: null, filtro: { texto: '', estado: 'todas', canal: 'todos', tipo: 'todos', espacio: 'todos', resp: 'todos', mes: 'todos', ga4: 'todos', veredicto: 'todos' }, filtroAbierto: window.innerWidth >= 640, datos: { dias: {}, ultima: null, eventos: [], listo: false, error: '' }, resp: '', imgTmp: '', demo: false, real: null, realDatos: null, realFiltro: null, demoLista: null };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, promosOk: false, ids: new Set(), timer: null, guardando: false };
@@ -134,7 +136,7 @@
     });
     function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
     function avisoDemo() { return S.demo ? `<div role="status" class="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-amber-900 max-w-3xl"><strong>Estás viendo datos de ejemplo.</strong> Las promociones, las imágenes, los totales de GA4 y las ventas son inventados; no se guardan ni se mezclan con los reales. Puedes registrar, editar, filtrar e importar el CSV de ejemplo para practicar.</p><span class="flex flex-wrap gap-2"><button type="button" onclick="descargarCsvEjemplo()" class="px-3 py-1.5 rounded-xl border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">Descargar CSV de GA4 de ejemplo</button><button type="button" onclick="salirDemo()" class="px-3 py-1.5 rounded-xl bg-amber-900 text-white text-xs font-bold hover:bg-amber-800">Salir del ejemplo</button></span></div>` : ''; }
-    function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); }
+    function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'ofertas' ? vistaOfertas() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); if (S.vista === 'ofertas') ofertasAlRender(); }
 
     function avisosDatos() { return S.datos.error ? `<p role="status" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">${esc(S.datos.error)}</p>` : ''; }
     function alertas() {
@@ -226,12 +228,13 @@
         if (S.demo) return; const r = demoPromos(hoyISO());
         S.real = S.promos; S.realDatos = S.datos; S.realFiltro = { ...S.filtro };
         S.demoLista = r.promos; S.promos = r.promos; S.datos = r.datos; S.demo = true; S.editando = null; S.imgTmp = ''; S.filtro = { ...FILTRO_BASE };
+        ofertasEntrarDemo(hoyISO());
         irVista('hoy');
     }
     function salirDemo() {
         if (!S.demo) return;
         S.promos = S.real || []; S.datos = S.realDatos || S.datos; S.filtro = S.realFiltro || { ...FILTRO_BASE }; S.demo = false; S.real = S.realDatos = S.realFiltro = S.demoLista = null; S.editando = null; S.imgTmp = '';
-        irVista('hoy'); if (NUBE.promosOk && pendienteLocal()) persistir();
+        ofertasSalirDemo(); irVista('hoy'); if (NUBE.promosOk && pendienteLocal()) persistir();
     }
     function descargarCsvEjemplo() {
         const g = n => S.promos.find(p => p.id === n), f = x => x.desde.slice(0, 10), fila = (p, i, c, pe, ing, dd, hh) => [p.ga4Nombre || p.nombre, i, c, pe, ing, dd || p.desde, hh || p.hasta];
@@ -586,6 +589,7 @@
         NUBE.activo = true; nubeOverlay(false);
         try { await cargarEstadoNube(); NUBE.promosOk = true; guardarCacheLocal(); nubeEstado('Sincronizado', 'ok'); sincronizarPromos(); }
         catch (e) { console.error(e); NUBE.promosOk = false; nubeEstado(e.estado === 404 ? 'La base de promociones aún no está lista: se guarda solo en este equipo' : 'Sin conexión: se muestra lo guardado en este equipo', 'error'); }
+        await ofertasCargarNube();
         render(); const im = NUBE.promosOk ? cargarImagenes() : null; await cargarDatos(); render(); if (im) await im;
     }
     async function nubeArrancar() {
@@ -610,9 +614,10 @@
     window.addEventListener('load', () => {
         const h = (location.hash.match(/vista=(\w+)/) || [])[1]; if (VISTAS.some(v => v[0] === h)) S.vista = h;
         try { Object.assign(S.filtro, JSON.parse(sessionStorage.getItem('promos_filtros') || '{}')); } catch (e) {}
-        cargarCacheLocal(); render(); nubeArrancar();
-        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
+        cargarCacheLocal(); ofertasCargarCache(); render(); nubeArrancar();
+        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
+    <script src="promociones-ofertas.js"></script>
 </body>
 </html>
