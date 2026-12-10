@@ -107,3 +107,6 @@ Tablero de temporadas y plan. Todo el cálculo vive en `calendario-calculo.js` (
 - **Exclusivas e-commerce:** unidades por día de Web+App contra los mismos días previos, descontando lo que le pasó a WhatsApp+Llamadas (control); mismo umbral `max(10 %, 2·√(1/e1+1/e0+1/c1+1/c0))`. Supone que el control no recibió la oferta; con poca base dice «Sin base» o «Sin canal de control». Solo se mide a nivel producto (con SKU).
 - **Archivo de marketing:** se pega o sube; encabezados tolerantes (Mes, Categoría, Campaña, % Dcto, Canal…). Si solo trae el mes se toma el mes completo y, **sin año escrito, un mes que ya pasó (y no está ejecutada) se toma del año siguiente**, con aviso. El id sale de nivel·categoría·SKU·acción y fecha, así que reimportar actualiza y no duplica.
 - Describe cuándo se vendió más; no prueba que una promoción lo haya causado. El modo ejemplo nunca escribe en la nube ni en el equipo.
+
+## Al publicar cambios en los .js
+Las páginas se sirven desde GitHub Pages con caché: un navegador puede mezclar un `promociones-ofertas.js` nuevo con un `ofertas-calculo.js` viejo (síntoma: «undefined» y «no concluyente» en todo). Por eso `Promociones.html` y `Calendario.html` cargan los .js con `?v=…`: **sube ese valor en cada cambio de un .js** y mantén la guarda al inicio de `promociones-ofertas.js`, que pide recargar (Ctrl+F5) si detecta un cálculo viejo.
