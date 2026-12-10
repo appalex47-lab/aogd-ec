@@ -4,7 +4,7 @@
    del mismo mes del año pasado se muestran completas, como referencia. Es una comparación antes/después, no causal:
    estacionalidad, eventos, quiebres de stock u otras promociones pueden mover el resultado, y el veredicto lo avisa. */
 (function (root) {
-    const MIN_DIAS = 3, MIN_UNID_BASE = 5, UMBRAL_MIN = 0.10, UMBRAL_MAX = 0.95;
+    const MIN_DIAS = 3, MIN_UNID_BASE = 5, UMBRAL_MIN = 0.10, UMBRAL_MAX = 0.95, BASE_LARGA = 28, DIAS_CERO = 7, DESC_ALTO = 20;
     const TRAMOS = [['1–10 %', 0, 10], ['11–20 %', 10, 20], ['21–30 %', 20, 30], ['31–40 %', 30, 40], ['Más de 40 %', 40, 101]];
     const suma = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const dif = (a, b) => Math.round((new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5);   // a - b en días
@@ -29,7 +29,7 @@
     // Hasta dónde hacia atrás hay que leer ventas para medir una oferta
     function ventanaIni(of, ultima) {
         const fin = finOferta(of, ultima), dias = Math.max(1, dif(fin, of.desde) + 1);
-        return [mesAnterior(of.desde), mismoMesAnioPrevio(of.desde), suma(of.desde, -364), suma(of.desde, -dias)].sort()[0];
+        return [mesAnterior(of.desde), mismoMesAnioPrevio(of.desde), suma(of.desde, -364), suma(of.desde, -dias), suma(of.desde, -BASE_LARGA)].sort()[0];
     }
     function finOferta(of, ultima) { return of.hasta && of.hasta < ultima ? of.hasta : ultima; }
 
@@ -62,15 +62,28 @@
         (ctx.otras || []).forEach(o => { if (o !== of && o.id !== of.id && o.sku === of.sku && solapa(of.desde, fin, o.desde, o.hasta || ctx.ultima)) out.alertas.push('Hay otra oferta del mismo SKU en esas fechas.'); });
         if (!previoOk) out.alertas.push('No hay ventas cargadas para todos los días de comparación.');
         // Verdict: unidades por día contra los mismos días previos
+        // ¿Vendía antes? (28 días previos) y ¿lleva una semana o más sin una sola venta? Sirve para separar «no rota» de «dejó de vender con la oferta»
+        const b28Ini = suma(of.desde, -BASE_LARGA), base28 = total(ctx.idx, of.sku, b28Ini, pFin), base28Ok = !ctx.primera || b28Ini >= ctx.primera;
+        out.vendiaAntes = base28.u > 0; out.alertaCero = oferta.u === 0 && dias >= DIAS_CERO ? { dias, vendiaAntes: base28.u > 0 } : null;
+        if (out.alertaCero) out.alertas.push(out.alertaCero.vendiaAntes ? `Lleva ${dias} días sin una sola venta y antes vendía: revisa que la oferta esté publicada y el producto disponible.` : `Lleva ${dias} días sin ventas, y tampoco vendía en los 28 días previos: es un producto de muy baja rotación.`);
         if (dias < MIN_DIAS) { out.estado = 'pocos'; out.veredicto = 'Muy pocos días'; return out; }
-        if (!previoOk || previo.u < MIN_UNID_BASE) { out.estado = 'sinbase'; out.veredicto = 'Sin base suficiente'; return out; }
-        out.dPrevio = oferta.u / previo.u - 1;
-        out.umbral = Math.min(UMBRAL_MAX, Math.max(UMBRAL_MIN, 2 * Math.sqrt(1 / Math.max(oferta.u, 1) + 1 / previo.u)));
-        out.extraDia = (oferta.u - previo.u) / dias;
-        out.extraVenta = oferta.v - previo.v;
-        if (out.dPrevio > out.umbral) { out.tono = 'bien'; out.veredicto = enCurso ? 'Subió (parcial)' : 'Subió'; }
-        else if (out.dPrevio < -out.umbral) { out.tono = 'mal'; out.veredicto = enCurso ? 'Bajó (parcial)' : 'Bajó'; }
-        else out.veredicto = 'Sin cambio claro';
+        let base = previo, baseU = previo.u;
+        if ((!previoOk || previo.u < MIN_UNID_BASE) && ctx.baseAmpliada !== false && dias < BASE_LARGA && base28Ok && base28.u >= MIN_UNID_BASE) {
+            // Producto de poca rotación: la base son los 28 días previos (unidades por día), no solo los mismos días
+            baseU = base28.u; base = { u: base28.u * dias / BASE_LARGA, v: base28.v * dias / BASE_LARGA };
+            Object.assign(out, { previo: base, baseAmpliada: true, baseDias: BASE_LARGA }); out.porDia.previo = base28.u / BASE_LARGA; out.precio.previo = precio(base28);
+            out.dPrecio = out.precio.oferta !== null && out.precio.previo ? out.precio.oferta / out.precio.previo - 1 : null;
+            out.alertas.push(`Vende poco: se compara contra los ${BASE_LARGA} días previos (${base28.u} unidades) y no contra los mismos ${dias} días.`);
+            (ctx.eventos || []).forEach(e => { if (!solapa(of.desde, fin, e.desde, e.hasta) && solapa(b28Ini, pFin, e.desde, e.hasta)) out.alertas.push(`Los ${BASE_LARGA} días de comparación incluyen «${e.nombre}»: la base está inflada.`); });
+        } else if (!previoOk || previo.u < MIN_UNID_BASE) { out.estado = 'sinbase'; out.veredicto = 'Sin base suficiente'; return out; }
+        out.dPrevio = oferta.u / base.u - 1;
+        out.umbral = Math.min(UMBRAL_MAX, Math.max(UMBRAL_MIN, 2 * Math.sqrt(1 / Math.max(oferta.u, 1) + 1 / baseU)));
+        out.extraDia = (oferta.u - base.u) / dias;
+        out.extraVenta = oferta.v - base.v;
+        const sfx = out.baseAmpliada ? ' · base 28 d' : '';
+        if (out.dPrevio > out.umbral) { out.tono = 'bien'; out.veredicto = (enCurso ? 'Subió (parcial)' : 'Subió') + sfx; }
+        else if (out.dPrevio < -out.umbral) { out.tono = 'mal'; out.veredicto = (enCurso ? 'Bajó (parcial)' : 'Bajó') + sfx; }
+        else out.veredicto = 'Sin cambio claro' + sfx;
         if (of.descuento >= 10 && oferta.u >= MIN_UNID_BASE && out.dPrecio !== null && -out.dPrecio < of.descuento / 200) out.alertas.push(`El precio medio casi no bajó (${(out.dPrecio * 100).toFixed(1).replace('-', '−')} %) frente al ${of.descuento} % declarado: revisa que la oferta se aplicó.`);
         return out;
     }
@@ -155,6 +168,6 @@
         return R;
     }
 
-    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, filasDeTexto, fechaDe, descuentoDe, norm, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN } };
+    const API = { medir, resumen, parsear, indexar, total, ventanaIni, finOferta, idDe, fechaValida, suma, dif, mesIni, mesFin, mesAnterior, mismoMesAnioPrevio, TRAMOS, filasDeTexto, fechaDe, descuentoDe, norm, CONST: { MIN_DIAS, MIN_UNID_BASE, UMBRAL_MIN, BASE_LARGA, DIAS_CERO, DESC_ALTO } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.OfertasCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
