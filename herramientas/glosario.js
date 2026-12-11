@@ -57,9 +57,9 @@
         if (document.getElementById('glo-modal')) return; previo = document.activeElement;
         const m = document.createElement('div'); m.id = 'glo-modal'; m.setAttribute('data-pdf-ocultar', 'true');
         m.className = 'fixed inset-0 z-[90] flex items-start sm:items-center justify-center bg-slate-900/50 p-3 overflow-y-auto';
-        m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="glo-t" class="m-auto w-full max-w-xl max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl">
+        m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="glo-t" class="m-auto w-full max-w-xl max-h-[90vh] flex flex-col bg-white rounded-lg shadow-2xl">
             <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200"><h2 id="glo-t" class="text-base font-extrabold text-slate-900">Glosario</h2><button type="button" id="glo-x" aria-label="Cerrar glosario" class="px-2 py-1 rounded-lg text-slate-600 hover:bg-slate-100 text-lg leading-none">✕</button></div>
-            <div class="px-5 pt-3"><input id="glo-q" type="search" placeholder="Buscar un término…" aria-label="Buscar en el glosario" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+            <div class="px-5 pt-3"><input id="glo-q" type="search" placeholder="Buscar un término…" aria-label="Buscar en el glosario" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
             <dl id="glo-lista" class="px-5 pb-4 overflow-y-auto"></dl></div>`;
         document.body.appendChild(m); pintarLista('');
         m.addEventListener('click', e => { if (e.target === m) cerrar(); });
@@ -75,7 +75,7 @@
         if (document.getElementById('glo-btn')) return;
         const b = document.createElement('button'); b.id = 'glo-btn'; b.type = 'button'; b.textContent = '?'; b.setAttribute('aria-label', 'Abrir glosario de términos'); b.title = 'Glosario';
         b.setAttribute('data-pdf-ocultar', 'true');
-        b.className = 'fixed bottom-20 right-4 z-40 w-9 h-9 rounded-full bg-slate-900 text-white text-sm font-extrabold shadow-lg hover:bg-slate-700';
+        b.className = 'fixed bottom-4 right-4 z-40 w-11 h-11 rounded-full bg-slate-900 text-white text-sm font-extrabold shadow-lg hover:bg-slate-700';
         b.onclick = abrir; document.body.appendChild(b);
     }
     window.Glosario = { abrir };
