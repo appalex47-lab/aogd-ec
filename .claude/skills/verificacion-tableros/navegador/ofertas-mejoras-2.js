@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
   await pg.click('button:has-text("Todas")'); await pg.waitForTimeout(200);
   t = await pg.locator('main').innerText();
   ok('tabla «Por mes de oferta» con descuento medio y comparación contra el mes anterior', /Por mes de oferta/.test(t) && /vs\. mes anterior/.test(t), t.slice(0, 200));
-  const mesTxt = await pg.evaluate(() => [...document.querySelectorAll('h2')].find(h => h.textContent === 'Por mes de oferta').closest('div.rounded-2xl').innerText.replace(/\s+/g, ' '));
+  const mesTxt = await pg.evaluate(() => [...document.querySelectorAll('h2')].find(h => h.textContent === 'Por mes de oferta').closest('div.rounded-lg').innerText.replace(/\s+/g, ' '));
   console.log(mesTxt.slice(0, 600));
   ok('mes actual: 5 ofertas, descuento medio 21 % y +11 pp vs mes anterior (10 %)', /diciembre 2026 5 21 % \+11 pp/.test(mesTxt), mesTxt);
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('button:has-text("Descargar CSV")')]); const csv = require('fs').readFileSync(await dl.path(), 'utf8');
