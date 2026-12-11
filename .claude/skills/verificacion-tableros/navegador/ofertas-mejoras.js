@@ -33,6 +33,7 @@ const { chromium } = require('playwright');
   let t = await pg.locator('main').innerText();
   ok('muestra descuento del mes pasado y del año pasado con puntos porcentuales', /Mes pasado: 20 % \(\+10 pp\)/.test(t) && /Año pasado: 10 % \(\+20 pp\)/.test(t), t.match(/Mes pasado[^\n]*/g));
   ok('SKU sin ofertas previas: "sin oferta"', /Mes pasado: sin oferta/.test(t));
+  await pg.click('button:has-text("Ver por qué")'); await pg.waitForTimeout(200); t = await pg.locator('main').innerText();
   ok('diagnóstico explica por qué no todas tienen veredicto', /Por qué no todas tienen veredicto/.test(t) && /no han vendido nada durante la oferta/.test(t) && /menos de 5 unidades/.test(t), t.slice(0, 800));
   // sobrescribir: mismo SKU y misma fecha con otro descuento
   await pg.evaluate(() => { S.cargaOf.abierto = true; render(); }); await pg.fill('textarea', `Producto\tSKU\tCategoría\t% descuento\tFecha de oferta\nVitamina C\tA\tVitaminas\t35%\t${fd(desde)}\nVitamina C\tA\tVitaminas\t5%\t${fd(suma(desde, 3))}`); await pg.click('button:has-text("Revisar")'); await pg.waitForTimeout(200);
@@ -41,7 +42,7 @@ const { chromium } = require('playwright');
   await pg.click('button:has-text("Guardar 2"):visible'); await pg.waitForTimeout(1500);
   ok('sobrescribió sin duplicar y agregó la de otra fecha (5 ofertas)', store.size === 5 && [...store.values()].filter(o => o.sku === 'A' && o.desde === desde).length === 1 && [...store.values()].find(o => o.sku === 'A' && o.desde === desde).descuento === 35, [store.size]);
   // atajos
-  await pg.click('button:has-text("No han vendido nada")'); await pg.waitForTimeout(200);
+  await pg.selectOption('#of-f-ver', 'sinventas'); await pg.waitForTimeout(200);
   ok('atajo «No han vendido nada» deja solo Z9', await pg.evaluate(() => [...document.querySelectorAll('table.tabla-tarjetas tbody tr')].map(r => r.innerText).every(x => x.includes('Z9'))) && await pg.evaluate(() => document.querySelectorAll('table.tabla-tarjetas tbody tr').length) === 1);
   await pg.click('button:has-text("Mejor cambio")'); await pg.waitForTimeout(200);
   ok('atajo «Mejor cambio» filtra a los que subieron', await pg.evaluate(() => S.filtroOf.ver === 'bien' && S.ordOf.k === 'dPrevio' && S.ordOf.d === -1));
