@@ -307,7 +307,7 @@
             ['D-1006', 'Gel antibacterial 500 ml', 'Higiene', 6, 85, 20, -12, null, .4, 1],
             ['D-1007', 'Pañales etapa 3 ×64', 'Bebés', 3.5, 410, 12, -92, -80, .6, 1],
             ['D-1008', 'Colágeno hidrolizado 300 g', 'Vitaminas', 2, 390, 25, -10, null, .8, 1],
-            ['D-1009', 'Crema para manos 100 ml', 'Cuidado personal', .1, 75, 20, -30, -16, 0, 1],
+            ['D-1009', 'Crema para manos 100 ml', 'Cuidado personal', .04, 75, 20, -30, -16, 0, 1],
             ['D-1010', 'Multivitamínico niños ×60', 'Vitaminas', 2, 210, 20, -2, null, .3, 1],
             ['D-1011', 'Cepillo dental eléctrico', 'Higiene', 1, 540, 30, 5, 19, 0, 1],
             ['D-1012', 'Probiótico 30 cápsulas', 'Vitaminas', 1.8, 480, 40, -55, -41, 1.6, 1],
@@ -325,7 +325,7 @@
                 let l = lam * FD[new Date(f + 'T12:00:00Z').getUTCDay()] * (1 + i / fechas.length * .15), pr = precio, enO = false;
                 if (f >= ev.desde && f <= ev.hasta) l *= 1.5;
                 mias.forEach((o, j) => { if (f >= o.desde && f <= (o.hasta || fin)) { const cfg = real.filter(p => d(p[6]) === o.desde)[0] || real[j]; l *= 1 + cfg[8]; pr *= 1 - o.descuento / 100 * cfg[9]; enO = true; } });
-                const r = mulberry(semilla(sku + f)), u = poisson(l, r); if (u > 0) filas.push({ sku, fecha: f, unidades: u, venta: Math.round(u * pr * (1 + (r() - .5) * .02)) });
+                const r = mulberry(semilla(sku + i)), u = poisson(l, r); if (u > 0) filas.push({ sku, fecha: f, unidades: u, venta: Math.round(u * pr * (1 + (r() - .5) * .02)) });
             });
         });
         const plantilla = [[ofertas[0].producto, ofertas[0].sku, ofertas[0].categoria, '30%', fCorta(d(-40)), fCorta(d(-26))], [ofertas[11].producto, ofertas[11].sku, ofertas[11].categoria, '0.4', fCorta(d(-55)), ''],

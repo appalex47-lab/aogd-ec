@@ -33,6 +33,10 @@ t('banners: Σ real − Σ esperada = incremento', cerca(B.venta - B.esperada, B
 // Descuento 100 % no divide entre cero
 const of100 = [{ of: { id: 'x', sku: 'A', descuento: 100, desde: d(-9), categoria: 'Vit' }, nombre: '', m: { ...med[0].m, tono: 'neutro', dPrecio: -1 } }];
 t('descuento 100 %: finito', Number.isFinite(RC.consolidar(of100, [], {}).ofertas.sinEfecto.regalado));
+// Meses y tramos conservan su orden natural y no se recortan; las categorías sí van por impacto con «Otras N»
+const ord = [{ k: 'a', n: 1, extraDia: 1, extraVenta: 0, uOferta: 1, uPrevio: 1, medidas: 1, subieron: 0, bajaron: 0 }, { k: 'b', n: 1, extraDia: 9, extraVenta: 0, uOferta: 1, uPrevio: 1, medidas: 1, subieron: 0, bajaron: 0 }, { k: 'c', n: 1, extraDia: -5, extraVenta: 0, uOferta: 1, uPrevio: 1, medidas: 1, subieron: 0, bajaron: 0 }];
+t('topConResto sin ordenar conserva el orden y no recorta', RC.topConResto(ord, 1, { ordenar: false }).filas.map(x => x.k).join('') === 'abc' && RC.topConResto(ord, 1, { ordenar: false }).resto === null);
+t('topConResto por impacto ordena y junta el resto', RC.topConResto(ord, 1).filas[0].k === 'b' && RC.topConResto(ord, 1).resto.k === 'Otras 2');
 // Síntesis copiable: texto plano, sin emojis ni valores raros
 const C0 = RC.consolidar(med, [], {}), tx = RC.texto(C0, { corte: '30/06/2026', acciones: [{ t: 'Una acción', d: 'Detalle.' }], topCategorias: [{ k: 'Vit', extraDia: 1.5 }] });
 t('texto: secciones', ['RESUMEN DE PROMOCIONES', 'QUE PASO', 'POR QUE', 'QUE HACEMOS', 'QUE DECIDIMOS', 'NOTA DE LECTURA'].every(x => tx.includes(x)));

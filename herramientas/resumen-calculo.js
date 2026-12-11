@@ -58,7 +58,8 @@
     }
 
     // Categorías (o cualquier reparto): las N de mayor movimiento y el resto en una fila, para que la tabla cuadre con el total
-    function topConResto(grupos, n) {
+    function topConResto(grupos, n, opts) {
+        if (opts && opts.ordenar === false) return { filas: [...grupos], resto: null };   // meses y tramos: el orden natural importa
         const g = [...grupos].sort((a, b) => Math.abs(b.extraDia) - Math.abs(a.extraDia));
         if (g.length <= n) return { filas: g, resto: null };
         const r = g.slice(n), sum = f => r.reduce((t, x) => t + x[f], 0);
