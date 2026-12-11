@@ -14,13 +14,13 @@ const { chromium } = require('playwright');
     ok(nombre + ' hay picos marcados', (await p.locator('.mapa button.celda:has-text("▲")').count()) > 3);
     const txt = await p.locator('main').innerText();
     ok(nombre + ' avisos (pico sin plan / plan en mes flojo)', /Pico sin plan/.test(txt) && /Plan en mes flojo/.test(txt), txt.slice(0, 400));
-    await p.screenshot({ path: `cal_${nombre}_anual.png`, fullPage: true });
+    await p.screenshot({ path: require('path').join(require('os').tmpdir(), `cal_${nombre}_anual.png`), fullPage: true });
     for (const v of ['mes', 'productos', 'exclusivas', 'plan']) {
       await p.click(`#tab-${v}`); await p.waitForTimeout(200);
       const t = await p.locator('main').innerText(); ok(nombre + ' vista ' + v + ' con contenido', t.length > 200, t.slice(0, 200));
       if (v === 'exclusivas') ok(nombre + ' exclusivas medidas', /Subió más que el control/.test(t) && /Sin diferencia clara/.test(t) && /Muy pocos días/.test(t), t.slice(0, 600));
       if (v === 'productos') ok(nombre + ' productos con temporada', (await p.locator('main tbody tr').count()) >= 3);
-      await p.screenshot({ path: `cal_${nombre}_${v}.png`, fullPage: true });
+      await p.screenshot({ path: require('path').join(require('os').tmpdir(), `cal_${nombre}_${v}.png`), fullPage: true });
     }
     // importar ejemplo marketing
     await p.click('main summary:has-text("Importar")'); await p.click('[data-a=ejemplo]'); await p.click('[data-a=revisar]'); await p.waitForTimeout(200);
