@@ -479,3 +479,13 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 2. Bandas de temperatura (§7.1) para el clima de México (calor húmedo, noches frescas en altiplano).
 3. Valores de penalización y bonus (§3–§9) mediante el panel de revisión (§15.3).
 4. Catálogo de subcategorías con `default_formality`, `abrigo` y `volumen` (se redacta junto al catálogo `subcategories`).
+
+**Hallazgos de la implementación (Fase 2, motor v1.0.0):**
+1. **Complementario en LCh.** Con ±25° el par clásico azul (≈283°) / naranja (≈59°) queda a 136° y no se reconocía como complementario; la tolerancia implementada es **±45°** (`Harmony.COMPLEMENT_TOLERANCE`). A calibrar con el panel (§15.3).
+2. **Saturación.** `S = C*/80` acotado (aproximación de `C*max`), no la fórmula normalizada por matiz y luminosidad de §2.3.
+3. **Estampados.** No hay dato de escala: dos estampados del mismo tipo −0.25, de tipo distinto −0.10.
+4. **Calzado de lluvia.** Sin atributo "ante": se trata como ante el calzado con textura `ROUGH`; el de tela, por etiqueta `light_fabric` o material algodón/lino.
+5. **Metales.** No se evalúa la mezcla de tonos de metal (el accesorio no guarda su tono).
+6. **Peso de preferencias.** Cuando falta un criterio (p. ej. clima) los pesos se redistribuyen y el aprendizaje llega a ≈ ±0.017 del total; con los 8 criterios es ±0.015.
+7. **Calzado a ≥ 2 niveles de la formalidad efectiva** se descarta (§11.1), por lo que "traje + tenis deportivos" (G-10) no aparece, en lugar de aparecer penalizado.
+8. **Rendimiento (G-20):** armario sintético de 500 prendas → 5 propuestas en ≈ 0.7 s en JVM de escritorio; falta medirlo en dispositivo.
