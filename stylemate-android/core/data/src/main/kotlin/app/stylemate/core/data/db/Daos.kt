@@ -1,0 +1,89 @@
+package app.stylemate.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface GarmentDao {
+    @Insert suspend fun insert(garment: GarmentEntity)
+    @Update suspend fun update(garment: GarmentEntity)
+
+    @Query("SELECT * FROM garment WHERE id = :id")
+    suspend fun get(id: String): GarmentEntity?
+
+    @Query("SELECT * FROM garment WHERE deleted_at IS NULL ORDER BY created_at DESC")
+    fun observeActive(): Flow<List<GarmentEntity>>
+
+    @Query("SELECT * FROM garment WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+    fun observeTrash(): Flow<List<GarmentEntity>>
+
+    @Query("SELECT * FROM garment WHERE id = :id")
+    fun observe(id: String): Flow<GarmentEntity?>
+
+    @Query("SELECT COUNT(*) FROM garment WHERE deleted_at IS NULL")
+    fun observeCount(): Flow<Int>
+
+    @Query("UPDATE garment SET availability = :availability, updated_at = :now WHERE id = :id")
+    suspend fun setAvailability(id: String, availability: String, now: Long)
+
+    @Query("UPDATE garment SET is_favorite = :favorite, updated_at = :now WHERE id = :id")
+    suspend fun setFavorite(id: String, favorite: Boolean, now: Long)
+
+    @Query("UPDATE garment SET deleted_at = :at, updated_at = :at WHERE id = :id")
+    suspend fun moveToTrash(id: String, at: Long)
+
+    @Query("UPDATE garment SET deleted_at = NULL, updated_at = :now WHERE id = :id")
+    suspend fun restore(id: String, now: Long)
+
+    @Query("SELECT id FROM garment WHERE deleted_at IS NOT NULL AND deleted_at < :before")
+    suspend fun expiredTrashIds(before: Long): List<String>
+
+    @Query("DELETE FROM garment WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSeasons(rows: List<GarmentSeasonEntity>)
+    @Query("DELETE FROM garment_season WHERE garment_id = :garmentId") suspend fun deleteSeasons(garmentId: String)
+    @Query("SELECT * FROM garment_season WHERE garment_id = :garmentId") suspend fun seasons(garmentId: String): List<GarmentSeasonEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSecondaryColors(rows: List<GarmentSecondaryColorEntity>)
+    @Query("DELETE FROM garment_secondary_color WHERE garment_id = :garmentId") suspend fun deleteSecondaryColors(garmentId: String)
+    @Query("SELECT * FROM garment_secondary_color WHERE garment_id = :garmentId ORDER BY position")
+    suspend fun secondaryColors(garmentId: String): List<GarmentSecondaryColorEntity>
+}
+
+@Dao
+interface ItemMetaDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertAttributes(rows: List<ItemAttributeEntity>)
+    @Query("SELECT * FROM item_attribute WHERE item_type = :type AND item_id = :id")
+    suspend fun attributes(type: String, id: String): List<ItemAttributeEntity>
+
+    @Insert suspend fun insertPhotos(rows: List<ItemPhotoEntity>)
+    @Query("SELECT * FROM item_photo WHERE item_type = :type AND item_id = :id ORDER BY sort_order, created_at")
+    suspend fun photos(type: String, id: String): List<ItemPhotoEntity>
+
+    @Query("SELECT * FROM item_photo WHERE item_type = :type AND kind = 'THUMBNAIL' AND item_id IN (:ids)")
+    suspend fun thumbnails(type: String, ids: List<String>): List<ItemPhotoEntity>
+
+    @Query("DELETE FROM item_photo WHERE item_type = :type AND item_id = :id")
+    suspend fun deletePhotos(type: String, id: String)
+}
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM user_profile LIMIT 1") fun observeProfile(): Flow<UserProfileEntity?>
+    @Query("SELECT * FROM user_profile LIMIT 1") suspend fun profile(): UserProfileEntity?
+    @Upsert suspend fun upsert(profile: UserProfileEntity)
+
+    @Query("SELECT * FROM profile_style WHERE profile_id = :profileId") suspend fun styles(profileId: String): List<ProfileStyleEntity>
+    @Query("DELETE FROM profile_style WHERE profile_id = :profileId") suspend fun deleteStyles(profileId: String)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertStyles(rows: List<ProfileStyleEntity>)
+
+    @Query("SELECT * FROM profile_color_pref WHERE profile_id = :profileId") suspend fun colorPrefs(profileId: String): List<ProfileColorPrefEntity>
+    @Query("DELETE FROM profile_color_pref WHERE profile_id = :profileId") suspend fun deleteColorPrefs(profileId: String)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertColorPrefs(rows: List<ProfileColorPrefEntity>)
+}

@@ -1,0 +1,34 @@
+package app.stylemate.di
+
+import android.content.Context
+import app.stylemate.core.data.db.AppDatabase
+import app.stylemate.core.data.repo.ProfileRepository
+import app.stylemate.core.data.repo.WardrobeRepository
+import app.stylemate.core.data.storage.PhotoStore
+import app.stylemate.core.model.SubcategoryCatalog
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides @Singleton
+    fun database(@ApplicationContext context: Context): AppDatabase = AppDatabase.build(context)
+
+    @Provides @Singleton
+    fun photoStore(@ApplicationContext context: Context): PhotoStore = PhotoStore(context)
+
+    @Provides @Singleton
+    fun catalog(): SubcategoryCatalog = SubcategoryCatalog.fromResources()
+
+    @Provides @Singleton
+    fun wardrobe(db: AppDatabase, photos: PhotoStore, catalog: SubcategoryCatalog) =
+        WardrobeRepository(db, photos, catalog)
+
+    @Provides @Singleton
+    fun profiles(db: AppDatabase) = ProfileRepository(db)
+}
