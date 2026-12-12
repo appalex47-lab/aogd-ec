@@ -95,3 +95,35 @@ class SuggestedAttributesTest {
         assertEquals(0x1F2A44, p.rgb); assertEquals(Pattern.STRIPES, p.pattern)
     }
 }
+
+class DefringeTest {
+    private val navy = 0xFF1F2A44.toInt(); private val lightGray = 0xFFE6E6E6.toInt(); private val white = 0xFFFFFFFF.toInt()
+
+    /** Prenda azul marino de 60×60 sobre fondo transparente. */
+    private fun base(w: Int = 80, h: Int = 80, f: (Int, Int) -> Int?): IntArray = IntArray(w * h) { i ->
+        val x = i % w; val y = i / w
+        if (x in 10 until 70 && y in 10 until 70) (f(x, y) ?: navy) else 0
+    }
+
+    @Test fun `quita un resto claro pegado al borde`() {
+        val px = base { x, y -> if (y < 14 && x < 20) lightGray else null }   // esquina clara en el borde superior izquierdo
+        val removed = Defringe.apply(px, 80, 80)
+        assertTrue(removed > 0)
+        assertEquals(0, px[11 * 80 + 11] ushr 24)             // la esquina ya es transparente
+        assertEquals(0xFF, px[40 * 80 + 40] ushr 24)          // el centro de la prenda sigue
+    }
+
+    @Test fun `no toca una franja clara interior ni prendas claras`() {
+        val inner = base { x, y -> if (x in 30..40 && y in 30..40) white else null }
+        assertEquals(0, Defringe.apply(inner, 80, 80))
+        assertEquals(0xFF, inner[35 * 80 + 35] ushr 24)
+        val lightGarment = IntArray(80 * 80) { i -> val x = i % 80; val y = i / 80; if (x in 10 until 70 && y in 10 until 70) white else 0 }
+        assertEquals(0, Defringe.apply(lightGarment, 80, 80))
+    }
+
+    @Test fun `si fuera a quitar demasiado, no hace nada`() {
+        val px = base { x, _ -> if (x < 30) lightGray else null }              // casi la mitad es clara y toca el borde
+        assertEquals(0, Defringe.apply(px, 80, 80))
+        assertEquals(0xFF, px[40 * 80 + 12] ushr 24)
+    }
+}

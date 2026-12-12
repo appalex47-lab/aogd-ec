@@ -38,11 +38,20 @@ private fun rememberCropped(path: String?, cutout: Boolean): androidx.compose.ui
         value = if (path == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 val bmp = BitmapFactory.decodeFile(path) ?: return@runCatching null
-                (if (cutout) cropToContent(bmp) else bmp).asImageBitmap()
+                (if (cutout) cropToContent(defringed(bmp)) else bmp).asImageBitmap()
             }.getOrNull()
         }
     }
     return state.value
+}
+
+/** Quita restos claros pegados al borde de un recorte oscuro (solo en lo que se dibuja; la foto guardada no cambia). */
+private fun defringed(src: Bitmap): Bitmap {
+    if (!src.hasAlpha()) return src
+    val w = src.width; val h = src.height
+    val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
+    if (app.stylemate.core.model.photo.Defringe.apply(px, w, h) == 0) return src
+    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
 }
 
 private fun cropToContent(src: Bitmap): Bitmap {
@@ -80,7 +89,13 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
                         .semantics { contentDescription = pl.piece.name },
                     contentAlignment = if (s.alignTop) Alignment.TopCenter else Alignment.BottomCenter,
                 ) {
-                    if (bmp != null) {
+                    // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
+                    val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.8f
+                    if (bmp != null && singleShoe) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                            repeat(2) { Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                        }
+                    } else if (bmp != null) {
                         val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
                         Image(bmp, null, contentScale = ContentScale.Fit, alignment = if (s.alignTop) Alignment.TopCenter else Alignment.BottomCenter, modifier = Modifier.fillMaxSize().then(clip))
                     } else {
