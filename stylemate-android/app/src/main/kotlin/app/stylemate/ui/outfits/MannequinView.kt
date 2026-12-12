@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import app.stylemate.core.model.AccessoryCategory
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -101,38 +102,43 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
     var showOuter by remember { mutableStateOf(true) }
     val plan = remember(pieces, showOuter, cutouts) { MannequinLayout.plan(pieces, hasCutout = { it.id in cutouts }, showOuterwear = showOuter, allowPhotos = true) }
     val hasOuter = pieces.any { it.role == Role.OUTERWEAR }
-    val withBackground = plan.placed.count { it.piece.id !in cutouts }
+    val withBackground = plan.placed.count { !it.procedural && it.piece.id !in cutouts }
 
     Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(0.72f).aspectRatio(1f / MannequinLayout.HEIGHT)) {
             val w = maxWidth; val h = maxHeight
             Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure) }
-            plan.placed.forEach { pl ->
+            plan.placed.filter { !it.procedural }.forEach { pl ->
                 val s = pl.slot
                 val bmp = rememberCropped(thumbs[pl.piece.id], pl.piece.id in cutouts)
-                Box(
-                    Modifier.offset(w * s.x, h * (s.y / MannequinLayout.HEIGHT)).size(w * s.w, h * (s.h / MannequinLayout.HEIGHT))
-                        .semantics { contentDescription = pl.piece.name },
-                    contentAlignment = if (s.alignTop) Alignment.TopCenter else Alignment.BottomCenter,
-                ) {
-                    // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
-                    val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.4f
-                    if (bmp != null && singleShoe) {
+                // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
+                val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.4f
+                if (bmp != null && singleShoe) {
+                    Box(Modifier.offset(w * s.x, h * (s.y / MannequinLayout.HEIGHT)).size(w * s.w, h * (s.h / MannequinLayout.HEIGHT)).semantics { contentDescription = pl.piece.name }) {
                         // Puntas hacia afuera (como se para una persona): el pie izquierdo va en espejo y el talón queda junto al tobillo.
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
                             Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight().graphicsLayer(scaleX = -1f))
                             Spacer(Modifier.weight(0.08f))
                             Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight())
                         }
-                    } else if (bmp != null) {
-                        val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
-                        Image(bmp, null, contentScale = ContentScale.Fit, alignment = if (s.alignTop) Alignment.TopCenter else Alignment.BottomCenter, modifier = Modifier.fillMaxSize().then(clip))
-                    } else {
-                        // Mientras carga (o si falla), un bloque del color de la prenda.
-                        Canvas(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))) { drawRect(pl.piece.rgb?.let { Color(0xFF000000.toInt() or it) } ?: Color(0xFFCCCCCC)) }
+                    }
+                } else if (bmp != null) {
+                    // La prenda se acomoda a su zona del cuerpo (largo según el tipo de prenda), estirándose un poco como máximo.
+                    val fit = MannequinLayout.fit(s, bmp.width.toFloat() / bmp.height)
+                    val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
+                    Image(
+                        bmp, pl.piece.name, contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.offset(w * fit.x, h * (fit.y / MannequinLayout.HEIGHT)).size(w * fit.w, h * (fit.h / MannequinLayout.HEIGHT)).then(clip),
+                    )
+                } else {
+                    // Mientras carga (o si falla), un bloque del color de la prenda.
+                    Canvas(Modifier.offset(w * s.x, h * (s.y / MannequinLayout.HEIGHT)).size(w * s.w, h * (s.h / MannequinLayout.HEIGHT)).clip(RoundedCornerShape(8.dp))) {
+                        drawRect(pl.piece.rgb?.let { Color(0xFF000000.toInt() or it) } ?: Color(0xFFCCCCCC))
                     }
                 }
             }
+            // Accesorios dibujados por código (cinturón, reloj, lentes o sin foto recortada), siempre al frente y en su lugar del cuerpo.
+            Canvas(Modifier.fillMaxSize()) { plan.placed.filter { it.procedural }.forEach { drawAccessory(it.piece, size, figure) } }
         }
         TextButton(onClick = { customize = !customize }) { Text(if (customize) "Ocultar opciones de la figura" else "Personalizar la figura") }
         if (customize) FigureOptions(figure, onFigure)
@@ -154,6 +160,66 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
 }
 
 private fun shade(c: Color, k: Float) = Color(c.red * k, c.green * k, c.blue * k, 1f)
+
+
+/** Accesorios dibujados por código con el color de la pieza: se ven puestos aunque no haya foto recortada. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAccessory(piece: Piece, size: Size, spec: FigureSpec) {
+    val u = size.width
+    val g = FigureGeometry.of(spec.body)
+    val col = piece.rgb?.let { Color(0xFF000000.toInt() or it) } ?: Color(0xFF8A8A8A)
+    val dark = shade(col, 0.6f)
+    val cx = 0.5f
+    fun p(x: Float, y: Float) = Offset(x * u, y * u)
+    fun sz(w: Float, h: Float) = Size(w * u, h * u)
+    when (piece.accessory) {
+        AccessoryCategory.BELT -> {
+            drawRoundRect(col, p(cx - g.waistHalf - 0.018f, 0.925f), sz(2 * g.waistHalf + 0.036f, 0.034f), CornerRadius(0.006f * u))
+            drawRoundRect(dark, p(cx - g.waistHalf - 0.018f, 0.925f), sz(2 * g.waistHalf + 0.036f, 0.034f), CornerRadius(0.006f * u), style = Stroke(1.5f))
+            drawRoundRect(Color(0xFFC9B037), p(cx - 0.024f, 0.919f), sz(0.048f, 0.046f), CornerRadius(0.006f * u))
+            drawRoundRect(Color(0xFF8C7A1E), p(cx - 0.014f, 0.930f), sz(0.028f, 0.024f), CornerRadius(0.004f * u), style = Stroke(2f))
+        }
+        AccessoryCategory.WATCH -> {
+            val wx = cx - (g.shoulderHalf + 0.052f)
+            drawRoundRect(col, p(wx - 0.034f, 1.11f), sz(0.068f, 0.04f), CornerRadius(0.008f * u))
+            drawCircle(Color(0xFFD8D8DC), 0.026f * u, p(wx, 1.13f))
+            drawCircle(Color(0xFF26262A), 0.021f * u, p(wx, 1.13f))
+            drawLine(Color.White, p(wx, 1.13f), p(wx, 1.115f), strokeWidth = 2f); drawLine(Color.White, p(wx, 1.13f), p(wx + 0.011f, 1.135f), strokeWidth = 2f)
+        }
+        AccessoryCategory.GLASSES -> {
+            val r = 0.034f; val y = 0.205f
+            for (sx in listOf(-1f, 1f)) {
+                drawCircle(Color(0x33222222), r * u, p(cx + sx * 0.046f, y))
+                drawCircle(col, r * u, p(cx + sx * 0.046f, y), style = Stroke(3f))
+            }
+            drawLine(col, p(cx - 0.012f, y), p(cx + 0.012f, y), strokeWidth = 3f)
+            drawLine(col, p(cx - 0.080f, y), p(cx - 0.092f, y - 0.004f), strokeWidth = 3f); drawLine(col, p(cx + 0.080f, y), p(cx + 0.092f, y - 0.004f), strokeWidth = 3f)
+        }
+        AccessoryCategory.CAP -> {
+            drawArc(col, 180f, 180f, true, p(cx - 0.10f, 0.045f), sz(0.20f, 0.17f))
+            drawRoundRect(dark, p(cx - 0.005f, 0.118f), sz(0.13f, 0.022f), CornerRadius(0.01f * u))
+        }
+        AccessoryCategory.HAT -> {
+            drawRoundRect(col, p(cx - 0.07f, 0.03f), sz(0.14f, 0.11f), CornerRadius(0.04f * u))
+            drawOval(shade(col, 0.85f), p(cx - 0.17f, 0.105f), sz(0.34f, 0.055f))
+            drawRect(dark, p(cx - 0.07f, 0.095f), sz(0.14f, 0.016f))
+        }
+        AccessoryCategory.SCARF -> {
+            drawRoundRect(col, p(cx - 0.085f, 0.40f), sz(0.17f, 0.055f), CornerRadius(0.025f * u))
+            drawRoundRect(shade(col, 0.88f), p(cx + 0.015f, 0.43f), sz(0.05f, 0.20f), CornerRadius(0.012f * u))
+        }
+        AccessoryCategory.BAG -> {
+            val x0 = cx + g.hipHalf + 0.02f
+            drawLine(dark, p(cx + g.shoulderHalf * 0.7f, 0.50f), p(x0 + 0.05f, 1.10f), strokeWidth = 4f)
+            drawRoundRect(col, p(x0, 1.08f), sz(0.14f, 0.20f), CornerRadius(0.02f * u))
+            drawRoundRect(dark, p(x0, 1.08f), sz(0.14f, 0.20f), CornerRadius(0.02f * u), style = Stroke(1.5f))
+        }
+        AccessoryCategory.BACKPACK -> {
+            for (sx in listOf(-1f, 1f)) drawLine(dark, p(cx + sx * 0.10f, 0.47f), p(cx + sx * 0.115f, 0.98f), strokeWidth = 0.032f * u, cap = StrokeCap.Round)
+            drawRoundRect(col, p(cx + g.shoulderHalf - 0.01f, 0.60f), sz(0.075f, 0.36f), CornerRadius(0.03f * u))
+        }
+        else -> Unit
+    }
+}
 
 /** Figura ilustrada: cuerpo con curvas, piel y cabello elegibles, sin rostro (como un maniquí). */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Size, spec: FigureSpec) {

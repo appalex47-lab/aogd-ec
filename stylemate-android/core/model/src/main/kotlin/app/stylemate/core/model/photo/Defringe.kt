@@ -27,6 +27,15 @@ object Defringe {
         ls.sort()
         if (ls[ls.size / 2] >= 70.0) return 0
 
+        // Bordes semitransparentes y claros (halo del recorte): se descartan, aunque no toquen el vacío.
+        var soft = 0
+        for (i in argb.indices) {
+            val a = argb[i] ushr 24
+            if (a in 1..254) {
+                val c = ColorLab.rgbToLab(argb[i] and 0xFFFFFF)
+                if (c.l > 72.0 && c.chroma < 20.0) { argb[i] = 0; opaque[i] = false; soft++ }
+            }
+        }
         fun light(i: Int): Boolean { val c = ColorLab.rgbToLab(argb[i] and 0xFFFFFF); return c.l > 78.0 && c.chroma < 16.0 }
         val remove = BooleanArray(argb.size)
         val stack = IntArray(argb.size); var sp = 0
@@ -54,8 +63,8 @@ object Defringe {
                 remove[j] = true; stack[sp++] = j; removed++
             }
         }
-        if (removed == 0 || removed > opaqueCount * MAX_REMOVED) return 0
+        if (removed == 0 || removed > opaqueCount * MAX_REMOVED) return soft
         for (i in argb.indices) if (remove[i]) argb[i] = 0
-        return removed
+        return removed + soft
     }
 }

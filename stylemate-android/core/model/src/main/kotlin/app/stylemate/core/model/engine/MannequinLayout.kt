@@ -41,32 +41,101 @@ object MannequinLayout {
         }
     }
 
-    class Placed(val piece: Piece, val slot: Slot)
+    /** Dibujo ya colocado: [procedural] = se dibuja por código (cinturón, reloj, lentes, o accesorio sin recorte) en vez de usar su foto. */
+    class Placed(val piece: Piece, val slot: Slot, val procedural: Boolean = false)
 
     class Plan(val placed: List<Placed>, val strip: List<Piece>)
 
+    /** Dónde queda el borde (dobladillo) de cada tipo de prenda sobre el cuerpo; así un jean llega al tobillo y una bermuda a la rodilla. */
+    private const val WAIST_Y = 0.94f
+    private const val NECK_Y = 0.46f
+    private const val ANKLE_Y = 2.04f
+
+    private val tuckable = setOf(
+        "DRESS_SHIRT", "OXFORD_SHIRT", "CASUAL_SHIRT", "LINEN_SHIRT", "DENIM_SHIRT", "POLO", "HENLEY", "TSHIRT", "GRAPHIC_TSHIRT",
+        "SPORT_TSHIRT", "BLOUSE", "DRESSY_BLOUSE",
+    )
+
+    private fun topHem(sub: String?, tucked: Boolean): Float = when {
+        tucked -> WAIST_Y + 0.02f
+        sub == "TOP_CROP" -> 0.98f
+        sub in setOf("DRESS_SHIRT", "OXFORD_SHIRT", "CASUAL_SHIRT", "LINEN_SHIRT", "DENIM_SHIRT", "BLOUSE", "DRESSY_BLOUSE", "BODYSUIT") -> 1.16f
+        sub?.startsWith("SWEATER") == true || sub == "HOODIE" || sub == "SWEATSHIRT" || sub == "CARDIGAN" -> 1.14f
+        else -> 1.10f
+    }
+
+    private fun bottomHem(p: Piece): Float = when {
+        p.has("skirt") -> when (p.subcategory) { "SKIRT_MINI" -> 1.45f; "SKIRT_PENCIL" -> 1.68f; "SKIRT_LONG" -> 2.0f; else -> 1.82f }
+        p.has("shorts") -> when (p.subcategory) { "BERMUDA" -> 1.68f; "SPORT_SHORTS" -> 1.42f; else -> 1.50f }
+        else -> ANKLE_Y
+    }
+
+    private fun outerHem(sub: String?): Float = when (sub) {
+        "WOOL_COAT", "TRENCH", "RAINCOAT", "PARKA", "LONG_CARDIGAN" -> 1.66f
+        "LIGHT_KIMONO" -> 1.55f
+        "PUFFER" -> 1.28f
+        else -> 1.20f
+    }
+
+    private fun fullBodyHem(sub: String?): Float = when (sub) {
+        "DRESS_COCKTAIL" -> 1.78f
+        "DRESS_CASUAL", "DRESS_DAY", "DRESS_SHIRT_STYLE", "DRESS_SET" -> 1.84f
+        else -> ANKLE_Y
+    }
+
+    /** Zona de una pieza concreta: el largo depende del tipo de prenda (jean, bermuda, falda, playera, abrigo…). */
+    fun slotFor(p: Piece, tuckTop: Boolean = false): Slot? = when (p.role) {
+        Role.TOP -> top.copy(h = topHem(p.subcategory, tuckTop && p.subcategory in tuckable) - NECK_Y, alignTop = true)
+        Role.BOTTOM -> {
+            val w = if (p.has("skirt")) (if (p.subcategory == "SKIRT_MINI") 0.46f else 0.52f) else 0.44f
+            Slot(0.5f - w / 2, WAIST_Y, w, bottomHem(p) - WAIST_Y, z = 1)
+        }
+        Role.FULL_BODY -> fullBody.copy(h = fullBodyHem(p.subcategory) - NECK_Y)
+        Role.OUTERWEAR -> outer.copy(h = outerHem(p.subcategory) - outer.y)
+        else -> slot(p.role, p.accessory)
+    }
+
+    /** Tamaño y lugar donde se dibuja la imagen dentro de su zona: llena la zona estirando como máximo [maxStretch] (para que la prenda "quede" al cuerpo sin deformarse de más). */
+    class Fit(val x: Float, val y: Float, val w: Float, val h: Float)
+
+    fun fit(slot: Slot, aspect: Float, maxStretch: Float = 1.3f): Fit {
+        val a = aspect.coerceIn(0.05f, 20f)
+        var w: Float; var h: Float
+        if (a >= slot.w / slot.h) { w = slot.w; h = w / a } else { h = slot.h; w = h * a }
+        if (w < slot.w) w = minOf(slot.w, w * maxStretch) else if (h < slot.h) h = minOf(slot.h, h * maxStretch)
+        val x = slot.x + (slot.w - w) / 2
+        val y = if (slot.alignTop) slot.y else slot.bottom - h
+        return Fit(x, y, w, h)
+    }
+
+    private val alwaysDrawn = setOf(AccessoryCategory.BELT, AccessoryCategory.WATCH, AccessoryCategory.GLASSES)
+
     /**
-     * Reparte las piezas. [hasCutout] dice qué piezas tienen recorte con fondo transparente: solo esas se dibujan sobre la
+     * Reparte las piezas: las que tienen recorte (o son accesorios, que se dibujan por código si no tienen foto) van sobre la
      * figura; las demás (y las que no tienen zona) van a la tira de abajo para que no se vean con su fondo encima del cuerpo.
      * Si hay vestido/enterizo, la parte de arriba y la de abajo no se dibujan. [showOuterwear] permite ver lo que hay debajo.
+     * Con cinturón, la camisa/playera se ve fajada para que el cinturón se vea.
      */
     fun plan(pieces: List<Piece>, hasCutout: (Piece) -> Boolean, showOuterwear: Boolean = true, allowPhotos: Boolean = false): Plan {
         val hasFull = pieces.any { it.role == Role.FULL_BODY }
+        val hasBelt = pieces.any { it.role == Role.ACCESSORY && it.accessory == AccessoryCategory.BELT }
         val placed = mutableListOf<Placed>()
         val strip = mutableListOf<Piece>()
         for (p in pieces) {
-            val s = slot(p.role, p.accessory)
-            val drawable = s != null && (hasCutout(p) || (allowPhotos && p.role != Role.ACCESSORY))
+            val s = slotFor(p, tuckTop = hasBelt)
+            val isAcc = p.role == Role.ACCESSORY
+            val procedural = isAcc && s != null && (p.accessory in alwaysDrawn || !hasCutout(p))
+            val drawable = s != null && (isAcc || hasCutout(p) || allowPhotos)
             when {
                 p.role == Role.OUTERWEAR && !showOuterwear -> Unit
                 hasFull && (p.role == Role.TOP || p.role == Role.BOTTOM) && drawable -> Unit
-                drawable -> placed += Placed(p, s!!)
+                drawable -> placed += Placed(p, s!!, procedural)
                 else -> strip += p
             }
         }
-        // Una sola pieza por zona: si hay dos del mismo rol, la segunda va a la tira.
-        val seen = mutableSetOf<Slot>()
-        val unique = placed.filter { seen.add(it.slot) || run { strip += it.piece; false } }
+        // Una sola pieza por zona: si hay dos del mismo rol (o dos relojes, etc.), la segunda va a la tira.
+        val seen = mutableSetOf<Pair<Role, AccessoryCategory?>>()
+        val unique = placed.filter { seen.add(it.piece.role to it.piece.accessory) || run { strip += it.piece; false } }
         return Plan(unique.sortedBy { it.slot.z }, strip)
     }
 }

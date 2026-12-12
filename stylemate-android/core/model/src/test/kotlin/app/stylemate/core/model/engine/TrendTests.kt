@@ -188,12 +188,40 @@ class MannequinLayoutTest {
         app.stylemate.core.model.Accessory(id = id, category = c, createdAt = 0, updatedAt = 0)
     )
 
-    @Test fun `solo se dibujan piezas con recorte y el resto va a la tira`() {
+    @Test fun `solo se dibujan prendas con recorte, los accesorios se dibujan por codigo y el resto va a la tira`() {
         val shirt = top("t", "TSHIRT", C.BLUE); val jeans = bottom("b", "JEANS", C.DENIM); val shoe = shoes("s", "SNEAKERS_CASUAL", C.WHITE)
         val watch = accessory("w", AccessoryCategory.WATCH)
         val plan = MannequinLayout.plan(listOf(shirt, jeans, shoe, watch), hasCutout = { it.id != "s" && it.id != "w" })
-        assertEquals(listOf("b", "t"), plan.placed.map { it.piece.id })
-        assertEquals(setOf("s", "w"), plan.strip.map { it.id }.toSet())
+        assertEquals(listOf("b", "t", "w"), plan.placed.map { it.piece.id })
+        assertTrue(plan.placed.single { it.piece.id == "w" }.procedural)
+        assertEquals(listOf("s"), plan.strip.map { it.id })
+    }
+
+    @Test fun `un jean llega al tobillo y una bermuda a la rodilla, sin importar la foto`() {
+        val jeans = MannequinLayout.slotFor(bottom("j", "JEANS", C.DENIM))!!
+        val bermuda = MannequinLayout.slotFor(bottom("b", "BERMUDA", C.DENIM))!!
+        val shorts = MannequinLayout.slotFor(bottom("s", "SHORTS", C.DENIM))!!
+        val mini = MannequinLayout.slotFor(bottom("m", "SKIRT_MINI", C.DENIM))!!
+        assertTrue(jeans.bottom > 1.95f && bermuda.bottom in 1.5f..1.8f && shorts.bottom < bermuda.bottom && mini.bottom < shorts.bottom)
+        // Un jean fotografiado más ancho que la zona se estira hasta casi llegar al tobillo (no queda corto).
+        val f = MannequinLayout.fit(jeans, aspect = 0.55f)
+        assertTrue(f.y + f.h > 1.85f && f.w <= jeans.w + 1e-4f)
+    }
+
+    @Test fun `con cinturon la playera se faja y el cinturon se ve`() {
+        val tee = top("t", "TSHIRT", C.BLUE); val belt = accessory("be", AccessoryCategory.BELT); val jeans = bottom("b", "JEANS", C.DENIM)
+        val withBelt = MannequinLayout.plan(listOf(tee, jeans, belt), { true })
+        val without = MannequinLayout.plan(listOf(tee, jeans), { true })
+        assertTrue(withBelt.placed.single { it.piece.id == "t" }.slot.bottom < without.placed.single { it.piece.id == "t" }.slot.bottom)
+        assertTrue(withBelt.placed.any { it.piece.id == "be" && it.procedural })
+    }
+
+    @Test fun `la imagen llena su zona sin estirarse mas de lo permitido`() {
+        val slot = Slot(0.2f, 0.5f, 0.6f, 0.6f, z = 1)
+        val wide = MannequinLayout.fit(slot, 3f)
+        assertTrue(wide.w <= slot.w + 1e-4f && wide.h <= slot.h * 1.0f)
+        val tall = MannequinLayout.fit(slot, 0.2f, maxStretch = 1.3f)
+        assertEquals(slot.h, tall.h, 1e-4f); assertTrue(tall.w <= 0.12f * 1.3f + 1e-4f)
     }
 
     @Test fun `vestido reemplaza arriba y abajo, y la capa exterior se puede quitar`() {

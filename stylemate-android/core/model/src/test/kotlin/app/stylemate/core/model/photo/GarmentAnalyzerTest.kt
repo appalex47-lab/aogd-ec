@@ -136,3 +136,21 @@ class DefringeTest {
         assertEquals(0xFF, px[40 * 80 + 12] ushr 24)
     }
 }
+
+class DefringeSoftEdgeTest {
+    @Test fun `quita un halo claro semitransparente de una prenda oscura`() {
+        val navy = 0xFF1F2A44.toInt()
+        val px = IntArray(80 * 80) { i ->
+            val x = i % 80; val y = i / 80
+            when {
+                x in 10 until 70 && y in 14 until 70 -> navy
+                x in 10 until 70 && y in 10 until 14 -> 0x80FFFFFF.toInt()      // halo blanco semitransparente arriba
+                else -> 0
+            }
+        }
+        val removed = Defringe.apply(px, 80, 80)
+        assertTrue(removed > 0)
+        assertEquals(0, px[12 * 80 + 40] ushr 24)
+        assertEquals(0xFF, px[40 * 80 + 40] ushr 24)
+    }
+}
