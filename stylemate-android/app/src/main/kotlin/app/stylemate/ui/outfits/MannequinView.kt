@@ -115,7 +115,7 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
                     contentAlignment = if (s.alignTop) Alignment.TopCenter else Alignment.BottomCenter,
                 ) {
                     // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
-                    val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.8f
+                    val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.4f
                     if (bmp != null && singleShoe) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
                             repeat(2) { Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(1f).fillMaxHeight()) }
