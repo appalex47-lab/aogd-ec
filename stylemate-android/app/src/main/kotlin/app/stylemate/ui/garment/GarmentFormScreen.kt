@@ -92,7 +92,7 @@ class GarmentFormViewModel @Inject constructor(
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
     private val _state = MutableStateFlow(
-        FormUiState(newPhoto = savedState.get<String>("photo")?.let(Uri::parse), loading = editId != null)
+        FormUiState(newPhoto = savedState.get<String>("photo")?.let(::photoUriOf), loading = editId != null)
     )
     val state: StateFlow<FormUiState> = _state
 
@@ -263,4 +263,13 @@ private fun FieldHeader(title: String, source: Source) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         ProvenanceBadge(source)
     }
+}
+
+/**
+ * La dirección de la foto viaja dentro de la ruta de navegación. Según la versión de Navigation puede llegar
+ * aún codificada ("file%3A%2F%2F…"), y entonces no tiene esquema y no se puede abrir: se decodifica en ese caso.
+ */
+internal fun photoUriOf(raw: String): Uri {
+    val parsed = Uri.parse(raw)
+    return if (parsed.scheme == null) Uri.parse(Uri.decode(raw)) else parsed
 }
