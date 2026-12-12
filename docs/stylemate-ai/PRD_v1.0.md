@@ -11,6 +11,13 @@
 - **Región inicial de referencia:** México
 - **Resguardado:** 2026-12-12 (texto íntegro del PRD recibido del usuario). Antecedente: [concepto-producto.md](concepto-producto.md)
 
+> **Decisiones de arquitectura que enmarcan el documento (aclaración del autor):**
+> - El armario, las fotografías, los perfiles y las combinaciones guardadas son **locales al teléfono**.
+> - La IA puede reconocer prendas, pero el envío de fotografías a servicios externos es **opcional, transparente y autorizado** por el usuario.
+> - Se distingue el **motor de estilismo** (reglas verificables de compatibilidad y disponibilidad) de la **IA** (reconoce, interpreta y explica). La IA no puede inventar prendas ni modificar las decisiones del usuario.
+> - Resumen de portada: Plataforma Android · Almacenamiento local / offline-first · Público hombres y mujeres · Visualización con fotografías reales. Subtítulo: *Personal Image & Digital Wardrobe Assistant*.
+> - Versión de resguardo actualizada: 2026-12-12 (segunda entrega del texto, con las secciones 26 y 27).
+
 ---
 
 ## 1. VISIÓN DEL PRODUCTO
@@ -865,3 +872,33 @@ StyleMate AI debe convertirse en un asesor de imagen personal digital que permit
 El valor principal no estará en tener inteligencia artificial por sí misma, sino en combinar: conocimiento de las prendas reales, criterios profesionales de estilismo, adaptación al contexto, personalización, experiencia visual y aprendizaje progresivo.
 
 La medida del éxito será que el usuario pueda vestirse mejor, aprovechar más su ropa y decidir qué ponerse en menos tiempo.
+
+---
+
+## 26. DOS DECISIONES TÉCNICAS A PROTEGER DURANTE EL DESARROLLO
+
+**1. No confundir una composición visual con un probador virtual.**
+En el MVP, StyleMate AI organizará las fotografías reales de las prendas en una presentación visual de outfit. Es viable sin inventar cómo se vería una persona usando la ropa. Posteriormente podrá desarrollarse una visualización sobre modelos virtuales, pero debe ser otra funcionalidad.
+
+**2. El almacenamiento local no significa depender completamente de internet.**
+La aplicación tendrá dos niveles:
+- **Inteligencia local:** reglas de compatibilidad, consultas, organización del armario y outfits guardados.
+- **Inteligencia remota opcional:** reconocimiento avanzado de prendas y asistencia generativa.
+
+Así una caída de internet no inutiliza la aplicación.
+
+---
+
+## 27. QUÉ CONSTRUIR PRIMERO
+
+No empezar directamente por integrar modelos de IA ni por desarrollar todas las pantallas. Primero, un prototipo funcional con esta secuencia:
+
+1. **Diseño UX/UI:** definir todas las pantallas, navegación, componentes y experiencia visual.
+2. **Base del armario:** cámara, fotografías, categorías, atributos y almacenamiento local.
+3. **Motor de combinaciones:** reglas profesionales de estilismo y generación de propuestas.
+4. **Experiencia completa:** estado de ánimo, ocasión, clima, accesorios, calzado y peinados.
+5. **Inteligencia artificial:** reconocimiento automático y personalización.
+
+**Criterio de cierre del primer MVP:** no darlo por terminado hasta poder fotografiar unas prendas, registrarlas, generar combinaciones coherentes con ellas y guardar el outfit seleccionado en un **teléfono Android real**.
+
+**Siguiente entregable recomendado:** documento UX/UI completo, con mapa de navegación, wireframes de todas las pantallas, estados vacíos, errores y flujos de interacción, antes de comenzar a programar.
