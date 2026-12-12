@@ -136,8 +136,10 @@ class GarmentFormViewModel @Inject constructor(
             }.onFailure { e ->
                 val message = when (e) {
                     is InvalidGarmentException -> "Hay datos que no son válidos. Revisa el formulario."
-                    else -> "No pudimos guardar la prenda. Revisa el espacio disponible e inténtalo de nuevo."
+                    else -> "No pudimos guardar la prenda. Inténtalo de nuevo.\n\nDetalle técnico: ${e::class.java.simpleName}: ${e.message?.take(200)}" +
+                        (e.cause?.let { "\nCausa: ${it::class.java.simpleName}: ${it.message?.take(200)}" } ?: "")
                 }
+                android.util.Log.e("StyleMate", "Fallo al guardar la prenda", e)
                 _state.update { it.copy(saving = false, error = message) }
             }
         }
