@@ -280,7 +280,7 @@
         pre = pre || {}; S.nueva = { ref: pre.ref || '' };
         document.getElementById('nu-origen').innerHTML = Object.keys(ORIGENES).map(o => `<option value="${o}" ${o === (ORIGENES[pre.o] ? pre.o : 'rd') ? 'selected' : ''}>${esc(ORIGENES[o].n)}</option>`).join('');
         document.getElementById('nu-titulo').value = pre.titulo || ''; document.getElementById('nu-detalle').value = pre.detalle || ''; document.getElementById('nu-resp').value = pre.resp || '';
-        document.getElementById('nu-fecha').value = addDias(hoyISO(), 7); document.getElementById('nu-estatus').value = 'Pendiente'; document.getElementById('nu-impacto').value = ''; document.getElementById('nu-metrica').value = '';
+        document.getElementById('nu-fecha').value = addDias(hoyISO(), 7); document.getElementById('nu-estatus').value = 'Pendiente'; document.getElementById('nu-impacto').value = pre.impacto !== undefined && pre.impacto !== '' && isFinite(Number(pre.impacto)) && Number(pre.impacto) >= 0 ? Math.round(Number(pre.impacto)) : ''; document.getElementById('nu-metrica').value = String(pre.metrica || '').slice(0, 120);
         document.getElementById('nu-ref').textContent = pre.ref ? 'Desde Hoy · ' + pre.ref : ''; document.getElementById('nu-error').textContent = '';
         const m = document.getElementById('modal-nueva'); m.classList.remove('hidden'); m.classList.add('flex'); setTimeout(() => document.getElementById('nu-titulo').focus(), 50);
     }
@@ -304,10 +304,10 @@
         catch (err) { console.error(err); document.getElementById('nu-error').textContent = err.message === 'conflicto' ? 'Otra persona guardó cambios antes que tú. Se recargó la versión más reciente; vuelve a registrar.' : err.message === 'sin nube' ? 'Falta la conexión con la nube: entra con la clave de acceso.' : 'No se pudo guardar. Revisa tu conexión.'; }
         finally { btn.disabled = false; btn.textContent = 'Registrar'; }
     }
-    // Enlace desde Hoy: #nueva=1&titulo=…&detalle=…&resp=…&ref=…&o=rd|tc|co|de (se abre una sola vez, cuando ya cargaron las acciones)
+    // Enlace desde Hoy y desde Promociones: #nueva=1&titulo=…&detalle=…&resp=…&ref=…&impacto=…&metrica=…&o=rd|tc|co|de (se abre una sola vez, cuando ya cargaron las acciones)
     function revisarEnlaceNueva() {
         if (S.enlaceNuevaUsado || !S.cargado) return; const P = new URLSearchParams(location.hash.replace(/^#/, '')); if (!P.get('nueva')) return;
-        S.enlaceNuevaUsado = true; abrirNueva({ titulo: P.get('titulo') || '', detalle: P.get('detalle') || '', resp: P.get('resp') || '', ref: P.get('ref') || '', o: P.get('o') || 'rd' });
+        S.enlaceNuevaUsado = true; abrirNueva({ titulo: P.get('titulo') || '', detalle: P.get('detalle') || '', resp: P.get('resp') || '', ref: P.get('ref') || '', o: P.get('o') || 'rd', impacto: P.get('impacto') || '', metrica: P.get('metrica') || '' });
         try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* sin historial */ }
     }
     function cerrarEditar() { const m = document.getElementById('modal-editar'); m.classList.add('hidden'); m.classList.remove('flex'); S.editando = null; }
