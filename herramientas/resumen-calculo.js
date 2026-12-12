@@ -98,6 +98,25 @@
         return L.join('\n');
     }
 
-    const API = { consolidar, topConResto, texto, DIAS_FIRME };
+    /* ---- Fotos semanales: una lectura por semana para ver la tendencia ---- */
+    // Lunes de la semana de una fecha AAAA-MM-DD (la semana empieza en lunes).
+    function lunesDe(iso) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+    const num = v => typeof v === 'number' && isFinite(v) ? v : null;
+    // Números cortos de la lectura actual; es lo que se guarda en Turso (mismos campos que valida el Worker).
+    function foto(C) {
+        const O = C.ofertas, B = C.banners;
+        return { of_pct: num(O.pct), of_extra_dia: num(O.extraDia), of_extra_venta: num(O.extraVenta), of_total: O.total, of_medidas: O.medidas, of_subieron: O.subieron, of_bajaron: O.bajaron,
+            of_cobertura: O.cobertura === null ? null : Math.round(O.cobertura * 1000) / 10, of_revisar: O.revisar, of_dias: num(O.diasMediana), ban_pct: num(B.pct), ban_incremento: num(B.incremento), ban_medidas: B.medidas };
+    }
+    // Solo vale la pena guardar si hay al menos una oferta con veredicto: una lectura vacía no es tendencia.
+    const hayFoto = C => C.ofertas.medidas > 0;
+    // Fotos (cualquier orden) → filas de la más reciente a la más antigua, con el cambio contra la semana anterior que sí tiene dato (en puntos porcentuales; los porcentajes se guardan como fracción, 0.12 = 12 %).
+    function tendencia(fotos, n) {
+        const asc = [...fotos].sort((a, b) => a.semana < b.semana ? -1 : 1);
+        const filas = asc.map((f, i) => { const ant = asc[i - 1], d = f.datos; return { semana: f.semana, ...d, dPp: ant && d.of_pct !== null && ant.datos.of_pct !== null ? Math.round((d.of_pct - ant.datos.of_pct) * 1e6) / 1e4 : null, dExtra: ant && d.of_extra_dia !== null && ant.datos.of_extra_dia !== null ? d.of_extra_dia - ant.datos.of_extra_dia : null }; });
+        return filas.reverse().slice(0, n || 8);
+    }
+
+    const API = { consolidar, topConResto, texto, DIAS_FIRME, lunesDe, foto, hayFoto, tendencia };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ResumenCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

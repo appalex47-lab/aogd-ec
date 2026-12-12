@@ -8,12 +8,17 @@ const { chromium } = require('playwright');
   // Ventas de comercial_registros: SKU A 2 u/día a $100 (Web) y 1 u/día a $100 (App) hasta 2 años atrás; durante la oferta 6 u/día a $70 (Web)
   const rows = []; for (let f = suma(ultima, -540); f <= ultima; f = suma(f, 1)) { const en = f >= desde; rows.push({ fecha: f, canal: 'Web', sku: 'A', producto: 'Vitamina C', categoria: 'Vitaminas', unidades: en ? 6 : 2, venta: en ? 420 : 200 }, { fecha: f, canal: 'App', sku: 'A', producto: 'Vitamina C', categoria: 'Vitaminas', unidades: 1, venta: 100 }); }
   const reg = { vistas: 0, falla: false };
+  const RCx = require(RAIZ + '/herramientas/resumen-calculo.js'), hoyL = (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; })(), lunes = RCx.lunesDe(hoyL), lunesAnt = RCx.lunesDe(suma(lunes, -7));
+  const FOTOS = [{ semana: lunesAnt, datos: { of_pct: 0.1, of_extra_dia: 1, of_extra_venta: 100, of_total: 1, of_medidas: 1, of_subieron: 1, of_bajaron: 0, of_cobertura: 100, of_revisar: 0, of_dias: 20, ban_pct: null, ban_incremento: null, ban_medidas: 0 }, act: 't' }], FOTOPUTS = [];
+  store.set('o1', { id: 'o1', sku: 'A', producto: 'Vitamina C', categoria: 'Vitaminas', descuento: 30, desde, hasta: '', act: 't' });   // una oferta real con ventas: da una lectura con veredicto para la foto semanal
   const TEMP = () => {   const iso = d => d.toISOString().slice(0, 10), suma = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };   const ultima = suma(iso(new Date()), -1), ym0 = ultima.slice(0, 7);   const sumaMes = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); }, dias = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();   const categorias = [], skus = []; for (let k = 23, ym = sumaMes(ym0, -23); ym <= ym0; k--, ym = sumaMes(ym, 1)) { const m = +ym.slice(5, 7), f = m === 6 ? 1.6 : 1; categorias.push({ categoria: 'Vitaminas', mes: ym, venta: 1000 * f * dias(ym), unidades: 10 * f * dias(ym), dias: dias(ym) }, { categoria: 'Otra', mes: ym, venta: 500 * dias(ym), unidades: 5 * dias(ym), dias: dias(ym) }); skus.push({ sku: 'A', producto: 'Vitamina C', categoria: 'Vitaminas', mes: ym, unidades: 100 * f * dias(ym) / 10, venta: 1000 * f * dias(ym) }); }   const temp = { primera: sumaMes(ym0, -23) + '-01', ultima, categorias, canales: [], skus }; return temp; };
   const ctxBase = async (ctx) => {
     await ctx.route(/^https?:\/\/(?!file)/, async r => { const u = new URL(r.request().url()), m = r.request().method(); if (u.host !== 'demanda-api.appalex47.workers.dev') return r.abort(); if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       const body = r.request().postData() ? JSON.parse(r.request().postData()) : {}; log.push(m + ' ' + u.pathname + (body.ofertas ? ' n=' + body.ofertas.length : '')); const j = (o, st = 200) => r.fulfill({ status: st, headers: cors, body: JSON.stringify(o) });
       if (u.pathname === '/calc/temporada') return j(TEMP());
       if (u.pathname === '/plan' && m === 'GET') return j({ plan: [] });
+      if (u.pathname === '/resumen-foto' && m === 'GET') return j({ fotos: FOTOS });
+      if (u.pathname === '/resumen-foto' && m === 'PUT') { FOTOPUTS.push(body); return j({ ok: true }); }
       if (u.pathname === '/promociones') return j({ promos: [] });
       if (u.pathname === '/ofertas' && m === 'GET') return j({ ofertas: [...store.values()] });
       if (u.pathname === '/ofertas' && m === 'PUT') { body.ofertas.forEach(o => store.set(o.id, { ...o, act: 't' })); return j({ ok: true, guardadas: body.ofertas.length }); }
@@ -28,6 +33,8 @@ const { chromium } = require('playwright');
   const t = await pg.evaluate(() => document.getElementById('main').innerText);
   console.log(t.slice(t.indexOf('Mirando adelante'), t.indexOf('Mirando adelante') + 500));
   ok('calendario: alerta de pico sin plan', /pico\(s\) de temporada sin plan/.test(t));
+  ok('foto semanal: se guardó una vez, con el lunes de esta semana y los 13 campos', FOTOPUTS.length === 1 && FOTOPUTS[0].semana === lunes && Object.keys(FOTOPUTS[0].datos).length === 13, FOTOPUTS);
+  ok('tendencia semanal: muestra la semana anterior y la actual con el cambio en pp', /Tendencia semanal/.test(t) && /\(en curso\)/.test(t) && /pp/.test(t.slice(t.indexOf('Tendencia semanal'))), t.slice(t.indexOf('Tendencia semanal'), t.indexOf('Tendencia semanal') + 400));
   ok('sin errores', errs.length === 0, errs.join('|'));
   await b.close();
 })();

@@ -29,8 +29,34 @@
         } catch (e) { console.error(e); c.estado = 'error'; }
         render();
     }
+    // Fotos semanales: una lectura por semana (lunes) guardada en Turso para ver la tendencia. Se guarda sola al abrir el Resumen con datos reales.
+    const FOTO = { estado: 'idle', lista: [], guardada: '', errGuardar: false };
+    async function fotos() {
+        if (S.demo || !NUBE.activo || !NUBE.client || !S.datos.listo) return;
+        if (FOTO.estado === 'idle') { FOTO.estado = 'cargando'; try { FOTO.lista = (await apiR('GET', '/resumen-foto')).fotos || []; FOTO.estado = 'ok'; } catch (e) { console.error(e); FOTO.estado = 'error'; } render(); return; }
+        const f = window._resumenFoto, sem = RC.lunesDe(hoyISO()), clave = sem + JSON.stringify(f || '');
+        if (FOTO.estado !== 'ok' || !f || !window._resumenFotoOk || FOTO.guardada === clave) return;
+        FOTO.guardada = clave;   // solo se guarda con la lectura estándar (sin sumar las de poca venta) y cuando hay ofertas con veredicto
+        try { await apiR('PUT', '/resumen-foto', { semana: sem, datos: f }); FOTO.errGuardar = false; FOTO.lista = [{ semana: sem, datos: f }, ...FOTO.lista.filter(x => x.semana !== sem)]; } catch (e) { console.error(e); FOTO.errGuardar = true; }
+        render();
+    }
+    function bloqueTendencia() {
+        if (S.demo || FOTO.estado === 'idle' || FOTO.estado === 'cargando') return '';
+        if (FOTO.estado === 'error') return '<div class="rounded-lg bg-white border border-slate-200 p-4"><h3 class="text-sm font-extrabold">Tendencia semanal</h3><p class="mt-1 text-xs text-slate-600">No se pudo leer el historial semanal. El resto del resumen no cambia.</p></div>';
+        const filas = RC.tendencia(FOTO.lista, 8), sem = RC.lunesDe(hoyISO());
+        const nota = '<p class="text-xs text-slate-600">Cada fila es la última lectura guardada de esa semana (se guarda sola al abrir esta pestaña). La lista de ofertas y los días medidos cambian de una semana a otra: compara la dirección, no el decimal.</p>';
+        if (filas.length < 2) return `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-1"><h3 class="text-sm font-extrabold">Tendencia semanal</h3><p class="text-xs text-slate-700">${filas.length ? 'Ya hay una lectura guardada (' + esc(fechaCorta(filas[0].semana)) + '). Desde la segunda semana aquí se verá si el cambio sube o baja.' : 'Todavía no hay lecturas guardadas. Cada semana se guarda una al abrir esta pestaña con datos reales.'}</p></div>`;
+        const fila = r => `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold" data-label="Semana del">${esc(fechaCorta(r.semana))}${r.semana === sem ? ' <span class="text-xs font-normal text-slate-600">(en curso)</span>' : ''}</td>
+            <td class="px-2 py-2 text-right num-tabular ${r.of_pct === null ? '' : col(r.of_pct)}" data-label="Cambio en ofertas">${r.of_pct === null ? '—' : fmtPct(r.of_pct)}${r.of_dias !== null && r.of_dias < RC.DIAS_FIRME ? '<span class="block text-xs font-normal text-slate-600">preliminar</span>' : ''}</td>
+            <td class="px-2 py-2 text-right num-tabular ${r.dPp === null ? '' : col(r.dPp)}" data-label="Frente a la semana anterior">${r.dPp === null ? '—' : (r.dPp > 0 ? ico('sube') : r.dPp < 0 ? ico('baja') : ico('igual')) + ' ' + u(r.dPp) + ' pp'}</td>
+            <td class="px-2 py-2 text-right num-tabular ${r.of_extra_dia === null ? '' : col(r.of_extra_dia)}" data-label="Unidades extra por día">${r.of_extra_dia === null ? '—' : u(r.of_extra_dia)}</td>
+            <td class="px-2 py-2 text-right num-tabular" data-label="Con veredicto">${fmtN(r.of_medidas)} de ${fmtN(r.of_total)}</td>
+            <td class="px-2 py-2 text-right num-tabular" data-label="Cobertura">${r.of_cobertura === null ? '—' : dec1(r.of_cobertura) + ' %'}</td></tr>`;
+        return `<div class="rounded-lg bg-white border border-slate-200 overflow-hidden"><div class="px-4 pt-3 space-y-1"><h3 class="text-sm font-extrabold">Tendencia semanal</h3>${nota}${FOTO.errGuardar ? '<p role="status" class="text-xs text-amber-900">No se pudo guardar la lectura de esta semana; se intentará de nuevo al volver a abrir.</p>' : ''}</div>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-600"><tr><th scope="col" class="px-3 py-2">Semana del</th><th scope="col" class="px-2 py-2 text-right">Cambio en ofertas</th><th scope="col" class="px-2 py-2 text-right">Frente a la semana anterior</th><th scope="col" class="px-2 py-2 text-right">Unidades extra por día</th><th scope="col" class="px-2 py-2 text-right">Con veredicto</th><th scope="col" class="px-2 py-2 text-right">Cobertura</th></tr></thead><tbody>${filas.map(fila).join('')}</tbody></table></div></div>`;
+    }
     window.resumenReintentarCal = function () { S.cal.estado = 'idle'; render(); };
-    window.resumenAlRender = function () { cargarCal(); };
+    window.resumenAlRender = function () { cargarCal(); fotos(); };
     window.resumenCopiar = async function () {
         const t = window._resumenTxt || ''; if (!t) return;
         try { await navigator.clipboard.writeText(t); }
@@ -128,6 +154,8 @@
         const accHtml = acc.length ? `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-2"><h3 class="text-sm font-extrabold">Qué hacer primero</h3><p class="text-xs text-slate-500">Ordenado por el dinero que está en juego.</p><ul class="divide-y divide-slate-100">${acc.map(a => `<li class="py-2 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 basis-64 grow"><div class="text-sm font-semibold text-slate-900">${esc(a.t)}</div><div class="text-xs text-slate-500">${esc(a.d)}</div></div><button type="button" class="${BTN} shrink-0" onclick="resumenIr('${a.ir}')">Ver el detalle</button></li>`).join('')}</ul></div>` : '';
 
         const cal = bloqueCal();
+        window._resumenFoto = RC.foto(C); window._resumenFotoOk = RC.hayFoto(C) && !S.incPoca && !S.demo;
+        const tend = bloqueTendencia();
         window._resumenTxt = RC.texto(C, { corte: ult ? `${ult.slice(8, 10)}/${ult.slice(5, 7)}/${ult.slice(0, 4)}` : '', acciones: acc.map(a => ({ t: a.t, d: a.d })), topCategorias: RC.topConResto(O.categorias, 3).filas.map(g => ({ k: g.k, extraDia: g.extraDia })) });
         const metodo = `<details id="res-metodo" class="rounded-lg bg-white border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-extrabold">Cómo se calcula</summary><ul class="mt-2 list-disc pl-5 space-y-1 text-xs text-slate-700">
             <li><strong>Ofertas de producto:</strong> cada oferta se compara en unidades por día contra los mismos días justo antes (o contra los 28 días previos si el producto vende poco). El cambio total es Σ unidades por día en oferta ÷ Σ unidades por día de la base − 1; no es un promedio de porcentajes.</li>
@@ -145,6 +173,6 @@
             ${dentro}
             ${accHtml}
             ${verO || B.medidas ? `<h2 class="text-sm font-extrabold pt-1">Por qué</h2>${descomp}${repartoHtml}${ban}` : ''}
-            ${cal}${metodo}</section>`;
+            ${tend}${cal}${metodo}</section>`;
     };
 })();
