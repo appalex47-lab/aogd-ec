@@ -1,6 +1,6 @@
 {
  "catalog": "trends",
- "catalog_version": "0.2.0",
+ "catalog_version": "0.3.0",
  "updated": "2026-12-12",
  "region": "MX",
  "status_note": "Borrador compilado de prensa de moda internacional. Pendiente de revisión por una estilista. Los colores son aproximaciones, no valores oficiales de marca.",
@@ -487,20 +487,6 @@
    "styles": [
     "SPORTY",
     "STREETWEAR"
-   ],
-   "sources": [],
-   "review": "DRAFT"
-  },
-  {
-   "id": "prueba-actualizacion",
-   "name_es": "Prueba de actualización (borrar)",
-   "kind": "EVERGREEN",
-   "summary_es": "Tendencia de prueba para comprobar que el catálogo se descarga. Si la ves, la actualización funcionó.",
-   "colors": [
-    {
-     "name": "Verde menta",
-     "rgb": "A8D8C0"
-    }
    ],
    "sources": [],
    "review": "DRAFT"
