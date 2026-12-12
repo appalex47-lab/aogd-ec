@@ -43,7 +43,7 @@ const { chromium } = require('playwright');
   ok('sobrescribió sin duplicar y agregó la de otra fecha (5 ofertas)', store.size === 5 && [...store.values()].filter(o => o.sku === 'A' && o.desde === desde).length === 1 && [...store.values()].find(o => o.sku === 'A' && o.desde === desde).descuento === 35, [store.size]);
   // atajos
   await pg.selectOption('#of-f-ver', 'sinventas'); await pg.waitForTimeout(200);
-  ok('atajo «No han vendido nada» deja solo Z9', await pg.evaluate(() => [...document.querySelectorAll('table.tabla-tarjetas tbody tr')].map(r => r.innerText).every(x => x.includes('Z9'))) && await pg.evaluate(() => document.querySelectorAll('table.tabla-tarjetas tbody tr').length) === 1);
+  ok('atajo «No han vendido nada» deja solo Z9', await pg.evaluate(() => [...document.querySelectorAll('table.tabla-ofertas tbody tr')].map(r => r.innerText).every(x => x.includes('Z9'))) && await pg.evaluate(() => document.querySelectorAll('table.tabla-ofertas tbody tr').length) === 1);
   await pg.click('button:has-text("Mejor cambio")'); await pg.waitForTimeout(200);
   ok('atajo «Mejor cambio» filtra a los que subieron', await pg.evaluate(() => S.filtroOf.ver === 'bien' && S.ordOf.k === 'dPrevio' && S.ordOf.d === -1));
   await pg.click('button:has-text("Todas")'); await pg.waitForTimeout(200);

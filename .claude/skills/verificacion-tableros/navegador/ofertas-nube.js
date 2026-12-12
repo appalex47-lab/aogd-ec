@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
   ok('se guardó en el Worker en un solo lote', log.filter(l => l.startsWith('PUT /ofertas')).length === 1 && log.some(l => l === 'PUT /ofertas n=2'), log);
   ok('la nube tiene las 2', store.size === 2);
   ok('se leyeron las ventas de Comercial', reg.vistas > 0 && await pg.evaluate(() => S.ventas.estado) === 'ok', await pg.evaluate(() => S.ventas.estado));
-  const m = await pg.evaluate(() => { return [...document.querySelectorAll('table.tabla-tarjetas tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')); });
+  const m = await pg.evaluate(() => { return [...document.querySelectorAll('table.tabla-ofertas tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')); });
   console.log(m.join('\n'));
   // Verificación numérica: oferta 10 días: Web 6 + App 1 = 7 u/día -> 70 u; previo: 3 u/día -> 30 u; +133.3%
   const A = m.find(r => r.includes('Vitamina C')) || '';
