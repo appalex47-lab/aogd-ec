@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.stylemate.di.SettingsStore
+import app.stylemate.ui.accessory.AccessoryFormScreen
 import app.stylemate.ui.garment.CameraScreen
 import app.stylemate.ui.garment.GarmentDetailScreen
 import app.stylemate.ui.garment.GarmentFormScreen
@@ -43,10 +44,15 @@ object Routes {
     const val NEW_GARMENT = "newGarment?photo={photo}"
     const val DETAIL = "garment/{id}"
     const val EDIT = "garment/{id}/edit"
+    const val CAMERA_ACCESSORY = "cameraAccessory"
+    const val NEW_ACCESSORY = "newAccessory?photo={photo}"
+    const val ACCESSORY = "accessory/{id}"
 
     fun newGarment(photo: Uri) = "newGarment?photo=${Uri.encode(photo.toString())}"
     fun detail(id: String) = "garment/$id"
     fun edit(id: String) = "garment/$id/edit"
+    fun newAccessory(photo: Uri) = "newAccessory?photo=${Uri.encode(photo.toString())}"
+    fun accessory(id: String) = "accessory/$id"
 }
 
 @Composable
@@ -68,6 +74,9 @@ private fun AppNavigation() {
                 onOpenCamera = { nav.navigate(Routes.CAMERA) },
                 onNewGarmentFromPhoto = { nav.navigate(Routes.newGarment(it)) },
                 onOpenGarment = { nav.navigate(Routes.detail(it)) },
+                onOpenCameraAccessory = { nav.navigate(Routes.CAMERA_ACCESSORY) },
+                onNewAccessoryFromPhoto = { nav.navigate(Routes.newAccessory(it)) },
+                onOpenAccessory = { nav.navigate(Routes.accessory(it)) },
             )
         }
         composable(Routes.CAMERA) {
@@ -75,6 +84,19 @@ private fun AppNavigation() {
                 onCaptured = { uri -> nav.navigate(Routes.newGarment(uri)) { popUpTo(Routes.CAMERA) { inclusive = true } } },
                 onClose = { nav.popBackStack() },
             )
+        }
+        composable(Routes.CAMERA_ACCESSORY) {
+            CameraScreen(
+                onCaptured = { uri -> nav.navigate(Routes.newAccessory(uri)) { popUpTo(Routes.CAMERA_ACCESSORY) { inclusive = true } } },
+                onClose = { nav.popBackStack() },
+            )
+        }
+        composable(
+            Routes.NEW_ACCESSORY,
+            arguments = listOf(navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { AccessoryFormScreen(onClose = { nav.popBackStack() }) }
+        composable(Routes.ACCESSORY, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+            AccessoryFormScreen(onClose = { nav.popBackStack() })
         }
         composable(
             Routes.NEW_GARMENT,

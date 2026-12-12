@@ -3,6 +3,9 @@ package app.stylemate.ui.main
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -37,6 +40,7 @@ import androidx.lifecycle.viewModelScope
 import app.stylemate.core.data.repo.ProfileRepository
 import app.stylemate.core.data.repo.WardrobeRepository
 import app.stylemate.ui.components.EmptyState
+import app.stylemate.ui.accessory.AccessoriesScreen
 import app.stylemate.ui.profile.ProfileScreen
 import app.stylemate.ui.wardrobe.WardrobeScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,6 +70,9 @@ fun MainScaffold(
     onOpenCamera: () -> Unit,
     onNewGarmentFromPhoto: (Uri) -> Unit,
     onOpenGarment: (String) -> Unit,
+    onOpenCameraAccessory: () -> Unit,
+    onNewAccessoryFromPhoto: (Uri) -> Unit,
+    onOpenAccessory: (String) -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(Tab.HOME.ordinal) }
     Scaffold(
@@ -85,7 +92,17 @@ fun MainScaffold(
         val modifier = Modifier.padding(padding).fillMaxSize()
         when (Tab.entries[tab]) {
             Tab.HOME -> HomeScreen(onGoToWardrobe = { tab = Tab.WARDROBE.ordinal }, modifier = modifier)
-            Tab.WARDROBE -> WardrobeScreen(onOpenCamera, onNewGarmentFromPhoto, onOpenGarment, modifier)
+            Tab.WARDROBE -> {
+                var showAccessories by rememberSaveable { mutableStateOf(false) }
+                Column(modifier) {
+                    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !showAccessories, onClick = { showAccessories = false }, label = { Text("Prendas") })
+                        FilterChip(selected = showAccessories, onClick = { showAccessories = true }, label = { Text("Accesorios") })
+                    }
+                    if (showAccessories) AccessoriesScreen(onOpenCameraAccessory, onNewAccessoryFromPhoto, onOpenAccessory, Modifier.weight(1f))
+                    else WardrobeScreen(onOpenCamera, onNewGarmentFromPhoto, onOpenGarment, Modifier.weight(1f))
+                }
+            }
             Tab.CREATE -> EmptyState(
                 "Crear outfit",
                 "Aquí podrás elegir tu estado de ánimo y la ocasión para recibir propuestas con tus prendas. Llega en la siguiente fase; primero arma tu armario.",

@@ -17,6 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun garmentDao(): GarmentDao
+    abstract fun accessoryDao(): AccessoryDao
     abstract fun itemMetaDao(): ItemMetaDao
     abstract fun profileDao(): ProfileDao
 

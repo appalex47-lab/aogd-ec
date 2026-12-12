@@ -57,6 +57,22 @@ interface GarmentDao {
 }
 
 @Dao
+interface AccessoryDao {
+    @Insert suspend fun insert(row: AccessoryEntity)
+    @Update suspend fun update(row: AccessoryEntity)
+
+    @Query("SELECT * FROM accessory WHERE id = :id") suspend fun get(id: String): AccessoryEntity?
+    @Query("SELECT * FROM accessory WHERE deleted_at IS NULL ORDER BY created_at DESC") fun observeActive(): Flow<List<AccessoryEntity>>
+    @Query("SELECT * FROM accessory WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC") fun observeTrash(): Flow<List<AccessoryEntity>>
+    @Query("SELECT COUNT(*) FROM accessory WHERE deleted_at IS NULL") fun observeCount(): Flow<Int>
+
+    @Query("UPDATE accessory SET deleted_at = :at, updated_at = :at WHERE id = :id") suspend fun moveToTrash(id: String, at: Long)
+    @Query("UPDATE accessory SET deleted_at = NULL, updated_at = :now WHERE id = :id") suspend fun restore(id: String, now: Long)
+    @Query("SELECT id FROM accessory WHERE deleted_at IS NOT NULL AND deleted_at < :before") suspend fun expiredTrashIds(before: Long): List<String>
+    @Query("DELETE FROM accessory WHERE id = :id") suspend fun delete(id: String)
+}
+
+@Dao
 interface ItemMetaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertAttributes(rows: List<ItemAttributeEntity>)
     @Query("SELECT * FROM item_attribute WHERE item_type = :type AND item_id = :id")
