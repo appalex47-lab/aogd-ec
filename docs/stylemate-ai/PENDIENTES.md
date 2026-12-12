@@ -1,0 +1,40 @@
+# StyleMate AI — Pendientes y estado (12 dic 2026)
+
+Lista viva de lo que falta. Se actualiza al cerrar cada entrega.
+
+## A. Acciones tuyas (bloquean pruebas)
+1. **Poner el secreto `COHERE_KEY`** en Cloudflare: Workers › `stylemate-ai` › Settings › Variables and Secrets (tipo *secret*, nombre exacto). Sin él, «Explicar con IA» y «Reconocer con IA» responden "IA no configurada".
+2. **Probar en el teléfono** (nada de esto se ha corrido en un dispositivo): Tendencias y «Buscar actualización» (dirección `https://stylemate-trends.appalex47.workers.dev/tendencias.json`), sugerencia de color/estampado, «Reconocer con IA», «Explicar con IA», carga por lote, clima por horas, filtro de perfil de vestimenta, varita/lupa del editor, migración de base de datos con datos viejos, permisos de la Fase 3, guardado de la clave en Keystore.
+3. **Calibrar con 15–20 fotos reales** (detector local de color/estampado, reconocimiento por IA, umbrales de tendencias).
+4. **Antes de publicar la app:** clave de producción de Cohere (la de prueba no permite uso comercial), política de privacidad (ahora hay envío de imagen con consentimiento) y revisar términos.
+
+## B. Producto — por construir
+- **Colorimetría personal** (no existe): módulo aparte; la paleta actual es de combinación de prendas, no de la persona.
+- **Maniquí / vista de outfit en figura** (propuesto): collage 2D por capas con los recortes sobre una silueta; probador virtual 3D o generativo queda fuera por costo, privacidad y cuota.
+- **Re-analizar prendas existentes** (color/estampado/tipo): hoy solo las nuevas.
+- **Inicio:** «recomendación destacada» y «últimos outfits» (PRD §13.2).
+- **Verificar:** onboarding pasos 6–7 y clasificación de Mis outfits.
+- **Clima:** ajuste «salgo a las X»; que ocultar la tarjeta persista; armar el outfit con prendas reales en los consejos.
+- **Fotos:** accesorios en recorte y lote; varias prendas en una foto; el borrador pierde el recorte al recuperarse; la bandeja del lote no tiene «Corregir imagen».
+- **Post-MVP:** calendario, modo viaje/maleta, recomendaciones de compra, sincronización.
+- **Fase 5:** validación con usuarios y publicación.
+
+## C. Tendencias — calidad
+- Las 18 tendencias están en **borrador sin revisión de estilista**; no hay datos de otoño-invierno 2027/28; las permanentes son criterio editorial.
+- Peso de tendencias en el motor (+0.15 de Preferencias) **sin calibrar**.
+- Catálogo descargable **sin firma digital**.
+- Mecanismo de actualización continua (quién propone, quién aprueba): hoy es manual; la IA solo podría redactar borradores.
+
+## D. IA y servidor
+- Worker `stylemate-ai`: clave compartida, 10/min (texto) y 5/min (imagen) por IP; **sin token de app**, así que no frena abuso decidido.
+- Precisión del reconocimiento por visión **sin medir**.
+- Modo con clave propia solo cubre «Explicar con IA».
+- Texto del prompt duplicado (app y Worker): una prueba cubre el de texto, no el de visión.
+
+## E. Deuda técnica
+- `SaveGarmentTest` (Robolectric) no corre en este entorno.
+- Carga por lote en cola dentro de la app (sin WorkManager): se pierde si el sistema cierra la app.
+- Sin pruebas de interfaz ni en dispositivo; ML Kit y la migración 2→3 solo probados parcialmente.
+
+## Hecho (para no repetir)
+Fases 0–3, módulo fotográfico y editor, guía de fotos, clima automático por horas, armario de ejemplo, filtro de perfil de vestimenta, carga por lote, catálogo de tendencias + afinidad en el motor + descarga, detección local de color/estampado, IA de texto y de visión por Worker, Worker de catálogo.
