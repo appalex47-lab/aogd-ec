@@ -51,6 +51,7 @@ object Routes {
     const val NEW_ACCESSORY = "newAccessory?photo={photo}"
     const val ACCESSORY = "accessory/{id}"
     const val REVIEW = "review"
+    const val BATCH = "batch"
     const val EDIT_PHOTO = "editPhoto?processed={processed}&base={base}"
 
     fun newGarment(photo: Uri, processed: Uri? = null) = "newGarment?photo=${Uri.encode(photo.toString())}&processed=${processed?.let { Uri.encode(it.toString()) }.orEmpty()}"
@@ -85,8 +86,10 @@ private fun AppNavigation() {
                 onNewAccessoryFromPhoto = { nav.navigate(Routes.newAccessory(it)) },
                 onOpenAccessory = { nav.navigate(Routes.accessory(it)) },
                 onOpenReview = { nav.navigate(Routes.REVIEW) },
+                onOpenBatch = { nav.navigate(Routes.BATCH) },
             )
         }
+        composable(Routes.BATCH) { app.stylemate.ui.batch.BatchScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.REVIEW) { app.stylemate.ui.review.ReviewScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.CAMERA) {
             CameraScreen(

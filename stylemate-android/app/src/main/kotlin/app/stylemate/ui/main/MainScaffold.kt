@@ -137,6 +137,7 @@ fun MainScaffold(
     onNewAccessoryFromPhoto: (Uri) -> Unit,
     onOpenAccessory: (String) -> Unit,
     onOpenReview: () -> Unit,
+    onOpenBatch: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(Tab.HOME.ordinal) }
     Scaffold(
@@ -164,7 +165,7 @@ fun MainScaffold(
                         FilterChip(selected = showAccessories, onClick = { showAccessories = true }, label = { Text("Accesorios") })
                     }
                     if (showAccessories) AccessoriesScreen(onOpenCameraAccessory, onNewAccessoryFromPhoto, onOpenAccessory, Modifier.weight(1f))
-                    else WardrobeScreen(onOpenCamera, onNewGarmentFromPhoto, onOpenGarment, Modifier.weight(1f))
+                    else WardrobeScreen(onOpenCamera, onNewGarmentFromPhoto, onOpenGarment, onOpenBatch, Modifier.weight(1f))
                 }
             }
             Tab.CREATE -> CreateScreen(modifier)

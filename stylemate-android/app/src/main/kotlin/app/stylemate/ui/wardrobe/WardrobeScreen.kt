@@ -135,9 +135,15 @@ fun WardrobeScreen(
     onOpenCamera: () -> Unit,
     onNewGarmentFromPhoto: (Uri) -> Unit,
     onOpenGarment: (String) -> Unit,
+    onOpenBatch: () -> Unit,
     modifier: Modifier = Modifier,
     vm: WardrobeViewModel = hiltViewModel(),
 ) {
+    val batch: app.stylemate.ui.batch.BatchViewModel = hiltViewModel()
+    val batchItems by batch.items.collectAsStateWithLifecycle()
+    val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(30)) { uris ->
+        if (uris.isNotEmpty()) { batch.add(uris); onOpenBatch() }
+    }
     val garments by vm.garments.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val total by vm.totalCount.collectAsStateWithLifecycle()
@@ -169,6 +175,12 @@ fun WardrobeScreen(
             androidx.compose.runtime.DisposableEffect(lifecycle) {
                 val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) vm.refreshDraft() }
                 lifecycle.addObserver(obs); onDispose { lifecycle.removeObserver(obs) }
+            }
+            if (batchItems.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tienes ${batchItems.size} ${if (batchItems.size == 1) "foto" else "fotos"} en la bandeja.", modifier = Modifier.weight(1f))
+                    Button(onClick = onOpenBatch) { Text("Revisar") }
+                }
             }
             if (hasDraft) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,6 +253,14 @@ fun WardrobeScreen(
                 ListItem(
                     headlineContent = { Text("Cámara de la app") },
                     modifier = Modifier.clickable { showAddSheet = false; onOpenCamera() },
+                )
+                ListItem(
+                    headlineContent = { Text("Agregar varias de la galería") },
+                    supportingContent = { Text("Elige hasta 30 fotos; se recortan solas y tú pones la categoría.") },
+                    modifier = Modifier.clickable {
+                        showAddSheet = false
+                        multiPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
                 )
                 ListItem(
                     headlineContent = { Text("Elegir de la galería") },
