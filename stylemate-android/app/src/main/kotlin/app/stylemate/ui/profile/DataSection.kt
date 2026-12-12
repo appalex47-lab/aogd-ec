@@ -44,6 +44,7 @@ data class DataUiState(
     val report: IntegrityReport? = null,
     /** Hay un respaldo validado que se aplicará al reabrir la app. */
     val restorePending: Boolean = false,
+    val demoCount: Int = 0,
 )
 
 @HiltViewModel
@@ -52,10 +53,24 @@ class DataViewModel @Inject constructor(
     private val integrity: IntegrityChecker,
     private val feedback: app.stylemate.core.data.repo.FeedbackRepository,
     private val settings: app.stylemate.di.SettingsStore,
+    private val demo: app.stylemate.demo.DemoSeeder,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DataUiState(restorePending = BackupManager.hasPendingRestore(context)))
     val state: StateFlow<DataUiState> = _state
+
+    init { refreshDemo() }
+    private fun refreshDemo() { viewModelScope.launch { runCatching { demo.count() }.onSuccess { n -> _state.update { it.copy(demoCount = n) } } } }
+
+    fun loadDemo() = run("Cargando prendas de ejemplo…") {
+        val n = demo.load(); refreshDemo()
+        _state.update { it.copy(message = if (n == 0) "Los ejemplos ya estaban cargados." else "Listo: se agregaron $n prendas y accesorios de ejemplo. Míralos en Armario.", isError = false) }
+    }
+
+    fun removeDemo() = run("Quitando ejemplos…") {
+        val n = demo.remove(); refreshDemo()
+        _state.update { it.copy(message = "Se quitaron $n ejemplos. Lo que tú registraste no se tocó.", isError = false) }
+    }
 
     fun suggestedName(): String = "StyleMate-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".stylemate"
 
@@ -112,6 +127,11 @@ fun DataSection(onOpenReview: () -> Unit = {}, vm: DataViewModel = hiltViewModel
     OutlinedButton({ exporter.launch(vm.suggestedName()) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Crear respaldo") }
     OutlinedButton({ importer.launch(arrayOf("*/*")) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Restaurar desde un respaldo") }
     OutlinedButton(vm::check, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Revisar integridad de mis datos") }
+
+    SectionTitle("Armario de ejemplo")
+    Text("Para probar la app sin fotos: carga ropa y accesorios de ejemplo con distintos colores, estampados, formalidades y temporadas. Se pueden quitar de una vez sin tocar lo que tú registres.", style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(vm::loadDemo, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Cargar prendas de ejemplo") }
+    if (s.demoCount > 0) OutlinedButton(vm::removeDemo, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Quitar los ${s.demoCount} ejemplos") }
 
     SectionTitle("Aprendizaje y privacidad")
     Text("Tus calificaciones y los outfits que marcas como usados ajustan un poco las propuestas (nunca excluyen prendas y se olvidan con el tiempo). Puedes borrarlos cuando quieras.", style = MaterialTheme.typography.bodyMedium)
