@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -117,8 +118,11 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
                     // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
                     val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.4f
                     if (bmp != null && singleShoe) {
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-                            repeat(2) { Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                        // Puntas hacia afuera (como se para una persona): el pie izquierdo va en espejo y el talón queda junto al tobillo.
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
+                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight().graphicsLayer(scaleX = -1f))
+                            Spacer(Modifier.weight(0.08f))
+                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight())
                         }
                     } else if (bmp != null) {
                         val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
@@ -183,7 +187,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Si
             close()
         })
         // pie
-        drawOval(skin, p(x(0.030f) - (if (side < 0) 0.085f else 0f), 2.01f), Size(0.085f * u, 0.11f * u))
+        drawOval(skin, p(x(0.030f) - (if (side < 0) 0.085f else 0f), 2.02f), Size(0.085f * u, 0.09f * u))
     }
 
     // Brazos: brazo y antebrazo con codo, mano al final

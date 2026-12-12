@@ -40,6 +40,7 @@ class BatchViewModel @Inject constructor(private val queue: BatchQueue) : ViewMo
 
     fun add(uris: List<android.net.Uri>) = queue.add(uris)
     fun setCategory(id: String, c: GarmentCategory?) = queue.setCategory(id, c)
+    fun setAccessory(id: String, c: app.stylemate.core.model.AccessoryCategory?) = queue.setAccessory(id, c)
     fun setCategoryForMissing(c: GarmentCategory) = queue.setCategoryForMissing(c)
     fun setUseCutout(id: String, v: Boolean) = queue.setUseCutout(id, v)
     fun remove(id: String) = queue.remove(id)
@@ -49,7 +50,7 @@ class BatchViewModel @Inject constructor(private val queue: BatchQueue) : ViewMo
         _saving.value = true
         viewModelScope.launch {
             val (ok, bad) = queue.saveReady()
-            _message.update { buildString { append("Se guardaron $ok ${if (ok == 1) "prenda" else "prendas"}."); if (bad > 0) append(" $bad no se pudieron guardar.") } }
+            _message.update { buildString { append("Se guardaron $ok ${if (ok == 1) "pieza" else "piezas"}."); if (bad > 0) append(" $bad no se pudieron guardar.") } }
             _saving.value = false
         }
     }
@@ -67,7 +68,7 @@ fun BatchScreen(onBack: () -> Unit, vm: BatchViewModel = hiltViewModel()) {
 
     val processing = items.count { it.status == BatchStatus.QUEUED || it.status == BatchStatus.PROCESSING }
     val saveable = items.count { it.saveable }
-    val missingCategory = items.count { it.category == null && it.status != BatchStatus.FAILED }
+    val missingCategory = items.count { it.category == null && it.accessory == null && it.status != BatchStatus.FAILED }
     var confirmClear by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -78,7 +79,7 @@ fun BatchScreen(onBack: () -> Unit, vm: BatchViewModel = hiltViewModel()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (missingCategory > 0) Text("A $missingCategory ${if (missingCategory == 1) "foto le falta" else "fotos les falta"} la categoría. Es lo único obligatorio.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                     Button(onClick = vm::saveReady, enabled = saveable > 0 && !saving, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (saving) "Guardando…" else "Guardar $saveable ${if (saveable == 1) "prenda" else "prendas"}")
+                        Text(if (saving) "Guardando…" else "Guardar $saveable ${if (saveable == 1) "pieza" else "piezas"}")
                     }
                 }
             }
@@ -135,6 +136,12 @@ private fun BatchRow(item: BatchItem, vm: BatchViewModel) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(GarmentCategory.entries.toList()) { c ->
                             FilterChip(selected = item.category == c, onClick = { vm.setCategory(item.id, if (item.category == c) null else c) }, label = { Text(c.labelEs) })
+                        }
+                    }
+                    Text("O es un accesorio:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(app.stylemate.core.model.AccessoryCategory.entries.toList()) { c ->
+                            FilterChip(selected = item.accessory == c, onClick = { vm.setAccessory(item.id, if (item.accessory == c) null else c) }, label = { Text(c.labelEs) })
                         }
                     }
                     if (item.hasCutout) TextButton(onClick = { vm.setUseCutout(item.id, !item.useCutout) }) { Text(if (item.useCutout) "Usar la foto original" else "Usar el recorte") }

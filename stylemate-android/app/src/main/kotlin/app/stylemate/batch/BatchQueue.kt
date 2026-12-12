@@ -6,6 +6,8 @@ import app.stylemate.core.data.photo.ProcessedPhoto
 import app.stylemate.core.data.photo.ProcessingStatus
 import app.stylemate.core.data.repo.WardrobeRepository
 import app.stylemate.core.data.storage.PhotoStore
+import app.stylemate.core.model.Accessory
+import app.stylemate.core.model.AccessoryCategory
 import app.stylemate.core.model.Garment
 import app.stylemate.core.model.GarmentCategory
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +33,8 @@ data class BatchItem(
     val status: BatchStatus = BatchStatus.QUEUED,
     val result: ProcessedPhoto? = null,
     val category: GarmentCategory? = null,
+    /** Si es un accesorio (reloj, cinturón…), en lugar de una prenda. Solo uno de los dos puede estar elegido. */
+    val accessory: AccessoryCategory? = null,
     /** Usar el recorte (si existe) o la foto original. */
     val useCutout: Boolean = true,
     val note: String? = null,
@@ -38,7 +42,7 @@ data class BatchItem(
     val hasCutout: Boolean get() = result?.processed != null
     val preview: Uri get() = if (useCutout && result?.processed != null) result.processed!! else source
     /** Se puede guardar: ya terminó de procesarse y tiene el único dato obligatorio, la categoría. */
-    val saveable: Boolean get() = category != null && status in setOf(BatchStatus.READY, BatchStatus.CHECK, BatchStatus.NO_CUTOUT)
+    val saveable: Boolean get() = (category != null || accessory != null) && status in setOf(BatchStatus.READY, BatchStatus.CHECK, BatchStatus.NO_CUTOUT)
 }
 
 /**
@@ -49,6 +53,7 @@ data class BatchItem(
 class BatchQueue @Inject constructor(
     private val processor: PhotoProcessor,
     private val wardrobe: WardrobeRepository,
+    private val accessories: app.stylemate.core.data.repo.AccessoryRepository,
     private val photos: PhotoStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
@@ -95,9 +100,10 @@ class BatchQueue @Inject constructor(
 
     private fun update(id: String, f: (BatchItem) -> BatchItem) = _items.update { l -> l.map { if (it.id == id) f(it) else it } }
 
-    fun setCategory(id: String, c: GarmentCategory?) = update(id) { it.copy(category = c) }
+    fun setCategory(id: String, c: GarmentCategory?) = update(id) { it.copy(category = c, accessory = if (c != null) null else it.accessory) }
+    fun setAccessory(id: String, c: AccessoryCategory?) = update(id) { it.copy(accessory = c, category = if (c != null) null else it.category) }
     fun setUseCutout(id: String, v: Boolean) = update(id) { it.copy(useCutout = v) }
-    fun setCategoryForMissing(c: GarmentCategory) = _items.update { l -> l.map { if (it.category == null) it.copy(category = c) else it } }
+    fun setCategoryForMissing(c: GarmentCategory) = _items.update { l -> l.map { if (it.category == null && it.accessory == null) it.copy(category = c) else it } }
 
     fun remove(id: String) {
         val item = _items.value.firstOrNull { it.id == id } ?: return
@@ -117,6 +123,18 @@ class BatchQueue @Inject constructor(
                 // Sugerencia local de color y estampado: queda como "sugerido" (IA) hasta que la persona la confirme o corrija.
                 val cutout = if (item.useCutout) item.result?.processed else null
                 val found = app.stylemate.core.data.photo.GarmentColorDetector.detect(context, cutout ?: item.source, isCutout = cutout != null)
+                val cat = item.accessory
+                if (cat != null) {
+                    val a = Accessory(
+                        id = UUID.randomUUID().toString(), category = cat, createdAt = now, updatedAt = now,
+                        primaryColor = found?.takeIf { it.primaryConfidence >= 0.5f }?.primaryRgb,
+                    )
+                    accessories.save(a, item.source, cutout)
+                    _items.update { l -> l.filterNot { it.id == item.id } }
+                    item.result?.restoreBase?.let(photos::discardStaged)
+                    ok++
+                    continue
+                }
                 val g = Garment(
                     id = UUID.randomUUID().toString(), category = item.category!!, createdAt = now, updatedAt = now,
                     primaryColor = found?.takeIf { it.primaryConfidence >= 0.5f }?.let { app.stylemate.core.model.Attr.ai(it.primaryRgb, it.primaryConfidence) } ?: app.stylemate.core.model.Attr.unknown(),
