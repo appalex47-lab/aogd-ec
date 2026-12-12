@@ -35,6 +35,12 @@ Las versiones de `gradle/libs.versions.toml` no se han probado contra una compil
 - **Panel de revisión** (Perfil → Para estilistas): califica propuestas, ve la correlación con el motor y exporta CSV.
 - Base de datos v3 (migración 2→3). Sin verificar en dispositivo; el clima no se probó contra el servicio real. `SaveGarmentTest` (Robolectric) sigue sin correr: el entorno no puede bajar el JAR de Android que necesita.
 
+## Módulo fotográfico (recorte automático) — primera entrega
+- Cámara o galería → **procesamiento local** (orientación, calidad, segmentación, refinado, recorte, lienzo 1024 con transparencia) → pantalla de revisión (original vs. preparada, avisos en lenguaje claro) → formulario de prenda.
+- La original se conserva siempre; la procesada se guarda como foto "catálogo" y la miniatura sale de ella. Sin migración de base de datos.
+- Proveedores intercambiables (`GarmentSegmentationProvider`): ML Kit Subject Segmentation (beta, Play services) y uno clásico por color de fondo como respaldo. Si ninguno da un resultado fiable, se conserva solo la foto y se dice.
+- **Falta:** pantalla "Agregar prendas" y captura por lotes con WorkManager, corrección manual del recorte, selección entre varias prendas, accesorios, y todas las pruebas con fotos reales (ver `docs/stylemate-ai/PRUEBAS_FOTOS_v1.0.md`). Los umbrales de calidad son iniciales. No probado en teléfono.
+
 ## Pendiente de la Fase 1
 _(nada pendiente de la Fase 1 salvo probar todo en dispositivo)_
 

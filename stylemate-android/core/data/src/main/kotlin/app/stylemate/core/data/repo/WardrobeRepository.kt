@@ -119,11 +119,11 @@ class WardrobeRepository(
      * Crea o actualiza una prenda. La foto nueva (opcional) se importa primero; si la transacción falla,
      * sus archivos se eliminan, y si funciona se borran los de la foto anterior.
      */
-    suspend fun save(garment: Garment, newPhoto: Uri?) {
+    suspend fun save(garment: Garment, newPhoto: Uri?, processedPhoto: Uri? = null) {
         val errors = GarmentValidator.validate(garment, catalog)
         if (errors.isNotEmpty()) throw InvalidGarmentException(errors)
 
-        val stored = newPhoto?.let { photoStore.import("garments", garment.id, it) }
+        val stored = newPhoto?.let { photoStore.import("garments", garment.id, it, processedPhoto) }
         var replacedPaths: List<String> = emptyList()
         try {
             db.withTransaction {
@@ -158,15 +158,16 @@ class WardrobeRepository(
                     replacedPaths = meta.photos(GARMENT, garment.id).map { it.relativePath }
                     meta.deletePhotos(GARMENT, garment.id)
                     meta.insertPhotos(
-                        listOf(
+                        listOfNotNull(
                             stored.original.toRow(garment.id, PhotoKind.ORIGINAL, garment.updatedAt),
                             stored.thumbnail.toRow(garment.id, PhotoKind.THUMBNAIL, garment.updatedAt),
+                            stored.catalog?.toRow(garment.id, PhotoKind.CATALOG, garment.updatedAt),
                         )
                     )
                 }
             }
         } catch (t: Throwable) {
-            stored?.let { photoStore.delete(listOf(it.original.relativePath, it.thumbnail.relativePath)) }
+            stored?.let { photoStore.delete(listOfNotNull(it.original.relativePath, it.thumbnail.relativePath, it.catalog?.relativePath)) }
             throw t
         }
         photoStore.delete(replacedPaths)

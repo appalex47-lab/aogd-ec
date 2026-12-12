@@ -47,6 +47,13 @@ object DataModule {
     fun integrity(db: AppDatabase, photos: PhotoStore) = IntegrityChecker(db, photos)
 
     @Provides @Singleton
+    fun photoProcessor(photos: PhotoStore, @ApplicationContext context: Context) = app.stylemate.core.data.photo.PhotoProcessor(
+        photos,
+        // Orden de preferencia; el procesador cae al siguiente si uno no está disponible o su resultado es dudoso.
+        listOf(app.stylemate.photo.MlKitSegmentationProvider(context), app.stylemate.core.data.photo.ClassicSegmentationProvider()),
+    )
+
+    @Provides @Singleton
     fun feedback(db: AppDatabase) = app.stylemate.core.data.repo.FeedbackRepository(db)
 
     @Provides @Singleton

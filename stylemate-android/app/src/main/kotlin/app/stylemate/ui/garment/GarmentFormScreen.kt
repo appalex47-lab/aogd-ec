@@ -74,6 +74,8 @@ data class FormUiState(
     /** Prenda original al editar; fuente de la procedencia de cada campo. */
     val base: Garment? = null,
     val newPhoto: Uri? = null,
+    /** Imagen procesada (recorte con transparencia) que entrega el módulo fotográfico; opcional. */
+    val processedPhoto: Uri? = null,
     val currentPhotoPath: String? = null,
     val saving: Boolean = false,
     val saved: Boolean = false,
@@ -93,7 +95,11 @@ class GarmentFormViewModel @Inject constructor(
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
     private val _state = MutableStateFlow(
-        FormUiState(newPhoto = savedState.get<String>("photo")?.let(::photoUriOf), loading = editId != null)
+        FormUiState(
+            newPhoto = savedState.get<String>("photo")?.let(::photoUriOf),
+            processedPhoto = savedState.get<String>("processed")?.takeIf { it.isNotBlank() }?.let(::photoUriOf),
+            loading = editId != null,
+        )
     )
     val state: StateFlow<FormUiState> = _state
 
@@ -148,7 +154,7 @@ class GarmentFormViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val garment = GarmentEditor.apply(s.base, s.form, garmentId, System.currentTimeMillis())
-                repo.save(garment, s.newPhoto)
+                repo.save(garment, s.newPhoto, s.processedPhoto)
             }.onSuccess {
                 if (editId == null) drafts.clear()
                 _state.update { it.copy(saving = false, saved = true) }
@@ -185,7 +191,7 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
         }
         Text(if (state.isNew) "Nueva prenda" else "Editar prenda", style = MaterialTheme.typography.headlineMedium)
 
-        val photoModel: Any? = state.newPhoto ?: state.currentPhotoPath?.let(::File)
+        val photoModel: Any? = state.processedPhoto ?: state.newPhoto ?: state.currentPhotoPath?.let(::File)
         if (photoModel != null) {
             AsyncImage(
                 model = photoModel, contentDescription = "Fotografía de la prenda", contentScale = ContentScale.Fit,

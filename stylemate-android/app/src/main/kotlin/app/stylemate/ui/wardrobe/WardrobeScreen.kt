@@ -270,10 +270,11 @@ private fun GarmentTile(g: GarmentSummary, onClick: () -> Unit) {
     }
     Column(Modifier.clickable(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = description }) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(12.dp)).background(app.stylemate.ui.theme.Ivory),
         ) {
             if (g.thumbnailPath != null) {
-                AsyncImage(model = File(g.thumbnailPath), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                // Fit: nunca recorta la prenda (las procesadas ya traen su margen).
+                AsyncImage(model = File(g.thumbnailPath), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
             // Insignias con texto/símbolo, no solo color.
             Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

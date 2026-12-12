@@ -66,6 +66,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
+    // Segmentación local de sujetos (beta). Detrás de GarmentSegmentationProvider: se puede sustituir sin tocar el resto.
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)

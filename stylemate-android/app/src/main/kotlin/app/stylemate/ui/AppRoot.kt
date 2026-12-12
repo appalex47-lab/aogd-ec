@@ -23,6 +23,7 @@ import app.stylemate.ui.garment.GarmentDetailScreen
 import app.stylemate.ui.garment.GarmentFormScreen
 import app.stylemate.ui.main.MainScaffold
 import app.stylemate.ui.onboarding.OnboardingScreen
+import app.stylemate.ui.photo.PhotoReviewScreen
 import app.stylemate.ui.review.ReviewScreen
 import app.stylemate.ui.theme.Ivory
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,7 +43,8 @@ class AppViewModel @Inject constructor(settings: SettingsStore) : ViewModel() {
 object Routes {
     const val MAIN = "main"
     const val CAMERA = "camera"
-    const val NEW_GARMENT = "newGarment?photo={photo}"
+    const val NEW_GARMENT = "newGarment?photo={photo}&processed={processed}"
+    const val REVIEW_PHOTO = "reviewPhoto?photo={photo}"
     const val DETAIL = "garment/{id}"
     const val EDIT = "garment/{id}/edit"
     const val CAMERA_ACCESSORY = "cameraAccessory"
@@ -50,7 +52,8 @@ object Routes {
     const val ACCESSORY = "accessory/{id}"
     const val REVIEW = "review"
 
-    fun newGarment(photo: Uri) = "newGarment?photo=${Uri.encode(photo.toString())}"
+    fun newGarment(photo: Uri, processed: Uri? = null) = "newGarment?photo=${Uri.encode(photo.toString())}&processed=${processed?.let { Uri.encode(it.toString()) }.orEmpty()}"
+    fun reviewPhoto(photo: Uri) = "reviewPhoto?photo=${Uri.encode(photo.toString())}"
     fun detail(id: String) = "garment/$id"
     fun edit(id: String) = "garment/$id/edit"
     fun newAccessory(photo: Uri) = "newAccessory?photo=${Uri.encode(photo.toString())}"
@@ -74,7 +77,7 @@ private fun AppNavigation() {
         composable(Routes.MAIN) {
             MainScaffold(
                 onOpenCamera = { nav.navigate(Routes.CAMERA) },
-                onNewGarmentFromPhoto = { nav.navigate(Routes.newGarment(it)) },
+                onNewGarmentFromPhoto = { nav.navigate(Routes.reviewPhoto(it)) },
                 onOpenGarment = { nav.navigate(Routes.detail(it)) },
                 onOpenCameraAccessory = { nav.navigate(Routes.CAMERA_ACCESSORY) },
                 onNewAccessoryFromPhoto = { nav.navigate(Routes.newAccessory(it)) },
@@ -85,7 +88,7 @@ private fun AppNavigation() {
         composable(Routes.REVIEW) { app.stylemate.ui.review.ReviewScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.CAMERA) {
             CameraScreen(
-                onCaptured = { uri -> nav.navigate(Routes.newGarment(uri)) { popUpTo(Routes.CAMERA) { inclusive = true } } },
+                onCaptured = { uri -> nav.navigate(Routes.reviewPhoto(uri)) { popUpTo(Routes.CAMERA) { inclusive = true } } },
                 onClose = { nav.popBackStack() },
             )
         }
@@ -103,8 +106,21 @@ private fun AppNavigation() {
             AccessoryFormScreen(onClose = { nav.popBackStack() })
         }
         composable(
-            Routes.NEW_GARMENT,
+            Routes.REVIEW_PHOTO,
             arguments = listOf(navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) {
+            PhotoReviewScreen(
+                onUse = { photo, processed -> nav.navigate(Routes.newGarment(photo, processed)) { popUpTo(Routes.REVIEW_PHOTO) { inclusive = true } } },
+                onRetake = { nav.navigate(Routes.CAMERA) { popUpTo(Routes.REVIEW_PHOTO) { inclusive = true } } },
+                onClose = { nav.popBackStack() },
+            )
+        }
+        composable(
+            Routes.NEW_GARMENT,
+            arguments = listOf(
+                navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("processed") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
         ) {
             GarmentFormScreen(onClose = { nav.popBackStack() })
         }

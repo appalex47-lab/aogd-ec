@@ -33,7 +33,7 @@ fun PieceThumb(path: String?, rgb: Int?, label: String, modifier: Modifier = Mod
     ) {
         Box(
             Modifier.size(84.dp).clip(RoundedCornerShape(12.dp))
-                .background(rgb?.let { Color(0xFF000000.toInt() or it) } ?: MaterialTheme.colorScheme.surfaceVariant)
+                .background(if (path != null) app.stylemate.ui.theme.Ivory else rgb?.let { Color(0xFF000000.toInt() or it) } ?: MaterialTheme.colorScheme.surfaceVariant)
                 .alpha(if (dimmed) 0.35f else 1f).then(clickable),
         ) {
             if (path != null) AsyncImage(model = File(path), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(84.dp))
