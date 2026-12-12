@@ -315,3 +315,36 @@ class ColorCleanupTest {
         assertEquals(before, clean(s).count { it })
     }
 }
+
+class WandTest {
+    private val W = 40; private val H = 40
+    private fun img(f: (Int, Int) -> Int) = IntArray(W * H) { f(it % W, it / W) }
+    private val navy = 0xFF1B2A49.toInt(); private val grey = 0xFF8A8A8A.toInt(); private val none = 0
+
+    @Test fun `la varita toma solo la región conectada y parecida`() {
+        val px = img { x, y -> if (x in 5..30 && y in 15..35) navy else if (x in 15..18 && y in 2..8) grey else none }
+        val sel = Wand.select(px, W, H, 16, 4, 20)!!
+        assertTrue(sel[4 * W + 16]); assertTrue(!sel[25 * W + 10])
+        assertTrue(sel.count { it } == 4 * 7)
+    }
+
+    @Test fun `la varita no se escurre a la prenda de otro color ni al vacío`() {
+        val px = img { x, y -> if (y >= 10) navy else if (x in 15..18 && y in 2..9) grey else none }
+        val sel = Wand.select(px, W, H, 16, 5, 20)!!
+        assertTrue(sel.count { it } == 4 * 8)
+        assertTrue(Wand.select(px, W, H, 0, 0, 20) == null)
+    }
+
+    @Test fun `una tolerancia mayor suma tonos cercanos`() {
+        val px = img { x, y -> if (y < 20) 0xFF202020.toInt() else 0xFF2A2A2A.toInt() }
+        assertTrue(Wand.select(px, W, H, 0, 0, 3)!!.count { it } == W * 20)
+        assertTrue(Wand.select(px, W, H, 0, 0, 20)!!.count { it } == W * H)
+    }
+
+    @Test fun `quita las piezas sueltas pero conserva la principal`() {
+        val px = img { x, y -> if (x in 5..30 && y in 15..35) navy else if (x in 15..17 && y in 2..4) grey else none }
+        val drop = Wand.islands(px, W, H, 0.10)
+        assertTrue(drop[3 * W + 16]); assertTrue(!drop[25 * W + 10])
+        assertTrue(drop.count { it } == 9)
+    }
+}
