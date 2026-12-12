@@ -55,4 +55,14 @@ const TD = RC.tendencia([fx('2026-12-07', 0.20, 50), fx('2026-11-23', 0.05, 10),
 t('tendencia: la más reciente primero', TD.map(r => r.semana).join() === '2026-12-14,2026-12-07,2026-11-30,2026-11-23', TD.map(r => r.semana));
 t('tendencia: cambio en pp contra la semana anterior; sin dato anterior = null', TD[0].dPp === 2 && TD[0].dExtra === 10 && TD[1].dPp === null && TD[2].dPp === null && TD[3].dPp === null, TD.map(r => [r.dPp, r.dExtra]));
 t('tendencia: respeta el máximo de filas', RC.tendencia([fx('2026-12-07', 1, 1), fx('2026-12-14', 2, 2), fx('2026-12-21', 3, 3)], 2).length === 2 && RC.tendencia([], 8).length === 0);
+// Integridad de los datos de venta
+const dd = (desde, hasta, canales) => { const o = {}; for (let f = desde; f <= hasta; f = OC.suma(f, 1)) canales.forEach(c => { o[c + '|' + f] = { venta: 1 }; }); return o; };
+const I1 = RC.integridad(dd('2026-06-01', '2026-06-29', ['Web', 'App']), '2026-06-29', '2026-06-30');
+t('integridad: completo y con un día de atraso = al día', I1.hayDatos && I1.alDia && I1.total === 0 && I1.atraso === 1, I1);
+const dx = dd('2026-06-01', '2026-06-29', ['Web', 'App']); delete dx['App|2026-06-20']; delete dx['App|2026-06-21']; delete dx['Web|2026-06-10'];
+const I2 = RC.integridad(dx, '2026-06-29', '2026-07-05');
+t('integridad: cuenta por canal los días sin dato y el atraso', !I2.alDia && I2.faltan.App.join() === '2026-06-20,2026-06-21' && I2.faltan.Web.join() === '2026-06-10' && I2.total === 3 && I2.atraso === 6, I2);
+t('integridad: solo mira la ventana de 28 días que termina en la última venta', RC.integridad(Object.assign(dd('2026-06-02', '2026-06-29', ['Web', 'App'])), '2026-06-29', '2026-06-29').total === 0 && RC.integridad(dd('2026-06-03', '2026-06-29', ['Web', 'App']), '2026-06-29', '2026-06-29').total === 2);
+t('integridad: sin datos no revienta', RC.integridad({}, null, '2026-06-30').hayDatos === false);
+t('integridad: cruza fin de mes y de año sin errores', RC.integridad(dd('2026-12-05', '2027-01-02', ['Web', 'App']), '2027-01-02', '2027-01-03').alDia === true);
 console.log(`${ok} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);

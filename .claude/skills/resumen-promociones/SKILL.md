@@ -38,3 +38,8 @@ Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: 
 - Solo se guarda con la lectura estándar (sin «incluir poca venta»), con al menos una oferta con veredicto y fuera del modo ejemplo. Son 13 números (`ResumenCalculo.foto`); el Worker rechaza lunes inválidos y campos no numéricos.
 - El bloque «Tendencia semanal» (`ResumenCalculo.tendencia`) muestra hasta 8 semanas con el cambio en puntos porcentuales contra la semana anterior que tiene dato. Los porcentajes se guardan como fracción (0.12 = 12 %). Cada semana mide una lista de ofertas distinta: se lee la dirección, no el decimal.
 - Pruebas: `calculo-resumen.js` (lunesDe, foto, tendencia), `worker-turso-endpoints/ejemplo-resumen.mjs` y `navegador/resumen-calendario.js`.
+
+## Línea de integridad
+
+- Arriba del veredicto, `ResumenCalculo.integridad(dias, ultima, hoy)` revisa la venta de Comercial (Web y App) de los 28 días que terminan en la última fecha con venta. Si todo está completo y el atraso es de 1 día o menos: una línea gris «Datos al día». Si no: aviso ámbar con la última fecha, el atraso y los días sin dato por canal. Con datos incompletos las ofertas se ven más flojas de lo real.
+- Usa solo `comercial_dia`, que ya se lee. Un día sin fila se reporta como «sin dato», no como «sin ventas». No aparece en modo ejemplo.
