@@ -156,6 +156,10 @@
         const cal = bloqueCal();
         window._resumenFoto = RC.foto(C); window._resumenFotoOk = RC.hayFoto(C) && !S.incPoca && !S.demo;
         const tend = bloqueTendencia();
+        const I = !S.demo && listo ? RC.integridad(S.datos.dias, S.datos.ultima, hoyISO()) : null;
+        const integ = !I || !I.hayDatos ? '' : I.alDia
+            ? `<p class="text-xs text-slate-600">${ico('igual')} Datos al día: ventas hasta el ${esc(fechaCorta(I.ultima))}, sin días faltantes en los últimos ${I.ventana}.</p>`
+            : `<p role="status" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"><strong>Revisa los datos antes de leer los números:</strong> las ventas llegan hasta el ${esc(fechaCorta(I.ultima))}${I.atraso > 1 ? ` (hace ${I.atraso} días)` : ''}${I.total ? `; en los últimos ${I.ventana} días faltan ${['Web', 'App'].filter(c => I.faltan[c].length).map(c => `${I.faltan[c].length} en ${c}`).join(' y ')}` : ''}. Lo que falte hace ver las ofertas más flojas de lo real.</p>`;
         window._resumenTxt = RC.texto(C, { corte: ult ? `${ult.slice(8, 10)}/${ult.slice(5, 7)}/${ult.slice(0, 4)}` : '', acciones: acc.map(a => ({ t: a.t, d: a.d })), topCategorias: RC.topConResto(O.categorias, 3).filas.map(g => ({ k: g.k, extraDia: g.extraDia })) });
         const metodo = `<details id="res-metodo" class="rounded-lg bg-white border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-extrabold">Cómo se calcula</summary><ul class="mt-2 list-disc pl-5 space-y-1 text-xs text-slate-700">
             <li><strong>Ofertas de producto:</strong> cada oferta se compara en unidades por día contra los mismos días justo antes (o contra los 28 días previos si el producto vende poco). El cambio total es Σ unidades por día en oferta ÷ Σ unidades por día de la base − 1; no es un promedio de porcentajes.</li>
@@ -169,6 +173,7 @@
         return `<section class="space-y-4">${avisosDatos()}${estado}
             <div class="flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-sm font-extrabold">Cómo vamos</h2><p class="text-xs text-slate-500">¿Las promociones suman o restan, en total? Ofertas de producto y banners, lado a lado.</p></div>
                 <div class="flex flex-wrap gap-2"><button type="button" class="${BTN}" onclick="resumenCopiar()" title="Copia un resumen en texto plano para pegarlo en un correo o una minuta">Copiar resumen</button>${window.Glosario ? `<button type="button" class="${BTN}" onclick="Glosario.abrir()">Glosario</button>` : ''}</div></div>
+            ${integ}
             ${veredicto}
             ${dentro}
             ${accHtml}

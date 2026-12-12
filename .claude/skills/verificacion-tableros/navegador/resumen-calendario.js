@@ -35,6 +35,7 @@ const { chromium } = require('playwright');
   ok('calendario: alerta de pico sin plan', /pico\(s\) de temporada sin plan/.test(t));
   ok('foto semanal: se guardó una vez, con el lunes de esta semana y los 13 campos', FOTOPUTS.length === 1 && FOTOPUTS[0].semana === lunes && Object.keys(FOTOPUTS[0].datos).length === 13, FOTOPUTS);
   ok('tendencia semanal: muestra la semana anterior y la actual con el cambio en pp', /Tendencia semanal/.test(t) && /\(en curso\)/.test(t) && /pp/.test(t.slice(t.indexOf('Tendencia semanal'))), t.slice(t.indexOf('Tendencia semanal'), t.indexOf('Tendencia semanal') + 400));
+  ok('integridad: avisa de los días sin dato (el mock solo trae un día de comercial_dia)', /Revisa los datos antes de leer los números/.test(t) && /faltan \d+ en (Web|App)/.test(t), t.match(/Revisa los datos[^\n]*/));
   ok('sin errores', errs.length === 0, errs.join('|'));
   await b.close();
 })();

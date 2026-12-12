@@ -117,6 +117,18 @@
         return filas.reverse().slice(0, n || 8);
     }
 
-    const API = { consolidar, topConResto, texto, DIAS_FIRME, lunesDe, foto, hayFoto, tendencia };
+    /* ---- Integridad de los datos de venta: hasta cuándo llegan y si faltan días ---- */
+    const ordDia = iso => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
+    const isoDe = n => new Date(n * 86400000).toISOString().slice(0, 10);
+    // dias = { 'Web|AAAA-MM-DD': {...}, 'App|...': {...} } (solo existen los días con dato); ventana = los `n` días que terminan en la última fecha con venta.
+    function integridad(dias, ultima, hoy, n) {
+        if (!ultima) return { hayDatos: false };
+        n = n || 28; const fin = ordDia(ultima), atraso = Math.max(0, ordDia(hoy) - fin), faltan = { Web: [], App: [] };
+        for (let i = n - 1; i >= 0; i--) { const f = isoDe(fin - i); for (const c of ['Web', 'App']) if (!dias[c + '|' + f]) faltan[c].push(f); }
+        const total = faltan.Web.length + faltan.App.length;
+        return { hayDatos: true, ultima, atraso, ventana: n, faltan, total, alDia: atraso <= 1 && total === 0 };
+    }
+
+    const API = { integridad, consolidar, topConResto, texto, DIAS_FIRME, lunesDe, foto, hayFoto, tendencia };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ResumenCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
