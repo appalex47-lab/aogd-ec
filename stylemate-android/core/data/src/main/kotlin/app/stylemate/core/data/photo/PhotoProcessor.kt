@@ -44,6 +44,8 @@ data class ProcessedPhoto(
     val millis: Long,
     val width: Int?,
     val height: Int?,
+    /** PNG opaco con la foto completa en el mismo lienzo que [processed]; sirve para restaurar zonas al corregir a mano. */
+    val restoreBase: Uri? = null,
 )
 
 /**
@@ -107,19 +109,34 @@ class PhotoProcessor(
                 val crop = CanvasLayout.padded(scaledBox, full.width, full.height, pad = max(3, (full.width * 0.004).roundToInt()))
                 val cropped = Bitmap.createBitmap(crop.width, crop.height, Bitmap.Config.ARGB_8888)
                 val result: Bitmap
+                var baseUri: Uri? = null
                 try {
                     cropped.setPixels(argb, crop.top * full.width + crop.left, full.width, 0, 0, crop.width, crop.height)
                     val place = CanvasLayout.fit(crop)
                     result = Bitmap.createBitmap(CanvasLayout.CANVAS, CanvasLayout.CANVAS, Bitmap.Config.ARGB_8888)
                     val dst = android.graphics.Rect(place.dx, place.dy, place.dx + place.drawWidth, place.dy + place.drawHeight)
                     Canvas(result).drawBitmap(cropped, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+                    // Base para "Restaurar": la foto completa, opaca, con la misma escala y posición que el recorte.
+                    baseUri = runCatching {
+                        val k = place.drawWidth.toFloat() / crop.width
+                        val base = Bitmap.createBitmap(CanvasLayout.CANVAS, CanvasLayout.CANVAS, Bitmap.Config.ARGB_8888)
+                        try {
+                            val opaque = Bitmap.createBitmap(full.width, full.height, Bitmap.Config.ARGB_8888)
+                            try {
+                                opaque.setPixels(IntArray(full.width * full.height) { fullPx.argb[it] or (0xFF shl 24) }, 0, full.width, 0, 0, full.width, full.height)
+                                val left = place.dx - crop.left * k; val top = place.dy - crop.top * k
+                                Canvas(base).drawBitmap(opaque, null, android.graphics.RectF(left, top, left + full.width * k, top + full.height * k), Paint(Paint.FILTER_BITMAP_FLAG))
+                            } finally { opaque.recycle() }
+                            photos.stagePng(base)
+                        } finally { base.recycle() }
+                    }.getOrNull()
                 } finally { cropped.recycle() }
 
                 onStage(ProcessingStage.FINISHING)
                 val uri = try { photos.stagePng(result) } finally { result.recycle() }
                 val report = QualityReport.of(imageFindings + chosen.findings)
                 val status = if (report.level == QualityLevel.ADEQUATE) ProcessingStatus.PROCESSED else ProcessingStatus.PROCESSED_WITH_WARNINGS
-                ProcessedPhoto(source, uri, status, report, chosen.provider, attempts, elapsed(t0), CanvasLayout.CANVAS, CanvasLayout.CANVAS)
+                ProcessedPhoto(source, uri, status, report, chosen.provider, attempts, elapsed(t0), CanvasLayout.CANVAS, CanvasLayout.CANVAS, baseUri)
             } finally { work.recycle() }
         } finally { full.recycle() }
     }

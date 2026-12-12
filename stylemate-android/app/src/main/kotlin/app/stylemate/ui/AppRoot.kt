@@ -51,9 +51,11 @@ object Routes {
     const val NEW_ACCESSORY = "newAccessory?photo={photo}"
     const val ACCESSORY = "accessory/{id}"
     const val REVIEW = "review"
+    const val EDIT_PHOTO = "editPhoto?processed={processed}&base={base}"
 
     fun newGarment(photo: Uri, processed: Uri? = null) = "newGarment?photo=${Uri.encode(photo.toString())}&processed=${processed?.let { Uri.encode(it.toString()) }.orEmpty()}"
     fun reviewPhoto(photo: Uri) = "reviewPhoto?photo=${Uri.encode(photo.toString())}"
+    fun editPhoto(processed: Uri, base: Uri?) = "editPhoto?processed=${Uri.encode(processed.toString())}&base=${base?.let { Uri.encode(it.toString()) }.orEmpty()}"
     fun detail(id: String) = "garment/$id"
     fun edit(id: String) = "garment/$id/edit"
     fun newAccessory(photo: Uri) = "newAccessory?photo=${Uri.encode(photo.toString())}"
@@ -108,11 +110,27 @@ private fun AppNavigation() {
         composable(
             Routes.REVIEW_PHOTO,
             arguments = listOf(navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null }),
-        ) {
+        ) { entry ->
+            val edited by entry.savedStateHandle.getStateFlow<String?>("edited", null).collectAsStateWithLifecycle()
             PhotoReviewScreen(
+                editedUri = edited?.let { Uri.parse(it) },
+                onEditedConsumed = { entry.savedStateHandle["edited"] = null },
+                onEdit = { processed, base -> nav.navigate(Routes.editPhoto(processed, base)) },
                 onUse = { photo, processed -> nav.navigate(Routes.newGarment(photo, processed)) { popUpTo(Routes.REVIEW_PHOTO) { inclusive = true } } },
                 onRetake = { nav.navigate(Routes.CAMERA) { popUpTo(Routes.REVIEW_PHOTO) { inclusive = true } } },
                 onClose = { nav.popBackStack() },
+            )
+        }
+        composable(
+            Routes.EDIT_PHOTO,
+            arguments = listOf(
+                navArgument("processed") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("base") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) {
+            app.stylemate.ui.photo.EditPhotoScreen(
+                onCancel = { nav.popBackStack() },
+                onDone = { uri -> nav.previousBackStackEntry?.savedStateHandle?.set("edited", uri.toString()); nav.popBackStack() },
             )
         }
         composable(

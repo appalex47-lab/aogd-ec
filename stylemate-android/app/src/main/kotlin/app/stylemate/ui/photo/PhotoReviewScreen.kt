@@ -51,6 +51,7 @@ data class PhotoReviewState(
     val stage: ProcessingStage? = ProcessingStage.PREPARING,
     val result: ProcessedPhoto? = null,
     val error: String? = null,
+    val edited: Boolean = false,
 )
 
 @HiltViewModel
@@ -62,6 +63,11 @@ class PhotoReviewViewModel @Inject constructor(saved: SavedStateHandle, private 
     var removeHanger: Boolean = true
         private set
     fun setRemoveHanger(v: Boolean) { removeHanger = v; run() }
+
+    /** Aplica el recorte corregido a mano; la foto original no se toca. */
+    fun applyEdited(uri: Uri) {
+        _state.update { st -> st.result?.let { r -> st.copy(result = r.copy(processed = uri, status = if (r.status == ProcessingStatus.ORIGINAL_ONLY) ProcessingStatus.PROCESSED_WITH_WARNINGS else r.status), edited = true) } ?: st }
+    }
 
     init { run() }
 
@@ -85,10 +91,11 @@ class PhotoReviewViewModel @Inject constructor(saved: SavedStateHandle, private 
 }
 
 @Composable
-fun PhotoReviewScreen(onUse: (photo: Uri, processed: Uri?) -> Unit, onRetake: () -> Unit, onClose: () -> Unit, vm: PhotoReviewViewModel = hiltViewModel()) {
+fun PhotoReviewScreen(editedUri: Uri?, onEditedConsumed: () -> Unit, onEdit: (processed: Uri, base: Uri?) -> Unit, onUse: (photo: Uri, processed: Uri?) -> Unit, onRetake: () -> Unit, onClose: () -> Unit, vm: PhotoReviewViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val source = vm.source
     val guide = rememberPhotoGuide()
+    androidx.compose.runtime.LaunchedEffect(editedUri) { if (editedUri != null) { vm.applyEdited(editedUri); onEditedConsumed() } }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
         TextButton(onClose) { Text("✕ Cancelar") }
         Text("Tu fotografía", style = MaterialTheme.typography.headlineMedium)
@@ -107,13 +114,13 @@ fun PhotoReviewScreen(onUse: (photo: Uri, processed: Uri?) -> Unit, onRetake: ()
                     secondary = "Tomar otra" to onRetake, tertiary = "Reintentar" to vm::run,
                 )
             }
-            s.result != null -> Result(s.result!!, source, vm.removeHanger, vm::setRemoveHanger, onUse, onRetake, vm::run)
+            s.result != null -> Result(s.result!!, s.edited, onEdit, source, vm.removeHanger, vm::setRemoveHanger, onUse, onRetake, vm::run)
         }
     }
 }
 
 @Composable
-private fun Result(r: ProcessedPhoto, source: Uri?, removeHanger: Boolean, onRemoveHanger: (Boolean) -> Unit, onUse: (Uri, Uri?) -> Unit, onRetake: () -> Unit, onRetry: () -> Unit) {
+private fun Result(r: ProcessedPhoto, edited: Boolean, onEdit: (Uri, Uri?) -> Unit, source: Uri?, removeHanger: Boolean, onRemoveHanger: (Boolean) -> Unit, onUse: (Uri, Uri?) -> Unit, onRetake: () -> Unit, onRetry: () -> Unit) {
     val processed = r.processed
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
@@ -132,6 +139,8 @@ private fun Result(r: ProcessedPhoto, source: Uri?, removeHanger: Boolean, onRem
         Text("Quitar el gancho si se ve", modifier = Modifier.weight(1f))
         androidx.compose.material3.Switch(checked = removeHanger, onCheckedChange = onRemoveHanger)
     }
+    if (edited) Text("Corregida a mano. Si cambias el interruptor, se vuelve a recortar y se pierde la corrección.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+    if (processed != null) OutlinedButton({ onEdit(processed, r.restoreBase) }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Corregir imagen") }
     Text(
         when (r.quality.level) {
             QualityLevel.ADEQUATE -> if (processed != null) "Se ve bien." else "Calidad adecuada."
