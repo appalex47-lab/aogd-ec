@@ -107,3 +107,28 @@ class PublishedCatalogTest {
         assertTrue(TrendCatalog.compareVersions(published.version, TrendCatalog.fromResources().version) >= 0)
     }
 }
+
+class AiTextTest {
+    @Test fun `el texto para la IA solo lleva descripciones genericas`() {
+        val shirt = piece("id-secreto-1", GarmentCategory.TOP, "OXFORD_SHIRT", 0x1F2A44, pattern = Pattern.STRIPES, material = Material.COTTON)
+        val jeans = bottom("id-secreto-2", "JEANS", C.DENIM)
+        val text = AiPrompt.outfit(listOf(shirt, jeans), catalog, "Oficina", "22 °C, sin lluvia")
+        assertTrue("azul marino" in text && "rayas" in text && "algodón" in text && "Oficina" in text)
+        assertTrue("id-secreto" !in text)
+    }
+
+    @Test fun `solicitud valida para Cohere v2`() {
+        val j = kotlinx.serialization.json.Json.parseToJsonElement(CohereProtocol.request("m", "hola")).let { it as kotlinx.serialization.json.JsonObject }
+        assertEquals("\"m\"", j["model"].toString()); assertTrue(j["messages"].toString().contains("\"role\":\"user\""))
+    }
+
+    @Test fun `respuestas y errores`() {
+        val ok = """{"id":"x","finish_reason":"COMPLETE","message":{"role":"assistant","content":[{"type":"text","text":"Se ve bien."}]}}"""
+        assertEquals(CohereProtocol.Reply.Text("Se ve bien."), CohereProtocol.parse(200, ok))
+        assertTrue(CohereProtocol.parse(401, "{}") is CohereProtocol.Reply.Error)
+        assertTrue((CohereProtocol.parse(429, "{}") as CohereProtocol.Reply.Error).userMessage.contains("límite"))
+        assertTrue(CohereProtocol.parse(200, "no json") is CohereProtocol.Reply.Error)
+        assertTrue(CohereProtocol.parse(500, """{"message":"fallo"}""") is CohereProtocol.Reply.Error)
+        assertTrue(CohereProtocol.parse(200, """{"message":{"content":[]}}""") is CohereProtocol.Reply.Error)
+    }
+}

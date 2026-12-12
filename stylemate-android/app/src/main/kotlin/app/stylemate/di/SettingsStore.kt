@@ -43,6 +43,14 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val trendsUrl: Flow<String> = context.dataStore.data.map { it[trendsUrlKey].orEmpty() }
     suspend fun setTrendsUrl(value: String) { context.dataStore.edit { it[trendsUrlKey] = value.trim() } }
 
+    private val aiEnabledKey = booleanPreferencesKey("ai_enabled")
+    private val aiModelKey = androidx.datastore.preferences.core.stringPreferencesKey("ai_model")
+    /** La IA opcional está apagada por defecto; solo con esto activo y una clave guardada aparece el botón. */
+    val aiEnabled: Flow<Boolean> = context.dataStore.data.map { it[aiEnabledKey] ?: false }
+    suspend fun setAiEnabled(v: Boolean) { context.dataStore.edit { it[aiEnabledKey] = v } }
+    val aiModel: Flow<String> = context.dataStore.data.map { it[aiModelKey].orEmpty() }
+    suspend fun setAiModel(v: String) { context.dataStore.edit { it[aiModelKey] = v.trim() } }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[onboardingKey] ?: false }
 
     suspend fun setOnboardingCompleted(value: Boolean) {

@@ -109,7 +109,13 @@ data class CreateUiState(
     val hair: HairInput = HairInput(),
     /** Las propuestas incluyen el ajuste por tus calificaciones. */
     val learning: Boolean = false,
+    /** IA opcional lista (activada y con clave). Solo entonces aparece el botón. */
+    val aiReady: Boolean = false,
+    /** Explicación por propuesta: null = cargando, texto, o error. */
+    val aiText: Map<Set<String>, AiResult> = emptyMap(),
 )
+
+sealed interface AiResult { data object Loading : AiResult; data class Text(val text: String) : AiResult; data class Error(val message: String) : AiResult }
 
 @HiltViewModel
 class CreateViewModel @Inject constructor(
@@ -122,6 +128,8 @@ class CreateViewModel @Inject constructor(
     private val weatherService: WeatherService,
     private val settings: SettingsStore,
     private val trendStore: app.stylemate.di.TrendStore,
+    private val aiKeys: app.stylemate.ai.AiKeyStore,
+    private val cohere: app.stylemate.ai.CohereClient,
 ) : ViewModel() {
     private val engine = OutfitEngine()
     private val _state = MutableStateFlow(CreateUiState())
@@ -189,6 +197,33 @@ class CreateViewModel @Inject constructor(
         }
     }
     fun setShowNotRecommended(v: Boolean) { _state.update { it.copy(showNotRecommended = v) }; refreshAlternatives() }
+
+    fun refreshAi() {
+        viewModelScope.launch {
+            val ready = settings.aiEnabled.first() && aiKeys.has()
+            _state.update { it.copy(aiReady = ready) }
+        }
+    }
+
+    fun explainWithAi(p: Proposal) {
+        val key = p.pieceIds
+        if (_state.value.aiText[key] is AiResult.Loading) return
+        _state.update { it.copy(aiText = it.aiText + (key to AiResult.Loading)) }
+        viewModelScope.launch {
+            val w = _state.value.usedWeather
+            val weatherLine = w?.let { x ->
+                val t = (x.feelsLikeC ?: x.tempC)?.let { v -> "${kotlin.math.round(v).toInt()} °C" }
+                listOfNotNull(t, if (x.rainProbability >= 0.5) "con lluvia" else null, if (x.windKmh >= 30) "viento fuerte" else null).joinToString(", ").ifBlank { null }
+            }
+            val prompt = app.stylemate.core.model.engine.AiPrompt.outfit(p.pieces, catalog, _state.value.occasion.labelEs, weatherLine)
+            val reply = cohere.ask(settings.aiModel.first(), prompt)
+            val result = when (reply) {
+                is app.stylemate.core.model.engine.CohereProtocol.Reply.Text -> AiResult.Text(reply.text)
+                is app.stylemate.core.model.engine.CohereProtocol.Reply.Error -> AiResult.Error(reply.userMessage)
+            }
+            _state.update { it.copy(aiText = it.aiText + (key to result)) }
+        }
+    }
 
     fun generate(regenerate: Boolean = false) {
         if (_state.value.loading) return
@@ -278,6 +313,7 @@ class CreateViewModel @Inject constructor(
 @Composable
 fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.refreshAi() }
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Crear outfit", style = MaterialTheme.typography.headlineMedium)
         Text("Las propuestas usan solo prendas y accesorios que tienes registrados y disponibles.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
@@ -363,7 +399,7 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
                 SectionTitle("Propuestas")
                 s.limitations.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(bottom = 8.dp)) }
                 s.proposals.forEach { p ->
-                    ProposalCard(p, s, onSave = vm::save, onSwap = vm::startSwap)
+                    ProposalCard(p, s, onSave = vm::save, onSwap = vm::startSwap, onAi = vm::explainWithAi)
                 }
                 OutlinedButton(onClick = { vm.generate(regenerate = true) }, enabled = !s.loading, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Regenerar") }
             }
@@ -410,7 +446,7 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boolean) -> Unit, onSwap: (Proposal, Piece) -> Unit) {
+private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boolean) -> Unit, onSwap: (Proposal, Piece) -> Unit, onAi: (Proposal) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val saved = p.pieceIds in s.saved
     Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -433,6 +469,20 @@ private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boole
                 Text(hair.first().reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
 
+            if (s.aiReady) {
+                when (val ai = s.aiText[p.pieceIds]) {
+                    null -> OutlinedButton(onClick = { onAi(p) }, modifier = Modifier.padding(top = 8.dp)) { Text("Explicar con IA") }
+                    AiResult.Loading -> Text("Consultando a la IA…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    is AiResult.Text -> Column(Modifier.padding(top = 8.dp)) {
+                        Text(ai.text, style = MaterialTheme.typography.bodyMedium)
+                        Text("Texto generado por IA (Cohere); puede equivocarse.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    is AiResult.Error -> Column(Modifier.padding(top = 8.dp)) {
+                        Text(ai.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { onAi(p) }) { Text("Reintentar") }
+                    }
+                }
+            }
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar por qué" else "¿Por qué esta propuesta?") }
             if (expanded) {
                 p.breakdown.forEach { c ->

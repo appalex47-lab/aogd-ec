@@ -531,3 +531,11 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Pendiente:** firma del archivo, y subir `review` a REVIEWED solo tras revisión de una estilista.
 
 **Alojamiento del catálogo:** Cloudflare Worker `stylemate-trends` (separado de `demanda-api`), código en `stylemate-android/server/trends-worker/`. Dirección: `https://stylemate-trends.appalex47.workers.dev/tendencias.json`. Para publicar una versión nueva: editar `tendencias.json`, regenerar `worker.js` con la misma plantilla y subirlo; la versión debe ser mayor.
+
+## IA opcional (Cohere) — v0.1
+
+- **Apagada por defecto.** Se activa en Perfil › IA opcional (Cohere): la persona pega su propia clave, la app la guarda cifrada (AES-GCM con llave del Android Keystore; `allowBackup=false`, y el respaldo propio solo incluye base de datos y fotos), y enciende el interruptor tras un aviso de consentimiento. La clave nunca va en el APK.
+- **Qué hace:** botón «Explicar con IA» en cada propuesta. Redacta 3–4 frases. **No decide, no puntúa ni cambia el outfit**: la IA nunca anula al motor ni a la persona.
+- **Qué se envía** (solo al pulsar): tipo de prenda (nombre del catálogo), color más cercano de la paleta, estampado si no es liso, material, ocasión y clima en una línea. **Nunca:** fotos, nombres o notas escritos por la persona, ubicación, perfil, identificadores. Hay una prueba que lo verifica.
+- **Llamada:** `POST https://api.cohere.com/v2/chat`, modelo por defecto `command-a-03-2025` (editable). Errores 401/403/404/429 con mensajes claros.
+- **Límites conocidos:** las claves de prueba de Cohere son gratuitas pero no se permiten para uso de producción o comercial y tienen límites por minuto. El nombre del modelo por defecto y el formato de respuesta se tomaron de la documentación de Cohere, pero **no se probaron con una clave real**. El texto generado puede equivocarse y la pantalla lo avisa.

@@ -162,9 +162,12 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, 
         Text("Elige las tendencias que te gustan y las usaremos como un pequeño empujón al armar tus outfits con la ropa que ya tienes.", style = MaterialTheme.typography.bodyMedium)
         androidx.compose.material3.OutlinedButton(onClick = onOpenTrends, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ver tendencias") }
 
+        SectionTitle("IA opcional (Cohere)")
+        AiSection()
+
         SectionTitle("Privacidad")
         Text(
-            "Tus fotos, prendas y perfil se guardan solo en este teléfono. La app no envía fotografías a ningún servicio externo. Lo único que sale del teléfono es, si tú lo activas en Crear, tu ubicación aproximada para consultar el clima.",
+            "Tus fotos, prendas y perfil se guardan solo en este teléfono. La app no envía fotografías a ningún servicio externo. Lo único que sale del teléfono es, si tú lo activas, tu ubicación aproximada para consultar el clima y, si activas la IA opcional, un texto con el tipo, color y material de las prendas del outfit que pidas explicar.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
