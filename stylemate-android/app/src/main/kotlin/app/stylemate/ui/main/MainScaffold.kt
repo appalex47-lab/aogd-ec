@@ -26,6 +26,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxWidth
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,10 +65,66 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     PROFILE("Perfil", Icons.Filled.Person),
 }
 
+data class HomeWeather(
+    val reading: app.stylemate.core.model.engine.Weather? = null,
+    val at: Long = 0,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val askConsent: Boolean = false,
+    val askPermission: Boolean = false,
+    val declined: Boolean = false,
+)
+
 @HiltViewModel
-class HomeViewModel @Inject constructor(wardrobe: WardrobeRepository, profiles: ProfileRepository) : ViewModel() {
+class HomeViewModel @Inject constructor(
+    wardrobe: WardrobeRepository, profiles: ProfileRepository,
+    private val weatherService: app.stylemate.core.data.weather.WeatherService,
+    private val settings: app.stylemate.di.SettingsStore,
+) : ViewModel() {
     val garmentCount: StateFlow<Int> = wardrobe.observeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val name: StateFlow<String?> = profiles.observeProfile().map { it?.displayName }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _weather = kotlinx.coroutines.flow.MutableStateFlow(HomeWeather())
+    val weather: StateFlow<HomeWeather> = _weather
+
+    /** Al abrir Inicio: solo lee el clima si ya hay consentimiento y permiso; no pide nada por sí solo. */
+    fun loadIfReady() {
+        val st = _weather.value
+        if (st.reading != null || st.busy || st.declined) return
+        viewModelScope.launch { if (settings.weatherConsent.first() && weatherService.hasLocationPermission()) fetch() }
+    }
+
+    /** Botón del usuario: pide consentimiento y permiso la primera vez. */
+    fun enable() {
+        _weather.update { it.copy(declined = false, error = null) }
+        viewModelScope.launch {
+            when {
+                !settings.weatherConsent.first() -> _weather.update { it.copy(askConsent = true) }
+                !weatherService.hasLocationPermission() -> _weather.update { it.copy(askPermission = true) }
+                else -> fetch()
+            }
+        }
+    }
+    fun acceptConsent() { viewModelScope.launch { settings.setWeatherConsent(true); _weather.update { it.copy(askConsent = false) }; enable() } }
+    fun dismissConsent() = _weather.update { it.copy(askConsent = false) }
+    fun permissionLaunched() = _weather.update { it.copy(askPermission = false) }
+    fun permissionResult(granted: Boolean) {
+        if (granted) viewModelScope.launch { fetch() } else _weather.update { it.copy(error = "Sin el permiso de ubicación no puedo mostrar el clima.") }
+    }
+    fun hide() = _weather.update { it.copy(reading = null, declined = true, error = null) }
+
+    private suspend fun fetch() {
+        _weather.update { it.copy(busy = true, error = null) }
+        try {
+            val r = weatherService.current()
+            _weather.update { it.copy(busy = false, reading = r.weather, at = r.fetchedAt) }
+        } catch (e: app.stylemate.core.data.weather.WeatherException) {
+            _weather.update { it.copy(busy = false, error = e.message) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+        } catch (e: Exception) {
+            _weather.update { it.copy(busy = false, error = "No pude leer el clima ahora. Intenta de nuevo en un rato.") }
+        }
+    }
 }
 
 /** Barra inferior con los cinco destinos del PRD §4. La pestaña activa sobrevive a la navegación al detalle. */
@@ -94,7 +155,7 @@ fun MainScaffold(
     ) { padding ->
         val modifier = Modifier.padding(padding).fillMaxSize()
         when (Tab.entries[tab]) {
-            Tab.HOME -> HomeScreen(onGoToWardrobe = { tab = Tab.WARDROBE.ordinal }, modifier = modifier)
+            Tab.HOME -> HomeScreen(onGoToWardrobe = { tab = Tab.WARDROBE.ordinal }, onGoToCreate = { tab = Tab.CREATE.ordinal }, modifier = modifier)
             Tab.WARDROBE -> {
                 var showAccessories by rememberSaveable { mutableStateOf(false) }
                 Column(modifier) {
@@ -114,11 +175,12 @@ fun MainScaffold(
 }
 
 @Composable
-private fun HomeScreen(onGoToWardrobe: () -> Unit, modifier: Modifier, vm: HomeViewModel = hiltViewModel()) {
+private fun HomeScreen(onGoToWardrobe: () -> Unit, onGoToCreate: () -> Unit, modifier: Modifier, vm: HomeViewModel = hiltViewModel()) {
     val count by vm.garmentCount.collectAsStateWithLifecycle()
     val name by vm.name.collectAsStateWithLifecycle()
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (name != null) "Hola, $name" else "Hola", style = MaterialTheme.typography.displaySmall)
+        WeatherCard(vm, count > 0, onGoToCreate)
         Spacer(Modifier.height(4.dp))
         if (count == 0) {
             Text("Tu armario está vacío", style = MaterialTheme.typography.titleLarge)
@@ -131,5 +193,52 @@ private fun HomeScreen(onGoToWardrobe: () -> Unit, modifier: Modifier, vm: HomeV
             )
         }
         Button(onClick = onGoToWardrobe) { Text(if (count == 0) "Agregar mi primera prenda" else "Ver mi armario") }
+    }
+}
+
+@Composable
+private fun WeatherCard(vm: HomeViewModel, canCreate: Boolean, onGoToCreate: () -> Unit) {
+    val st by vm.weather.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadIfReady() }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { vm.permissionResult(it) }
+    androidx.compose.runtime.LaunchedEffect(st.askPermission) {
+        if (st.askPermission) { vm.permissionLaunched(); launcher.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION) }
+    }
+    if (st.askConsent) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = vm::dismissConsent,
+            title = { Text("Clima de tu ubicación") },
+            text = { Text("Para mostrar el clima, la app enviará tu ubicación aproximada (redondeada a unos 10 km) al servicio gratuito Open-Meteo. No se envía nada más: ni fotos, ni prendas, ni tu nombre. No guardamos tu ubicación. Puedes desactivarlo en Perfil.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = vm::acceptConsent) { Text("Permitir") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = vm::dismissConsent) { Text("Ahora no") } },
+        )
+    }
+    val w = st.reading
+    val summary = remember(w) { w?.let { app.stylemate.core.model.engine.WeatherAdvice.summarize(it) } }
+    if (st.declined) return
+    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            when {
+                st.busy -> Text("Leyendo el clima de tu ubicación…", style = MaterialTheme.typography.bodyMedium)
+                summary != null && w != null -> {
+                    Text("Hoy: ${summary.headline}", style = MaterialTheme.typography.titleLarge)
+                    if (w.minC != null && w.maxC != null) Text("Entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C · lluvia ${(w.rainProbability * 100).toInt()} %", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                    summary.tips.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (canCreate) androidx.compose.material3.TextButton(onClick = onGoToCreate) { Text("Crear outfit para hoy") }
+                        androidx.compose.material3.TextButton(onClick = vm::enable) { Text("Actualizar") }
+                        androidx.compose.material3.TextButton(onClick = vm::hide) { Text("Ocultar") }
+                    }
+                }
+                else -> {
+                    Text("¿Cómo está el clima hoy?", style = MaterialTheme.typography.titleMedium)
+                    Text(st.error ?: "Te digo qué esperar y cómo vestir, según tu ubicación aproximada. Se pide permiso solo una vez.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        androidx.compose.material3.Button(onClick = vm::enable) { Text(if (st.error != null) "Reintentar" else "Ver el clima de hoy") }
+                        androidx.compose.material3.TextButton(onClick = vm::hide) { Text("Ahora no") }
+                    }
+                }
+            }
+        }
     }
 }

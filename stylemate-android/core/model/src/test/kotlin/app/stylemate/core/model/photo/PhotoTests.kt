@@ -1,5 +1,6 @@
 package app.stylemate.core.model.photo
 
+import app.stylemate.core.model.engine.WeatherAdvice
 import java.util.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -346,5 +347,21 @@ class WandTest {
         val drop = Wand.islands(px, W, H, 0.10)
         assertTrue(drop[3 * W + 16]); assertTrue(!drop[25 * W + 10])
         assertTrue(drop.count { it } == 9)
+    }
+}
+
+class WeatherAdviceTest {
+    @Test fun `calor sin lluvia no sugiere paraguas`() {
+        val s = WeatherAdvice.summarize(app.stylemate.core.model.engine.Weather(feelsLikeC = 32.0, rainProbability = 0.1))!!
+        assertTrue(s.headline.contains("32") && s.headline.contains("mucho calor"))
+        assertTrue(s.tips.none { it.contains("paraguas") })
+    }
+    @Test fun `lluvia alta y gran variacion generan avisos`() {
+        val w = app.stylemate.core.model.engine.Weather(feelsLikeC = 12.0, minC = 6.0, maxC = 20.0, rainProbability = 0.7, windKmh = 35.0)
+        val s = WeatherAdvice.summarize(w, maxTips = 6)!!
+        assertTrue(s.tips.any { it.contains("llover") }); assertTrue(s.tips.any { it.contains("capas que puedas quitar") }); assertTrue(s.tips.any { it.contains("Viento") })
+    }
+    @Test fun `sin temperatura no hay resumen`() {
+        assertEquals(null, WeatherAdvice.summarize(app.stylemate.core.model.engine.Weather()))
     }
 }
