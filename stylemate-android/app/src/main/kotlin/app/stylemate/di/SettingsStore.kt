@@ -33,6 +33,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val photoGuideSeen: Flow<Boolean> = context.dataStore.data.map { it[photoGuideKey] ?: false }
     suspend fun setPhotoGuideSeen() { context.dataStore.edit { it[photoGuideKey] = true } }
 
+    private val trendsKey = androidx.datastore.preferences.core.stringSetPreferencesKey("selected_trends")
+    /** Ids de tendencias que la persona eligió seguir. Vacío = ninguna influye. */
+    val selectedTrends: Flow<Set<String>> = context.dataStore.data.map { it[trendsKey].orEmpty() }
+    suspend fun toggleTrend(id: String) { context.dataStore.edit { val cur = it[trendsKey].orEmpty(); it[trendsKey] = if (id in cur) cur - id else cur + id } }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[onboardingKey] ?: false }
 
     suspend fun setOnboardingCompleted(value: Boolean) {

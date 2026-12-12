@@ -503,3 +503,12 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - Los demás perfiles (femeninas, mezcla, sin preferencia, prefiero no decir) **no filtran**. No existe etiqueta `masculine_coded`: casi todo lo que no está marcado lo usan también las mujeres; si surge un caso, se agrega al catálogo.
 - Es una preferencia de la persona, no una deducción: la app no pregunta ni infiere género ni edad. Se puede cambiar en Perfil y nunca limita lo que se puede registrar en el armario.
 - Los ejemplos del armario de prueba respetan este perfil al cargarse.
+
+## Tendencias (catálogo local, v0.1.0 — borrador)
+
+- **Fuente de datos:** `catalogs/tendencias.json`. Cada tendencia define colores, estampados, materiales, texturas, cortes y/o subcategorías; trae vigencia (temporada) o es permanente (EVERGREEN), fuentes y estado de revisión.
+- **Estado:** todas las entradas están en `DRAFT`: compiladas de prensa de moda internacional (diciembre 2026), **sin revisión de estilista**. Las fuentes no coinciden en el color dominante de primavera-verano 2027; no se verificó contra archivos de pasarela. No se obtuvo el detalle de otoño-invierno 2027/28. Las permanentes son criterio editorial, sin fuente externa.
+- **Afinidad pieza–tendencia:** promedio de las dimensiones que la tendencia define y la prenda tiene. Color: ΔE76 ≤ 18 → 1.0; ≤ 30 → 0.5; si no, 0. Las demás: pertenencia. Una prenda "encaja" con ≥ 0.5.
+- **Afinidad outfit:** mejor tendencia elegida; suma de afinidades de las prendas ÷ 3, acotada a 0–1.
+- **Efecto en el motor:** solo con tendencias que la persona eligió. Suma hasta `+0.15 × afinidad` al criterio Preferencias (≈ +0.015 del total). Solo bonifica: no penaliza ni excluye. Sin tendencias elegidas no hay efecto. **Pendiente de calibrar** con outfits reales.
+- **Privacidad:** todo ocurre en el teléfono; no se envía nada.

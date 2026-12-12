@@ -79,6 +79,8 @@ data class StyleRequest(
     val learnedSignal: Double = 0.0,
     /** Señales aprendidas por dimensión (colores, calzado, accesorios, pares); se evalúan por candidato (§9.1). */
     val signals: PreferenceSignals = PreferenceSignals.EMPTY,
+    /** Tendencias vigentes que la persona eligió; vacío = no influyen. Suman como máximo +0.15 al criterio Preferencias. */
+    val trends: List<Trend> = emptyList(),
 ) {
     val band: IntRange
         get() = requestedFormality?.let { (it - 1).coerceAtLeast(1)..(it + 1).coerceAtMost(5) } ?: occasion.min..occasion.max

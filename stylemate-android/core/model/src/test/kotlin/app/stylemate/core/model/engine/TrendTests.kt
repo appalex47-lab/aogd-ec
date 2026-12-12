@@ -1,0 +1,76 @@
+package app.stylemate.core.model.engine
+
+import app.stylemate.core.model.*
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class TrendCatalogTest {
+    private val trends = TrendCatalog.fromResources()
+
+    @Test fun `todos los nombres de atributos existen en los enums y el catalogo`() {
+        val subs = catalog.items.map { it.code }.toSet()
+        trends.items.forEach { t ->
+            t.patterns.forEach { Pattern.valueOf(it) }
+            t.materials.forEach { Material.valueOf(it) }
+            t.textures.forEach { Texture.valueOf(it) }
+            t.fits.forEach { Fit.valueOf(it) }
+            t.styles.forEach { StyleCode.valueOf(it) }
+            t.subcategories.forEach { assertTrue(it in subs, "${t.id}: subcategoría desconocida $it") }
+            assertTrue(t.kind == "SEASONAL" || t.kind == "EVERGREEN", t.id)
+            assertTrue(t.colors.isNotEmpty() || t.patterns.isNotEmpty() || t.materials.isNotEmpty() || t.textures.isNotEmpty() ||
+                t.fits.isNotEmpty() || t.subcategories.isNotEmpty(), "${t.id} no define nada")
+        }
+    }
+
+    @Test fun `las de temporada traen fuente y vigencia, ninguna se marca revisada sin estilista`() {
+        trends.items.filter { !it.isEvergreen }.forEach {
+            assertTrue(it.sources.isNotEmpty() && it.sources.all { s -> s.url.startsWith("https://") }, it.id)
+            assertTrue(it.validFrom != null && it.validTo != null, it.id)
+        }
+        assertTrue(trends.items.none { it.isReviewed })
+    }
+
+    @Test fun `vigencia por fecha`() {
+        val dec = trends.active(LocalDate.parse("2026-12-12")).map { it.id }
+        assertTrue("fw26-morados" in dec && "ev-minimalista" in dec && "ss27-sandalias" !in dec)
+        val jun = trends.active(LocalDate.parse("2027-06-01")).map { it.id }
+        assertTrue("ss27-sandalias" in jun && "fw26-morados" !in jun)
+    }
+}
+
+class TrendMatcherTest {
+    private val trends = TrendCatalog.fromResources()
+
+    @Test fun `color cercano puntua alto y lejano cero`() {
+        val t = trends["ss27-cobalto-acuatico"]!!
+        assertEquals(1.0, TrendMatcher.pieceScore(top("a", "TSHIRT", 0x0047AB), t))
+        assertEquals(0.0, TrendMatcher.pieceScore(top("b", "TSHIRT", 0xC62828), t))
+    }
+
+    @Test fun `subcategoria y estampado`() {
+        assertEquals(1.0, TrendMatcher.pieceScore(piece("s", GarmentCategory.FOOTWEAR, "SANDALS_CASUAL", null), trends["ss27-sandalias"]!!))
+        assertEquals(0.0, TrendMatcher.pieceScore(shoes("s2", "RUNNING", null), trends["ss27-sandalias"]!!))
+        assertEquals(1.0, TrendMatcher.pieceScore(piece("c", GarmentCategory.TOP, "CASUAL_SHIRT", null, pattern = Pattern.CHECK), trends["fw26-cuadros"]!!))
+    }
+
+    @Test fun `sin datos que comparar no puntua`() {
+        assertEquals(0.0, TrendMatcher.pieceScore(top("x", "TSHIRT", null), trends["ss27-cobalto-acuatico"]!!))
+    }
+
+    @Test fun `sin tendencias elegidas no hay efecto y con ellas sube el outfit que encaja`() {
+        val wardrobe = listOf(
+            top("cobalt", "TSHIRT", 0x0047AB), top("gray", "TSHIRT", 0x8A8A8A),
+            bottom("jeans", "JEANS", C.DENIM), shoes("sn", "SNEAKERS_CASUAL", C.WHITE),
+        )
+        val req = StyleRequest(occasion = Occasion.EVERYDAY, weather = Weather(feelsLikeC = 22.0))
+        val base = generate(wardrobe, req)
+        assertEquals(base.proposals.map { it.total }, generate(wardrobe, req.copy(trends = emptyList())).proposals.map { it.total })
+        val withTrend = generate(wardrobe, req.copy(trends = listOf(trends["ss27-cobalto-acuatico"]!!)))
+        fun total(r: GenerationResult, id: String) = r.proposals.first { id in it.pieceIds }.total
+        assertTrue(total(withTrend, "cobalt") > total(base, "cobalt"))
+        val diff = total(withTrend, "cobalt") - total(base, "cobalt")
+        assertTrue(diff <= 0.0151, "efecto acotado: $diff")
+    }
+}

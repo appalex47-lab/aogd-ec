@@ -1,0 +1,443 @@
+kotlin version: 2.0.21
+error message: org.jetbrains.kotlin.backend.common.CompilationException: Back-end: Please report this problem https://kotl.in/issue
+/home/user/aogd-ec/stylemate-android/core/model/src/main/kotlin/app/stylemate/core/model/engine/Trends.kt:21:1
+Problem with `@Serializable
+data class Trend {
+  constructor(id: String, nameEs: String, summaryEs: String, kind: String, validFrom: String? = null, validTo: String? = null, colors: List<TrendColor> = emptyList<TrendColor>(), patterns: List<String> = emptyList<String>(), materials: List<String> = emptyList<String>(), textures: List<String> = emptyList<String>(), fits: List<String> = emptyList<String>(), subcategories: List<String> = emptyList<String>(), styles: List<String> = emptyList<String>(), sources: List<TrendSource> = emptyList<TrendSource>(), review: String = "DRAFT") /* primary */ {
+    super/*Any*/()
+    /* <init>() */
+
+  }
+
+  val id: String
+    field = id
+    get
+
+  @SerialName(value = "name_es")
+  val nameEs: String
+    field = nameEs
+    get
+
+  @SerialName(value = "summary_es")
+  val summaryEs: String
+    field = summaryEs
+    get
+
+  val kind: String
+    field = kind
+    get
+
+  @SerialName(value = "valid_from")
+  val validFrom: String?
+    field = validFrom
+    get
+
+  @SerialName(value = "valid_to")
+  val validTo: String?
+    field = validTo
+    get
+
+  val colors: List<TrendColor>
+    field = colors
+    get
+
+  val patterns: List<String>
+    field = patterns
+    get
+
+  val materials: List<String>
+    field = materials
+    get
+
+  val textures: List<String>
+    field = textures
+    get
+
+  val fits: List<String>
+    field = fits
+    get
+
+  val subcategories: List<String>
+    field = subcategories
+    get
+
+  val styles: List<String>
+    field = styles
+    get
+
+  val sources: List<TrendSource>
+    field = sources
+    get
+
+  val review: String
+    field = review
+    get
+
+  val isEvergreen: Boolean
+    get(): Boolean {
+      return EQEQ(arg0 = <this>.<get-kind>(), arg1 = "EVERGREEN")
+    }
+
+  val isReviewed: Boolean
+    get(): Boolean {
+      return EQEQ(arg0 = <this>.<get-review>(), arg1 = "REVIEWED")
+    }
+
+  fun isActive(today: LocalDate): Boolean {
+    when {
+      <this>.<get-isEvergreen>() -> return true
+    }
+    val from: LocalDate? = { // BLOCK
+      val tmp0_safe_receiver: String? = <this>.<get-validFrom>()
+      when {
+        EQEQ(arg0 = tmp0_safe_receiver, arg1 = null) -> null
+        else -> tmp0_safe_receiver.let<String, @FlexibleNullability LocalDate?>(block = LocalDate::parse)
+      }
+    }
+    val to: LocalDate? = { // BLOCK
+      val tmp1_safe_receiver: String? = <this>.<get-validTo>()
+      when {
+        EQEQ(arg0 = tmp1_safe_receiver, arg1 = null) -> null
+        else -> tmp1_safe_receiver.let<String, @FlexibleNullability LocalDate?>(block = LocalDate::parse)
+      }
+    }
+    return when {
+      when {
+        EQEQ(arg0 = from, arg1 = null) -> true
+        else -> today.isBefore(p0 = from).not()
+      } -> when {
+        EQEQ(arg0 = to, arg1 = null) -> true
+        else -> today.isAfter(p0 = to).not()
+      }
+      else -> false
+    }
+  }
+
+  internal val patternSet: Set<Pattern>
+    field = <this>.<get-patterns>().mapNotNull<String, Pattern>(transform = local fun <anonymous>(it: String): Pattern? {
+      return <this>.runCatching<Trend, Pattern>(block = local fun Trend.<anonymous>(): Pattern {
+        return valueOf(value = it)
+      }
+).getOrNull()
+    }
+).toSet<Pattern>()
+    internal get
+
+  internal val materialSet: Set<Material>
+    field = <this>.<get-materials>().mapNotNull<String, Material>(transform = local fun <anonymous>(it: String): Material? {
+      return <this>.runCatching<Trend, Material>(block = local fun Trend.<anonymous>(): Material {
+        return valueOf(value = it)
+      }
+).getOrNull()
+    }
+).toSet<Material>()
+    internal get
+
+  internal val textureSet: Set<Texture>
+    field = <this>.<get-textures>().mapNotNull<String, Texture>(transform = local fun <anonymous>(it: String): Texture? {
+      return <this>.runCatching<Trend, Texture>(block = local fun Trend.<anonymous>(): Texture {
+        return valueOf(value = it)
+      }
+).getOrNull()
+    }
+).toSet<Texture>()
+    internal get
+
+  internal val fitSet: Set<Fit>
+    field = <this>.<get-fits>().mapNotNull<String, Fit>(transform = local fun <anonymous>(it: String): Fit? {
+      return <this>.runCatching<Trend, Fit>(block = local fun Trend.<anonymous>(): Fit {
+        return valueOf(value = it)
+      }
+).getOrNull()
+    }
+).toSet<Fit>()
+    internal get
+
+  internal val styleSet: Set<StyleCode>
+    field = <this>.<get-styles>().mapNotNull<String, StyleCode>(transform = local fun <anonymous>(it: String): StyleCode? {
+      return <this>.runCatching<Trend, StyleCode>(block = local fun Trend.<anonymous>(): StyleCode {
+        return valueOf(value = it)
+      }
+).getOrNull()
+    }
+).toSet<StyleCode>()
+    internal get
+
+  internal val labs: List<Lab>
+    field = <this>.<get-colors>().map<TrendColor, Lab>(transform = local fun <anonymous>(it: TrendColor): Lab {
+      return ColorLab.rgbToLab(rgb = it.<get-value>())
+    }
+)
+    internal get
+
+  companion object Companion {
+    private constructor() /* primary */ {
+      super/*Any*/()
+      /* <init>() */
+
+    }
+
+    fun serializer(): KSerializer<Trend>
+
+    /* fake */ override operator fun equals(other: Any?): Boolean
+
+    /* fake */ override fun hashCode(): Int
+
+    /* fake */ override fun toString(): String
+
+  }
+
+  @Deprecated(message = "This synthesized declaration should not be used directly", level = DeprecationLevel.HIDDEN)
+  object $serializer : GeneratedSerializer<Trend> {
+    private constructor() /* primary */ {
+      super/*Any*/()
+      /* <init>() */
+
+    }
+
+    override fun serialize(encoder: Encoder, value: Trend)
+
+    override fun deserialize(decoder: Decoder): Trend
+
+    override val descriptor: SerialDescriptor
+      override get
+
+    override fun childSerializers(): Array<KSerializer<*>>
+
+    /* fake */ override fun typeParametersSerializers(): Array<KSerializer<*>>
+
+    /* fake */ override operator fun equals(other: Any?): Boolean
+
+    /* fake */ override fun hashCode(): Int
+
+    /* fake */ override fun toString(): String
+
+  }
+
+  operator fun component1(): String {
+    return <this>.#id
+  }
+
+  operator fun component2(): String {
+    return <this>.#nameEs
+  }
+
+  operator fun component3(): String {
+    return <this>.#summaryEs
+  }
+
+  operator fun component4(): String {
+    return <this>.#kind
+  }
+
+  operator fun component5(): String? {
+    return <this>.#validFrom
+  }
+
+  operator fun component6(): String? {
+    return <this>.#validTo
+  }
+
+  operator fun component7(): List<TrendColor> {
+    return <this>.#colors
+  }
+
+  operator fun component8(): List<String> {
+    return <this>.#patterns
+  }
+
+  operator fun component9(): List<String> {
+    return <this>.#materials
+  }
+
+  operator fun component10(): List<String> {
+    return <this>.#textures
+  }
+
+  operator fun component11(): List<String> {
+    return <this>.#fits
+  }
+
+  operator fun component12(): List<String> {
+    return <this>.#subcategories
+  }
+
+  operator fun component13(): List<String> {
+    return <this>.#styles
+  }
+
+  operator fun component14(): List<TrendSource> {
+    return <this>.#sources
+  }
+
+  operator fun component15(): String {
+    return <this>.#review
+  }
+
+  fun copy(id: String = <this>.#id, nameEs: String = <this>.#nameEs, summaryEs: String = <this>.#summaryEs, kind: String = <this>.#kind, validFrom: String? = <this>.#validFrom, validTo: String? = <this>.#validTo, colors: List<TrendColor> = <this>.#colors, patterns: List<String> = <this>.#patterns, materials: List<String> = <this>.#materials, textures: List<String> = <this>.#textures, fits: List<String> = <this>.#fits, subcategories: List<String> = <this>.#subcategories, styles: List<String> = <this>.#styles, sources: List<TrendSource> = <this>.#sources, review: String = <this>.#review): Trend {
+    return Trend(id = id, nameEs = nameEs, summaryEs = summaryEs, kind = kind, validFrom = validFrom, validTo = validTo, colors = colors, patterns = patterns, materials = materials, textures = textures, fits = fits, subcategories = subcategories, styles = styles, sources = sources, review = review)
+  }
+
+  override fun toString(): String {
+    return "Trend(" + "id=" + <this>.#id + ", " + "nameEs=" + <this>.#nameEs + ", " + "summaryEs=" + <this>.#summaryEs + ", " + "kind=" + <this>.#kind + ", " + "validFrom=" + <this>.#validFrom + ", " + "validTo=" + <this>.#validTo + ", " + "colors=" + <this>.#colors + ", " + "patterns=" + <this>.#patterns + ", " + "materials=" + <this>.#materials + ", " + "textures=" + <this>.#textures + ", " + "fits=" + <this>.#fits + ", " + "subcategories=" + <this>.#subcategories + ", " + "styles=" + <this>.#styles + ", " + "sources=" + <this>.#sources + ", " + "review=" + <this>.#review + ")"
+  }
+
+  override fun hashCode(): Int {
+    var result: Int = <this>.#id.hashCode()
+    result = result.times(other = 31).plus(other = <this>.#nameEs.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#summaryEs.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#kind.hashCode())
+    result = result.times(other = 31).plus(other = when {
+      EQEQ(arg0 = <this>.#validFrom, arg1 = null) -> 0
+      else -> <this>.#validFrom.hashCode()
+    })
+    result = result.times(other = 31).plus(other = when {
+      EQEQ(arg0 = <this>.#validTo, arg1 = null) -> 0
+      else -> <this>.#validTo.hashCode()
+    })
+    result = result.times(other = 31).plus(other = <this>.#colors.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#patterns.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#materials.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#textures.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#fits.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#subcategories.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#styles.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#sources.hashCode())
+    result = result.times(other = 31).plus(other = <this>.#review.hashCode())
+    return result
+  }
+
+  override operator fun equals(other: Any?): Boolean {
+    when {
+      EQEQEQ(arg0 = <this>, arg1 = other) -> return true
+    }
+    when {
+      other !is Trend -> return false
+    }
+    val tmp0_other_with_cast: Trend = other as Trend
+    when {
+      EQEQ(arg0 = <this>.#id, arg1 = tmp0_other_with_cast.#id).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#nameEs, arg1 = tmp0_other_with_cast.#nameEs).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#summaryEs, arg1 = tmp0_other_with_cast.#summaryEs).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#kind, arg1 = tmp0_other_with_cast.#kind).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#validFrom, arg1 = tmp0_other_with_cast.#validFrom).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#validTo, arg1 = tmp0_other_with_cast.#validTo).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#colors, arg1 = tmp0_other_with_cast.#colors).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#patterns, arg1 = tmp0_other_with_cast.#patterns).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#materials, arg1 = tmp0_other_with_cast.#materials).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#textures, arg1 = tmp0_other_with_cast.#textures).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#fits, arg1 = tmp0_other_with_cast.#fits).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#subcategories, arg1 = tmp0_other_with_cast.#subcategories).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#styles, arg1 = tmp0_other_with_cast.#styles).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#sources, arg1 = tmp0_other_with_cast.#sources).not() -> return false
+    }
+    when {
+      EQEQ(arg0 = <this>.#review, arg1 = tmp0_other_with_cast.#review).not() -> return false
+    }
+    return true
+  }
+
+  @JvmStatic
+  internal fun write$Self(self: Trend, output: CompositeEncoder, serialDesc: SerialDescriptor)
+
+  internal constructor(seen0: Int, id: String?, nameEs: String?, summaryEs: String?, kind: String?, validFrom: String?, validTo: String?, colors: List<TrendColor>?, patterns: List<String>?, materials: List<String>?, textures: List<String>?, fits: List<String>?, subcategories: List<String>?, styles: List<String>?, sources: List<TrendSource>?, review: String?, patternSet: Set<Pattern>?, materialSet: Set<Material>?, textureSet: Set<Texture>?, fitSet: Set<Fit>?, styleSet: Set<StyleCode>?, labs: List<Lab>?, serializationConstructorMarker: SerializationConstructorMarker?)
+
+}
+
+`
+Details: kotlinx.serialization compiler plugin internal error: unable to transform declaration, see cause
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializerClassLowering.lower(SerializationLoweringExtension.kt:230)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitClass(SerializationLoweringExtension.kt:46)
+	at org.jetbrains.kotlin.ir.visitors.IrElementVisitorVoid$DefaultImpls.visitClass(IrElementVisitorVoid.kt:44)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitClass(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitClass(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlin.ir.declarations.IrClass.accept(IrClass.kt:72)
+	at org.jetbrains.kotlin.ir.declarations.IrFile.acceptChildren(IrFile.kt:34)
+	at org.jetbrains.kotlin.ir.visitors.IrVisitorsKt.acceptChildrenVoid(IrVisitors.kt:15)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitElement(SerializationLoweringExtension.kt:42)
+	at org.jetbrains.kotlin.ir.visitors.IrElementVisitorVoid$DefaultImpls.visitPackageFragment(IrElementVisitorVoid.kt:168)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitPackageFragment(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlin.ir.visitors.IrElementVisitorVoid$DefaultImpls.visitFile(IrElementVisitorVoid.kt:184)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitFile(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlin.ir.visitors.IrElementVisitorVoid$DefaultImpls.visitFile(IrElementVisitorVoid.kt:180)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitFile(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt$runOnFileInOrder$1.visitFile(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlin.ir.declarations.IrFile.accept(IrFile.kt:28)
+	at org.jetbrains.kotlin.ir.visitors.IrVisitorsKt.acceptVoid(IrVisitors.kt:11)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtensionKt.runOnFileInOrder(SerializationLoweringExtension.kt:40)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationLoweringExtension.generate(SerializationLoweringExtension.kt:194)
+	at org.jetbrains.kotlin.fir.pipeline.ConvertToIrKt.applyIrGenerationExtensions(convertToIr.kt:442)
+	at org.jetbrains.kotlin.fir.pipeline.Fir2IrPipeline.runActualizationPipeline(convertToIr.kt:246)
+	at org.jetbrains.kotlin.fir.pipeline.Fir2IrPipeline.convertToIrAndActualize(convertToIr.kt:130)
+	at org.jetbrains.kotlin.fir.pipeline.ConvertToIrKt.convertToIrAndActualize(convertToIr.kt:99)
+	at org.jetbrains.kotlin.fir.pipeline.ConvertToIrKt.convertToIrAndActualize$default(convertToIr.kt:72)
+	at org.jetbrains.kotlin.cli.jvm.compiler.pipeline.JvmCompilerPipelineKt.convertToIrAndActualizeForJvm(jvmCompilerPipeline.kt:196)
+	at org.jetbrains.kotlin.cli.jvm.compiler.pipeline.JvmCompilerPipelineKt.convertAnalyzedFirToIr(jvmCompilerPipeline.kt:169)
+	at org.jetbrains.kotlin.cli.jvm.compiler.pipeline.JvmCompilerPipelineKt.compileModulesUsingFrontendIrAndLightTree(jvmCompilerPipeline.kt:140)
+	at org.jetbrains.kotlin.cli.jvm.K2JVMCompiler.doExecute(K2JVMCompiler.kt:148)
+	at org.jetbrains.kotlin.cli.jvm.K2JVMCompiler.doExecute(K2JVMCompiler.kt:43)
+	at org.jetbrains.kotlin.cli.common.CLICompiler.execImpl(CLICompiler.kt:103)
+	at org.jetbrains.kotlin.cli.common.CLICompiler.execImpl(CLICompiler.kt:49)
+	at org.jetbrains.kotlin.cli.common.CLITool.exec(CLITool.kt:101)
+	at org.jetbrains.kotlin.incremental.IncrementalJvmCompilerRunner.runCompiler(IncrementalJvmCompilerRunner.kt:464)
+	at org.jetbrains.kotlin.incremental.IncrementalJvmCompilerRunner.runCompiler(IncrementalJvmCompilerRunner.kt:73)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.doCompile(IncrementalCompilerRunner.kt:506)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compileImpl(IncrementalCompilerRunner.kt:423)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.tryCompileIncrementally$lambda$9$compile(IncrementalCompilerRunner.kt:249)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.tryCompileIncrementally(IncrementalCompilerRunner.kt:267)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compile(IncrementalCompilerRunner.kt:120)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.execIncrementalCompiler(CompileServiceImpl.kt:675)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.access$execIncrementalCompiler(CompileServiceImpl.kt:92)
+	at org.jetbrains.kotlin.daemon.CompileServiceImpl.compile(CompileServiceImpl.kt:1660)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.rmi/sun.rmi.server.UnicastServerRef.dispatch(UnicastServerRef.java:360)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:200)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:197)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:714)
+	at java.rmi/sun.rmi.transport.Transport.serviceCall(Transport.java:196)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport.handleMessages(TCPTransport.java:598)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run0(TCPTransport.java:844)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.lambda$run$0(TCPTransport.java:721)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run(TCPTransport.java:720)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.lang.IllegalStateException: Serializer for element of type app.stylemate.core.model.Lab has not been found
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.SerializerSearchUtilKt.findTypeSerializerOrContext(SerializerSearchUtil.kt:84)
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.BaseIrGenerator.serializerInstance(BaseIrGenerator.kt:722)
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.BaseIrGenerator.cacheableChildSerializerInstance(BaseIrGenerator.kt:496)
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.BaseIrGenerator.createCachedChildSerializers(BaseIrGenerator.kt:468)
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.SerializableIrGenerator.<init>(SerializableIrGenerator.kt:59)
+	at org.jetbrains.kotlinx.serialization.compiler.backend.ir.SerializableIrGenerator$Companion.generate(SerializableIrGenerator.kt:398)
+	at org.jetbrains.kotlinx.serialization.compiler.extensions.SerializerClassLowering.lower(SerializationLoweringExtension.kt:146)
+	... 57 more
+
+

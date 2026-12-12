@@ -113,7 +113,7 @@ class ProfileViewModel @Inject constructor(private val repo: ProfileRepository) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, vm: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, onOpenTrends: () -> Unit = {}, vm: ProfileViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Mi perfil", style = MaterialTheme.typography.headlineMedium)
@@ -157,6 +157,10 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HairHabit.entries.forEach { o -> FilterChip(selected = s.hairHabit == o, onClick = { vm.setHairHabit(if (s.hairHabit == o) null else o) }, label = { Text(o.labelEs) }) }
         }
+
+        SectionTitle("Tendencias")
+        Text("Elige las tendencias que te gustan y las usaremos como un pequeño empujón al armar tus outfits con la ropa que ya tienes.", style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.material3.OutlinedButton(onClick = onOpenTrends, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ver tendencias") }
 
         SectionTitle("Privacidad")
         Text(

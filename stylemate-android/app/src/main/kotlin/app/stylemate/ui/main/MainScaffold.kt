@@ -138,6 +138,7 @@ fun MainScaffold(
     onOpenAccessory: (String) -> Unit,
     onOpenReview: () -> Unit,
     onOpenBatch: () -> Unit,
+    onOpenTrends: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(Tab.HOME.ordinal) }
     Scaffold(
@@ -170,7 +171,7 @@ fun MainScaffold(
             }
             Tab.CREATE -> CreateScreen(modifier)
             Tab.OUTFITS -> OutfitsScreen(modifier)
-            Tab.PROFILE -> ProfileScreen(modifier, onOpenReview = onOpenReview)
+            Tab.PROFILE -> ProfileScreen(modifier, onOpenReview = onOpenReview, onOpenTrends = onOpenTrends)
         }
     }
 }

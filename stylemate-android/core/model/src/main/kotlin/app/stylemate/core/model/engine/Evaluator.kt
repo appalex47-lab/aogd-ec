@@ -275,6 +275,13 @@ class Evaluator(
         s += favPieceBonus + favColorBonus + 0.10 * styleAffinity * (if (conservative) 1.3 else 1.0)
         // La señal aprendida solo ajusta (±0.15 de este criterio); nunca excluye (Reglas §9.1).
         s += 0.15 * (req.learnedSignal + req.signals.forPieces(pieces)).coerceIn(-1.0, 1.0)
+        if (req.trends.isNotEmpty()) {
+            val a = TrendMatcher.outfit(pieces, req.trends)
+            if (a.trend != null && a.matchedPieces > 0) {
+                s += 0.15 * a.score
+                notes += "Tendencia «${a.trend.nameEs}»: ${a.matchedPieces} ${if (a.matchedPieces == 1) "prenda" else "prendas"} (+${"%.3f".format(0.15 * a.score)})"
+            }
+        }
         return s.coerceIn(0.0, 1.0) to notes
     }
 
