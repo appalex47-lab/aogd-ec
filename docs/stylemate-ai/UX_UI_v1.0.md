@@ -1,6 +1,6 @@
 # STYLEMATE AI — Documento UX/UI v1.0
 
-- **Estado:** Borrador para aprobación (Fase 0 del PRD)
+- **Estado:** Línea base v1.0, decisiones abiertas resueltas (Fase 0 del PRD)
 - **Base:** [PRD_v1.0.md](PRD_v1.0.md)
 - **Plataforma:** Android, teléfono en vertical (referencia 360×800 dp; debe adaptarse de 320 a 480 dp de ancho)
 - **Idioma:** español (México)
@@ -387,10 +387,14 @@ Contadores locales y exportables para las pruebas con usuarios (PRD §2.2): tiem
 3. Criterios de aprobación: tareas completadas sin ayuda, tiempo de registro por prenda, comprensión de las insignias ✓/✦/?, comprensión del consentimiento de IA, hallazgos de accesibilidad con TalkBack.
 4. Los umbrales numéricos se fijan después de la primera ronda (consistente con PRD §2.2).
 
-## 12. Decisiones abiertas para aprobación
+## 12. Decisiones tomadas (delegadas por el usuario el 2026-12-12)
 
-1. ¿Se permite **"Permitir siempre"** en el consentimiento de IA, o se exige confirmar cada vez? (recomendado: permitir, revocable en S-55).
-2. ¿Umbral mínimo de armario para generar (§6) correcto, o se desea exigir más prendas?
-3. ¿Mostrar la **puntuación numérica** del motor al usuario o solo la etiqueta cualitativa? (recomendado: cualitativa con detalle expandible).
-4. Dirección tipográfica y fotográfica de referencia para el prototipo (serif editorial propuesto; se necesita aprobación antes del sistema de diseño final).
-5. ¿Pestaña **Calendario** visible desde el MVP (vacía) u oculta hasta post-MVP? (recomendado: oculta).
+| # | Decisión | Resolución | Razón |
+| --- | --- | --- | --- |
+| 1 | Consentimiento de IA remota | Se ofrecen **"Permitir esta vez"**, **"Permitir siempre"** y **"Ahora no"**. "Siempre" es revocable en S-55 y la app recuerda al usuario que está activo en Privacidad. | Evita fricción al registrar muchas prendas sin quitar control; cumple PRD §15.4. |
+| 2 | Umbral mínimo del armario | **1 superior + 1 inferior (o 1 prenda completa) + 1 calzado.** Menos que eso: la app indica qué falta. Se muestran propuestas aunque sean menos de 3 si son válidas. | Permite probar el valor del producto pronto sin inventar combinaciones. |
+| 3 | Puntuación del motor | Solo **etiqueta cualitativa** (Muy buena / Buena / Aceptable) con **detalle expandible por criterio**. La puntuación numérica queda solo en modo de depuración. | Un número da falsa precisión; las ponderaciones aún no están calibradas (PRD §7.7). |
+| 4 | Dirección visual | Titulares **serif editorial**, cuerpo **sans** legible, fotografía de prendas sobre fondo neutro. Se valida en el prototipo y puede ajustarse tras la primera ronda de pruebas. | Coherente con PRD §17.1 (editorial, minimalista, centrada en fotografía). |
+| 5 | Pestaña Calendario | **Oculta** hasta después del MVP. | El calendario es funcionalidad posterior (PRD §3.2). |
+
+Estas resoluciones sustituyen las preguntas abiertas y son parte de la línea base UX/UI v1.0. Cualquier cambio posterior requiere aprobación (PRD §24).
