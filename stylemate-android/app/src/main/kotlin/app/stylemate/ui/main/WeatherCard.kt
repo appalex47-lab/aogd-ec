@@ -147,19 +147,22 @@ private fun DrawScope.snowflake(cx: Float, cy: Float, angle: Float) {
 fun WeatherCardUi(w: Weather, summary: app.stylemate.core.model.engine.WeatherAdvice.Summary, hour: String, canCreate: Boolean, onCreate: () -> Unit, onRefresh: () -> Unit, onClose: () -> Unit) {
     val sky = skyOf(w)
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(sky.colors))) {
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) {
+            IconButton(onClick = onRefresh, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Refresh, contentDescription = "Actualizar clima", tint = Ink, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Close, contentDescription = "Cerrar clima", tint = Ink, modifier = Modifier.size(20.dp)) }
+        }
         Column(Modifier.padding(start = 20.dp, top = 16.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 76.dp)) {
                 WeatherIcon(sky, Modifier.size(84.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
+                    val ref = w.referenceC
                     Text("Hoy", style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.7f))
-                    Text(summary.headline, style = MaterialTheme.typography.headlineMedium, color = Ink)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Row {
-                        IconButton(onClick = onRefresh, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Refresh, contentDescription = "Actualizar clima", tint = Ink, modifier = Modifier.size(20.dp)) }
-                        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Close, contentDescription = "Cerrar clima", tint = Ink, modifier = Modifier.size(20.dp)) }
-                    }
+                    Text(if (ref != null) "${kotlin.math.round(ref).toInt()} °C" else summary.headline, style = MaterialTheme.typography.displaySmall, color = Ink, maxLines = 1)
+                    if (ref != null) Text(
+                        app.stylemate.core.model.engine.WeatherAdvice.label(WeatherBand.of(ref)).replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium, color = Ink,
+                    )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
