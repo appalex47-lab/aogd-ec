@@ -268,3 +268,50 @@ class HangerTrimmerTest {
         assertEquals(plain.count { it }, HangerTrimmer.trim(plain, w, h).count { it })
     }
 }
+
+class ColorCleanupTest {
+    private val w = 400; private val h = 500
+    private val wood = Synth.rgb(200, 140, 70); private val navy = Synth.rgb(25, 35, 70); private val gray = Synth.rgb(125, 125, 130)
+
+    private class Scene(val px: IntArray, val on: BooleanArray)
+
+    /** Playera azul marino sobre madera; opcionalmente cuerpo de gancho gris arriba y un trozo de madera atrapado. */
+    private fun scene(hanger: Boolean, pocket: Boolean, whiteCollar: Boolean = false): Scene {
+        val px = Synth.canvas(w, h, wood); val on = BooleanArray(w * h)
+        fun fill(l: Int, t: Int, r: Int, b: Int, c: Int, mask: Boolean = true) { for (y in t..b) for (x in l..r) { px[y * w + x] = c; if (mask) on[y * w + x] = true } }
+        fill(120, 160, 280, 450, navy); fill(60, 160, 340, 240, navy)           // prenda
+        if (whiteCollar) fill(160, 150, 240, 175, Synth.rgb(200, 40, 50))        // cuello de color contrastante (≈3 % del área)
+        if (hanger) { fill(150, 142, 250, 158, gray); fill(198, 90, 202, 141, gray) } // barra del gancho + cuello del gancho
+        if (pocket) fill(170, 142, 185, 158, wood)                               // madera atrapada (cuenta como prenda en la máscara)
+        return Scene(px, on)
+    }
+
+    private fun clean(s: Scene) = ColorCleanup.clean(s.on, Pixels(w, h, s.px), removeHangerBody = true)
+
+    @Test fun quitaLaMaderaColadaYLaBarraDelGancho() {
+        val s = scene(hanger = true, pocket = true)
+        val out = clean(s)
+        assertFalse(out[150 * w + 177], "la madera atrapada debe quitarse")
+        assertFalse(out[145 * w + 200], "la barra del gancho debe quitarse")
+        assertTrue(out[300 * w + 200] && out[200 * w + 70], "la prenda queda intacta")
+        val lost = s.on.indices.count { s.on[it] && !out[it] }
+        assertTrue(lost < 4500, "perdió $lost px de más")
+    }
+
+    @Test fun noTocaUnaPrendaSinGancho() {
+        val s = scene(hanger = false, pocket = false)
+        assertEquals(s.on.count { it }, clean(s).count { it })
+    }
+
+    @Test fun conservaUnCuelloDeColor() {
+        val s = scene(hanger = false, pocket = false, whiteCollar = true)
+        assertTrue(clean(s)[160 * w + 200], "un cuello de color no debe quitarse")
+    }
+
+    @Test fun prendaDeColoresVariadosNoSeRecorta() {
+        val s = scene(hanger = false, pocket = false)
+        for (y in 300..440) for (x in 125..275) { s.px[y * w + x] = Synth.rgb(220, 40, 40) }   // gran estampado rojo
+        val before = s.on.count { it }
+        assertEquals(before, clean(s).count { it })
+    }
+}

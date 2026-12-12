@@ -100,6 +100,8 @@ object MaskRefiner {
         on = MaskOps.removeSpecks(on, w, h)
         on = MaskOps.close(on, w, h, 1)
         on = MaskOps.fillSmallHoles(on, w, h)
+        // Limpieza por color (fondo colado y cuerpo del gancho) y por forma (gancho delgado).
+        on = ColorCleanup.clean(on, work, removeHangerBody = removeHanger)
         if (removeHanger) on = HangerTrimmer.trim(on, w, h)
         val box = MaskOps.boundingBox(on, w, h) ?: return null
         val findings = PhotoQuality.assessSubject(work, on, backgroundConfidence)
