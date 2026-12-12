@@ -59,6 +59,9 @@ class PhotoReviewViewModel @Inject constructor(saved: SavedStateHandle, private 
     private val _state = MutableStateFlow(PhotoReviewState())
     val state: StateFlow<PhotoReviewState> = _state
     private var job: Job? = null
+    var removeHanger: Boolean = true
+        private set
+    fun setRemoveHanger(v: Boolean) { removeHanger = v; run() }
 
     init { run() }
 
@@ -69,7 +72,7 @@ class PhotoReviewViewModel @Inject constructor(saved: SavedStateHandle, private 
         _state.value = PhotoReviewState()
         job = viewModelScope.launch {
             try {
-                val r = processor.process(uri) { s -> _state.update { it.copy(stage = s) } }
+                val r = processor.process(uri, removeHanger) { s -> _state.update { it.copy(stage = s) } }
                 _state.value = PhotoReviewState(stage = null, result = r)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -102,13 +105,13 @@ fun PhotoReviewScreen(onUse: (photo: Uri, processed: Uri?) -> Unit, onRetake: ()
                     secondary = "Tomar otra" to onRetake, tertiary = "Reintentar" to vm::run,
                 )
             }
-            s.result != null -> Result(s.result!!, source, onUse, onRetake, vm::run)
+            s.result != null -> Result(s.result!!, source, vm.removeHanger, vm::setRemoveHanger, onUse, onRetake, vm::run)
         }
     }
 }
 
 @Composable
-private fun Result(r: ProcessedPhoto, source: Uri?, onUse: (Uri, Uri?) -> Unit, onRetake: () -> Unit, onRetry: () -> Unit) {
+private fun Result(r: ProcessedPhoto, source: Uri?, removeHanger: Boolean, onRemoveHanger: (Boolean) -> Unit, onUse: (Uri, Uri?) -> Unit, onRetake: () -> Unit, onRetry: () -> Unit) {
     val processed = r.processed
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
@@ -122,6 +125,10 @@ private fun Result(r: ProcessedPhoto, source: Uri?, onUse: (Uri, Uri?) -> Unit, 
                 else Text("No pudimos separar la prenda del fondo.", modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Quitar el gancho si se ve", modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = removeHanger, onCheckedChange = onRemoveHanger)
     }
     Text(
         when (r.quality.level) {

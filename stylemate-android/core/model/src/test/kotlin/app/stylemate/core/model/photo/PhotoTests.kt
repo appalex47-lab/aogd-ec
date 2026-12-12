@@ -236,3 +236,35 @@ class PerformanceTest {
         assertTrue(ms < 5_000, "tardó $ms ms")
     }
 }
+
+class HangerTrimmerTest {
+    private val w = 400; private val h = 500
+
+    private fun shirt(): BooleanArray {
+        val on = BooleanArray(w * h)
+        for (y in 150..450) for (x in 120..280) on[y * w + x] = true      // torso
+        for (y in 150..230) for (x in 60..340) on[y * w + x] = true       // mangas
+        return on
+    }
+
+    @Test fun quitaElGanchoDelgadoCentral() {
+        val on = shirt()
+        for (y in 90..149) for (x in 198..201) on[y * w + x] = true       // cuello del gancho (4 px)
+        for (y in 90..94) for (x in 198..215) on[y * w + x] = true        // curva del gancho
+        val out = HangerTrimmer.trim(on, w, h)
+        assertFalse(out[100 * w + 199], "el gancho debería desaparecer")
+        assertTrue(out[300 * w + 200] && out[160 * w + 70], "la prenda debe quedar intacta")
+        val lost = on.indices.count { on[it] && !out[it] }
+        assertTrue(lost < 600, "solo debe perder el gancho, perdió $lost px")
+    }
+
+    @Test fun noTocaTirantesNiPrendasSinGancho() {
+        val on = BooleanArray(w * h)
+        for (y in 200..450) for (x in 100..300) on[y * w + x] = true      // cuerpo
+        for (y in 100..199) { for (x in 130..135) on[y * w + x] = true; for (x in 265..270) on[y * w + x] = true }  // tirantes
+        val out = HangerTrimmer.trim(on, w, h)
+        assertTrue(out[150 * w + 132] && out[150 * w + 267], "los tirantes deben conservarse")
+        val plain = shirt()
+        assertEquals(plain.count { it }, HangerTrimmer.trim(plain, w, h).count { it })
+    }
+}

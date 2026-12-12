@@ -94,12 +94,13 @@ object MaskRefiner {
      * Máscara cruda → máscara final: umbral, limpieza de motas, cierre de grietas finas, relleno de huecos pequeños
      * y borde suave. Devuelve `null` si no hay prenda identificable. Se opera a la resolución de trabajo.
      */
-    fun refine(raw: Mask, work: Pixels, backgroundConfidence: Double?): RefinedSubject? {
+    fun refine(raw: Mask, work: Pixels, backgroundConfidence: Double?, removeHanger: Boolean = false): RefinedSubject? {
         val w = raw.width; val h = raw.height
         var on = MaskOps.binarize(raw, 128)
         on = MaskOps.removeSpecks(on, w, h)
         on = MaskOps.close(on, w, h, 1)
         on = MaskOps.fillSmallHoles(on, w, h)
+        if (removeHanger) on = HangerTrimmer.trim(on, w, h)
         val box = MaskOps.boundingBox(on, w, h) ?: return null
         val findings = PhotoQuality.assessSubject(work, on, backgroundConfidence)
         if (findings.any { it.issue == QualityIssue.NO_SUBJECT }) return RefinedSubject(Mask.empty(w, h), box, findings, 0.0)

@@ -55,7 +55,7 @@ class PhotoProcessor(
     private val photos: PhotoStore,
     private val providers: List<GarmentSegmentationProvider>,
 ) {
-    suspend fun process(source: Uri, onStage: (ProcessingStage) -> Unit = {}): ProcessedPhoto = withContext(Dispatchers.Default) {
+    suspend fun process(source: Uri, removeHanger: Boolean = true, onStage: (ProcessingStage) -> Unit = {}): ProcessedPhoto = withContext(Dispatchers.Default) {
         val t0 = System.currentTimeMillis()
         val attempts = mutableListOf<String>()
         onStage(ProcessingStage.PREPARING)
@@ -76,7 +76,7 @@ class PhotoProcessor(
                     when (val r = runCatching { p.segment(work) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else SegmentationResult.Failure(it.message ?: "error", it) }) {
                         is SegmentationResult.Failure -> attempts += "${p.id}: ${r.reason}"
                         is SegmentationResult.Success -> {
-                            val refined = MaskRefiner.refine(r.mask, workPx, r.confidence)
+                            val refined = MaskRefiner.refine(r.mask, workPx, r.confidence, removeHanger)
                             val blocking = refined?.findings.orEmpty().any { it.severity == Severity.BLOCKING }
                             attempts += "${p.id}: ${if (refined == null) "sin prenda" else if (blocking) "resultado dudoso" else "ok"} ${r.note}".trim()
                             if (refined != null && !blocking) { chosen = Chosen(p.id, refined.alpha, refined.box, refined.findings); break }
