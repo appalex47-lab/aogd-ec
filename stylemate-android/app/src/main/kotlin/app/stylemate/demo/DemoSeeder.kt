@@ -13,6 +13,8 @@ class DemoSeeder @Inject constructor(
     private val wardrobe: WardrobeRepository,
     private val accessories: AccessoryRepository,
     private val photos: PhotoStore,
+    private val profiles: app.stylemate.core.data.repo.ProfileRepository,
+    private val catalog: app.stylemate.core.model.SubcategoryCatalog,
 ) {
     /** Cuántas prendas y accesorios de ejemplo hay hoy en el teléfono. */
     suspend fun count(): Int =
@@ -21,7 +23,10 @@ class DemoSeeder @Inject constructor(
     /** Agrega las que falten (no duplica). Devuelve cuántas agregó. */
     suspend fun load(now: Long = System.currentTimeMillis()): Int {
         var added = 0
+        // Con perfil "tradicionalmente masculinas" no se cargan prendas de código femenino: no tendría sentido verlas en tu armario de prueba.
+        val masculine = profiles.getProfile()?.clothingProfile == app.stylemate.core.model.ClothingProfile.TRADITIONAL_MASCULINE
         for (g in SampleWardrobe.garments(now)) {
+            if (masculine && catalog[g.subcategory.value]?.tags?.contains("feminine_coded") == true) continue
             if (wardrobe.getGarment(g.id) != null) continue
             val (original, processed) = withContext(Dispatchers.Default) { SampleArt.garment(g, false) to SampleArt.garment(g, true) }
             try {

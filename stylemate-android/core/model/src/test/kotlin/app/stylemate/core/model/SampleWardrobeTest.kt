@@ -44,4 +44,27 @@ class SampleWardrobeTest {
             assertTrue(r.proposals.isNotEmpty() || o == Occasion.SPORT, "Sin propuestas para ${o.name}: ${r.limitations}")
         }
     }
+
+    private fun pieces() = garments.map { PieceFactory.fromGarment(it, catalog) } + accessories.map { PieceFactory.fromAccessory(it) }
+    private val feminineNames = garments.filter { catalog[it.subcategory.value]?.tags?.contains("feminine_coded") == true }.map { it.id }.toSet()
+
+    @Test fun `perfil tradicionalmente masculino no propone faldas ni vestidos`() {
+        assertTrue(feminineNames.size >= 3)
+        val profile = StyleProfile(clothing = ClothingProfile.TRADITIONAL_MASCULINE)
+        val engine = OutfitEngine()
+        for (o in Occasion.entries) {
+            val r = engine.generate(pieces(), profile, StyleRequest(occasion = o))
+            r.proposals.forEach { pr -> assertTrue(pr.pieces.none { it.id in feminineNames }, "${o.name} propuso ${pr.pieces.map { it.name }}") }
+        }
+        val r = engine.generate(pieces(), profile, StyleRequest(occasion = Occasion.DATE))
+        assertTrue(r.exclusions.any { it.code == "PROFILE-CLOTHING" })
+        assertTrue(r.proposals.isNotEmpty())
+    }
+
+    @Test fun `otros perfiles no filtran por tipo de prenda`() {
+        for (c in listOf(ClothingProfile.NO_PREFERENCE, ClothingProfile.MIXED, ClothingProfile.TRADITIONAL_FEMININE, ClothingProfile.PREFER_NOT_TO_SAY)) {
+            val r = OutfitEngine().generate(pieces(), StyleProfile(clothing = c), StyleRequest(occasion = Occasion.DATE))
+            assertTrue(r.exclusions.none { it.code == "PROFILE-CLOTHING" }, c.name)
+        }
+    }
 }

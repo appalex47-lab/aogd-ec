@@ -138,7 +138,7 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
             else -> {
                 Text("Tu perfil de vestimenta", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Esto solo ajusta qué te sugerimos primero. Siempre podrás usar cualquier prenda.",
+                    "Define qué prendas te proponemos. Puedes registrar cualquier prenda y cambiarlo después en Perfil.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 ClothingProfile.entries.forEach { option ->

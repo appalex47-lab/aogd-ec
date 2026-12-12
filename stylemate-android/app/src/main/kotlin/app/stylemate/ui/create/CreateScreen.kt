@@ -200,7 +200,7 @@ class CreateViewModel @Inject constructor(
             val profile = profiles.getProfile()
             usage = outfits.recentUsage(now)
             pieces = garments.map { PieceFactory.fromGarment(it, catalog) } + accs.map(PieceFactory::fromAccessory)
-            styleProfile = StyleProfile(profile?.styles.orEmpty(), profile?.favoriteColors.orEmpty(), profile?.avoidedColors.orEmpty())
+            styleProfile = StyleProfile(profile?.styles.orEmpty(), profile?.favoriteColors.orEmpty(), profile?.avoidedColors.orEmpty(), profile?.clothingProfile ?: app.stylemate.core.model.ClothingProfile.NO_PREFERENCE)
             val thumbs = buildMap {
                 garments.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
                 accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }

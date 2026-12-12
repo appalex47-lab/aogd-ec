@@ -53,6 +53,8 @@ data class StyleProfile(
     val styles: Set<StyleCode> = emptySet(),
     val favoriteColors: Set<Int> = emptySet(),
     val avoidedColors: Set<Int> = emptySet(),
+    /** Perfil de vestimenta elegido por la persona. Con prendas tradicionalmente masculinas se dejan fuera las de código femenino. */
+    val clothing: app.stylemate.core.model.ClothingProfile = app.stylemate.core.model.ClothingProfile.NO_PREFERENCE,
 )
 
 /** Un uso pasado: qué piezas se usaron y hace cuántos días (Reglas §9.2). */

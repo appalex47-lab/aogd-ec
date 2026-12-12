@@ -126,7 +126,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, 
         if (s.styles.isEmpty()) Text("Elige al menos un estilo.", color = MaterialTheme.colorScheme.error)
 
         SectionTitle("Perfil de vestimenta")
-        Text("Solo ajusta qué te sugerimos primero; nunca limita las prendas que puedes registrar.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+        Text("Define qué prendas te proponemos. Con \"tradicionalmente masculinas\" no se sugieren faldas, vestidos, blusas ni tacones, aunque los tengas registrados. Puedes registrar cualquier prenda, y cambiar esto cuando quieras.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         ClothingProfile.entries.forEach { option ->
             Row(
                 Modifier.fillMaxWidth().selectable(s.clothingProfile == option, onClick = { vm.setClothing(option) }, role = Role.RadioButton).padding(vertical = 4.dp),

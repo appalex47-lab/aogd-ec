@@ -144,7 +144,9 @@
    "warmth": 0,
    "volume": "REGULAR",
    "length": "MEDIA",
-   "tags": []
+   "tags": [
+    "feminine_coded"
+   ]
   },
   {
    "code": "DRESSY_BLOUSE",
@@ -155,7 +157,9 @@
    "warmth": 0,
    "volume": "REGULAR",
    "length": "MEDIA",
-   "tags": []
+   "tags": [
+    "feminine_coded"
+   ]
   },
   {
    "code": "TOP_CROP",
@@ -166,7 +170,9 @@
    "warmth": 0,
    "volume": "AJUSTADO",
    "length": "CORTA",
-   "tags": []
+   "tags": [
+    "feminine_coded"
+   ]
   },
   {
    "code": "BODYSUIT",
@@ -177,7 +183,9 @@
    "warmth": 0,
    "volume": "AJUSTADO",
    "length": "MEDIA",
-   "tags": []
+   "tags": [
+    "feminine_coded"
+   ]
   },
   {
    "code": "SWEATER_CREW",
@@ -268,7 +276,8 @@
    "volume": "AJUSTADO",
    "length": "MEDIA",
    "tags": [
-    "layer_light"
+    "layer_light",
+    "feminine_coded"
    ]
   },
   {
@@ -380,7 +389,9 @@
    "warmth": 0,
    "volume": "AMPLIO",
    "length": "LARGA",
-   "tags": []
+   "tags": [
+    "feminine_coded"
+   ]
   },
   {
    "code": "CARGO",
@@ -484,7 +495,8 @@
    "volume": "AJUSTADO",
    "length": "CORTA",
    "tags": [
-    "skirt"
+    "skirt",
+    "feminine_coded"
    ]
   },
   {
@@ -497,7 +509,8 @@
    "volume": "REGULAR",
    "length": "MEDIA",
    "tags": [
-    "skirt"
+    "skirt",
+    "feminine_coded"
    ]
   },
   {
@@ -511,7 +524,8 @@
    "length": "LARGA",
    "tags": [
     "skirt",
-    "wind_sensitive"
+    "wind_sensitive",
+    "feminine_coded"
    ]
   },
   {
@@ -524,7 +538,8 @@
    "volume": "AJUSTADO",
    "length": "MEDIA",
    "tags": [
-    "skirt"
+    "skirt",
+    "feminine_coded"
    ]
   },
   {
@@ -537,7 +552,8 @@
    "volume": "REGULAR",
    "length": "MEDIA",
    "tags": [
-    "dress"
+    "dress",
+    "feminine_coded"
    ]
   },
   {
@@ -550,7 +566,8 @@
    "volume": "REGULAR",
    "length": "MEDIA",
    "tags": [
-    "dress"
+    "dress",
+    "feminine_coded"
    ]
   },
   {
@@ -563,7 +580,8 @@
    "volume": "REGULAR",
    "length": "MEDIA",
    "tags": [
-    "dress"
+    "dress",
+    "feminine_coded"
    ]
   },
   {
@@ -576,7 +594,8 @@
    "volume": "AJUSTADO",
    "length": "MEDIA",
    "tags": [
-    "dress"
+    "dress",
+    "feminine_coded"
    ]
   },
   {
@@ -590,7 +609,8 @@
    "length": "LARGA",
    "tags": [
     "dress",
-    "wind_sensitive"
+    "wind_sensitive",
+    "feminine_coded"
    ]
   },
   {
@@ -653,7 +673,8 @@
    "volume": "REGULAR",
    "length": "MEDIA",
    "tags": [
-    "pair_set"
+    "pair_set",
+    "feminine_coded"
    ]
   },
   {
@@ -965,7 +986,8 @@
    "length": null,
    "tags": [
     "closed",
-    "heel"
+    "heel",
+    "feminine_coded"
    ]
   },
   {
@@ -978,7 +1000,8 @@
    "volume": null,
    "length": null,
    "tags": [
-    "heel"
+    "heel",
+    "feminine_coded"
    ]
   },
   {
@@ -991,7 +1014,8 @@
    "volume": null,
    "length": null,
    "tags": [
-    "closed"
+    "closed",
+    "feminine_coded"
    ]
   },
   {

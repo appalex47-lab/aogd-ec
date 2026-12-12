@@ -34,6 +34,9 @@ class Evaluator(
     fun pieceExclusion(p: Piece): Exclusion? {
         fun ex(code: String, msg: String) = Exclusion(code, p.id, "${p.name}: $msg")
         if (!p.available) return ex("AC-07", "no está disponible")
+        if (profile.clothing == app.stylemate.core.model.ClothingProfile.TRADITIONAL_MASCULINE && p.has("feminine_coded")) {
+            return ex("PROFILE-CLOTHING", "no entra en tu perfil de vestimenta (cámbialo en Perfil si quieres incluirla)")
+        }
         if (p.rgb != null && NamedColors.nearestName(p.rgb) in avoidedNames) return ex("C-06", "su color está en tus colores a evitar")
         if (p.isMain) {
             val f = p.formality ?: 2

@@ -133,7 +133,7 @@ class ReviewViewModel @Inject constructor(
                 occasion = s.occasion, experimentation = s.experimentation, seed = seed, nowMillis = System.currentTimeMillis(),
                 weather = s.temperature?.let { Weather(feelsLikeC = it.toDouble()) },
             )
-            val style = StyleProfile(profile?.styles.orEmpty(), profile?.favoriteColors.orEmpty(), profile?.avoidedColors.orEmpty())
+            val style = StyleProfile(profile?.styles.orEmpty(), profile?.favoriteColors.orEmpty(), profile?.avoidedColors.orEmpty(), profile?.clothingProfile ?: app.stylemate.core.model.ClothingProfile.NO_PREFERENCE)
             val result = withContext(Dispatchers.Default) { engine.generate(pieces, style, request) }
             _state.update { it.copy(loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, drafts = emptyMap()) }
         }
