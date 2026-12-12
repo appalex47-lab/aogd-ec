@@ -529,3 +529,5 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Cómo se publica:** subir un `tendencias.json` con `catalog_version` mayor a cualquier https accesible sin inicio de sesión (archivo público, Worker o bucket). Probar antes con la validación (`TrendCatalog.parseRemote`).
 - **Riesgo conocido:** quien controle esa dirección controla el texto del catálogo. Por eso es texto plano, sin ejecutar nada, y se puede volver al catálogo incluido. No hay firma digital todavía.
 - **Pendiente:** firma del archivo, y subir `review` a REVIEWED solo tras revisión de una estilista.
+
+**Alojamiento del catálogo:** Cloudflare Worker `stylemate-trends` (separado de `demanda-api`), código en `stylemate-android/server/trends-worker/`. Dirección: `https://stylemate-trends.appalex47.workers.dev/tendencias.json`. Para publicar una versión nueva: editar `tendencias.json`, regenerar `worker.js` con la misma plantilla y subirlo; la versión debe ser mayor.
