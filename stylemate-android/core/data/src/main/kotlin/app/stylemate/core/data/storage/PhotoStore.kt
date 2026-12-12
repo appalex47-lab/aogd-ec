@@ -94,8 +94,9 @@ class PhotoStore(
     private fun decode(source: Uri): Bitmap {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw PhotoImportException("No se pudo abrir la imagen")
+        // Con inJustDecodeBounds, decodeStream devuelve siempre null: solo importa que el flujo se pueda abrir.
+        val stream = resolver.openInputStream(source) ?: throw PhotoImportException("No se pudo abrir la imagen")
+        stream.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw PhotoImportException("La imagen no es válida")
 
         var sample = 1
