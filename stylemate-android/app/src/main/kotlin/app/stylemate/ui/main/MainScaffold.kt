@@ -41,6 +41,8 @@ import app.stylemate.core.data.repo.ProfileRepository
 import app.stylemate.core.data.repo.WardrobeRepository
 import app.stylemate.ui.components.EmptyState
 import app.stylemate.ui.accessory.AccessoriesScreen
+import app.stylemate.ui.create.CreateScreen
+import app.stylemate.ui.outfits.OutfitsScreen
 import app.stylemate.ui.profile.ProfileScreen
 import app.stylemate.ui.wardrobe.WardrobeScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -103,16 +105,8 @@ fun MainScaffold(
                     else WardrobeScreen(onOpenCamera, onNewGarmentFromPhoto, onOpenGarment, Modifier.weight(1f))
                 }
             }
-            Tab.CREATE -> EmptyState(
-                "Crear outfit",
-                "Aquí podrás elegir tu estado de ánimo y la ocasión para recibir propuestas con tus prendas. Llega en la siguiente fase; primero arma tu armario.",
-                modifier,
-            )
-            Tab.OUTFITS -> EmptyState(
-                "Mis outfits",
-                "Tus combinaciones guardadas aparecerán aquí cuando exista el generador de outfits.",
-                modifier,
-            )
+            Tab.CREATE -> CreateScreen(modifier)
+            Tab.OUTFITS -> OutfitsScreen(modifier)
             Tab.PROFILE -> ProfileScreen(modifier)
         }
     }
@@ -131,7 +125,7 @@ private fun HomeScreen(onGoToWardrobe: () -> Unit, modifier: Modifier, vm: HomeV
         } else {
             Text("Tienes $count ${if (count == 1) "prenda registrada" else "prendas registradas"}", style = MaterialTheme.typography.titleLarge)
             Text(
-                "El generador de outfits llega en la siguiente fase. Mientras tanto, entre más completo esté tu armario, mejores serán las propuestas.",
+                "Entra a Crear para recibir propuestas con tus prendas. Entre más completo esté tu armario, mejores serán.",
                 style = MaterialTheme.typography.bodyLarge,
             )
         }

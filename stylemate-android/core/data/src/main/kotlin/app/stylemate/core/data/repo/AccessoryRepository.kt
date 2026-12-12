@@ -13,6 +13,7 @@ import app.stylemate.core.model.Availability
 import app.stylemate.core.model.ItemPhoto
 import app.stylemate.core.model.PhotoKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
@@ -36,6 +37,8 @@ class AccessoryRepository(private val db: AppDatabase, private val photoStore: P
     fun observe(category: AccessoryCategory? = null): Flow<List<AccessorySummary>> =
         dao.observeActive().map { rows -> summaries(rows.filter { category == null || it.category == category.name }) }
     fun observeTrash(): Flow<List<AccessorySummary>> = dao.observeTrash().map { summaries(it) }
+
+    suspend fun allActive(): List<Accessory> = dao.observeActive().first().mapNotNull { get(it.id) }
 
     suspend fun get(id: String): Accessory? {
         val e = dao.get(id) ?: return null

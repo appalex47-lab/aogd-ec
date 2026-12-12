@@ -103,3 +103,21 @@ interface ProfileDao {
     @Query("DELETE FROM profile_color_pref WHERE profile_id = :profileId") suspend fun deleteColorPrefs(profileId: String)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertColorPrefs(rows: List<ProfileColorPrefEntity>)
 }
+
+@Dao
+interface OutfitDao {
+    @Insert suspend fun insert(outfit: OutfitEntity)
+    @Insert suspend fun insertItems(items: List<OutfitItemEntity>)
+
+    @Query("SELECT * FROM outfit ORDER BY created_at DESC") fun observeAll(): Flow<List<OutfitEntity>>
+    @Query("SELECT * FROM outfit WHERE id = :id") suspend fun get(id: String): OutfitEntity?
+    @Query("SELECT * FROM outfit_item ORDER BY outfit_id, display_order") fun observeItems(): Flow<List<OutfitItemEntity>>
+    @Query("SELECT * FROM outfit_item WHERE outfit_id = :id ORDER BY display_order") suspend fun items(id: String): List<OutfitItemEntity>
+
+    @Query("UPDATE outfit SET is_favorite = :favorite WHERE id = :id") suspend fun setFavorite(id: String, favorite: Boolean)
+    @Query("UPDATE outfit SET worn_at = :at WHERE id = :id") suspend fun setWorn(id: String, at: Long)
+    @Query("DELETE FROM outfit WHERE id = :id") suspend fun delete(id: String)
+
+    /** Usos recientes para el criterio de variedad del motor (Reglas §9.2). */
+    @Query("SELECT * FROM outfit WHERE worn_at IS NOT NULL AND worn_at >= :since") suspend fun wornSince(since: Long): List<OutfitEntity>
+}

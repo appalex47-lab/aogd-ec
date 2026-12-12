@@ -22,6 +22,12 @@ Las versiones de `gradle/libs.versions.toml` no se han probado contra una compil
 3. `./gradlew :core:model:test` y luego `./gradlew :app:assembleDebug`.
 4. Pruebas instrumentadas de BD: `./gradlew :core:data:connectedAndroidTest`.
 
+## Fase 2 (motor de outfits)
+- `core/model/.../engine`: motor local y determinista (filtros duros + 8 criterios con los pesos del PRD, modulador de ánimo ±0.10, atrevimiento, selección diversa, sustitución de pieza, explicación por plantilla). **61 pruebas JVM**, incluidos los casos de referencia G-01…G-16 y G-20 (ver `docs/stylemate-ai/REGLAS_ESTILISMO_v1.0.md`, «Hallazgos de la implementación»).
+- `core/data`: migración 1→2 (tablas `outfit` y `outfit_item`), verificada contra el esquema exportado por Room y aplicada sobre un SQLite real; `OutfitRepository`.
+- `app`: pestaña **Crear** (ocasión, ánimo, atrevimiento, clima manual, propuestas, «¿Por qué?», cambiar una pieza, guardar / «lo usaré hoy», regenerar) y pestaña **Outfits**.
+- Sin verificar en dispositivo: pantallas, guardado de outfits y la migración en Room real. Pendiente: clima automático (Fase 3), outfits con peinados, aprendizaje por calificaciones, calendario.
+
 ## Pendiente de la Fase 1
 _(nada pendiente de la Fase 1 salvo probar todo en dispositivo)_
 

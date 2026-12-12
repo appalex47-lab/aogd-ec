@@ -1,0 +1,316 @@
+package app.stylemate.ui.create
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.stylemate.core.data.repo.AccessoryRepository
+import app.stylemate.core.data.repo.OutfitRepository
+import app.stylemate.core.data.repo.ProfileRepository
+import app.stylemate.core.data.repo.WardrobeRepository
+import app.stylemate.core.model.SubcategoryCatalog
+import app.stylemate.core.model.engine.Experimentation
+import app.stylemate.core.model.engine.Mood
+import app.stylemate.core.model.engine.Occasion
+import app.stylemate.core.model.engine.OutfitEngine
+import app.stylemate.core.model.engine.Piece
+import app.stylemate.core.model.engine.PieceFactory
+import app.stylemate.core.model.engine.Proposal
+import app.stylemate.core.model.engine.Quality
+import app.stylemate.core.model.engine.StyleProfile
+import app.stylemate.core.model.engine.StyleRequest
+import app.stylemate.core.model.engine.UsageEntry
+import app.stylemate.core.model.engine.Weather
+import app.stylemate.ui.components.EmptyState
+import app.stylemate.ui.components.SectionTitle
+import app.stylemate.ui.outfits.PieceThumb
+import app.stylemate.ui.outfits.levelLabel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+data class CreateUiState(
+    val occasion: Occasion = Occasion.EVERYDAY,
+    val mood: Mood? = null,
+    val experimentation: Experimentation = Experimentation.BALANCED,
+    val useWeather: Boolean = false,
+    val temperature: Float = 22f,
+    val rain: Boolean = false,
+    val loading: Boolean = false,
+    val generated: Boolean = false,
+    val proposals: List<Proposal> = emptyList(),
+    val limitations: List<String> = emptyList(),
+    val saved: Set<Set<String>> = emptySet(),
+    val message: String? = null,
+    val thumbs: Map<String, String> = emptyMap(),
+    /** Propuesta en la que se está cambiando una pieza, y las alternativas calculadas. */
+    val swapping: Proposal? = null,
+    val swapPiece: Piece? = null,
+    val alternatives: List<Proposal> = emptyList(),
+    val showNotRecommended: Boolean = false,
+)
+
+@HiltViewModel
+class CreateViewModel @Inject constructor(
+    private val wardrobe: WardrobeRepository,
+    private val accessories: AccessoryRepository,
+    private val profiles: ProfileRepository,
+    private val outfits: OutfitRepository,
+    private val catalog: SubcategoryCatalog,
+) : ViewModel() {
+    private val engine = OutfitEngine()
+    private val _state = MutableStateFlow(CreateUiState())
+    val state: StateFlow<CreateUiState> = _state
+
+    private var pieces: List<Piece> = emptyList()
+    private var styleProfile = StyleProfile()
+    private var usage: List<UsageEntry> = emptyList()
+    private var lastRequest: StyleRequest? = null
+    private var seed = 1L
+    private val shown = mutableListOf<Set<String>>()
+
+    fun setOccasion(o: Occasion) = _state.update { it.copy(occasion = o) }
+    fun setMood(m: Mood?) = _state.update { it.copy(mood = m) }
+    fun setExperimentation(e: Experimentation) = _state.update { it.copy(experimentation = e) }
+    fun setUseWeather(v: Boolean) = _state.update { it.copy(useWeather = v) }
+    fun setTemperature(v: Float) = _state.update { it.copy(temperature = v) }
+    fun setRain(v: Boolean) = _state.update { it.copy(rain = v) }
+    fun setShowNotRecommended(v: Boolean) { _state.update { it.copy(showNotRecommended = v) }; refreshAlternatives() }
+
+    fun generate(regenerate: Boolean = false) {
+        if (_state.value.loading) return
+        if (!regenerate) { shown.clear(); seed = 1L } else seed++
+        _state.update { it.copy(loading = true, message = null) }
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val garments = wardrobe.allActiveGarments()
+            val accs = accessories.allActive()
+            val profile = profiles.getProfile()
+            usage = outfits.recentUsage(now)
+            pieces = garments.map { PieceFactory.fromGarment(it, catalog) } + accs.map(PieceFactory::fromAccessory)
+            styleProfile = StyleProfile(profile?.styles.orEmpty(), profile?.favoriteColors.orEmpty(), profile?.avoidedColors.orEmpty())
+            val thumbs = buildMap {
+                garments.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
+                accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
+            }
+            val s = _state.value
+            val request = StyleRequest(
+                occasion = s.occasion, mood = s.mood, experimentation = s.experimentation,
+                weather = if (s.useWeather) Weather(feelsLikeC = s.temperature.toDouble(), rainProbability = if (s.rain) 0.7 else 0.0) else null,
+                seed = seed, alreadyShown = shown.toList(), nowMillis = now,
+            )
+            lastRequest = request
+            val result = withContext(Dispatchers.Default) { engine.generate(pieces, styleProfile, request, usage) }
+            shown += result.proposals.map { it.pieceIds }
+            _state.update {
+                it.copy(loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, swapping = null)
+            }
+        }
+    }
+
+    fun save(p: Proposal, worn: Boolean) {
+        val request = lastRequest ?: return
+        viewModelScope.launch {
+            outfits.save(p, request, System.currentTimeMillis(), worn)
+            _state.update { it.copy(saved = it.saved + setOf(p.pieceIds), message = if (worn) "Guardado y marcado como usado hoy." else "Outfit guardado.") }
+        }
+    }
+
+    fun startSwap(p: Proposal, piece: Piece) {
+        _state.update { it.copy(swapping = p, swapPiece = piece, alternatives = emptyList()) }
+        refreshAlternatives()
+    }
+
+    private fun refreshAlternatives() {
+        val s = _state.value
+        val p = s.swapping ?: return
+        val piece = s.swapPiece ?: return
+        val request = lastRequest ?: return
+        viewModelScope.launch {
+            val alts = withContext(Dispatchers.Default) {
+                engine.substitute(p, piece.id, pieces, styleProfile, request, usage, showNotRecommended = s.showNotRecommended)
+            }
+            _state.update { it.copy(alternatives = alts) }
+        }
+    }
+
+    fun applySwap(alternative: Proposal) {
+        val s = _state.value
+        val original = s.swapping ?: return
+        _state.update { st ->
+            st.copy(
+                proposals = st.proposals.map { if (it.pieceIds == original.pieceIds) alternative else it },
+                swapping = null, swapPiece = null, alternatives = emptyList(),
+                thumbs = st.thumbs,
+            )
+        }
+    }
+
+    fun closeSwap() = _state.update { it.copy(swapping = null, swapPiece = null, alternatives = emptyList()) }
+    fun clearMessage() = _state.update { it.copy(message = null) }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewModel()) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text("Crear outfit", style = MaterialTheme.typography.headlineMedium)
+        Text("Las propuestas usan solo prendas y accesorios que tienes registrados y disponibles.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+
+        SectionTitle("Ocasión")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Occasion.entries.filter { it != Occasion.CUSTOM }.forEach { o ->
+                FilterChip(selected = s.occasion == o, onClick = { vm.setOccasion(o) }, label = { Text(o.labelEs) })
+            }
+        }
+
+        SectionTitle("¿Cómo te sientes? (opcional)")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mood.entries.forEach { m -> FilterChip(selected = s.mood == m, onClick = { vm.setMood(if (s.mood == m) null else m) }, label = { Text(m.labelEs) }) }
+        }
+
+        SectionTitle("Atrevimiento")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Experimentation.CONSERVATIVE to "Conservador", Experimentation.BALANCED to "Equilibrado", Experimentation.BOLD to "Atrevido").forEach { (e, label) ->
+                FilterChip(selected = s.experimentation == e, onClick = { vm.setExperimentation(e) }, label = { Text(label) })
+            }
+        }
+
+        SectionTitle("Clima")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Tomar en cuenta el clima", modifier = Modifier.weight(1f))
+            Switch(checked = s.useWeather, onCheckedChange = vm::setUseWeather)
+        }
+        if (s.useWeather) {
+            Text("Sensación térmica: ${s.temperature.toInt()} °C")
+            Slider(value = s.temperature, onValueChange = vm::setTemperature, valueRange = 0f..40f, steps = 39)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Va a llover", modifier = Modifier.weight(1f))
+                Switch(checked = s.rain, onCheckedChange = vm::setRain)
+            }
+        } else {
+            Text("Sin clima, esa parte no cuenta en la puntuación.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+        }
+
+        Button(onClick = { vm.generate() }, enabled = !s.loading, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
+            Text(if (s.loading) "Buscando combinaciones…" else "Generar outfits")
+        }
+
+        s.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp)) }
+
+        if (s.generated) {
+            if (s.proposals.isEmpty()) {
+                EmptyState(
+                    "No pude armar outfits",
+                    s.limitations.joinToString("\n").ifBlank { "Prueba con otra ocasión o agrega más prendas." },
+                )
+            } else {
+                SectionTitle("Propuestas")
+                s.limitations.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(bottom = 8.dp)) }
+                s.proposals.forEach { p ->
+                    ProposalCard(p, s, onSave = vm::save, onSwap = vm::startSwap)
+                }
+                OutlinedButton(onClick = { vm.generate(regenerate = true) }, enabled = !s.loading, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Regenerar") }
+            }
+        }
+    }
+
+    val swapping = s.swapping
+    val swapPiece = s.swapPiece
+    if (swapping != null && swapPiece != null) {
+        ModalBottomSheet(onDismissRequest = vm::closeSwap) {
+            Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+                Text("Cambiar ${swapPiece.name}", style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text("Mostrar no recomendadas", modifier = Modifier.weight(1f))
+                    Switch(checked = s.showNotRecommended, onCheckedChange = vm::setShowNotRecommended)
+                }
+                if (s.alternatives.isEmpty()) Text("No hay otras piezas disponibles que encajen con este outfit.")
+                s.alternatives.take(8).forEach { alt ->
+                    val newPiece = alt.pieces.first { it.id !in swapping.pieceIds }
+                    ListItem(
+                        headlineContent = { Text(newPiece.name) },
+                        supportingContent = { Text("${alt.quality.labelEs}${if (alt.quality == Quality.LOW) " · no recomendada" else ""}") },
+                        modifier = Modifier.clickable { vm.applySwap(alt) },
+                    )
+                }
+                TextButton(onClick = vm::closeSwap) { Text("Cancelar") }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boolean) -> Unit, onSwap: (Proposal, Piece) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val saved = p.pieceIds in s.saved
+    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(p.quality.labelEs, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                p.pieces.forEach { piece -> PieceThumb(s.thumbs[piece.id], piece.rgb, piece.name, onClick = null) }
+            }
+            if (p.explanation.isNotBlank()) Text(p.explanation, style = MaterialTheme.typography.bodyMedium)
+            p.warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar por qué" else "¿Por qué esta propuesta?") }
+            if (expanded) {
+                p.breakdown.forEach { c ->
+                    Text(
+                        "${c.criterion.labelEs}: ${c.score?.let(::levelLabel) ?: "sin datos"}",
+                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp),
+                    )
+                    c.notes.take(4).forEach { Text("  $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+                }
+            }
+
+            Text("Cambiar una pieza:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                p.pieces.forEach { piece -> TextButton(onClick = { onSwap(p, piece) }) { Text(piece.name, maxLines = 1) } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Button(onClick = { onSave(p, false) }, enabled = !saved) { Text(if (saved) "Guardado ✓" else "Guardar") }
+                OutlinedButton(onClick = { onSave(p, true) }, enabled = !saved) { Text("Lo usaré hoy") }
+            }
+        }
+    }
+}

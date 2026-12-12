@@ -22,6 +22,7 @@ import app.stylemate.core.model.Source
 import app.stylemate.core.model.SubcategoryCatalog
 import app.stylemate.core.model.Texture
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
@@ -66,6 +67,10 @@ class WardrobeRepository(
 
     fun observeTrash(): Flow<List<GarmentSummary>> =
         garments.observeTrash().map { summaries(it) }
+
+    /** Todas las prendas activas (sin papelera) para alimentar al motor de outfits. */
+    suspend fun allActiveGarments(): List<Garment> =
+        garments.observeActive().first().mapNotNull { getGarment(it.id) }
 
     suspend fun getGarment(id: String): Garment? {
         val e = garments.get(id) ?: return null

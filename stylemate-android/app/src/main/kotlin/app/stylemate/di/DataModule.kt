@@ -38,6 +38,9 @@ object DataModule {
     fun accessories(db: AppDatabase, photos: PhotoStore) = app.stylemate.core.data.repo.AccessoryRepository(db, photos)
 
     @Provides @Singleton
+    fun outfits(db: AppDatabase, photos: PhotoStore) = app.stylemate.core.data.repo.OutfitRepository(db, photos)
+
+    @Provides @Singleton
     fun backups(@ApplicationContext context: Context, db: AppDatabase) = BackupManager(context, db)
 
     @Provides @Singleton

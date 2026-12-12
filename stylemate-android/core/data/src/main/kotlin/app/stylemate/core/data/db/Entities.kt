@@ -171,3 +171,42 @@ data class SchemaMetaEntity(
     @PrimaryKey val key: String,
     val value: String,
 )
+
+/** Outfit guardado (Modelo de datos §8, reducido a lo que el motor v1.0.0 produce). */
+@Entity(tableName = "outfit", indices = [Index("created_at"), Index("worn_at")])
+data class OutfitEntity(
+    @PrimaryKey val id: String,
+    val occasion: String,
+    val mood: String?,
+    @ColumnInfo(name = "desired_image") val desiredImage: String?,
+    @ColumnInfo(name = "weather_temp") val weatherTemp: Double?,
+    @ColumnInfo(name = "rain_prob") val rainProb: Double?,
+    val total: Double,
+    val quality: String,
+    val scheme: String,
+    val explanation: String?,
+    @ColumnInfo(name = "engine_version") val engineVersion: String,
+    @ColumnInfo(name = "is_favorite", defaultValue = "0") val isFavorite: Boolean,
+    @ColumnInfo(name = "worn_at") val wornAt: Long?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
+/**
+ * Pieza de un outfit. No lleva clave foránea a la prenda: si se borra, el outfit se conserva y la pieza se
+ * muestra como "No disponible" con su etiqueta guardada (Reglas G-18).
+ */
+@Entity(
+    tableName = "outfit_item",
+    primaryKeys = ["outfit_id", "display_order"],
+    foreignKeys = [ForeignKey(OutfitEntity::class, ["id"], ["outfit_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("item_id")],
+)
+data class OutfitItemEntity(
+    @ColumnInfo(name = "outfit_id") val outfitId: String,
+    @ColumnInfo(name = "display_order") val displayOrder: Int,
+    val role: String,
+    /** `GARMENT` o `ACCESSORY`. */
+    @ColumnInfo(name = "item_type") val itemType: String,
+    @ColumnInfo(name = "item_id") val itemId: String,
+    @ColumnInfo(name = "snapshot_label") val snapshotLabel: String,
+)

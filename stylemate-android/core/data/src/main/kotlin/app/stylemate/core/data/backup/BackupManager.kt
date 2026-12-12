@@ -99,7 +99,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
 
     companion object {
         const val FORMAT = "stylemate-backup-1"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
         private const val MANIFEST = "manifest.json"
         private const val DB_ENTRY = "stylemate.db"
         private const val PHOTOS = "photos"
