@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Solo la carpeta de staging: la cámara del teléfono escribe aquí la foto y la app la recoge. -->
+    <cache-path name="staging" path="staging/" />
+</paths>

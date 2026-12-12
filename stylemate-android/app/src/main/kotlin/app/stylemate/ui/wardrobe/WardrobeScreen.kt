@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import app.stylemate.ui.components.rememberSystemCamera
 import java.io.File
 import javax.inject.Inject
 
@@ -115,6 +116,8 @@ class WardrobeViewModel @Inject constructor(
         }
     }
 
+    fun newCameraFile(): File = photos.newCameraFile()
+
     fun restore(id: String) = viewModelScope.launch { repo.restore(id, System.currentTimeMillis()) }
     fun deletePermanently(id: String) = viewModelScope.launch { repo.deletePermanently(id) }
 
@@ -147,6 +150,8 @@ fun WardrobeScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.stage(uri, onNewGarmentFromPhoto)
     }
+
+    val phoneCamera = rememberSystemCamera(vm::newCameraFile, onNewGarmentFromPhoto, onUnavailable = onOpenCamera)
 
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
@@ -223,7 +228,11 @@ fun WardrobeScreen(
             Column(Modifier.padding(bottom = 24.dp)) {
                 ListItem(
                     headlineContent = { Text("Tomar foto") },
-                    supportingContent = { Text("Prenda extendida sobre fondo liso y buena luz") },
+                    supportingContent = { Text("Con la cámara de tu teléfono (mejor calidad). Puede estar colgada o extendida.") },
+                    modifier = Modifier.clickable { showAddSheet = false; phoneCamera() },
+                )
+                ListItem(
+                    headlineContent = { Text("Cámara de la app") },
                     modifier = Modifier.clickable { showAddSheet = false; onOpenCamera() },
                 )
                 ListItem(

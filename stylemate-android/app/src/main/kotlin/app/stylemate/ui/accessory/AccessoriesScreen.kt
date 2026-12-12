@@ -89,6 +89,8 @@ class AccessoriesViewModel @Inject constructor(
     fun setCategory(c: AccessoryCategory?) { _category.value = c }
     fun restore(id: String) = viewModelScope.launch { repo.restore(id, System.currentTimeMillis()) }
     fun deletePermanently(id: String) = viewModelScope.launch { repo.deletePermanently(id) }
+    fun newCameraFile(): File = photos.newCameraFile()
+
     fun stage(source: Uri, onStaged: (Uri) -> Unit) {
         viewModelScope.launch { runCatching { photos.stageToCache(source) }.onSuccess(onStaged) }
     }
@@ -110,6 +112,8 @@ fun AccessoriesScreen(
     var showAdd by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.stage(uri, onNewFromPhoto) }
+
+    val phoneCamera = app.stylemate.ui.components.rememberSystemCamera(vm::newCameraFile, onNewFromPhoto, onUnavailable = onOpenCamera)
 
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
@@ -147,7 +151,12 @@ fun AccessoriesScreen(
 
     if (showAdd) ModalBottomSheet(onDismissRequest = { showAdd = false }) {
         Column(Modifier.padding(bottom = 24.dp)) {
-            ListItem(headlineContent = { Text("Tomar foto") }, modifier = Modifier.clickable { showAdd = false; onOpenCamera() })
+            ListItem(
+                headlineContent = { Text("Tomar foto") },
+                supportingContent = { Text("Con la cámara de tu teléfono (mejor calidad)") },
+                modifier = Modifier.clickable { showAdd = false; phoneCamera() },
+            )
+            ListItem(headlineContent = { Text("Cámara de la app") }, modifier = Modifier.clickable { showAdd = false; onOpenCamera() })
             ListItem(
                 headlineContent = { Text("Elegir de la galería") },
                 modifier = Modifier.clickable { showAdd = false; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
