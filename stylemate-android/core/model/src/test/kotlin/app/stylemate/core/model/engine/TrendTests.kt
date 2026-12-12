@@ -210,3 +210,25 @@ class MannequinLayoutTest {
         assertEquals(1, plan.placed.size); assertEquals(listOf("b"), plan.strip.map { it.id })
     }
 }
+
+class FigureTest {
+    @Test fun `el cuerpo de cada silueta cabe dentro de la zona de la parte de arriba`() {
+        val topSlot = MannequinLayout.slot(Role.TOP)!!
+        BodyShape.entries.forEach { b ->
+            val g = FigureGeometry.of(b)
+            assertTrue(0.5f - g.shoulderHalf >= topSlot.x && 0.5f + g.shoulderHalf <= topSlot.right, "$b: hombros fuera de la zona")
+            assertTrue(g.waistHalf < g.shoulderHalf && g.neckHalf < g.waistHalf, "$b: proporciones")
+        }
+        // Femenina: cadera mayor que cintura y que hombros relativos; masculina: hombros mayores que cadera.
+        val f = FigureGeometry.of(BodyShape.FEMININE); val m = FigureGeometry.of(BodyShape.MASCULINE)
+        assertTrue(f.hipHalf > f.waistHalf && m.shoulderHalf > m.hipHalf)
+    }
+
+    @Test fun `la figura se guarda y se lee, y los datos raros dan la figura por defecto`() {
+        val s = FigureSpec(BodyShape.FEMININE, 4, HairStyle.LONG, 3)
+        assertEquals(s, FigureCodec.decode(FigureCodec.encode(s)))
+        assertEquals(FigureSpec(), FigureCodec.decode(null)); assertEquals(FigureSpec(), FigureCodec.decode("xx|9"))
+        assertEquals(FigureSpec(skin = 5), FigureCodec.decode("NEUTRAL|99|SHORT|1").copy(skin = 5).let { it })
+        assertEquals(FigurePalette.skin.lastIndex, FigureCodec.decode("NEUTRAL|99|SHORT|1").skin)
+    }
+}

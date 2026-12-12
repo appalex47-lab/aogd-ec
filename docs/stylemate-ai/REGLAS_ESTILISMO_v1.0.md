@@ -564,3 +564,10 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Límites:** las prendas se ajustan por contenido visible, no por su corte real; calzado y accesorios dependen de que tengan recorte; una sola pieza por zona.
 
 **Maniquí v1.1:** (a) un zapato de recorte visto de lado (ancho/alto ≥ 1.8) se dibuja como par, uno en cada pie y en la misma dirección; un recorte más cuadrado se dibuja una vez. (b) `Defringe`: al dibujar, quita restos claros y grises pegados al borde de prendas oscuras o medias (mediana de luminosidad < 70), solo si están conectados con la zona transparente y suman ≤ 8 % de la prenda; no cambia la foto guardada. Puede quitar un puño o cuello blanco real que toque el borde: en ese caso se ve más delgado, no más sucio.
+
+## Figura ilustrada del maniquí (v1.2)
+
+- La figura ya no son líneas: es un cuerpo con curvas (tronco con cintura y cadera, piernas y brazos que se afinan, manos, pies y cabeza sin rostro).
+- Opciones guardadas solo en el teléfono: silueta (neutra, masculina, femenina), 6 tonos de piel, peinado (sin cabello, corto, medio, largo) y 6 colores de cabello. Se cambian en «Personalizar la figura» dentro del maniquí.
+- Las prendas siguen en los mismos espacios fijos; la prueba `FigureTest` verifica que los hombros de cada silueta quepan en el espacio de la parte de arriba.
+- Sigue siendo una ilustración: las prendas son capas planas y no se ajustan al cuerpo.

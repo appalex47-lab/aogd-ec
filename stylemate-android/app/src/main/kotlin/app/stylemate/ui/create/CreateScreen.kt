@@ -472,7 +472,7 @@ private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boole
 
             var showMannequin by remember { mutableStateOf(false) }
             OutlinedButton(onClick = { showMannequin = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Ver en maniquí") }
-            if (showMannequin) app.stylemate.ui.outfits.MannequinDialog(p.pieces, s.thumbs, s.cutouts) { showMannequin = false }
+            if (showMannequin) app.stylemate.ui.outfits.MannequinDialog(p.pieces, s.thumbs, s.cutouts, onClose = { showMannequin = false })
             if (s.aiReady) {
                 when (val ai = s.aiText[p.pieceIds]) {
                     null -> OutlinedButton(onClick = { onAi(p) }, modifier = Modifier.padding(top = 8.dp)) { Text("Explicar con IA") }

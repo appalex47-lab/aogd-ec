@@ -51,6 +51,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val aiModel: Flow<String> = context.dataStore.data.map { it[aiModelKey].orEmpty() }
     suspend fun setAiModel(v: String) { context.dataStore.edit { it[aiModelKey] = v.trim() } }
 
+    private val figureKey = androidx.datastore.preferences.core.stringPreferencesKey("mannequin_figure")
+    /** Cómo se ve la figura del maniquí ("NEUTRAL|2|SHORT|1"). Solo en el teléfono. */
+    val figure: Flow<String?> = context.dataStore.data.map { it[figureKey] }
+    suspend fun setFigure(v: String) { context.dataStore.edit { it[figureKey] = v } }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[onboardingKey] ?: false }
 
     suspend fun setOnboardingCompleted(value: Boolean) {
