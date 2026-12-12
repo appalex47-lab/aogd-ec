@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -35,6 +39,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.stylemate.core.data.repo.AccessoryRepository
+import app.stylemate.core.data.repo.FeedbackRepository
+import app.stylemate.core.data.weather.WeatherException
+import app.stylemate.core.data.weather.WeatherService
+import app.stylemate.core.model.engine.HairAdvisor
+import app.stylemate.core.model.engine.HairInput
+import app.stylemate.di.SettingsStore
+import kotlinx.coroutines.flow.first
 import app.stylemate.core.data.repo.OutfitRepository
 import app.stylemate.core.data.repo.ProfileRepository
 import app.stylemate.core.data.repo.WardrobeRepository
@@ -83,6 +94,17 @@ data class CreateUiState(
     val swapPiece: Piece? = null,
     val alternatives: List<Proposal> = emptyList(),
     val showNotRecommended: Boolean = false,
+    /** Clima leído automáticamente; `null` = manual. Si el usuario mueve el control, vuelve a manual. */
+    val autoWeather: Weather? = null,
+    val autoWeatherAt: Long = 0,
+    val weatherBusy: Boolean = false,
+    val askConsent: Boolean = false,
+    val askPermission: Boolean = false,
+    /** Clima realmente usado en las propuestas mostradas (para peinados y avisos). */
+    val usedWeather: Weather? = null,
+    val hair: HairInput = HairInput(),
+    /** Las propuestas incluyen el ajuste por tus calificaciones. */
+    val learning: Boolean = false,
 )
 
 @HiltViewModel
@@ -92,6 +114,9 @@ class CreateViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val outfits: OutfitRepository,
     private val catalog: SubcategoryCatalog,
+    private val feedback: FeedbackRepository,
+    private val weatherService: WeatherService,
+    private val settings: SettingsStore,
 ) : ViewModel() {
     private val engine = OutfitEngine()
     private val _state = MutableStateFlow(CreateUiState())
@@ -108,8 +133,44 @@ class CreateViewModel @Inject constructor(
     fun setMood(m: Mood?) = _state.update { it.copy(mood = m) }
     fun setExperimentation(e: Experimentation) = _state.update { it.copy(experimentation = e) }
     fun setUseWeather(v: Boolean) = _state.update { it.copy(useWeather = v) }
-    fun setTemperature(v: Float) = _state.update { it.copy(temperature = v) }
-    fun setRain(v: Boolean) = _state.update { it.copy(rain = v) }
+    fun setTemperature(v: Float) = _state.update { it.copy(temperature = v, autoWeather = null) }
+    fun setRain(v: Boolean) = _state.update { it.copy(rain = v, autoWeather = null) }
+
+    /** Clima automático: pide consentimiento y permiso la primera vez; la interfaz reacciona a `askConsent`/`askPermission`. */
+    fun autoWeather() {
+        viewModelScope.launch {
+            when {
+                !settings.weatherConsent.first() -> _state.update { it.copy(askConsent = true) }
+                !weatherService.hasLocationPermission() -> _state.update { it.copy(askPermission = true) }
+                else -> fetchWeather()
+            }
+        }
+    }
+    fun acceptConsent() { viewModelScope.launch { settings.setWeatherConsent(true); _state.update { it.copy(askConsent = false) }; autoWeather() } }
+    fun dismissConsent() = _state.update { it.copy(askConsent = false) }
+    fun permissionLaunched() = _state.update { it.copy(askPermission = false) }
+    fun permissionResult(granted: Boolean) {
+        if (granted) viewModelScope.launch { fetchWeather() }
+        else _state.update { it.copy(message = "Sin el permiso no puedo leer el clima. Puedes ajustar la temperatura a mano.") }
+    }
+
+    private suspend fun fetchWeather() {
+        _state.update { it.copy(weatherBusy = true, message = null) }
+        try {
+            val r = weatherService.current()
+            val ref = r.weather.referenceC ?: 22.0
+            _state.update {
+                it.copy(
+                    weatherBusy = false, useWeather = true, autoWeather = r.weather, autoWeatherAt = r.fetchedAt,
+                    temperature = ref.toFloat().coerceIn(0f, 40f), rain = r.weather.rainProbability >= 0.5,
+                )
+            }
+        } catch (e: WeatherException) {
+            _state.update { it.copy(weatherBusy = false, message = e.message) }
+        } catch (e: Exception) {
+            _state.update { it.copy(weatherBusy = false, message = "No pude leer el clima. Puedes ajustar la temperatura a mano.") }
+        }
+    }
     fun setShowNotRecommended(v: Boolean) { _state.update { it.copy(showNotRecommended = v) }; refreshAlternatives() }
 
     fun generate(regenerate: Boolean = false) {
@@ -129,16 +190,26 @@ class CreateViewModel @Inject constructor(
                 accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
             }
             val s = _state.value
+            val weatherUsed = when {
+                !s.useWeather -> null
+                s.autoWeather != null -> s.autoWeather.copy(ageHours = ((now - s.autoWeatherAt) / 3_600_000.0).coerceAtLeast(0.0))
+                else -> Weather(feelsLikeC = s.temperature.toDouble(), rainProbability = if (s.rain) 0.7 else 0.0)
+            }
+            val signals = feedback.signals(now, pieces.associateBy { it.id })
             val request = StyleRequest(
-                occasion = s.occasion, mood = s.mood, experimentation = s.experimentation,
-                weather = if (s.useWeather) Weather(feelsLikeC = s.temperature.toDouble(), rainProbability = if (s.rain) 0.7 else 0.0) else null,
-                seed = seed, alreadyShown = shown.toList(), nowMillis = now,
+                occasion = s.occasion, mood = s.mood, experimentation = s.experimentation, weather = weatherUsed,
+                seed = seed, alreadyShown = shown.toList(), nowMillis = now, signals = signals,
+                useProportionRules = true,
             )
             lastRequest = request
             val result = withContext(Dispatchers.Default) { engine.generate(pieces, styleProfile, request, usage) }
             shown += result.proposals.map { it.pieceIds }
             _state.update {
-                it.copy(loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, swapping = null)
+                it.copy(
+                    loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, swapping = null,
+                    usedWeather = weatherUsed, learning = !signals.isEmpty,
+                    hair = HairInput(profile?.hairLength, profile?.hairTexture, profile?.hairHabit),
+                )
             }
         }
     }
@@ -218,6 +289,17 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
             Switch(checked = s.useWeather, onCheckedChange = vm::setUseWeather)
         }
         if (s.useWeather) {
+            OutlinedButton(onClick = vm::autoWeather, enabled = !s.weatherBusy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (s.weatherBusy) "Leyendo el clima…" else "Usar el clima de mi ubicación")
+            }
+            s.autoWeather?.let { w ->
+                val hour = remember(s.autoWeatherAt) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(s.autoWeatherAt)) }
+                Text(
+                    "Clima automático (${hour}): ${w.referenceC?.toInt()} °C" + (if (w.minC != null && w.maxC != null) ", entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C hoy" else "") +
+                        ", lluvia ${(w.rainProbability * 100).toInt()} %. Si mueves el control, vuelve a ser manual.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
             Text("Sensación térmica: ${s.temperature.toInt()} °C")
             Slider(value = s.temperature, onValueChange = vm::setTemperature, valueRange = 0f..40f, steps = 39)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -233,6 +315,7 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
         }
 
         s.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp)) }
+        if (s.generated && s.learning) Text("Estas propuestas toman en cuenta tus calificaciones y lo que has usado (pesa poco y nunca excluye prendas).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
 
         if (s.generated) {
             if (s.proposals.isEmpty()) {
@@ -251,6 +334,19 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
         }
     }
 
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.permissionResult(it) }
+    LaunchedEffect(s.askPermission) {
+        if (s.askPermission) { vm.permissionLaunched(); permissionLauncher.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION) }
+    }
+    if (s.askConsent) {
+        AlertDialog(
+            onDismissRequest = vm::dismissConsent,
+            title = { Text("Clima automático") },
+            text = { Text("Para leer el clima, la app enviará tu ubicación aproximada (redondeada a unos 10 km) al servicio gratuito Open-Meteo. No se envía nada más: ni fotos, ni prendas, ni tu nombre. No guardamos tu ubicación. Puedes desactivarlo en Perfil.") },
+            confirmButton = { TextButton(onClick = vm::acceptConsent) { Text("Permitir") } },
+            dismissButton = { TextButton(onClick = vm::dismissConsent) { Text("Ahora no") } },
+        )
+    }
     val swapping = s.swapping
     val swapPiece = s.swapPiece
     if (swapping != null && swapPiece != null) {
@@ -291,6 +387,15 @@ private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boole
             }
             if (p.explanation.isNotBlank()) Text(p.explanation, style = MaterialTheme.typography.bodyMedium)
             p.warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+
+            val hair = remember(p, s.hair, s.usedWeather) { HairAdvisor.suggest(s.hair, p.effectiveFormality, s.usedWeather, p.pieces, max = 2) }
+            if (hair.isNotEmpty()) {
+                Text("Peinado sugerido", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                hair.forEach { h ->
+                    Text("• ${h.name}: ${h.description}", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(hair.first().reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
 
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar por qué" else "¿Por qué esta propuesta?") }
             if (expanded) {

@@ -50,6 +50,8 @@ data class DataUiState(
 class DataViewModel @Inject constructor(
     private val backups: BackupManager,
     private val integrity: IntegrityChecker,
+    private val feedback: app.stylemate.core.data.repo.FeedbackRepository,
+    private val settings: app.stylemate.di.SettingsStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DataUiState(restorePending = BackupManager.hasPendingRestore(context)))
@@ -66,6 +68,13 @@ class DataViewModel @Inject constructor(
         backups.stageRestore(source)
         _state.update { it.copy(restorePending = true, message = null) }
     }
+
+    fun clearLearning() = run("Borrando…") {
+        feedback.clearLearning()
+        _state.update { it.copy(message = "Listo: se borraron tus calificaciones y el historial de uso.", isError = false) }
+    }
+
+    fun revokeWeather() = viewModelScope.launch { settings.setWeatherConsent(false); _state.update { it.copy(message = "Clima automático desactivado.", isError = false) } }
 
     fun check() = run("Revisando tus datos…") {
         _state.update { it.copy(report = integrity.check(), message = null) }
@@ -91,9 +100,10 @@ class DataViewModel @Inject constructor(
 }
 
 @Composable
-fun DataSection(vm: DataViewModel = hiltViewModel()) {
+fun DataSection(onOpenReview: () -> Unit = {}, vm: DataViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var confirmRestore by remember { mutableStateOf<Uri?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { it?.let(vm::export) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { confirmRestore = it }
 
@@ -102,6 +112,15 @@ fun DataSection(vm: DataViewModel = hiltViewModel()) {
     OutlinedButton({ exporter.launch(vm.suggestedName()) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Crear respaldo") }
     OutlinedButton({ importer.launch(arrayOf("*/*")) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Restaurar desde un respaldo") }
     OutlinedButton(vm::check, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Revisar integridad de mis datos") }
+
+    SectionTitle("Aprendizaje y privacidad")
+    Text("Tus calificaciones y los outfits que marcas como usados ajustan un poco las propuestas (nunca excluyen prendas y se olvidan con el tiempo). Puedes borrarlos cuando quieras.", style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton({ confirmClear = true }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Borrar mis calificaciones e historial de uso") }
+    OutlinedButton(vm::revokeWeather, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Desactivar el clima automático") }
+
+    SectionTitle("Para estilistas")
+    Text("Revisa las propuestas del motor y califícalas para calibrar las reglas. Las revisiones se quedan en este teléfono.", style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onOpenReview, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Abrir panel de revisión") }
 
     s.message?.let { Text(it, color = if (s.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 8.dp)) }
     if (s.restorePending) {
@@ -125,6 +144,15 @@ fun DataSection(vm: DataViewModel = hiltViewModel()) {
         }
     }
 
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("¿Borrar calificaciones e historial?") },
+            text = { Text("Se borran tus calificaciones y las fechas de uso de tus outfits. Tus prendas y outfits guardados no se tocan.") },
+            confirmButton = { TextButton({ confirmClear = false; vm.clearLearning() }) { Text("Borrar") } },
+            dismissButton = { TextButton({ confirmClear = false }) { Text("Cancelar") } },
+        )
+    }
     confirmRestore?.let { uri ->
         AlertDialog(
             onDismissRequest = { confirmRestore = null },

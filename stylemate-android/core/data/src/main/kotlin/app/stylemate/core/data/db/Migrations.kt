@@ -14,4 +14,14 @@ internal object Migrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_outfit_item_item_id` ON `outfit_item` (`item_id`)")
         }
     }
+
+    /** v2 → v3 (Fase 3): calificaciones de outfits y revisiones de estilistas. Sentencias de `schemas/…/3.json`. */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `style_feedback` (`id` TEXT NOT NULL, `outfit_id` TEXT NOT NULL, `feedback_type` TEXT NOT NULL, `reason_code` TEXT, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`outfit_id`) REFERENCES `outfit`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_style_feedback_outfit_id` ON `style_feedback` (`outfit_id`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `stylist_review` (`id` TEXT NOT NULL, `reviewer` TEXT NOT NULL, `rating` INTEGER NOT NULL, `engine_total` REAL NOT NULL, `quality` TEXT NOT NULL, `occasion` TEXT NOT NULL, `scheme` TEXT NOT NULL, `pieces` TEXT NOT NULL, `criteria` TEXT NOT NULL, `issues` TEXT NOT NULL, `comment` TEXT NOT NULL, `rules_version` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stylist_review_created_at` ON `stylist_review` (`created_at`)")
+        }
+    }
 }

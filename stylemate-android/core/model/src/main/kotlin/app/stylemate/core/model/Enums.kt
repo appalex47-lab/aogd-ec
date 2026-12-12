@@ -54,3 +54,13 @@ enum class StyleCode(val labelEs: String) {
 }
 
 enum class PhotoKind { ORIGINAL, CATALOG, THUMBNAIL }
+
+enum class HairLength(val labelEs: String) {
+    VERY_SHORT("Muy corto"), SHORT("Corto"), MEDIUM("Medio"), LONG("Largo"), VERY_LONG("Muy largo")
+}
+
+enum class HairTexture(val labelEs: String) { STRAIGHT("Lacio"), WAVY("Ondulado"), CURLY("Rizado"), COILY("Afro / muy rizado") }
+
+enum class HairHabit(val labelEs: String) {
+    LOOSE("Suelto"), TIED("Recogido"), BRAIDED("Trenzado"), SLICKED("Peinado hacia atrás"), TEXTURED("Natural / texturizado")
+}

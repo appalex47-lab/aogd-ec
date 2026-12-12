@@ -75,6 +75,7 @@ fun MainScaffold(
     onOpenCameraAccessory: () -> Unit,
     onNewAccessoryFromPhoto: (Uri) -> Unit,
     onOpenAccessory: (String) -> Unit,
+    onOpenReview: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(Tab.HOME.ordinal) }
     Scaffold(
@@ -107,7 +108,7 @@ fun MainScaffold(
             }
             Tab.CREATE -> CreateScreen(modifier)
             Tab.OUTFITS -> OutfitsScreen(modifier)
-            Tab.PROFILE -> ProfileScreen(modifier)
+            Tab.PROFILE -> ProfileScreen(modifier, onOpenReview = onOpenReview)
         }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,8 +29,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import app.stylemate.core.data.repo.FeedbackRepository
 import app.stylemate.core.data.repo.OutfitRepository
 import app.stylemate.core.data.repo.SavedOutfit
+import app.stylemate.core.model.engine.FeedbackReason
+import app.stylemate.core.model.engine.FeedbackType
 import app.stylemate.core.model.engine.Occasion
 import app.stylemate.ui.components.EmptyState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,7 +46,10 @@ import java.util.Date
 import javax.inject.Inject
 
 @HiltViewModel
-class OutfitsViewModel @Inject constructor(private val repo: OutfitRepository) : ViewModel() {
+class OutfitsViewModel @Inject constructor(private val repo: OutfitRepository, private val feedback: FeedbackRepository) : ViewModel() {
+    val ratings: StateFlow<Map<String, FeedbackType>> = feedback.observeByOutfit().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    fun rate(o: SavedOutfit, type: FeedbackType, reason: FeedbackReason?) = viewModelScope.launch { feedback.rate(o.id, type, reason, System.currentTimeMillis()) }
+    fun clearRating(o: SavedOutfit) = viewModelScope.launch { feedback.clear(o.id) }
     val outfits: StateFlow<List<SavedOutfit>?> = repo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun favorite(o: SavedOutfit) = viewModelScope.launch { repo.setFavorite(o.id, !o.isFavorite) }
     fun worn(o: SavedOutfit) = viewModelScope.launch { repo.markWorn(o.id, System.currentTimeMillis()) }
@@ -53,7 +60,9 @@ class OutfitsViewModel @Inject constructor(private val repo: OutfitRepository) :
 @Composable
 fun OutfitsScreen(modifier: Modifier = Modifier, vm: OutfitsViewModel = hiltViewModel()) {
     val list by vm.outfits.collectAsStateWithLifecycle()
+    val ratings by vm.ratings.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<SavedOutfit?>(null) }
+    var askReason by remember { mutableStateOf<Pair<SavedOutfit, FeedbackType>?>(null) }
     val date = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     when {
         list == null -> Column(modifier.fillMaxSize()) {}
@@ -73,6 +82,22 @@ fun OutfitsScreen(modifier: Modifier = Modifier, vm: OutfitsViewModel = hiltView
                         }
                         o.explanation?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         o.wornAt?.let { Text("Usado el ${date.format(Date(it))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+                        Text("¿Qué te pareció?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(FeedbackType.LOVE, FeedbackType.LIKE, FeedbackType.WOULD_CHANGE, FeedbackType.DISLIKE).forEach { t ->
+                                FilterChip(
+                                    selected = ratings[o.id] == t,
+                                    onClick = {
+                                        when {
+                                            ratings[o.id] == t -> vm.clearRating(o)
+                                            t.value < 0 -> askReason = o to t
+                                            else -> vm.rate(o, t, null)
+                                        }
+                                    },
+                                    label = { Text(t.labelEs) },
+                                )
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                             OutlinedButton(onClick = { vm.favorite(o) }) { Text(if (o.isFavorite) "Quitar ★" else "★ Favorito") }
                             OutlinedButton(onClick = { vm.worn(o) }) { Text("Lo usé hoy") }
@@ -82,6 +107,22 @@ fun OutfitsScreen(modifier: Modifier = Modifier, vm: OutfitsViewModel = hiltView
                 }
             }
         }
+    }
+    askReason?.let { (o, t) ->
+        AlertDialog(
+            onDismissRequest = { askReason = null },
+            title = { Text("¿Qué fue lo que no te convenció?") },
+            text = {
+                Column {
+                    Text("Así aprendo solo lo que importa. Puedes saltarlo.", style = MaterialTheme.typography.bodyMedium)
+                    FeedbackReason.entries.forEach { r ->
+                        TextButton(onClick = { vm.rate(o, t, r); askReason = null }) { Text(r.labelEs) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.rate(o, t, null); askReason = null }) { Text("Saltar") } },
+            dismissButton = { TextButton(onClick = { askReason = null }) { Text("Cancelar") } },
+        )
     }
     toDelete?.let { o ->
         AlertDialog(

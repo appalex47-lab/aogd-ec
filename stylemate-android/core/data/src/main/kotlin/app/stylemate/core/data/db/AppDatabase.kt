@@ -11,9 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserProfileEntity::class, ProfileStyleEntity::class, ProfileColorPrefEntity::class,
         GarmentEntity::class, AccessoryEntity::class, GarmentSeasonEntity::class, GarmentSecondaryColorEntity::class,
         ItemAttributeEntity::class, ItemPhotoEntity::class, SchemaMetaEntity::class,
-        OutfitEntity::class, OutfitItemEntity::class,
+        OutfitEntity::class, OutfitItemEntity::class, StyleFeedbackEntity::class, StylistReviewEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +22,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun itemMetaDao(): ItemMetaDao
     abstract fun profileDao(): ProfileDao
     abstract fun outfitDao(): OutfitDao
+    abstract fun feedbackDao(): FeedbackDao
+    abstract fun reviewDao(): ReviewDao
 
     companion object {
         const val FILE_NAME = "stylemate.db"
@@ -37,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
                 .addCallback(callback)
                 // Nunca migraciones destructivas (Modelo de datos §12.1): un cambio de esquema exige Migration explícita.
-                .addMigrations(Migrations.MIGRATION_1_2)
+                .addMigrations(Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3)
                 .build()
 
         /** Base en memoria con los mismos triggers, para pruebas instrumentadas. */

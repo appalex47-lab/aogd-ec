@@ -210,3 +210,38 @@ data class OutfitItemEntity(
     @ColumnInfo(name = "item_id") val itemId: String,
     @ColumnInfo(name = "snapshot_label") val snapshotLabel: String,
 )
+
+/** Calificación de un outfit guardado (Modelo de datos §4.4). Se conserva la última por outfit. */
+@Entity(
+    tableName = "style_feedback",
+    foreignKeys = [ForeignKey(OutfitEntity::class, ["id"], ["outfit_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("outfit_id")],
+)
+data class StyleFeedbackEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "outfit_id") val outfitId: String,
+    @ColumnInfo(name = "feedback_type") val feedbackType: String,
+    @ColumnInfo(name = "reason_code") val reasonCode: String?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
+/**
+ * Revisión de un estilista sobre una propuesta generada (panel de calibración, Reglas §17). Sin clave foránea:
+ * guarda una copia de lo evaluado para que siga valiendo aunque se borren prendas.
+ */
+@Entity(tableName = "stylist_review", indices = [Index("created_at")])
+data class StylistReviewEntity(
+    @PrimaryKey val id: String,
+    val reviewer: String,
+    val rating: Int,
+    @ColumnInfo(name = "engine_total") val engineTotal: Double,
+    val quality: String,
+    val occasion: String,
+    val scheme: String,
+    val pieces: String,
+    val criteria: String,
+    val issues: String,
+    val comment: String,
+    @ColumnInfo(name = "rules_version") val rulesVersion: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+)

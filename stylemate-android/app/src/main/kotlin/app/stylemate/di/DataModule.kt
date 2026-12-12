@@ -47,5 +47,14 @@ object DataModule {
     fun integrity(db: AppDatabase, photos: PhotoStore) = IntegrityChecker(db, photos)
 
     @Provides @Singleton
+    fun feedback(db: AppDatabase) = app.stylemate.core.data.repo.FeedbackRepository(db)
+
+    @Provides @Singleton
+    fun reviews(db: AppDatabase) = app.stylemate.core.data.repo.ReviewRepository(db)
+
+    @Provides @Singleton
+    fun weather(@ApplicationContext context: Context) = app.stylemate.core.data.weather.WeatherService(context)
+
+    @Provides @Singleton
     fun profiles(db: AppDatabase) = ProfileRepository(db)
 }

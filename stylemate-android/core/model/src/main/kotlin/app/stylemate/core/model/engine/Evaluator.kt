@@ -271,7 +271,7 @@ class Evaluator(
         if (colorMatches > 0) notes += "Colores favoritos: $colorMatches"
         s += favPieceBonus + favColorBonus + 0.10 * styleAffinity * (if (conservative) 1.3 else 1.0)
         // La señal aprendida solo ajusta (±0.15 de este criterio); nunca excluye (Reglas §9.1).
-        s += 0.15 * req.learnedSignal.coerceIn(-1.0, 1.0)
+        s += 0.15 * (req.learnedSignal + req.signals.forPieces(pieces)).coerceIn(-1.0, 1.0)
         return s.coerceIn(0.0, 1.0) to notes
     }
 

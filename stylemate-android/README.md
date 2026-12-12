@@ -26,7 +26,14 @@ Las versiones de `gradle/libs.versions.toml` no se han probado contra una compil
 - `core/model/.../engine`: motor local y determinista (filtros duros + 8 criterios con los pesos del PRD, modulador de ánimo ±0.10, atrevimiento, selección diversa, sustitución de pieza, explicación por plantilla). **61 pruebas JVM**, incluidos los casos de referencia G-01…G-16 y G-20 (ver `docs/stylemate-ai/REGLAS_ESTILISMO_v1.0.md`, «Hallazgos de la implementación»).
 - `core/data`: migración 1→2 (tablas `outfit` y `outfit_item`), verificada contra el esquema exportado por Room y aplicada sobre un SQLite real; `OutfitRepository`.
 - `app`: pestaña **Crear** (ocasión, ánimo, atrevimiento, clima manual, propuestas, «¿Por qué?», cambiar una pieza, guardar / «lo usaré hoy», regenerar) y pestaña **Outfits**.
-- Sin verificar en dispositivo: pantallas, guardado de outfits y la migración en Room real. Pendiente: clima automático (Fase 3), outfits con peinados, aprendizaje por calificaciones, calendario.
+- Sin verificar en dispositivo: pantallas, guardado de outfits y la migración en Room real. Pendiente: calendario.
+
+## Fase 3 (clima, aprendizaje, peinados, panel de estilistas)
+- **Clima automático** (Crear → clima): consentimiento + ubicación aproximada → Open-Meteo. Es lo único que sale del teléfono; se puede desactivar en Perfil.
+- **Aprendizaje:** califica outfits guardados (Me encanta / Me gusta / Cambiaría algo / No me gusta, con motivo). Pesa poco, decae con el tiempo y nunca excluye prendas.
+- **Peinados:** datos de cabello opcionales en Perfil; cada propuesta sugiere peinados viables.
+- **Panel de revisión** (Perfil → Para estilistas): califica propuestas, ve la correlación con el motor y exporta CSV.
+- Base de datos v3 (migración 2→3). Sin verificar en dispositivo; el clima no se probó contra el servicio real. `SaveGarmentTest` (Robolectric) sigue sin correr: el entorno no puede bajar el JAR de Android que necesita.
 
 ## Pendiente de la Fase 1
 _(nada pendiente de la Fase 1 salvo probar todo en dispositivo)_

@@ -23,6 +23,7 @@ import app.stylemate.ui.garment.GarmentDetailScreen
 import app.stylemate.ui.garment.GarmentFormScreen
 import app.stylemate.ui.main.MainScaffold
 import app.stylemate.ui.onboarding.OnboardingScreen
+import app.stylemate.ui.review.ReviewScreen
 import app.stylemate.ui.theme.Ivory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,6 +48,7 @@ object Routes {
     const val CAMERA_ACCESSORY = "cameraAccessory"
     const val NEW_ACCESSORY = "newAccessory?photo={photo}"
     const val ACCESSORY = "accessory/{id}"
+    const val REVIEW = "review"
 
     fun newGarment(photo: Uri) = "newGarment?photo=${Uri.encode(photo.toString())}"
     fun detail(id: String) = "garment/$id"
@@ -77,8 +79,10 @@ private fun AppNavigation() {
                 onOpenCameraAccessory = { nav.navigate(Routes.CAMERA_ACCESSORY) },
                 onNewAccessoryFromPhoto = { nav.navigate(Routes.newAccessory(it)) },
                 onOpenAccessory = { nav.navigate(Routes.accessory(it)) },
+                onOpenReview = { nav.navigate(Routes.REVIEW) },
             )
         }
+        composable(Routes.REVIEW) { app.stylemate.ui.review.ReviewScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.CAMERA) {
             CameraScreen(
                 onCaptured = { uri -> nav.navigate(Routes.newGarment(uri)) { popUpTo(Routes.CAMERA) { inclusive = true } } },

@@ -8,6 +8,10 @@ data class UserProfile(
     val styles: Set<StyleCode>,
     val favoriteColors: Set<Int> = emptySet(),
     val avoidedColors: Set<Int> = emptySet(),
+    /** Datos de cabello opcionales declarados por el usuario; nunca se infieren (Reglas §11.3). */
+    val hairLength: HairLength? = null,
+    val hairTexture: HairTexture? = null,
+    val hairHabit: HairHabit? = null,
     val createdAt: Long,
     val updatedAt: Long,
 ) {

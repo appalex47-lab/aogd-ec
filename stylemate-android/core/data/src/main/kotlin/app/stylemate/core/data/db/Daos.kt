@@ -118,6 +118,26 @@ interface OutfitDao {
     @Query("UPDATE outfit SET worn_at = :at WHERE id = :id") suspend fun setWorn(id: String, at: Long)
     @Query("DELETE FROM outfit WHERE id = :id") suspend fun delete(id: String)
 
+    @Query("SELECT * FROM outfit WHERE worn_at IS NOT NULL") suspend fun wornOutfits(): List<OutfitEntity>
+    @Query("UPDATE outfit SET worn_at = NULL") suspend fun clearWorn()
+
     /** Usos recientes para el criterio de variedad del motor (Reglas §9.2). */
     @Query("SELECT * FROM outfit WHERE worn_at IS NOT NULL AND worn_at >= :since") suspend fun wornSince(since: Long): List<OutfitEntity>
+}
+
+@Dao
+interface FeedbackDao {
+    @Insert suspend fun insert(f: StyleFeedbackEntity)
+    @Query("DELETE FROM style_feedback WHERE outfit_id = :outfitId") suspend fun deleteForOutfit(outfitId: String)
+    @Query("SELECT * FROM style_feedback") suspend fun all(): List<StyleFeedbackEntity>
+    @Query("SELECT * FROM style_feedback") fun observeAll(): Flow<List<StyleFeedbackEntity>>
+    @Query("DELETE FROM style_feedback") suspend fun deleteAll()
+}
+
+@Dao
+interface ReviewDao {
+    @Insert suspend fun insert(r: StylistReviewEntity)
+    @Query("SELECT * FROM stylist_review ORDER BY created_at DESC") fun observeAll(): Flow<List<StylistReviewEntity>>
+    @Query("DELETE FROM stylist_review WHERE id = :id") suspend fun delete(id: String)
+    @Query("DELETE FROM stylist_review") suspend fun deleteAll()
 }
