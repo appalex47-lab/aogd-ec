@@ -132,3 +132,15 @@ class AiTextTest {
         assertTrue(CohereProtocol.parse(200, """{"message":{"content":[]}}""") is CohereProtocol.Reply.Error)
     }
 }
+
+class AiProxyTest {
+    @Test fun `respuestas del Worker`() {
+        assertEquals(CohereProtocol.Reply.Text("Hola"), CohereProtocol.parseProxy(200, """{"text":"Hola"}"""))
+        assertEquals(CohereProtocol.Reply.Error("Fallo"), CohereProtocol.parseProxy(503, """{"error":"Fallo"}"""))
+        assertTrue(CohereProtocol.parseProxy(429, "x") is CohereProtocol.Reply.Error)
+    }
+    @Test fun `el JSON de entrada lleva solo ocasion, clima y descripciones`() {
+        val i = AiOutfitInput("Oficina", "22 °C", listOf("Camisa Oxford, color azul claro"))
+        assertEquals("""{"occasion":"Oficina","weather":"22 °C","pieces":["Camisa Oxford, color azul claro"]}""", i.toJson())
+    }
+}

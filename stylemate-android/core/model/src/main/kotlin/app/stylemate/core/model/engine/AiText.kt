@@ -19,25 +19,42 @@ import kotlinx.serialization.json.put
  * genéricas de las prendas (tipo, color, estampado, material) y la ocasión. Nunca fotos, nombres que la persona escribió,
  * notas, ubicación, perfil, ni identificadores.
  */
+/** Datos que salen del teléfono para pedir una explicación. Es lo único que se envía; el servidor arma el prompt con ellos. */
+data class AiOutfitInput(val occasion: String, val weather: String?, val pieces: List<String>) {
+    fun toJson(): String = buildJsonObject {
+        put("occasion", occasion)
+        weather?.let { put("weather", it) }
+        put("pieces", buildJsonArray { pieces.forEach { add(JsonPrimitive(it)) } })
+    }.toString()
+}
+
 object AiPrompt {
-    fun outfit(pieces: List<Piece>, catalog: SubcategoryCatalog, occasionLabel: String, weatherLine: String?): String = buildString {
-        appendLine("Eres un asesor de imagen personal. Explica en español de México, en 3 o 4 frases claras y amables, por qué este outfit funciona y da un consejo para llevarlo.")
-        appendLine("Reglas: usa solo las prendas de la lista, no inventes otras, no opines sobre el cuerpo de la persona y no uses viñetas.")
-        appendLine()
-        appendLine("Ocasión: $occasionLabel")
-        weatherLine?.let { appendLine("Clima: $it") }
-        appendLine("Prendas:")
-        pieces.forEach { p ->
+    fun input(pieces: List<Piece>, catalog: SubcategoryCatalog, occasionLabel: String, weatherLine: String?) = AiOutfitInput(
+        occasionLabel, weatherLine,
+        pieces.map { p ->
             val kind = catalog[p.subcategory]?.nameEs ?: "prenda"
-            val parts = listOfNotNull(
+            listOfNotNull(
                 kind,
                 p.rgb?.let { "color ${NamedColors.nearestName(it).lowercase()}" },
                 p.pattern?.takeIf { it.name != "SOLID" }?.let { "estampado ${it.labelEs.lowercase()}" },
                 p.material?.let { "material ${it.labelEs.lowercase()}" },
-            )
-            appendLine("- ${parts.joinToString(", ")}")
-        }
+            ).joinToString(", ")
+        },
+    )
+
+    /** Misma plantilla que usa el Worker (server/ai-worker/worker.js); si cambia una, cambia la otra. */
+    fun render(i: AiOutfitInput): String = buildString {
+        appendLine("Eres un asesor de imagen personal. Explica en español de México, en 3 o 4 frases claras y amables, por qué este outfit funciona y da un consejo para llevarlo.")
+        appendLine("Reglas: usa solo las prendas de la lista, no inventes otras, no opines sobre el cuerpo de la persona y no uses viñetas.")
+        appendLine()
+        appendLine("Ocasión: ${i.occasion}")
+        i.weather?.let { appendLine("Clima: $it") }
+        appendLine("Prendas:")
+        i.pieces.forEach { appendLine("- $it") }
     }
+
+    fun outfit(pieces: List<Piece>, catalog: SubcategoryCatalog, occasionLabel: String, weatherLine: String?): String =
+        render(input(pieces, catalog, occasionLabel, weatherLine))
 }
 
 /** Formato de la API de chat v2 de Cohere (https://docs.cohere.com/reference/chat). */
@@ -54,6 +71,19 @@ object CohereProtocol {
             add(buildJsonObject { put("role", "user"); put("content", prompt) })
         })
     }.toString()
+
+    /** Respuesta del Worker de StyleMate: {"text": "..."} o {"error": "..."}. */
+    fun parseProxy(httpCode: Int, body: String): Reply {
+        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        val err = root?.get("error")?.jsonPrimitive?.contentOrNull
+        val text = root?.get("text")?.jsonPrimitive?.contentOrNull
+        return when {
+            httpCode in 200..299 && !text.isNullOrBlank() -> Reply.Text(text.take(1200))
+            err != null -> Reply.Error(err.take(200))
+            httpCode == 429 -> Reply.Error("Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.")
+            else -> Reply.Error("El servicio de IA no respondió bien ($httpCode).")
+        }
+    }
 
     sealed interface Reply {
         data class Text(val text: String) : Reply

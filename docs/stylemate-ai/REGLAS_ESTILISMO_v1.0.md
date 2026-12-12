@@ -539,3 +539,11 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Qué se envía** (solo al pulsar): tipo de prenda (nombre del catálogo), color más cercano de la paleta, estampado si no es liso, material, ocasión y clima en una línea. **Nunca:** fotos, nombres o notas escritos por la persona, ubicación, perfil, identificadores. Hay una prueba que lo verifica.
 - **Llamada:** `POST https://api.cohere.com/v2/chat`, modelo por defecto `command-a-03-2025` (editable). Errores 401/403/404/429 con mensajes claros.
 - **Límites conocidos:** las claves de prueba de Cohere son gratuitas pero no se permiten para uso de producción o comercial y tienen límites por minuto. El nombre del modelo por defecto y el formato de respuesta se tomaron de la documentación de Cohere, pero **no se probaron con una clave real**. El texto generado puede equivocarse y la pantalla lo avisa.
+
+### IA opcional — actualización: servidor propio (Worker `stylemate-ai`)
+
+- **Camino por defecto:** la app envía a `https://stylemate-ai.appalex47.workers.dev/explain` solo `{ocasión, clima, descripciones de prendas}`. El Worker valida (longitudes, caracteres, máx. 8 prendas), **arma él mismo el prompt** (no sirve como proxy genérico de IA), llama a Cohere con el secreto `COHERE_KEY` y devuelve el texto. No guarda ni registra nada. Límite: 10 solicitudes por minuto por IP.
+- **Camino avanzado:** si la persona guarda su propia clave en la app (Keystore), las consultas van directo a Cohere.
+- **Modelo:** `command-a-03-2025`, elegido tras probar `command-r-08-2024`, `command-r7b-12-2024` y `command-a-plus-05-2026` con el mismo outfit: solo `command-a` y `command-r` respetaron la regla de no inventar prendas; `command-r7b` inventó accesorios y peinado; `command-a-plus` no devolvió texto con `max_tokens` 350.
+- **Código:** `stylemate-android/server/ai-worker/` (con pruebas en `test.mjs`). La plantilla del prompt existe en dos lugares (`AiPrompt.render` y `worker.js`) y una prueba compara el texto del Worker.
+- **Pendiente:** el secreto `COHERE_KEY` lo coloca la persona en Cloudflare; sin él el Worker responde 503. La clave de prueba de Cohere no permite uso comercial y tiene límite compartido por todos los usuarios.

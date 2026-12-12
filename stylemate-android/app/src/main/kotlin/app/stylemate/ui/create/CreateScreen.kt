@@ -128,7 +128,6 @@ class CreateViewModel @Inject constructor(
     private val weatherService: WeatherService,
     private val settings: SettingsStore,
     private val trendStore: app.stylemate.di.TrendStore,
-    private val aiKeys: app.stylemate.ai.AiKeyStore,
     private val cohere: app.stylemate.ai.CohereClient,
 ) : ViewModel() {
     private val engine = OutfitEngine()
@@ -200,7 +199,7 @@ class CreateViewModel @Inject constructor(
 
     fun refreshAi() {
         viewModelScope.launch {
-            val ready = settings.aiEnabled.first() && aiKeys.has()
+            val ready = settings.aiEnabled.first()
             _state.update { it.copy(aiReady = ready) }
         }
     }
@@ -215,8 +214,8 @@ class CreateViewModel @Inject constructor(
                 val t = (x.feelsLikeC ?: x.tempC)?.let { v -> "${kotlin.math.round(v).toInt()} °C" }
                 listOfNotNull(t, if (x.rainProbability >= 0.5) "con lluvia" else null, if (x.windKmh >= 30) "viento fuerte" else null).joinToString(", ").ifBlank { null }
             }
-            val prompt = app.stylemate.core.model.engine.AiPrompt.outfit(p.pieces, catalog, _state.value.occasion.labelEs, weatherLine)
-            val reply = cohere.ask(settings.aiModel.first(), prompt)
+            val input = app.stylemate.core.model.engine.AiPrompt.input(p.pieces, catalog, _state.value.occasion.labelEs, weatherLine)
+            val reply = cohere.ask(settings.aiModel.first(), input)
             val result = when (reply) {
                 is app.stylemate.core.model.engine.CohereProtocol.Reply.Text -> AiResult.Text(reply.text)
                 is app.stylemate.core.model.engine.CohereProtocol.Reply.Error -> AiResult.Error(reply.userMessage)

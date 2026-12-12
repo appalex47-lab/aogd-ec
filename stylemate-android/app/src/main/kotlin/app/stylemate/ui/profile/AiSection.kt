@@ -36,10 +36,10 @@ class AiSettingsViewModel @Inject constructor(private val settings: SettingsStor
         val clean = k.trim()
         if (clean.length < 20 || clean.any { it.isWhitespace() }) { _state.update { it.copy(message = "Esa clave no parece válida. Cópiala completa, sin espacios.") }; return }
         runCatching { keys.save(clean) }
-            .onSuccess { _state.update { it.copy(hasKey = true, message = "Clave guardada cifrada en este teléfono.") } }
+            .onSuccess { _state.update { it.copy(hasKey = true, message = "Clave guardada cifrada en este teléfono. Ahora las consultas van directo a Cohere con tu clave.") } }
             .onFailure { _state.update { it.copy(message = "No se pudo guardar la clave en este teléfono.") } }
     }
-    fun deleteKey() { keys.clear(); _state.update { it.copy(hasKey = false, enabled = false, message = "Clave borrada.") }; viewModelScope.launch { settings.setAiEnabled(false) } }
+    fun deleteKey() { keys.clear(); _state.update { it.copy(hasKey = false, message = "Clave borrada. Se usa el servidor de StyleMate.") } }
 }
 
 @Composable
@@ -48,33 +48,31 @@ fun AiSection(vm: AiSettingsViewModel = hiltViewModel()) {
     var key by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("La app puede explicarte con palabras por qué un outfit funciona. Es opcional y está apagado.", style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Usar IA al armar outfits", Modifier.weight(1f))
+            Switch(checked = s.enabled, onCheckedChange = { if (it) consent = true else vm.setEnabled(false) })
+        }
         Text(
-            "Con una clave de Cohere (tuya), la app puede explicarte con palabras por qué un outfit funciona. Es opcional y está apagado.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            "Cuando pulses «Explicar con IA» se envía solo texto: tipo, color, estampado y material de las prendas, la ocasión y el clima. Nunca fotos, nombres que tú escribiste, notas, ubicación ni tu perfil. La clave gratuita de prueba de Cohere es para uso no comercial y tiene límites.",
+            "Solo cuando pulses «Explicar con IA» se envía texto: tipo, color, estampado y material de las prendas, la ocasión y el clima. Nunca fotos, nombres que tú escribiste, notas, ubicación ni tu perfil. Es un servicio de uso limitado y puede fallar si hay mucha demanda.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Text("Avanzado: usar mi propia clave de Cohere", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         if (!s.hasKey) {
             OutlinedTextField(
-                key, { key = it }, label = { Text("Clave de Cohere") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                key, { key = it }, label = { Text("Clave de Cohere (opcional)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text("Se guarda cifrada en este teléfono. No se muestra de nuevo ni se incluye en respaldos.") },
+                supportingText = { Text("Se guarda cifrada en este teléfono, no se muestra de nuevo ni va en respaldos. Con ella, las consultas van directo a Cohere sin pasar por el servidor de StyleMate.") },
             )
             Button(onClick = { vm.saveKey(key); key = "" }, enabled = key.isNotBlank()) { Text("Guardar clave") }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Clave guardada ✓", Modifier.weight(1f))
+                Text("Clave propia guardada ✓", Modifier.weight(1f))
                 OutlinedButton(onClick = vm::deleteKey) { Text("Borrar clave") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Usar IA al armar outfits", Modifier.weight(1f))
-                Switch(checked = s.enabled, onCheckedChange = { if (it) consent = true else vm.setEnabled(false) })
             }
             OutlinedTextField(
                 s.model, vm::setModel, label = { Text("Modelo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text("Vacío = ${CohereProtocol.DEFAULT_MODEL}. Cámbialo si Cohere retira ese modelo.") },
+                supportingText = { Text("Vacío = ${CohereProtocol.DEFAULT_MODEL}. Solo aplica con tu clave propia.") },
             )
         }
         s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
@@ -82,7 +80,7 @@ fun AiSection(vm: AiSettingsViewModel = hiltViewModel()) {
     if (consent) AlertDialog(
         onDismissRequest = { consent = false },
         title = { Text("¿Activar la IA?") },
-        text = { Text("Solo cuando pulses «Explicar con IA» se enviará a Cohere un texto con el tipo, color, estampado y material de las prendas de ese outfit, la ocasión y el clima. No se envían fotos ni datos personales. Puedes apagarla cuando quieras.") },
+        text = { Text("Solo cuando pulses «Explicar con IA» se enviará un texto con el tipo, color, estampado y material de las prendas de ese outfit, la ocasión y el clima. Pasa por el servidor de StyleMate (Cloudflare) hacia Cohere, que lo procesa; no se guarda en el servidor. No se envían fotos ni datos personales. Puedes apagarla cuando quieras.") },
         confirmButton = { TextButton(onClick = { consent = false; vm.setEnabled(true) }) { Text("Activar") } },
         dismissButton = { TextButton(onClick = { consent = false }) { Text("Ahora no") } },
     )
