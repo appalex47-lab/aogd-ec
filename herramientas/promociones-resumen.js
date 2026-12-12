@@ -39,6 +39,7 @@
     };
     window.resumenIr = function (donde) {
         if (donde === 'resultados') { irVista('resultados'); return; }
+        if (donde === 'metodo') { const d = document.getElementById('res-metodo'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); const t = d.querySelector('summary'); if (t) t.focus(); } return; }
         ofertasAtajo(donde); irVista('ofertas');
     };
 
@@ -52,6 +53,8 @@
             <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th scope="col" class="px-3 py-2">${esc(nombre)}</th><th scope="col" class="px-2 py-2 text-right">Ofertas</th><th scope="col" class="px-2 py-2 text-right">Unidades extra por día</th><th scope="col" class="px-2 py-2"><span class="sr-only">Tamaño</span></th><th scope="col" class="px-2 py-2 text-right">Cambio</th><th scope="col" class="px-2 py-2 text-right">Venta extra</th></tr></thead>
             <tbody>${todas.map(fila).join('')}<tr class="border-t-2 border-slate-300 bg-slate-50 font-bold"><td class="px-3 py-2" data-label="Total">Total</td><td class="px-2 py-2 text-right num-tabular" data-label="Ofertas medidas">${fmtN(tot.n)}</td><td class="px-2 py-2 text-right num-tabular ${col(tot.extraDia)}" data-label="Unidades extra por día">${u(tot.extraDia)}</td><td class="px-2 py-2"></td><td class="px-2 py-2 text-right num-tabular ${col(tot.pct)}" data-label="Cambio">${tot.pct === null ? '—' : fmtPct(tot.pct)}</td><td class="px-2 py-2 text-right num-tabular ${col(tot.extraVenta)}" data-label="Venta extra">${fmtM(tot.extraVenta)}</td></tr></tbody></table></div></div>`;
     }
+
+    window.tablaRepartoOfertas = tablaReparto;
 
     function bloqueCal() {
         let calHtml = '';
@@ -88,7 +91,7 @@
         const cards = [
             hayOf ? tarjeta('Cambio en ofertas de producto', verO ? fmtPct(O.pct) : '—', verO ? `${etqO} · ${u(O.extraDia)} unidades por día y ${fmtM(O.extraVenta)} de venta frente a los días previos. ${O.subieron} subieron, ${O.bajaron} ${O.bajaron === 1 ? 'bajó' : 'bajaron'} y ${O.sinCambio} sin cambio claro (${O.incluidas} ofertas).` : 'cuando haya ofertas con veredicto', tonoO) : '',
             iniciadas.length ? tarjeta('Banners y espacios', B.pct === null ? '—' : fmtPct(B.pct), B.medidas ? `${fmtM(B.incremento)} de venta sobre lo esperado · ${B.funcionaron} funcionaron, ${B.noFuncionaron} no (${B.medidas} medidos)` : 'aún sin días suficientes para medir', tonoB) : '',
-            hayOf && verO ? tarjeta('Ofertas por revisar', O.revisar, porRev.length ? porRev.join(' · ') : 'ninguna requiere atención ahora', O.revisar ? 'ambar' : '') : '',
+            hayOf && verO ? tarjeta('Ofertas por revisar', O.revisar, (porRev.length ? porRev.join(' · ') : 'ninguna requiere atención ahora') + ' · <button type="button" onclick="resumenIr(\'metodo\')" class="underline font-bold">Cómo se calcula</button>', O.revisar ? 'ambar' : '') : '',
             hayOf ? tarjeta('Cobertura de la medición', O.cobertura === null ? '—' : `${(O.cobertura * 100).toFixed(0)}%`, `${O.medidas} de ${O.vivas} ofertas iniciadas tienen veredicto${O.futuras ? ` · ${O.futuras} aún no inician` : ''}`, O.cobertura !== null && O.cobertura < .5 ? 'ambar' : '') : ''
         ].filter(Boolean);
         const notas = [];
@@ -126,7 +129,7 @@
 
         const cal = bloqueCal();
         window._resumenTxt = RC.texto(C, { corte: ult ? `${ult.slice(8, 10)}/${ult.slice(5, 7)}/${ult.slice(0, 4)}` : '', acciones: acc.map(a => ({ t: a.t, d: a.d })), topCategorias: RC.topConResto(O.categorias, 3).filas.map(g => ({ k: g.k, extraDia: g.extraDia })) });
-        const metodo = `<details class="rounded-lg bg-white border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-extrabold">Cómo se calcula</summary><ul class="mt-2 list-disc pl-5 space-y-1 text-xs text-slate-700">
+        const metodo = `<details id="res-metodo" class="rounded-lg bg-white border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-extrabold">Cómo se calcula</summary><ul class="mt-2 list-disc pl-5 space-y-1 text-xs text-slate-700">
             <li><strong>Ofertas de producto:</strong> cada oferta se compara en unidades por día contra los mismos días justo antes (o contra los 28 días previos si el producto vende poco). El cambio total es Σ unidades por día en oferta ÷ Σ unidades por día de la base − 1; no es un promedio de porcentajes.</li>
             <li><strong>Unidades extra por día</strong> = Σ (unidades por día en oferta − en la base). <strong>Venta extra</strong> = Σ (venta en oferta − venta esperada de la base).</li>
             <li><strong>«Subió» o «bajó»</strong> solo si el cambio supera el ruido esperado de esa oferta (mínimo 10 %); si no, es «sin cambio claro». Sin 5 unidades de base se dice «sin base», no un porcentaje.</li>

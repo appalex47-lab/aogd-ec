@@ -12,18 +12,20 @@
     <script src="accesibilidad.js"></script>
     <script src="filtros-movil.js"></script>
     <script src="glosario.js"></script>
-    <script src="formato.js?v=202612112327"></script>
+    <script src="formato.js?v=202612120213"></script>
     <script src="seguimiento.js"></script>
-    <script src="promociones-calculo.js?v=202612112327"></script>
-    <script src="ofertas-calculo.js?v=202612112327"></script>
-    <script src="calendario-calculo.js?v=202612112327"></script>
-    <script src="resumen-calculo.js?v=202612112327"></script>
+    <script src="promociones-calculo.js?v=202612120213"></script>
+    <script src="ofertas-calculo.js?v=202612120213"></script>
+    <script src="calendario-calculo.js?v=202612120213"></script>
+    <script src="resumen-calculo.js?v=202612120213"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .num-tabular { font-variant-numeric: tabular-nums; }
         input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        main summary { padding-block: .5rem; }
+        main input[type=checkbox] { width: 1.125rem; height: 1.125rem; }
         main .text-xs, #tabs .text-xs { font-size: .8125rem; line-height: 1.25rem; }
         @media (max-width: 639px), (pointer: coarse) {
             header button, header a, #tabs button, main button, main summary, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]), main label.cursor-pointer, #nube-boton { min-height: 44px; }
@@ -632,7 +634,7 @@
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
-    <script src="promociones-ofertas.js?v=202612112327"></script>
-    <script src="promociones-resumen.js?v=202612112327"></script>
+    <script src="promociones-ofertas.js?v=202612120213"></script>
+    <script src="promociones-resumen.js?v=202612120213"></script>
 </body>
 </html>
