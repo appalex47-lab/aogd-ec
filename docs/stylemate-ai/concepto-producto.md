@@ -1,7 +1,7 @@
 # StyleMate AI (nombre provisional) — Concepto de producto
 
 > Documento de resguardo. Registra la propuesta original tal como se planteó (sin las imágenes de referencia).
-> Estado: **concepto aprobado en lo general; pendiente de confirmar las 4 decisiones de la sección 9 y de redactar el PRD.**
+> Estado: **superado por el [PRD v1.0](PRD_v1.0.md)**, que resuelve las 4 decisiones de la sección 9: Android exclusivamente (por ahora), fotografías reales de las prendas, almacenamiento local sin cuenta obligatoria (offline-first) y público de hombres y mujeres con experiencia adaptable.
 > Fecha de resguardo: 2026-12-12.
 
 **Tu armario. Tu estilo. Tu asesor personal.**
