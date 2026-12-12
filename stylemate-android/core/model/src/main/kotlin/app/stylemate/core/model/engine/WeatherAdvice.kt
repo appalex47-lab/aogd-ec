@@ -1,6 +1,5 @@
 package app.stylemate.core.model.engine
 
-import kotlin.math.roundToInt
 
 /** Recomendaciones de vestir según el clima del día. Reglas simples y explicables; no sustituyen al motor de outfits. */
 object WeatherAdvice {
@@ -29,7 +28,7 @@ object WeatherAdvice {
         }
         if (w.windKmh >= 30) tips += "Viento fuerte: una capa cortavientos ayuda; evita prendas muy sueltas."
         val min = w.minC; val max = w.maxC
-        if (min != null && max != null && max - min >= 10) tips += "Hoy varía de ${min.roundToInt()} a ${max.roundToInt()} °C: viste por capas que puedas quitar."
-        return Summary("${ref.roundToInt()} °C, ${label(band)}", tips.take(maxTips))
+        if (min != null && max != null && max - min >= 10) tips += "Hoy varía de ${kotlin.math.round(min).toInt()} a ${kotlin.math.round(max).toInt()} °C: viste por capas que puedas quitar."
+        return Summary("${kotlin.math.round(ref).toInt()} °C, ${label(band)}", tips.take(maxTips))
     }
 }

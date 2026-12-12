@@ -311,9 +311,9 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
                 val hour = remember(s.autoWeatherAt) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(s.autoWeatherAt)) }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("${w.referenceC?.toInt()} °C" + (if (w.rainProbability >= 0.5) "  ·  Va a llover" else ""), style = MaterialTheme.typography.titleLarge)
+                        Text("${w.referenceC?.let { kotlin.math.round(it).toInt() }} °C" + (if (w.rainProbability >= 0.5) "  ·  Va a llover" else ""), style = MaterialTheme.typography.titleLarge)
                         Text(
-                            (if (w.minC != null && w.maxC != null) "Hoy entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C. " else "") +
+                            (if (w.minC != null && w.maxC != null) "Hoy entre ${kotlin.math.round(w.minC!!).toInt()} y ${kotlin.math.round(w.maxC!!).toInt()} °C. " else "") +
                                 "Probabilidad de lluvia ${(w.rainProbability * 100).toInt()} %. Leído a las $hour en tu ubicación.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
                         )

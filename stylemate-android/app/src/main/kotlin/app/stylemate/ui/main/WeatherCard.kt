@@ -166,7 +166,7 @@ fun WeatherCardUi(w: Weather, summary: app.stylemate.core.model.engine.WeatherAd
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (w.minC != null && w.maxC != null) Chip("${w.minC!!.toInt()}° – ${w.maxC!!.toInt()}°")
+                if (w.minC != null && w.maxC != null) Chip("${kotlin.math.round(w.minC!!).toInt()}° – ${kotlin.math.round(w.maxC!!).toInt()}°")
                 Chip("Lluvia ${(w.rainProbability * 100).toInt()} %")
                 if (w.windKmh >= 20) Chip("Viento ${w.windKmh.toInt()} km/h")
             }
