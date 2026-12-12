@@ -121,9 +121,9 @@ class CreateViewModel @Inject constructor(
     private val feedback: FeedbackRepository,
     private val weatherService: WeatherService,
     private val settings: SettingsStore,
+    private val trendStore: app.stylemate.di.TrendStore,
 ) : ViewModel() {
     private val engine = OutfitEngine()
-    private val trendCatalog = app.stylemate.core.model.engine.TrendCatalog.fromResources()
     private val _state = MutableStateFlow(CreateUiState())
     val state: StateFlow<CreateUiState> = _state
 
@@ -217,7 +217,7 @@ class CreateViewModel @Inject constructor(
                 occasion = s.occasion, mood = s.mood, experimentation = s.experimentation, weather = weatherUsed,
                 seed = seed, alreadyShown = shown.toList(), nowMillis = now, signals = signals,
                 useProportionRules = true,
-                trends = trendCatalog.resolve(settings.selectedTrends.first(), java.time.LocalDate.now()),
+                trends = trendStore.current().resolve(settings.selectedTrends.first(), java.time.LocalDate.now()),
             )
             lastRequest = request
             val result = withContext(Dispatchers.Default) { engine.generate(pieces, styleProfile, request, usage) }

@@ -30,13 +30,16 @@ import app.stylemate.di.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
 data class TrendRow(val trend: Trend, val selected: Boolean, val myPieces: Int)
-data class TrendsState(val note: String = "", val rows: List<TrendRow> = emptyList(), val loaded: Boolean = false, val totalPieces: Int = 0)
+data class TrendsState(
+    val url: String = "", val version: String = "", val updated: String = "", val downloaded: Boolean = false, val checking: Boolean = false, val message: String? = null,
+    val note: String = "", val rows: List<TrendRow> = emptyList(), val loaded: Boolean = false, val totalPieces: Int = 0)
 
 @HiltViewModel
 class TrendsViewModel @Inject constructor(
@@ -44,8 +47,9 @@ class TrendsViewModel @Inject constructor(
     private val accessories: AccessoryRepository,
     private val catalog: SubcategoryCatalog,
     private val settings: SettingsStore,
+    private val store: app.stylemate.di.TrendStore,
 ) : ViewModel() {
-    private val trends = TrendCatalog.fromResources()
+    private var trends: TrendCatalog = store.current()
     private val _state = MutableStateFlow(TrendsState())
     val state: StateFlow<TrendsState> = _state
     private var pieces = emptyList<app.stylemate.core.model.engine.Piece>()
@@ -54,6 +58,7 @@ class TrendsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             pieces = wardrobe.allActiveGarments().map { PieceFactory.fromGarment(it, catalog) } + accessories.allActive().map(PieceFactory::fromAccessory)
+            _state.update { it.copy(url = settings.trendsUrl.first()) }
             settings.selectedTrends.collect { selected = it; publish() }
         }
     }
@@ -62,8 +67,26 @@ class TrendsViewModel @Inject constructor(
         val rows = trends.active(LocalDate.now()).map { t ->
             TrendRow(t, t.id in selected, pieces.count { TrendMatcher.pieceScore(it, t) >= 0.5 })
         }.sortedWith(compareBy({ it.trend.isEvergreen }, { -it.myPieces }))
-        _state.update { TrendsState(trends.statusNote, rows, true, pieces.size) }
+        _state.update { it.copy(version = trends.version, updated = trends.updated, downloaded = store.isDownloaded, note = trends.statusNote, rows = rows, loaded = true, totalPieces = pieces.size) }
     }
+
+    fun setUrl(v: String) { _state.update { it.copy(url = v) }; viewModelScope.launch { settings.setTrendsUrl(v) } }
+
+    fun checkUpdate() {
+        val s = _state.value
+        if (s.checking) return
+        _state.update { it.copy(checking = true, message = null) }
+        viewModelScope.launch {
+            val msg = when (val r = store.check(s.url)) {
+                is app.stylemate.di.TrendUpdate.Updated -> { trends = store.current(); publish(); "Catálogo actualizado: ${r.from} → ${r.to}." }
+                is app.stylemate.di.TrendUpdate.UpToDate -> "Ya tienes la versión más reciente (${r.version})."
+                is app.stylemate.di.TrendUpdate.Failed -> r.reason
+            }
+            _state.update { it.copy(checking = false, message = msg) }
+        }
+    }
+
+    fun useBundled() { store.reset(); trends = store.current(); publish(); _state.update { it.copy(message = "Volviste al catálogo incluido en la app.") } }
 
     fun toggle(id: String) { viewModelScope.launch { settings.toggleTrend(id) } }
 }
@@ -81,6 +104,7 @@ fun TrendsScreen(onBack: () -> Unit, vm: TrendsViewModel = hiltViewModel()) {
                 )
                 if (s.note.isNotBlank()) Text(s.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
+            item { UpdateCard(s, vm) }
             items(s.rows, key = { it.trend.id }) { r -> TrendCard(r, onToggle = { vm.toggle(r.trend.id) }) }
         }
     }
@@ -120,6 +144,28 @@ private fun TrendCard(r: TrendRow, onToggle: () -> Unit) {
             t.sources.forEach { src ->
                 TextButton(onClick = { uri.openUri(src.url) }, contentPadding = PaddingValues(0.dp)) { Text("Fuente: ${src.title}", style = MaterialTheme.typography.labelSmall) }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(s: TrendsState, vm: TrendsViewModel) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Catálogo de tendencias", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Versión ${s.version} · ${s.updated} · " + if (s.downloaded) "actualizado desde internet" else "incluido en la app",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                s.url, vm::setUrl, label = { Text("Dirección del catálogo (https://…)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text("Opcional. Solo se descarga cuando pulsas el botón, y no se envía ningún dato tuyo. Se rechaza el archivo completo si algo no cumple las reglas.") },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = vm::checkUpdate, enabled = s.url.isNotBlank() && !s.checking) { Text(if (s.checking) "Buscando…" else "Buscar actualización") }
+                if (s.downloaded) OutlinedButton(onClick = vm::useBundled) { Text("Usar el de la app") }
+            }
+            s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }
     }
 }

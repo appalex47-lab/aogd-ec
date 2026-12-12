@@ -74,3 +74,29 @@ class TrendMatcherTest {
         assertTrue(diff <= 0.0151, "efecto acotado: $diff")
     }
 }
+
+class RemoteTrendCatalogTest {
+    private val bundled = java.io.File("src/main/resources/catalogs/tendencias.json").readText()
+
+    @Test fun `el catalogo incluido pasa la validacion estricta`() {
+        TrendCatalog.parseRemote(bundled)
+    }
+
+    private fun rejects(text: String) = try { TrendCatalog.parseRemote(text); false } catch (e: TrendCatalog.Companion.Invalid) { true }
+
+    @Test fun `rechaza enlaces no https, enums falsos, ids raros, texto roto y archivos enormes`() {
+        assertTrue(rejects(bundled.replaceFirst("https://www.pantone.com", "http://www.pantone.com")))
+        assertTrue(rejects(bundled.replaceFirst("\"CHECK\"", "\"INVENTADO\"")))
+        assertTrue(rejects(bundled.replaceFirst("\"fw26-morados\"", "\"../x\"")))
+        assertTrue(rejects("{ no es json"))
+        assertTrue(rejects(bundled.replaceFirst("\"rgb\": \"5B2A57\"", "\"rgb\": \"ZZZ\"")))
+        assertTrue(rejects(bundled.replaceFirst("\"catalog_version\": \"0.1.0\"", "\"catalog_version\": \"abc\"")))
+        assertTrue(rejects(bundled + " ".repeat(TrendCatalog.MAX_REMOTE_BYTES)))
+    }
+
+    @Test fun `comparacion de versiones`() {
+        assertTrue(TrendCatalog.compareVersions("0.2.0", "0.1.9") > 0)
+        assertTrue(TrendCatalog.compareVersions("1.0", "1.0.0") == 0)
+        assertTrue(TrendCatalog.compareVersions("0.1.0", "0.1.1") < 0)
+    }
+}

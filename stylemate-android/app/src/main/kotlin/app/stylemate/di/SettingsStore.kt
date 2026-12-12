@@ -38,6 +38,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val selectedTrends: Flow<Set<String>> = context.dataStore.data.map { it[trendsKey].orEmpty() }
     suspend fun toggleTrend(id: String) { context.dataStore.edit { val cur = it[trendsKey].orEmpty(); it[trendsKey] = if (id in cur) cur - id else cur + id } }
 
+    private val trendsUrlKey = androidx.datastore.preferences.core.stringPreferencesKey("trends_update_url")
+    /** Dirección (https) de un catálogo de tendencias actualizado. Vacía = solo el que viene en la app. */
+    val trendsUrl: Flow<String> = context.dataStore.data.map { it[trendsUrlKey].orEmpty() }
+    suspend fun setTrendsUrl(value: String) { context.dataStore.edit { it[trendsUrlKey] = value.trim() } }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[onboardingKey] ?: false }
 
     suspend fun setOnboardingCompleted(value: Boolean) {

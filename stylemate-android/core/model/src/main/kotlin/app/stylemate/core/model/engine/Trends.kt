@@ -78,6 +78,52 @@ class TrendCatalog(val version: String, val updated: String, val region: String,
             require(f.items.map { it.id }.toSet().size == f.items.size) { "Ids de tendencia repetidos" }
             return TrendCatalog(f.catalogVersion, f.updated, f.region, f.statusNote, f.items)
         }
+        const val MAX_REMOTE_BYTES = 200_000
+        private val ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+        private val HEX = Regex("[0-9A-Fa-f]{6}")
+
+        /** Compara versiones "1.2.3"; lo que no sea numérico cuenta como 0. */
+        fun compareVersions(a: String, b: String): Int {
+            val x = a.split('.').map { it.toIntOrNull() ?: 0 }; val y = b.split('.').map { it.toIntOrNull() ?: 0 }
+            for (i in 0 until maxOf(x.size, y.size)) { val c = (x.getOrElse(i) { 0 }).compareTo(y.getOrElse(i) { 0 }); if (c != 0) return c }
+            return 0
+        }
+
+        class Invalid(message: String) : Exception(message)
+
+        /**
+         * Un catálogo bajado de internet es texto de terceros: se acepta solo si cumple todo. Un solo defecto lo rechaza entero;
+         * nunca se acepta a medias. Los enlaces de fuente deben ser https.
+         */
+        fun parseRemote(text: String): TrendCatalog {
+            if (text.toByteArray(Charsets.UTF_8).size > MAX_REMOTE_BYTES) throw Invalid("El archivo es demasiado grande.")
+            val c = try { parse(text) } catch (e: Invalid) { throw e } catch (e: Exception) { throw Invalid("El archivo no tiene el formato esperado.") }
+            if (c.items.isEmpty() || c.items.size > 200) throw Invalid("Cantidad de tendencias no válida.")
+            if (!c.version.matches(Regex("\\d+(\\.\\d+){0,2}"))) throw Invalid("Versión no válida.")
+            c.items.forEach { t ->
+                fun bad(m: String): Nothing = throw Invalid("${t.id}: $m")
+                if (!t.id.matches(ID)) bad("id no válido")
+                if (t.nameEs.isBlank() || t.nameEs.length > 80 || t.summaryEs.length > 400) bad("texto no válido")
+                if (t.kind != "SEASONAL" && t.kind != "EVERGREEN") bad("tipo no válido")
+                if (t.kind == "SEASONAL") {
+                    val f = runCatching { LocalDate.parse(t.validFrom!!) }.getOrNull() ?: bad("fecha de inicio no válida")
+                    val e = runCatching { LocalDate.parse(t.validTo!!) }.getOrNull() ?: bad("fecha de fin no válida")
+                    if (e.isBefore(f)) bad("vigencia invertida")
+                }
+                fun names(vals: List<String>, ok: (String) -> Boolean, what: String) { vals.forEach { if (!ok(it)) bad("$what desconocido: $it") } }
+                names(t.patterns, { runCatching { Pattern.valueOf(it) }.isSuccess }, "estampado")
+                names(t.materials, { runCatching { Material.valueOf(it) }.isSuccess }, "material")
+                names(t.textures, { runCatching { Texture.valueOf(it) }.isSuccess }, "textura")
+                names(t.fits, { runCatching { Fit.valueOf(it) }.isSuccess }, "corte")
+                names(t.styles, { runCatching { StyleCode.valueOf(it) }.isSuccess }, "estilo")
+                if (t.colors.size > 8 || t.colors.any { !it.rgb.matches(HEX) || it.name.length > 40 }) bad("colores no válidos")
+                if (t.subcategories.size > 40 || t.subcategories.any { !it.matches(Regex("[A-Z0-9_]{1,40}")) }) bad("subcategorías no válidas")
+                if (t.sources.size > 6 || t.sources.any { !it.url.startsWith("https://") || it.url.length > 300 || it.title.length > 120 }) bad("fuentes no válidas")
+                if (t.review != "DRAFT" && t.review != "REVIEWED") bad("estado de revisión no válido")
+            }
+            return c
+        }
+
         fun fromResources(): TrendCatalog {
             val s = TrendCatalog::class.java.getResourceAsStream("/catalogs/tendencias.json") ?: error("Falta catalogs/tendencias.json")
             return parse(s.bufferedReader(Charsets.UTF_8).use { it.readText() })

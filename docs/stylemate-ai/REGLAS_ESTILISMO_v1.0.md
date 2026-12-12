@@ -521,3 +521,11 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Estampado:** liso si un color ocupa ≥ 86 %. Rayas por cambios periódicos en un solo eje; cuadros en ambos ejes; lunares por manchas pequeñas. Ante la duda no sugiere (p. ej. dos bloques grandes, estampados complejos, jaspeado).
 - **Procedencia:** se guarda como sugerido (Attr.AI) si la confianza es ≥ 0.5 (color) o ≥ 0.55 (estampado). En carga por lote se guarda directo como sugerido; en el formulario se ofrece con botón "Usar". La corrección de la persona siempre manda.
 - **Límites conocidos:** colores muy claros u oscuros pueden nombrarse mal; prendas de dos colores grandes devuelven solo el mayor; sin recorte el fondo puede contaminar; no distingue material ni textura.
+
+## Catálogo de tendencias descargable
+
+- **Cómo se actualiza:** en Perfil › Tendencias, la persona pega la dirección https de un `tendencias.json` y pulsa "Buscar actualización". No hay descargas en segundo plano. Es un GET simple: no se envía ningún dato de la persona.
+- **Qué se acepta:** el archivo completo o nada. Máximo 200 KB y 200 tendencias; versión numérica; ids `[a-z0-9-]`; enums (estampado, material, textura, corte, estilo) y subcategorías de formato válido; colores hex; vigencia coherente; enlaces de fuente solo `https://`. Solo reemplaza al incluido si su versión es mayor.
+- **Cómo se publica:** subir un `tendencias.json` con `catalog_version` mayor a cualquier https accesible sin inicio de sesión (archivo público, Worker o bucket). Probar antes con la validación (`TrendCatalog.parseRemote`).
+- **Riesgo conocido:** quien controle esa dirección controla el texto del catálogo. Por eso es texto plano, sin ejecutar nada, y se puede volver al catálogo incluido. No hay firma digital todavía.
+- **Pendiente:** firma del archivo, y subir `review` a REVIEWED solo tras revisión de una estilista.
