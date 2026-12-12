@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -81,6 +82,8 @@ data class FormUiState(
     val saved: Boolean = false,
     val error: String? = null,
     val dirty: Boolean = false,
+    /** Color y estampado sugeridos por el análisis local de la foto (solo prendas nuevas). */
+    val suggestion: app.stylemate.core.model.photo.GarmentAnalysis? = null,
 ) {
     val isNew: Boolean get() = base == null
 }
@@ -91,6 +94,7 @@ class GarmentFormViewModel @Inject constructor(
     private val repo: WardrobeRepository,
     val catalog: SubcategoryCatalog,
     private val drafts: app.stylemate.di.DraftStore,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
@@ -112,6 +116,12 @@ class GarmentFormViewModel @Inject constructor(
                 if (!resuming) runCatching { drafts.adoptPhoto(File(photo.path!!)) }
                 val restored = if (resuming) drafts.load() else null
                 _state.update { it.copy(newPhoto = drafts.photoUri, form = restored ?: it.form, dirty = restored != null || it.dirty) }
+                val cutout = _state.value.processedPhoto
+                val target = cutout ?: _state.value.newPhoto
+                if (target != null) {
+                    val found = withContext(kotlinx.coroutines.Dispatchers.Default) { app.stylemate.core.data.photo.GarmentColorDetector.detect(context, target, isCutout = cutout != null) }
+                    _state.update { it.copy(suggestion = found) }
+                }
             }
         }
         if (editId != null) viewModelScope.launch {
@@ -218,9 +228,15 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
         FieldHeader("Color principal", vm.sourceOf(base?.primaryColor, form.primaryColor))
         ColorPalette(selected = form.primaryColor?.let(::setOf).orEmpty(), onToggle = { rgb -> vm.update { it.copy(primaryColor = if (it.primaryColor == rgb) null else rgb) } })
         Text(colorLabel(form.primaryColor), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+        state.suggestion?.takeIf { it.primaryConfidence >= 0.5f && form.primaryColor == null }?.let { sg ->
+            Suggestion("Detectamos ${sg.primaryName.lowercase()} en la foto.") { vm.update { it.copy(primaryColor = sg.primaryRgb) } }
+        }
 
         FieldHeader("Patrón", vm.sourceOf(base?.pattern, form.pattern))
         DropdownField("Patrón", Pattern.entries, form.pattern, { it.labelEs }, { p -> vm.update { it.copy(pattern = p) } })
+        state.suggestion?.takeIf { it.pattern != null && it.patternConfidence >= 0.55f && form.pattern == null }?.let { sg ->
+            Suggestion("Parece ${sg.pattern!!.labelEs.lowercase()}.") { vm.update { it.copy(pattern = sg.pattern) } }
+        }
 
         FieldHeader("Material", vm.sourceOf(base?.material, form.material))
         DropdownField("Material", Material.entries, form.material, { it.labelEs }, { m -> vm.update { it.copy(material = m) } })
@@ -281,6 +297,14 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
 }
 
 private val FORMALITY_LABELS = listOf("Deportivo", "Casual", "Smart casual", "Formal", "Etiqueta")
+
+@Composable
+private fun Suggestion(text: String, onUse: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$text Es una sugerencia; corrígela si no es.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        TextButton(onClick = onUse) { Text("Usar") }
+    }
+}
 
 @Composable
 private fun FieldHeader(title: String, source: Source) {

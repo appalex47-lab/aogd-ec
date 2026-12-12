@@ -50,6 +50,7 @@ class BatchQueue @Inject constructor(
     private val processor: PhotoProcessor,
     private val wardrobe: WardrobeRepository,
     private val photos: PhotoStore,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _items = MutableStateFlow<List<BatchItem>>(emptyList())
@@ -113,7 +114,14 @@ class BatchQueue @Inject constructor(
             update(item.id) { it.copy(status = BatchStatus.SAVING) }
             try {
                 val now = System.currentTimeMillis()
-                val g = Garment(id = UUID.randomUUID().toString(), category = item.category!!, createdAt = now, updatedAt = now)
+                // Sugerencia local de color y estampado: queda como "sugerido" (IA) hasta que la persona la confirme o corrija.
+                val cutout = if (item.useCutout) item.result?.processed else null
+                val found = app.stylemate.core.data.photo.GarmentColorDetector.detect(context, cutout ?: item.source, isCutout = cutout != null)
+                val g = Garment(
+                    id = UUID.randomUUID().toString(), category = item.category!!, createdAt = now, updatedAt = now,
+                    primaryColor = found?.takeIf { it.primaryConfidence >= 0.5f }?.let { app.stylemate.core.model.Attr.ai(it.primaryRgb, it.primaryConfidence) } ?: app.stylemate.core.model.Attr.unknown(),
+                    pattern = found?.takeIf { it.pattern != null && it.patternConfidence >= 0.55f }?.let { app.stylemate.core.model.Attr.ai(it.pattern!!, it.patternConfidence) } ?: app.stylemate.core.model.Attr.unknown(),
+                )
                 wardrobe.save(g, item.source, if (item.useCutout) item.result?.processed else null)
                 _items.update { l -> l.filterNot { it.id == item.id } }
                 item.result?.restoreBase?.let(photos::discardStaged)

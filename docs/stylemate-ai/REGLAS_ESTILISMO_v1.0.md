@@ -512,3 +512,12 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Afinidad outfit:** mejor tendencia elegida; suma de afinidades de las prendas ÷ 3, acotada a 0–1.
 - **Efecto en el motor:** solo con tendencias que la persona eligió. Suma hasta `+0.15 × afinidad` al criterio Preferencias (≈ +0.015 del total). Solo bonifica: no penaliza ni excluye. Sin tendencias elegidas no hay efecto. **Pendiente de calibrar** con outfits reales.
 - **Privacidad:** todo ocurre en el teléfono; no se envía nada.
+
+## Detección local de color y estampado (v0.1, sin calibrar con fotos reales)
+
+- **Dónde corre:** en el teléfono, sobre la foto reducida a 160 px. No usa IA ni internet y no envía nada.
+- **Qué mira:** los píxeles de la prenda. Con recorte, los opacos sin el borde; con foto completa, solo el 40 % central (puede incluir fondo).
+- **Color:** agrupación en CIELAB (k = 5), se funden grupos a ΔE < 14 (sombras) y se nombra con el color de la paleta más cercano. Confianza = presencia del grupo mayor × cercanía al color nombrado.
+- **Estampado:** liso si un color ocupa ≥ 86 %. Rayas por cambios periódicos en un solo eje; cuadros en ambos ejes; lunares por manchas pequeñas. Ante la duda no sugiere (p. ej. dos bloques grandes, estampados complejos, jaspeado).
+- **Procedencia:** se guarda como sugerido (Attr.AI) si la confianza es ≥ 0.5 (color) o ≥ 0.55 (estampado). En carga por lote se guarda directo como sugerido; en el formulario se ofrece con botón "Usar". La corrección de la persona siempre manda.
+- **Límites conocidos:** colores muy claros u oscuros pueden nombrarse mal; prendas de dos colores grandes devuelven solo el mayor; sin recorte el fondo puede contaminar; no distingue material ni textura.
