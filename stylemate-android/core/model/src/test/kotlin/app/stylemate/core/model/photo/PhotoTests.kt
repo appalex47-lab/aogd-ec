@@ -1,6 +1,9 @@
 package app.stylemate.core.model.photo
 
 import app.stylemate.core.model.engine.WeatherAdvice
+import app.stylemate.core.model.engine.DayOutlook
+import app.stylemate.core.model.engine.HourPoint
+import app.stylemate.core.model.engine.Weather
 import java.util.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -363,5 +366,34 @@ class WeatherAdviceTest {
     }
     @Test fun `sin temperatura no hay resumen`() {
         assertEquals(null, WeatherAdvice.summarize(app.stylemate.core.model.engine.Weather()))
+    }
+}
+
+class DayOutlookTest {
+    private fun day(f: (Int) -> HourPoint) = Weather(feelsLikeC = 22.0, hourly = (0..23).map(f))
+    private val calm = { h: Int -> HourPoint(h, 22.0, 0.0, 8.0) }
+
+    @Test fun `dia estable no pide llevar nada`() {
+        val r = DayOutlook.of(day(calm), 9)!!
+        assertTrue(r.story.contains("estable")); assertTrue(r.bring.isEmpty())
+    }
+    @Test fun `lluvia por la tarde dice la hora y pide paraguas`() {
+        val r = DayOutlook.of(day { h -> if (h >= 18) HourPoint(h, 19.0, 0.7, 8.0) else calm(h) }, 9)!!
+        assertTrue(r.story.contains("Hasta las 6 p. m. sin cambios")); assertTrue(r.story.contains("Desde las 6 p. m. hay 70 % de lluvia"))
+        assertTrue(r.bring.any { it.contains("Paraguas") })
+    }
+    @Test fun `baja de temperatura en la noche pide chamarra`() {
+        val r = DayOutlook.of(day { h -> if (h >= 19) HourPoint(h, 13.0, 0.0, 8.0) else calm(h) }, 10)!!
+        assertTrue(r.story.contains("A partir de las 7 p. m. baja a 13 °C")); assertTrue(r.bring.any { it.contains("Chamarra") })
+    }
+    @Test fun `viento fuerte se avisa con hora y cortavientos`() {
+        val r = DayOutlook.of(day { h -> if (h in 15..17) HourPoint(h, 22.0, 0.0, 38.0) else calm(h) }, 9)!!
+        assertTrue(r.story.contains("3 p. m.") && r.story.contains("viento fuerte")); assertTrue(r.bring.contains("Cortavientos"))
+    }
+    @Test fun `sin pronostico por hora no hay resultado`() {
+        assertEquals(null, DayOutlook.of(Weather(feelsLikeC = 20.0), 9))
+    }
+    @Test fun `etiquetas de hora`() {
+        assertEquals("12 a. m.", DayOutlook.hourLabel(0)); assertEquals("12 p. m.", DayOutlook.hourLabel(12)); assertEquals("6 p. m.", DayOutlook.hourLabel(18))
     }
 }

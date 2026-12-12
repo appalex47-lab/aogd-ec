@@ -39,7 +39,27 @@ object OpenMeteoParser {
         val daily = root.optJSONObject("daily")
         fun first(name: String): Double? = daily?.optJSONArray(name)?.let { a -> if (a.length() > 0 && !a.isNull(0)) a.optDouble(0).takeUnless { it.isNaN() } else null }
         val rain = ((first("precipitation_probability_max") ?: 0.0) / 100.0).coerceIn(0.0, 1.0)
-        return Weather(feelsLikeC = feels, tempC = temp, minC = first("temperature_2m_min"), maxC = first("temperature_2m_max"), rainProbability = rain, windKmh = wind)
+        return Weather(feelsLikeC = feels, tempC = temp, minC = first("temperature_2m_min"), maxC = first("temperature_2m_max"), rainProbability = rain, windKmh = wind, hourly = parseHourly(root))
+    }
+
+    /** Pronóstico por hora; si falta o viene incompleto se devuelve lista vacía y la app usa el resumen del día. */
+    private fun parseHourly(root: JSONObject): List<app.stylemate.core.model.engine.HourPoint> {
+        val h = root.optJSONObject("hourly") ?: return emptyList()
+        val times = h.optJSONArray("time") ?: return emptyList()
+        val feels = h.optJSONArray("apparent_temperature"); val rain = h.optJSONArray("precipitation_probability"); val wind = h.optJSONArray("wind_speed_10m")
+        if (feels == null) return emptyList()
+        val out = ArrayList<app.stylemate.core.model.engine.HourPoint>()
+        for (i in 0 until times.length()) {
+            val t = times.optString(i)                      // "2026-12-12T18:00"
+            val hour = t.substringAfter('T', "").take(2).toIntOrNull() ?: continue
+            if (feels.isNull(i)) continue
+            out += app.stylemate.core.model.engine.HourPoint(
+                hour, feels.optDouble(i),
+                ((rain?.takeIf { !it.isNull(i) }?.optDouble(i) ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
+                wind?.takeIf { !it.isNull(i) }?.optDouble(i) ?: 0.0,
+            )
+        }
+        return out
     }
 }
 
@@ -64,6 +84,7 @@ class WeatherService(private val context: Context) {
     private fun fetch(lat: Double, lon: Double): String {
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${"%.1f".format(Locale.US, lat)}&longitude=${"%.1f".format(Locale.US, lon)}" +
             "&current=temperature_2m,apparent_temperature,wind_speed_10m" +
+            "&hourly=apparent_temperature,precipitation_probability,wind_speed_10m" +
             "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1"
         val conn = URL(url).openConnection() as HttpURLConnection
         try {

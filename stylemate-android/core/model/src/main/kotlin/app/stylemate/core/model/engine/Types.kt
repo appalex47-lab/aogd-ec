@@ -22,6 +22,9 @@ enum class Mood(val labelEs: String) {
 
 enum class Experimentation { CONSERVATIVE, BALANCED, BOLD }
 
+/** Pronóstico de una hora del día (hora local del lugar, 0–23). `rain` es probabilidad 0–1. */
+data class HourPoint(val hour: Int, val feelsC: Double, val rain: Double, val windKmh: Double)
+
 /** Clima de entrada. Si `feelsLikeC` y `tempC` faltan, el criterio de clima se omite (Reglas §7.1). */
 data class Weather(
     val feelsLikeC: Double? = null,
@@ -32,6 +35,8 @@ data class Weather(
     val windKmh: Double = 0.0,
     /** Antigüedad de la lectura; más de 6 h relaja la tolerancia (§7.4). */
     val ageHours: Double = 0.0,
+    /** Pronóstico por hora del día de hoy; vacío si el servicio no lo trajo. */
+    val hourly: List<HourPoint> = emptyList(),
 ) {
     val referenceC: Double? get() = feelsLikeC ?: tempC
 }

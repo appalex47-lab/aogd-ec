@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -170,7 +171,24 @@ fun WeatherCardUi(w: Weather, summary: app.stylemate.core.model.engine.WeatherAd
                 Chip("Lluvia ${(w.rainProbability * 100).toInt()} %")
                 if (w.windKmh >= 20) Chip("Viento ${w.windKmh.toInt()} km/h")
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val outlook = remember(w) { app.stylemate.core.model.engine.DayOutlook.of(w, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
+            if (outlook != null) {
+                Text(outlook.story, style = MaterialTheme.typography.bodyLarge, color = Ink)
+                if (outlook.strip.size >= 2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    outlook.strip.forEachIndexed { i, p ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (i == 0) "Ahora" else app.stylemate.core.model.engine.DayOutlook.hourLabel(p.hour), style = MaterialTheme.typography.labelSmall, color = Ink.copy(alpha = 0.65f))
+                            Text("${kotlin.math.round(p.feelsC).toInt()}°", style = MaterialTheme.typography.titleMedium, color = Ink)
+                            Text(if (p.rain >= 0.3f) "${(p.rain * 100).toInt()} %" else " ", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2F6DB5))
+                        }
+                    }
+                }
+                Text(
+                    if (outlook.bring.isEmpty()) "No necesitas llevar nada extra." else "Llévate: " + outlook.bring.joinToString(" · "),
+                    style = MaterialTheme.typography.titleSmall, color = Ink,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x66FFFFFF)).padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+                )
+            } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 summary.tips.forEach { tip ->
                     Row(verticalAlignment = Alignment.Top) {
                         Box(Modifier.padding(top = 7.dp, end = 8.dp).size(6.dp).clip(RoundedCornerShape(3.dp)).background(Ink.copy(alpha = 0.55f)))

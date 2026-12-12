@@ -31,4 +31,16 @@ class OpenMeteoParserTest {
         assertThrows(WeatherException::class.java) { OpenMeteoParser.parse("""{"current":{"wind_speed_10m":5}}""") }
         assertThrows(WeatherException::class.java) { OpenMeteoParser.parse("""{"daily":{}}""") }
     }
+
+    @Test fun leePronosticoPorHora() {
+        val w = OpenMeteoParser.parse("""{"current":{"temperature_2m":20.0},"hourly":{"time":["2026-12-12T17:00","2026-12-12T18:00","2026-12-12T19:00"],
+            "apparent_temperature":[21.0,18.5,15.0],"precipitation_probability":[10,60,null],"wind_speed_10m":[8.0,14.0,35.0]}}""")
+        assertEquals(3, w.hourly.size)
+        assertEquals(18, w.hourly[1].hour); assertEquals(18.5, w.hourly[1].feelsC, 1e-9); assertEquals(0.6, w.hourly[1].rain, 1e-9)
+        assertEquals(0.0, w.hourly[2].rain, 1e-9); assertEquals(35.0, w.hourly[2].windKmh, 1e-9)
+    }
+
+    @Test fun sinHourlyDevuelveListaVacia() {
+        assertEquals(0, OpenMeteoParser.parse("""{"current":{"temperature_2m":20.0}}""").hourly.size)
+    }
 }
