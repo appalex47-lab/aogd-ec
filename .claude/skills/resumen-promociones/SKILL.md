@@ -43,3 +43,9 @@ Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: 
 
 - Arriba del veredicto, `ResumenCalculo.integridad(dias, ultima, hoy)` revisa la venta de Comercial (Web y App) de los 28 días que terminan en la última fecha con venta. Si todo está completo y el atraso es de 1 día o menos: una línea gris «Datos al día». Si no: aviso ámbar con la última fecha, el atraso y los días sin dato por canal. Con datos incompletos las ofertas se ven más flojas de lo real.
 - Usa solo `comercial_dia`, que ya se lee. Un día sin fila se reporta como «sin dato», no como «sin ventas». No aparece en modo ejemplo.
+
+## De la alerta a la acción
+
+- Cada punto de «Qué hacer primero» (Resumen) y de «Qué decidir» (Hoy) trae el botón **Registrar acción**: abre `Acciones.html#nueva=1&o=co&titulo=…&detalle=…&ref=Promociones · …&impacto=…` con el formulario prellenado. No guarda nada hasta que la persona lo confirme en Acciones; el título y el responsable se pueden editar.
+- El impacto estimado ($) se manda solo cuando la alerta trae un monto (venta que dejó de entrar, descuento entregado, venta bajo lo esperado). Acciones lo redondea a pesos y descarta negativos; la métrica se recorta a 120 caracteres.
+- En modo ejemplo el botón no aparece, para no registrar acciones inventadas. Prueba: `navegador/acciones-enlace.js` y el chequeo de enlaces en `navegador/resumen-calendario.js`.

@@ -12,12 +12,12 @@
     <script src="accesibilidad.js"></script>
     <script src="filtros-movil.js"></script>
     <script src="glosario.js"></script>
-    <script src="formato.js?v=202612120524"></script>
+    <script src="formato.js?v=202612120530"></script>
     <script src="seguimiento.js"></script>
-    <script src="promociones-calculo.js?v=202612120524"></script>
-    <script src="ofertas-calculo.js?v=202612120524"></script>
-    <script src="calendario-calculo.js?v=202612120524"></script>
-    <script src="resumen-calculo.js?v=202612120524"></script>
+    <script src="promociones-calculo.js?v=202612120530"></script>
+    <script src="ofertas-calculo.js?v=202612120530"></script>
+    <script src="calendario-calculo.js?v=202612120530"></script>
+    <script src="resumen-calculo.js?v=202612120530"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -94,6 +94,12 @@
     const fmtPp = v => (v === null || v === undefined || isNaN(v)) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(2)} pp`;
     const fmtTasa = v => (v === null || v === undefined || isNaN(v)) ? '—' : `${(v * 100).toFixed(2)}%`;
     const fechaCorta = iso => { const [, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}` : '—'; };
+    // Enlace «Registrar acción»: abre Acciones con el formulario prellenado (no guarda nada hasta que se confirme allá). En modo ejemplo no se ofrece.
+    function enlaceAccion(a, ref) {
+        if (S.demo) return '';
+        const q = new URLSearchParams({ nueva: '1', o: 'co', titulo: a.t, detalle: a.d || '', ref: 'Promociones · ' + ref }); if (typeof a.imp === 'number' && isFinite(a.imp) && a.imp > 0) q.set('impacto', String(Math.round(a.imp)));
+        return `<a href="Acciones.html#${q.toString()}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 shrink-0" aria-label="Registrar acción: ${esc(a.t)}">Registrar acción</a>`;
+    }
     const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
     function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 4500); }
     const vigencia = p => PromoCalculo.estadoVigencia(p, hoyISO());
@@ -261,7 +267,7 @@
         const tabla = L => `<div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2">Promoción</th><th class="px-2 py-2">Espacio</th><th class="px-2 py-2">Canal</th><th class="px-2 py-2">Vigencia</th><th class="px-2 py-2">Responsable</th></tr></thead><tbody>${L.map(fila).join('')}</tbody></table></div>`;
         return `<section class="space-y-4">${avisosDatos()}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tarjeta('Activas hoy', act.length, 'al aire en este momento')}${tarjeta('Próximas 14 días', prox.length, 'por salir')}${tarjeta('Por revisar', sinCerrar.length, 'terminaron y no tienen lectura', sinCerrar.length ? 'ambar' : '')}${tarjeta('Alertas', A.length, A.length ? 'requieren decisión' : 'todo en orden', A.length ? 'ambar' : 'verde')}</div>
-            ${A.length ? `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-2"><h2 class="text-sm font-extrabold">Qué decidir</h2><ul class="divide-y divide-slate-100">${A.map(a => `<li class="py-2"><div class="text-sm font-semibold text-slate-900">${esc(a.t)}</div><div class="text-xs text-slate-500">${esc(a.d)}</div></li>`).join('')}</ul></div>` : ''}
+            ${A.length ? `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-2"><h2 class="text-sm font-extrabold">Qué decidir</h2><ul class="divide-y divide-slate-100">${A.map(a => `<li class="py-2 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 basis-64 grow"><div class="text-sm font-semibold text-slate-900">${esc(a.t)}</div><div class="text-xs text-slate-500">${esc(a.d)}</div></div>${enlaceAccion(a, 'Hoy')}</li>`).join('')}</ul></div>` : ''}
             <div class="rounded-lg bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Al aire hoy</h2></div>${act.length ? tabla(act) : '<p class="px-4 pb-4 text-xs text-slate-500">No hay promociones activas hoy.</p>'}</div>
             ${prox.length ? `<div class="rounded-lg bg-white border border-slate-200 overflow-hidden"><div class="px-4 py-3"><h2 class="text-sm font-extrabold">Salen en los próximos 14 días</h2></div>${tabla(prox)}</div>` : ''}
             ${sinCerrar.length ? `<div class="rounded-lg bg-white border border-amber-200 p-4 space-y-2"><h2 class="text-sm font-extrabold">Terminaron y falta registrar la lectura</h2><ul class="divide-y divide-slate-100">${sinCerrar.map(p => `<li class="py-2 flex items-center justify-between gap-3 text-sm"><span class="font-semibold">${esc(p.nombre)} <span class="text-xs font-normal text-slate-500">terminó el ${fechaCorta(p.hasta)}</span></span><button onclick="verResultado('${esc(p.id)}')" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-50">Ver resultado</button></li>`).join('')}</ul></div>` : ''}</section>`;
@@ -634,7 +640,7 @@
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
-    <script src="promociones-ofertas.js?v=202612120524"></script>
-    <script src="promociones-resumen.js?v=202612120524"></script>
+    <script src="promociones-ofertas.js?v=202612120530"></script>
+    <script src="promociones-resumen.js?v=202612120530"></script>
 </body>
 </html>
