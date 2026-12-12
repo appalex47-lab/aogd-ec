@@ -260,7 +260,7 @@ class CreateViewModel @Inject constructor(
             shown += result.proposals.map { it.pieceIds }
             _state.update {
                 it.copy(
-                    loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, cutouts = garments.filter { g -> g.catalogPhoto != null }.map { g -> g.id }.toSet(), swapping = null,
+                    loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, cutouts = garments.filter { g -> g.catalogPhoto != null }.map { g -> g.id }.toSet() + accs.filter { a -> a.catalogPhoto != null }.map { a -> a.id }, swapping = null,
                     usedWeather = weatherUsed, learning = !signals.isEmpty,
                     hair = HairInput(profile?.hairLength, profile?.hairTexture, profile?.hairHabit),
                 )

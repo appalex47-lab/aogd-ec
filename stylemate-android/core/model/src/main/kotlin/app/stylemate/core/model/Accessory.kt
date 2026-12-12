@@ -23,6 +23,7 @@ data class Accessory(
     val thumbnail: ItemPhoto?
         get() = photos.firstOrNull { it.kind == PhotoKind.THUMBNAIL && it.isPrimary }
             ?: photos.firstOrNull { it.kind == PhotoKind.THUMBNAIL }
+    val catalogPhoto: ItemPhoto? get() = photos.firstOrNull { it.kind == PhotoKind.CATALOG }
     val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: category.labelEs
 }
 

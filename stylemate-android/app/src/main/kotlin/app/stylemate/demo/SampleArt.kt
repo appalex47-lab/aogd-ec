@@ -22,16 +22,16 @@ object SampleArt {
     private enum class Shape { TEE, SHIRT, SWEATER, PANTS, SHORTS, SKIRT, DRESS, JACKET, COAT, SHOE, BOOT, SANDAL }
 
     private val polys: Map<Shape, List<Pair<Float, Float>>> = mapOf(
-        Shape.TEE to listOf(32f to 10f, 42f to 10f, 50f to 16f, 58f to 10f, 68f to 10f, 92f to 26f, 82f to 42f, 72f to 36f, 72f to 90f, 28f to 90f, 28f to 36f, 18f to 42f, 8f to 26f),
-        Shape.SHIRT to listOf(32f to 10f, 42f to 10f, 50f to 16f, 58f to 10f, 68f to 10f, 92f to 26f, 82f to 42f, 72f to 36f, 72f to 92f, 28f to 92f, 28f to 36f, 18f to 42f, 8f to 26f),
-        Shape.SWEATER to listOf(32f to 10f, 42f to 10f, 50f to 15f, 58f to 10f, 68f to 10f, 90f to 30f, 96f to 74f, 84f to 76f, 74f to 44f, 72f to 90f, 28f to 90f, 26f to 44f, 16f to 76f, 4f to 74f, 10f to 30f),
-        Shape.PANTS to listOf(28f to 8f, 72f to 8f, 76f to 94f, 56f to 94f, 50f to 36f, 44f to 94f, 24f to 94f),
+        Shape.TEE to listOf(32f to 6f, 42f to 6f, 50f to 12f, 58f to 6f, 68f to 6f, 90f to 22f, 82f to 38f, 72f to 32f, 72f to 94f, 28f to 94f, 28f to 32f, 18f to 38f, 10f to 22f),
+        Shape.SHIRT to listOf(32f to 6f, 42f to 6f, 50f to 12f, 58f to 6f, 68f to 6f, 90f to 22f, 82f to 38f, 72f to 32f, 72f to 94f, 28f to 94f, 28f to 32f, 18f to 38f, 10f to 22f),
+        Shape.SWEATER to listOf(32f to 10f, 42f to 10f, 50f to 15f, 58f to 10f, 68f to 10f, 90f to 30f, 96f to 74f, 84f to 76f, 74f to 44f, 72f to 98f, 28f to 98f, 26f to 44f, 16f to 76f, 4f to 74f, 10f to 30f),
+        Shape.PANTS to listOf(32f to 4f, 68f to 4f, 68f to 98f, 52f to 98f, 50f to 38f, 48f to 98f, 32f to 98f),
         Shape.SHORTS to listOf(28f to 20f, 72f to 20f, 78f to 66f, 54f to 66f, 50f to 42f, 46f to 66f, 22f to 66f),
         Shape.SKIRT to listOf(32f to 14f, 68f to 14f, 88f to 88f, 12f to 88f),
         Shape.DRESS to listOf(36f to 6f, 44f to 6f, 50f to 14f, 56f to 6f, 64f to 6f, 66f to 30f, 62f to 40f, 88f to 94f, 12f to 94f, 38f to 40f, 34f to 30f),
-        Shape.JACKET to listOf(30f to 8f, 42f to 8f, 50f to 22f, 58f to 8f, 70f to 8f, 94f to 28f, 90f to 80f, 78f to 82f, 74f to 50f, 72f to 90f, 28f to 90f, 26f to 50f, 22f to 82f, 10f to 80f, 6f to 28f),
+        Shape.JACKET to listOf(30f to 8f, 42f to 8f, 50f to 22f, 58f to 8f, 70f to 8f, 94f to 28f, 90f to 80f, 78f to 82f, 74f to 50f, 72f to 96f, 28f to 96f, 26f to 50f, 22f to 82f, 10f to 80f, 6f to 28f),
         Shape.COAT to listOf(30f to 6f, 42f to 6f, 50f to 20f, 58f to 6f, 70f to 6f, 94f to 26f, 90f to 84f, 78f to 86f, 74f to 46f, 74f to 98f, 26f to 98f, 26f to 46f, 22f to 86f, 10f to 84f, 6f to 26f),
-        Shape.SHOE to listOf(6f to 62f, 14f to 38f, 34f to 34f, 44f to 52f, 78f to 58f, 96f to 72f, 96f to 86f, 6f to 86f),
+        Shape.SHOE to listOf(4f to 70f, 12f to 50f, 30f to 44f, 40f to 58f, 76f to 62f, 98f to 74f, 98f to 86f, 4f to 86f),
         Shape.BOOT to listOf(30f to 10f, 58f to 10f, 60f to 56f, 88f to 66f, 96f to 78f, 96f to 90f, 26f to 90f, 26f to 40f),
         Shape.SANDAL to listOf(8f to 72f, 60f to 62f, 92f to 68f, 94f to 82f, 10f to 86f),
     )
@@ -81,7 +81,7 @@ object SampleArt {
         c.restore()
         c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4f; this.color = darker(color) })
         if (shape == Shape.SHOE || shape == Shape.BOOT || shape == Shape.SANDAL) {
-            val sole = Path().apply { addRect(off + 6 * k, off + 84 * k, off + 96 * k, off + 90 * k, Path.Direction.CW) }
+            val sole = Path().apply { addRect(off + 4 * k, off + 84 * k, off + 98 * k, off + 90 * k, Path.Direction.CW) }
             c.drawPath(sole, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.rgb(236, 236, 236) })
         }
         return bmp
@@ -106,18 +106,18 @@ object SampleArt {
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; this.color = Color.argb(70, 0, 0, 0) }
         fun ln(x1: Float, y1: Float, x2: Float, y2: Float) = c.drawLine(off + x1 * k, off + y1 * k, off + x2 * k, off + y2 * k, line)
         when (shape) {
-            Shape.SHIRT -> { ln(50f, 16f, 50f, 92f); ln(42f, 10f, 50f, 24f); ln(58f, 10f, 50f, 24f) }
+            Shape.SHIRT -> { ln(50f, 12f, 50f, 94f); ln(42f, 10f, 50f, 24f); ln(58f, 10f, 50f, 24f) }
             Shape.JACKET, Shape.COAT -> { ln(50f, 22f, 50f, if (shape == Shape.COAT) 98f else 90f); ln(42f, 8f, 50f, 30f); ln(58f, 8f, 50f, 30f) }
-            Shape.PANTS -> ln(50f, 8f, 50f, 36f)
-            Shape.SWEATER -> { ln(28f, 84f, 72f, 84f) }
-            Shape.SHOE -> { ln(34f, 36f, 52f, 56f); ln(40f, 33f, 58f, 56f) }
+            Shape.PANTS -> ln(50f, 4f, 50f, 38f)
+            Shape.SWEATER -> { ln(28f, 92f, 72f, 92f) }
+            Shape.SHOE -> { ln(26f, 48f, 42f, 60f); ln(32f, 45f, 48f, 60f) }
             else -> {}
         }
     }
 
-    fun accessory(a: Accessory): Bitmap {
+    fun accessory(a: Accessory, transparent: Boolean = false): Bitmap {
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp); c.drawColor(PAPER)
+        val c = Canvas(bmp); if (!transparent) c.drawColor(PAPER)
         val col = (a.primaryColor ?: 0x999999) or (0xFF shl 24)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col }
         val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; color = darker(col) }

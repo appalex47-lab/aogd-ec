@@ -130,8 +130,8 @@ private fun Result(r: ProcessedPhoto, edited: Boolean, onEdit: (Uri, Uri?) -> Un
         Column(Modifier.weight(1f)) {
             Text(if (processed != null) "Preparada" else "Sin recorte", style = MaterialTheme.typography.labelLarge)
             Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium).background(Ivory)) {
-                if (processed != null) AsyncImage(model = processed, contentDescription = "Prenda recortada", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                else Text("No pudimos separar la prenda del fondo.", modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                if (processed != null) AsyncImage(model = processed, contentDescription = "Pieza recortada", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                else Text("No pudimos separar la pieza del fondo.", modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -151,7 +151,7 @@ private fun Result(r: ProcessedPhoto, edited: Boolean, onEdit: (Uri, Uri?) -> Un
     )
     r.quality.messages.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
     if (r.status == ProcessingStatus.ORIGINAL_ONLY) {
-        Text("Conservaremos tu foto tal cual: la prenda se guarda igual, solo sin recorte.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
+        Text("Conservaremos tu foto tal cual: se guarda igual, solo sin recorte.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
     }
     Spacer8()
     val good = r.quality.level != QualityLevel.INSUFFICIENT && processed != null

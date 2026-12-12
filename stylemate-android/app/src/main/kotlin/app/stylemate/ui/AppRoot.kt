@@ -48,7 +48,8 @@ object Routes {
     const val DETAIL = "garment/{id}"
     const val EDIT = "garment/{id}/edit"
     const val CAMERA_ACCESSORY = "cameraAccessory"
-    const val NEW_ACCESSORY = "newAccessory?photo={photo}"
+    const val NEW_ACCESSORY = "newAccessory?photo={photo}&processed={processed}"
+    const val REVIEW_ACCESSORY_PHOTO = "reviewAccessoryPhoto?photo={photo}"
     const val ACCESSORY = "accessory/{id}"
     const val REVIEW = "review"
     const val BATCH = "batch"
@@ -60,7 +61,8 @@ object Routes {
     fun editPhoto(processed: Uri, base: Uri?) = "editPhoto?processed=${Uri.encode(processed.toString())}&base=${base?.let { Uri.encode(it.toString()) }.orEmpty()}"
     fun detail(id: String) = "garment/$id"
     fun edit(id: String) = "garment/$id/edit"
-    fun newAccessory(photo: Uri) = "newAccessory?photo=${Uri.encode(photo.toString())}"
+    fun newAccessory(photo: Uri, processed: Uri? = null) = "newAccessory?photo=${Uri.encode(photo.toString())}&processed=${processed?.let { Uri.encode(it.toString()) }.orEmpty()}"
+    fun reviewAccessoryPhoto(photo: Uri) = "reviewAccessoryPhoto?photo=${Uri.encode(photo.toString())}"
     fun accessory(id: String) = "accessory/$id"
 }
 
@@ -102,14 +104,31 @@ private fun AppNavigation() {
         }
         composable(Routes.CAMERA_ACCESSORY) {
             CameraScreen(
-                onCaptured = { uri -> nav.navigate(Routes.newAccessory(uri)) { popUpTo(Routes.CAMERA_ACCESSORY) { inclusive = true } } },
+                onCaptured = { uri -> nav.navigate(Routes.reviewAccessoryPhoto(uri)) { popUpTo(Routes.CAMERA_ACCESSORY) { inclusive = true } } },
                 onClose = { nav.popBackStack() },
             )
         }
         composable(
             Routes.NEW_ACCESSORY,
-            arguments = listOf(navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            arguments = listOf(
+                navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("processed") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
         ) { AccessoryFormScreen(onClose = { nav.popBackStack() }) }
+        composable(
+            Routes.REVIEW_ACCESSORY_PHOTO,
+            arguments = listOf(navArgument("photo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entry ->
+            val edited by entry.savedStateHandle.getStateFlow<String?>("edited", null).collectAsStateWithLifecycle()
+            PhotoReviewScreen(
+                editedUri = edited?.let { Uri.parse(it) },
+                onEditedConsumed = { entry.savedStateHandle["edited"] = null },
+                onEdit = { processed, base -> nav.navigate(Routes.editPhoto(processed, base)) },
+                onUse = { photo, processed -> nav.navigate(Routes.newAccessory(photo, processed)) { popUpTo(Routes.REVIEW_ACCESSORY_PHOTO) { inclusive = true } } },
+                onRetake = { nav.navigate(Routes.CAMERA_ACCESSORY) { popUpTo(Routes.REVIEW_ACCESSORY_PHOTO) { inclusive = true } } },
+                onClose = { nav.popBackStack() },
+            )
+        }
         composable(Routes.ACCESSORY, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
             AccessoryFormScreen(onClose = { nav.popBackStack() })
         }

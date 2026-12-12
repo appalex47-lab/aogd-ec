@@ -64,6 +64,7 @@ data class AccessoryUiState(
     val form: AccessoryForm = AccessoryForm(),
     val base: Accessory? = null,
     val newPhoto: Uri? = null,
+    val processedPhoto: Uri? = null,
     val currentPhotoPath: String? = null,
     val saving: Boolean = false,
     val saved: Boolean = false,
@@ -78,7 +79,7 @@ class AccessoryFormViewModel @Inject constructor(
 ) : ViewModel() {
     private val editId: String? = savedState["id"]
     private val id = editId ?: UUID.randomUUID().toString()
-    private val _state = MutableStateFlow(AccessoryUiState(newPhoto = savedState.get<String>("photo")?.let(::photoUriOf), loading = editId != null))
+    private val _state = MutableStateFlow(AccessoryUiState(newPhoto = savedState.get<String>("photo")?.let(::photoUriOf), processedPhoto = savedState.get<String>("processed")?.takeIf { it.isNotBlank() }?.let(::photoUriOf), loading = editId != null))
     val state: StateFlow<AccessoryUiState> = _state
 
     init {
@@ -99,7 +100,7 @@ class AccessoryFormViewModel @Inject constructor(
         if (s.isNew && s.newPhoto == null) { _state.update { it.copy(error = "Falta la fotografía del accesorio.") }; return }
         _state.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
-            runCatching { repo.save(s.form.applyTo(s.base, id, System.currentTimeMillis()), s.newPhoto) }
+            runCatching { repo.save(s.form.applyTo(s.base, id, System.currentTimeMillis()), s.newPhoto, s.processedPhoto) }
                 .onSuccess { _state.update { it.copy(saving = false, saved = true) } }
                 .onFailure { e ->
                     android.util.Log.e("StyleMate", "Fallo al guardar el accesorio", e)
@@ -131,7 +132,7 @@ fun AccessoryFormScreen(onClose: () -> Unit, vm: AccessoryFormViewModel = hiltVi
         TextButton(onClick = { if (state.dirty || state.isNew) confirmDiscard = true else onClose() }) { Text("✕ Cancelar") }
         Text(if (state.isNew) "Nuevo accesorio" else "Editar accesorio", style = MaterialTheme.typography.headlineMedium)
 
-        val photoModel: Any? = state.newPhoto ?: state.currentPhotoPath?.let(::File)
+        val photoModel: Any? = state.processedPhoto ?: state.newPhoto ?: state.currentPhotoPath?.let(::File)
         if (photoModel != null) {
             AsyncImage(
                 model = photoModel, contentDescription = "Fotografía del accesorio", contentScale = ContentScale.Fit,

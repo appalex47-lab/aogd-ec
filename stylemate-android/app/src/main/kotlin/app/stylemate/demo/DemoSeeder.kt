@@ -36,8 +36,8 @@ class DemoSeeder @Inject constructor(
         }
         for (a in SampleWardrobe.accessories(now)) {
             if (accessories.get(a.id) != null) continue
-            val bmp = withContext(Dispatchers.Default) { SampleArt.accessory(a) }
-            try { accessories.save(a, photos.stagePng(bmp)) } finally { bmp.recycle() }
+            val (original, processed) = withContext(Dispatchers.Default) { SampleArt.accessory(a, false) to SampleArt.accessory(a, true) }
+            try { accessories.save(a, photos.stagePng(original), photos.stagePng(processed)) } finally { original.recycle(); processed.recycle() }
             added++
         }
         return added

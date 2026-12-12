@@ -68,7 +68,7 @@ class OutfitsViewModel @Inject constructor(
             gs.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
             accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
         }
-        mannequin = MannequinData(pieces, thumbs, gs.filter { it.catalogPhoto != null }.map { it.id }.toSet())
+        mannequin = MannequinData(pieces, thumbs, gs.filter { it.catalogPhoto != null }.map { it.id }.toSet() + accs.filter { it.catalogPhoto != null }.map { it.id })
     }
     fun closeMannequin() { mannequin = null }
 

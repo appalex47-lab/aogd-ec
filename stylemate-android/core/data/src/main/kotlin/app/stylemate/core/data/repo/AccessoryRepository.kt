@@ -55,9 +55,9 @@ class AccessoryRepository(private val db: AppDatabase, private val photoStore: P
 
     fun absolutePath(relativePath: String): String = photoStore.resolve(relativePath).absolutePath
 
-    suspend fun save(a: Accessory, newPhoto: Uri?) {
+    suspend fun save(a: Accessory, newPhoto: Uri?, processedPhoto: Uri? = null) {
         a.formality?.let { if (it !in 1..5) throw IllegalArgumentException("Formalidad fuera de rango") }
-        val stored = newPhoto?.let { photoStore.import("accessories", a.id, it) }
+        val stored = newPhoto?.let { photoStore.import("accessories", a.id, it, processedPhoto) }
         var replaced: List<String> = emptyList()
         try {
             db.withTransaction {
@@ -70,11 +70,11 @@ class AccessoryRepository(private val db: AppDatabase, private val photoStore: P
                 if (stored != null) {
                     replaced = meta.photos(ACCESSORY, a.id).map { it.relativePath }
                     meta.deletePhotos(ACCESSORY, a.id)
-                    meta.insertPhotos(listOf(stored.original.row(a.id, PhotoKind.ORIGINAL, a.updatedAt), stored.thumbnail.row(a.id, PhotoKind.THUMBNAIL, a.updatedAt)))
+                    meta.insertPhotos(listOfNotNull(stored.original.row(a.id, PhotoKind.ORIGINAL, a.updatedAt), stored.thumbnail.row(a.id, PhotoKind.THUMBNAIL, a.updatedAt), stored.catalog?.row(a.id, PhotoKind.CATALOG, a.updatedAt)))
                 }
             }
         } catch (t: Throwable) {
-            stored?.let { photoStore.delete(listOf(it.original.relativePath, it.thumbnail.relativePath)) }
+            stored?.let { photoStore.delete(listOfNotNull(it.original.relativePath, it.thumbnail.relativePath, it.catalog?.relativePath)) }
             throw t
         }
         photoStore.delete(replaced)
