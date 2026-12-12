@@ -1,5 +1,7 @@
 package app.stylemate.core.model.engine
 
+import app.stylemate.core.model.Fit
+import app.stylemate.core.model.Material
 import app.stylemate.core.model.NamedColors
 import app.stylemate.core.model.SubcategoryCatalog
 import kotlinx.serialization.json.Json
@@ -108,5 +110,43 @@ object CohereProtocol {
                 .joinToString("\n").trim()
         }.getOrNull()
         return if (text.isNullOrBlank()) Reply.Error("La IA no devolvió texto.") else Reply.Text(text.take(1200))
+    }
+}
+
+/** Datos de una prenda reconocidos por la IA a partir de su foto. Todo es una sugerencia: la persona decide. */
+data class AiGarmentResult(val subcategory: String?, val material: Material?, val fit: Fit?, val confidence: Float) {
+    val isEmpty: Boolean get() = subcategory == null && material == null && fit == null
+}
+
+/** Solicitud de reconocimiento: una imagen reducida (JPEG en base64) y las opciones válidas, que define la app. */
+object AiVision {
+    const val MAX_IMAGE_CHARS = 400_000
+
+    fun request(imageBase64: String, category: String, subcategories: List<String>): String = buildJsonObject {
+        put("image", imageBase64)
+        put("category", category)
+        put("subcategories", buildJsonArray { subcategories.forEach { add(JsonPrimitive(it)) } })
+    }.toString()
+
+    sealed interface Reply {
+        data class Result(val value: AiGarmentResult) : Reply
+        data class Error(val userMessage: String) : Reply
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Respuesta del Worker: {"subcategory","material","fit","confidence"} o {"error"}. Se revalida todo contra lo que la app permite. */
+    fun parse(httpCode: Int, body: String, allowedSubcategories: Collection<String>): Reply {
+        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        root?.get("error")?.jsonPrimitive?.contentOrNull?.let { return Reply.Error(it.take(200)) }
+        if (httpCode == 429) return Reply.Error("Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.")
+        if (httpCode !in 200..299 || root == null) return Reply.Error("El servicio de IA no respondió bien ($httpCode).")
+        fun str(k: String) = (root[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        val sub = str("subcategory")?.takeIf { it in allowedSubcategories }
+        val mat = str("material")?.let { runCatching { Material.valueOf(it) }.getOrNull() }?.takeIf { it != Material.OTHER }
+        val fit = str("fit")?.let { runCatching { Fit.valueOf(it) }.getOrNull() }
+        val conf = ((root["confidence"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: 0f).coerceIn(0f, 1f)
+        val r = AiGarmentResult(sub, mat, fit, conf)
+        return if (r.isEmpty) Reply.Error("La IA no está segura de qué prenda es. Elige los datos tú.") else Reply.Result(r)
     }
 }

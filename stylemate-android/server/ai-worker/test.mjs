@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import w, { render, validate } from "./worker.js";
+import w, { render, validate, validateAnalyze, analyzePrompt, cleanAnalysis } from "./worker.js";
 
 // La plantilla debe ser idéntica a la de la app (AiPrompt.render).
 const expected = `Eres un asesor de imagen personal. Explica en español de México, en 3 o 4 frases claras y amables, por qué este outfit funciona y da un consejo para llevarlo.
@@ -34,4 +34,33 @@ const out = await (await call({ COHERE_KEY: "secreta" }, post({ occasion: "Ofici
 assert.ok(!out.includes("secreta"));
 globalThis.fetch = async () => new Response("{}", { status: 500 });
 assert.equal((await call({ COHERE_KEY: "k" }, post({ occasion: "Oficina", pieces: ["Camisa"] }))).status, 502);
+
+// --- /analyze ---
+const img = "/9j/" + "A".repeat(200);
+const okReq = { image: img, category: "TOP", subcategories: ["OXFORD_SHIRT", "POLO"] };
+assert.ok(validateAnalyze(okReq));
+for (const bad of [null, {}, { ...okReq, image: "iVBORw0KGgo" + "A".repeat(200) }, { ...okReq, image: "/9j/ no base64 !" }, { ...okReq, image: "/9j/" + "A".repeat(400001) },
+  { ...okReq, category: "HATS" }, { ...okReq, subcategories: [] }, { ...okReq, subcategories: ["bad code"] }, { ...okReq, subcategories: Array(41).fill("A") }, { ...okReq, subcategories: ["A\nB"] }])
+  assert.equal(validateAnalyze(bad), null, JSON.stringify(bad).slice(0, 80));
+assert.ok(analyzePrompt(okReq).includes('"parte de arriba"') && analyzePrompt(okReq).includes('["OXFORD_SHIRT","POLO"]'));
+const c1 = cleanAnalysis('{"subcategory":"TUXEDO","material":"COTTON","fit":"REGULAR","confidence":7}', ["POLO"]);
+assert.deepEqual(c1, { subcategory: null, material: "COTTON", fit: "REGULAR", confidence: 1 });
+assert.equal(cleanAnalysis("no json", ["POLO"]), null);
+
+const postA = (b) => ({ method: "POST", body: JSON.stringify(b) });
+const callA = (env, init) => w.fetch(new Request("https://x/analyze", init), env);
+assert.equal((await callA({}, postA(okReq))).status, 503);
+assert.equal((await callA({ COHERE_KEY: "k" }, postA({ foo: 1 }))).status, 400);
+assert.equal((await callA({ COHERE_KEY: "k", RL_IMG: { limit: async () => ({ success: false }) } }, postA(okReq))).status, 429);
+globalThis.fetch = async (u, init) => {
+  sent = { u, init };
+  return new Response(JSON.stringify({ message: { content: [{ type: "text", text: '{"subcategory":"POLO","material":"COTTON","fit":"SLIM","confidence":0.7}' }] } }), { status: 200 });
+};
+const a = await callA({ COHERE_KEY: "secreta" }, postA(okReq));
+assert.equal(a.status, 200);
+assert.deepEqual(await a.json(), { subcategory: "POLO", material: "COTTON", fit: "SLIM", confidence: 0.7 });
+const sentBody = JSON.parse(sent.init.body);
+assert.equal(sentBody.model, "command-a-vision-07-2025");
+assert.ok(sentBody.messages[0].content[1].image_url.url.startsWith("data:image/jpeg;base64,/9j/"));
+assert.equal(sent.init.headers.authorization, "Bearer secreta");
 console.log("worker OK");

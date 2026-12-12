@@ -144,3 +144,28 @@ class AiProxyTest {
         assertEquals("""{"occasion":"Oficina","weather":"22 °C","pieces":["Camisa Oxford, color azul claro"]}""", i.toJson())
     }
 }
+
+class AiVisionTest {
+    private val allowed = listOf("OXFORD_SHIRT", "POLO", "TSHIRT")
+
+    @Test fun `solo acepta valores permitidos`() {
+        val ok = AiVision.parse(200, """{"subcategory":"OXFORD_SHIRT","material":"COTTON","fit":"REGULAR","confidence":0.8}""", allowed)
+        val r = (ok as AiVision.Reply.Result).value
+        assertEquals("OXFORD_SHIRT", r.subcategory); assertEquals(Material.COTTON, r.material); assertEquals(Fit.REGULAR, r.fit)
+        // Una subcategoría fuera de la lista, un material inventado o "OTHER" se descartan.
+        val r2 = (AiVision.parse(200, """{"subcategory":"TUXEDO","material":"CASHMERE","fit":"OVERSIZE","confidence":7}""", allowed) as AiVision.Reply.Result).value
+        assertEquals(null, r2.subcategory); assertEquals(null, r2.material); assertEquals(Fit.OVERSIZE, r2.fit); assertEquals(1f, r2.confidence)
+    }
+
+    @Test fun `sin nada util o con errores devuelve mensaje`() {
+        assertTrue(AiVision.parse(200, """{"subcategory":null,"material":null,"fit":null,"confidence":0.2}""", allowed) is AiVision.Reply.Error)
+        assertTrue(AiVision.parse(200, "no json", allowed) is AiVision.Reply.Error)
+        assertTrue(AiVision.parse(429, "", allowed) is AiVision.Reply.Error)
+        assertEquals(AiVision.Reply.Error("Fallo"), AiVision.parse(502, """{"error":"Fallo"}""", allowed))
+    }
+
+    @Test fun `la solicitud lleva imagen, categoria y opciones y nada mas`() {
+        val j = kotlinx.serialization.json.Json.parseToJsonElement(AiVision.request("QUJD", "TOP", allowed)) as kotlinx.serialization.json.JsonObject
+        assertEquals(setOf("image", "category", "subcategories"), j.keys)
+    }
+}

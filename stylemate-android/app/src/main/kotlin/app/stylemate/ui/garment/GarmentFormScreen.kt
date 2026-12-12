@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +63,7 @@ import coil.compose.AsyncImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,8 +86,18 @@ data class FormUiState(
     val dirty: Boolean = false,
     /** Color y estampado sugeridos por el análisis local de la foto (solo prendas nuevas). */
     val suggestion: app.stylemate.core.model.photo.GarmentAnalysis? = null,
+    /** La IA opcional está activada en Perfil: solo entonces se ofrece «Reconocer con IA». */
+    val aiEnabled: Boolean = false,
+    val aiVision: AiVisionState = AiVisionState.Idle,
 ) {
     val isNew: Boolean get() = base == null
+}
+
+sealed interface AiVisionState {
+    data object Idle : AiVisionState
+    data object Loading : AiVisionState
+    data class Done(val result: app.stylemate.core.model.engine.AiGarmentResult) : AiVisionState
+    data class Failed(val message: String) : AiVisionState
 }
 
 @HiltViewModel
@@ -95,6 +107,8 @@ class GarmentFormViewModel @Inject constructor(
     val catalog: SubcategoryCatalog,
     private val drafts: app.stylemate.di.DraftStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    private val vision: app.stylemate.ai.GarmentVision,
+    private val settings: app.stylemate.di.SettingsStore,
 ) : ViewModel() {
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
@@ -108,6 +122,7 @@ class GarmentFormViewModel @Inject constructor(
     val state: StateFlow<FormUiState> = _state
 
     init {
+        viewModelScope.launch { _state.update { it.copy(aiEnabled = settings.aiEnabled.first()) } }
         if (editId == null) viewModelScope.launch {
             val photo = _state.value.newPhoto
             if (photo?.path != null) {
@@ -143,6 +158,40 @@ class GarmentFormViewModel @Inject constructor(
         _state.update { it.copy(form = change(it.form), dirty = true, error = null) }
         val s = _state.value
         if (s.isNew && s.newPhoto == drafts.photoUri) runCatching { drafts.save(s.form) }
+    }
+
+    /** Se llama solo después de que la persona aceptó enviar la foto de ESTA prenda. */
+    fun recognizeWithAi() {
+        val s = _state.value
+        val category = s.form.category ?: return
+        if (s.aiVision is AiVisionState.Loading) return
+        val source = (s.processedPhoto ?: s.newPhoto)?.let { app.stylemate.ai.GarmentVision.Source.FromUri(it) }
+            ?: s.currentPhotoPath?.let { app.stylemate.ai.GarmentVision.Source.FromFile(it) } ?: return
+        _state.update { it.copy(aiVision = AiVisionState.Loading) }
+        viewModelScope.launch {
+            val codes = catalog.forCategory(category).map { it.code }
+            val r = vision.analyze(source, category.name, codes)
+            _state.update {
+                it.copy(aiVision = when (r) {
+                    is app.stylemate.core.model.engine.AiVision.Reply.Result -> AiVisionState.Done(r.value)
+                    is app.stylemate.core.model.engine.AiVision.Reply.Error -> AiVisionState.Failed(r.userMessage)
+                })
+            }
+        }
+    }
+
+    fun dismissAi() { _state.update { it.copy(aiVision = AiVisionState.Idle) } }
+
+    /** El usuario eligió usar lo que sugirió la IA: pasa a ser dato suyo y puede seguir corrigiéndolo. */
+    fun applyAi(subcategory: Boolean, material: Boolean, fit: Boolean) {
+        val r = (_state.value.aiVision as? AiVisionState.Done)?.result ?: return
+        update { f ->
+            f.copy(
+                subcategory = if (subcategory && r.subcategory != null) r.subcategory else f.subcategory,
+                material = if (material && r.material != null) r.material else f.material,
+                fit = if (fit && r.fit != null) r.fit else f.fit,
+            )
+        }
     }
 
     /** El usuario descartó la prenda nueva: no se conserva el borrador. */
@@ -223,6 +272,7 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
                 label = "Tipo", options = subs, selected = subs.firstOrNull { it.code == form.subcategory },
                 labelOf = { it.nameEs }, onSelect = { sub -> vm.update { it.copy(subcategory = sub?.code) } }, noneLabel = "Sin indicar",
             )
+            if (state.aiEnabled) AiRecognizeBlock(state, subs.associate { it.code to it.nameEs }, vm)
         }
 
         FieldHeader("Color principal", vm.sourceOf(base?.primaryColor, form.primaryColor))
@@ -297,6 +347,39 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
 }
 
 private val FORMALITY_LABELS = listOf("Deportivo", "Casual", "Smart casual", "Formal", "Etiqueta")
+
+@Composable
+private fun AiRecognizeBlock(state: FormUiState, names: Map<String, String>, vm: GarmentFormViewModel) {
+    var confirm by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        when (val a = state.aiVision) {
+            AiVisionState.Idle -> OutlinedButton(onClick = { confirm = true }) { Text("Reconocer con IA") }
+            AiVisionState.Loading -> Text("Consultando a la IA…", style = MaterialTheme.typography.bodySmall)
+            is AiVisionState.Failed -> {
+                Text(a.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Row { TextButton(onClick = { confirm = true }) { Text("Reintentar") }; TextButton(onClick = vm::dismissAi) { Text("Cerrar") } }
+            }
+            is AiVisionState.Done -> {
+                val r = a.result
+                Text("La IA sugiere (puede equivocarse):", style = MaterialTheme.typography.labelLarge)
+                r.subcategory?.let { Text("• Tipo: ${names[it] ?: it}", style = MaterialTheme.typography.bodyMedium) }
+                r.material?.let { Text("• Material: ${it.labelEs}", style = MaterialTheme.typography.bodyMedium) }
+                r.fit?.let { Text("• Corte: ${it.labelEs}", style = MaterialTheme.typography.bodyMedium) }
+                Row {
+                    TextButton(onClick = { vm.applyAi(true, true, true); vm.dismissAi() }) { Text("Usar todo") }
+                    TextButton(onClick = vm::dismissAi) { Text("Descartar") }
+                }
+            }
+        }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("¿Enviar la foto de esta prenda?") },
+        text = { Text("Se enviará una imagen reducida de ESTA prenda (sin tu nombre ni otros datos) al servidor de StyleMate en Cloudflare y a Cohere para reconocer su tipo, material y corte. No se guarda en el servidor. Tendrás que aceptar de nuevo con cada prenda. Evita que aparezcan personas o datos en la foto.") },
+        confirmButton = { TextButton(onClick = { confirm = false; vm.recognizeWithAi() }) { Text("Enviar") } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+    )
+}
 
 @Composable
 private fun Suggestion(text: String, onUse: () -> Unit) {

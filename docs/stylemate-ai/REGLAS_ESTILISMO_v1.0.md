@@ -547,3 +547,11 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Modelo:** `command-a-03-2025`, elegido tras probar `command-r-08-2024`, `command-r7b-12-2024` y `command-a-plus-05-2026` con el mismo outfit: solo `command-a` y `command-r` respetaron la regla de no inventar prendas; `command-r7b` inventó accesorios y peinado; `command-a-plus` no devolvió texto con `max_tokens` 350.
 - **Código:** `stylemate-android/server/ai-worker/` (con pruebas en `test.mjs`). La plantilla del prompt existe en dos lugares (`AiPrompt.render` y `worker.js`) y una prueba compara el texto del Worker.
 - **Pendiente:** el secreto `COHERE_KEY` lo coloca la persona en Cloudflare; sin él el Worker responde 503. La clave de prueba de Cohere no permite uso comercial y tiene límite compartido por todos los usuarios.
+
+### Reconocimiento de prendas por IA (visión) — v0.1
+
+- **Excepción explícita al principio «las fotos no salen del teléfono»:** solo con la IA activada en Perfil y solo al pulsar «Reconocer con IA» en una prenda, con un aviso que se acepta **cada vez** (por prenda). Nunca en automático ni en la carga por lote.
+- **Qué se envía:** una imagen JPEG reducida (máx. 512 px, sin EXIF ni metadatos; el recorte sobre gris claro), la categoría y la lista de tipos válidos. Pasa por el Worker `stylemate-ai` (`/analyze`) hacia Cohere (`command-a-vision-07-2025`). No se guarda.
+- **Qué devuelve:** tipo (de la lista que manda la app), material y corte, con confianza. El Worker y la app revalidan: lo que no esté en las listas se descarta. Todo es sugerencia: el usuario elige «Usar todo» o corrige; al usarlo pasa a ser dato suyo.
+- **Efecto en tendencias:** ninguno directo. Al llenarse tipo, material y corte, el emparejador de tendencias (que ya usa esos datos) reconoce la prenda.
+- **Límites:** 5 solicitudes por minuto por IP; clave de prueba compartida y no comercial. **Precisión no medida con fotos reales**: en una prueba con una imagen dibujada, el modelo cambió de «camisa» a «suéter» al quitar cuello y botones, lo que sugiere que mira la forma, pero eso no es una medición.

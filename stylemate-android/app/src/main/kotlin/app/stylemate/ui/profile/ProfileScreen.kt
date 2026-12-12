@@ -167,7 +167,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, 
 
         SectionTitle("Privacidad")
         Text(
-            "Tus fotos, prendas y perfil se guardan solo en este teléfono. La app no envía fotografías a ningún servicio externo. Lo único que sale del teléfono es, si tú lo activas, tu ubicación aproximada para consultar el clima y, si activas la IA opcional, un texto con el tipo, color y material de las prendas del outfit que pidas explicar.",
+            "Tus fotos, prendas y perfil se guardan solo en este teléfono. La app no envía fotografías por su cuenta. Lo único que sale del teléfono es, si tú lo activas, tu ubicación aproximada para consultar el clima y, si activas la IA opcional: un texto con el tipo, color y material de las prendas del outfit que pidas explicar, y la imagen reducida de una prenda solo cuando pulses «Reconocer con IA» y aceptes enviarla.",
             style = MaterialTheme.typography.bodyMedium,
         )
 

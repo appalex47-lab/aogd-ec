@@ -54,7 +54,7 @@ fun AiSection(vm: AiSettingsViewModel = hiltViewModel()) {
             Switch(checked = s.enabled, onCheckedChange = { if (it) consent = true else vm.setEnabled(false) })
         }
         Text(
-            "Solo cuando pulses «Explicar con IA» se envía texto: tipo, color, estampado y material de las prendas, la ocasión y el clima. Nunca fotos, nombres que tú escribiste, notas, ubicación ni tu perfil. Es un servicio de uso limitado y puede fallar si hay mucha demanda.",
+            "«Explicar con IA» envía solo texto: tipo, color, estampado y material de las prendas, la ocasión y el clima. «Reconocer con IA» (al editar una prenda) envía la imagen reducida de esa prenda, y te pide confirmar cada vez. Nunca se envían nombres que tú escribiste, notas, ubicación ni tu perfil. Es un servicio de uso limitado y puede fallar si hay mucha demanda.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text("Avanzado: usar mi propia clave de Cohere", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
@@ -80,7 +80,7 @@ fun AiSection(vm: AiSettingsViewModel = hiltViewModel()) {
     if (consent) AlertDialog(
         onDismissRequest = { consent = false },
         title = { Text("¿Activar la IA?") },
-        text = { Text("Solo cuando pulses «Explicar con IA» se enviará un texto con el tipo, color, estampado y material de las prendas de ese outfit, la ocasión y el clima. Pasa por el servidor de StyleMate (Cloudflare) hacia Cohere, que lo procesa; no se guarda en el servidor. No se envían fotos ni datos personales. Puedes apagarla cuando quieras.") },
+        text = { Text("Solo cuando pulses «Explicar con IA» se enviará un texto con el tipo, color, estampado y material de las prendas de ese outfit, la ocasión y el clima. Pasa por el servidor de StyleMate (Cloudflare) hacia Cohere, que lo procesa; no se guarda en el servidor. Las fotos solo se envían si pulsas «Reconocer con IA» en una prenda y lo confirmas esa vez. No se envían datos personales. Puedes apagarla cuando quieras.") },
         confirmButton = { TextButton(onClick = { consent = false; vm.setEnabled(true) }) { Text("Activar") } },
         dismissButton = { TextButton(onClick = { consent = false }) { Text("Ahora no") } },
     )
