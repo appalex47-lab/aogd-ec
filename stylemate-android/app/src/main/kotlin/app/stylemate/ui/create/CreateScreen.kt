@@ -1,6 +1,7 @@
 package app.stylemate.ui.create
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -98,6 +99,9 @@ data class CreateUiState(
     val autoWeather: Weather? = null,
     val autoWeatherAt: Long = 0,
     val weatherBusy: Boolean = false,
+    /** Ajuste manual escondido por defecto: el clima se lee solo; la barra es el plan B. */
+    val showManual: Boolean = false,
+    val weatherDeclined: Boolean = false,
     val askConsent: Boolean = false,
     val askPermission: Boolean = false,
     /** Clima realmente usado en las propuestas mostradas (para peinados y avisos). */
@@ -133,11 +137,23 @@ class CreateViewModel @Inject constructor(
     fun setMood(m: Mood?) = _state.update { it.copy(mood = m) }
     fun setExperimentation(e: Experimentation) = _state.update { it.copy(experimentation = e) }
     fun setUseWeather(v: Boolean) = _state.update { it.copy(useWeather = v) }
+    fun setShowManual(v: Boolean) = _state.update { it.copy(showManual = v, useWeather = if (v) true else it.useWeather) }
+    fun stopWeather() = _state.update { it.copy(useWeather = false, autoWeather = null, showManual = false, weatherDeclined = true) }
+
+    /** Al abrir la pantalla: si ya hay consentimiento y permiso, lee el clima solo; nunca pide nada sin que el usuario lo toque. */
+    fun autoWeatherIfReady() {
+        val st = _state.value
+        if (st.autoWeather != null || st.weatherBusy || st.weatherDeclined) return
+        viewModelScope.launch {
+            if (settings.weatherConsent.first() && weatherService.hasLocationPermission()) fetchWeather()
+        }
+    }
     fun setTemperature(v: Float) = _state.update { it.copy(temperature = v, autoWeather = null) }
     fun setRain(v: Boolean) = _state.update { it.copy(rain = v, autoWeather = null) }
 
     /** Clima automático: pide consentimiento y permiso la primera vez; la interfaz reacciona a `askConsent`/`askPermission`. */
     fun autoWeather() {
+        _state.update { it.copy(weatherDeclined = false) }
         viewModelScope.launch {
             when {
                 !settings.weatherConsent.first() -> _state.update { it.copy(askConsent = true) }
@@ -151,7 +167,7 @@ class CreateViewModel @Inject constructor(
     fun permissionLaunched() = _state.update { it.copy(askPermission = false) }
     fun permissionResult(granted: Boolean) {
         if (granted) viewModelScope.launch { fetchWeather() }
-        else _state.update { it.copy(message = "Sin el permiso no puedo leer el clima. Puedes ajustar la temperatura a mano.") }
+        else _state.update { it.copy(message = "Sin el permiso no puedo leer el clima. Puedes ajustar la temperatura a mano.", showManual = true, useWeather = true) }
     }
 
     private suspend fun fetchWeather() {
@@ -166,9 +182,9 @@ class CreateViewModel @Inject constructor(
                 )
             }
         } catch (e: WeatherException) {
-            _state.update { it.copy(weatherBusy = false, message = e.message) }
+            _state.update { it.copy(weatherBusy = false, message = e.message, showManual = true, useWeather = true) }
         } catch (e: Exception) {
-            _state.update { it.copy(weatherBusy = false, message = "No pude leer el clima. Puedes ajustar la temperatura a mano.") }
+            _state.update { it.copy(weatherBusy = false, message = "No pude leer el clima. Puedes ajustar la temperatura a mano.", showManual = true, useWeather = true) }
         }
     }
     fun setShowNotRecommended(v: Boolean) { _state.update { it.copy(showNotRecommended = v) }; refreshAlternatives() }
@@ -284,30 +300,48 @@ fun CreateScreen(modifier: Modifier = Modifier, vm: CreateViewModel = hiltViewMo
         }
 
         SectionTitle("Clima")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Tomar en cuenta el clima", modifier = Modifier.weight(1f))
-            Switch(checked = s.useWeather, onCheckedChange = vm::setUseWeather)
-        }
-        if (s.useWeather) {
-            OutlinedButton(onClick = vm::autoWeather, enabled = !s.weatherBusy, modifier = Modifier.fillMaxWidth()) {
-                Text(if (s.weatherBusy) "Leyendo el clima…" else "Usar el clima de mi ubicación")
+        LaunchedEffect(Unit) { vm.autoWeatherIfReady() }
+        val w = s.autoWeather
+        when {
+            s.weatherBusy -> Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.height(20.dp), strokeWidth = 2.dp)
+                Text("  Leyendo el clima de tu ubicación…", style = MaterialTheme.typography.bodyMedium)
             }
-            s.autoWeather?.let { w ->
+            w != null -> {
                 val hour = remember(s.autoWeatherAt) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(s.autoWeatherAt)) }
-                Text(
-                    "Clima automático (${hour}): ${w.referenceC?.toInt()} °C" + (if (w.minC != null && w.maxC != null) ", entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C hoy" else "") +
-                        ", lluvia ${(w.rainProbability * 100).toInt()} %. Si mueves el control, vuelve a ser manual.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp),
-                )
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("${w.referenceC?.toInt()} °C" + (if (w.rainProbability >= 0.5) "  ·  Va a llover" else ""), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            (if (w.minC != null && w.maxC != null) "Hoy entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C. " else "") +
+                                "Probabilidad de lluvia ${(w.rainProbability * 100).toInt()} %. Leído a las $hour en tu ubicación.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
+                        )
+                        Row { 
+                            TextButton(onClick = vm::autoWeather) { Text("Actualizar") }
+                            TextButton(onClick = { vm.setShowManual(!s.showManual) }) { Text(if (s.showManual) "Ocultar ajuste" else "Ajustar a mano") }
+                            TextButton(onClick = vm::stopWeather) { Text("No usar") }
+                        }
+                    }
+                }
             }
+            s.useWeather && s.showManual -> Text("No pude leer tu ubicación; ajusta el clima a mano.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            else -> {
+                OutlinedButton(onClick = vm::autoWeather, modifier = Modifier.fillMaxWidth()) { Text("Usar el clima de mi ubicación") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { vm.setShowManual(true) }) { Text("Ajustar a mano") }
+                    Text(if (s.useWeather) "" else "Sin clima, esa parte no cuenta en la puntuación.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+        if (s.useWeather && s.showManual) {
             Text("Sensación térmica: ${s.temperature.toInt()} °C")
             Slider(value = s.temperature, onValueChange = vm::setTemperature, valueRange = 0f..40f, steps = 39)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Va a llover", modifier = Modifier.weight(1f))
                 Switch(checked = s.rain, onCheckedChange = vm::setRain)
             }
-        } else {
-            Text("Sin clima, esa parte no cuenta en la puntuación.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            if (w != null) Text("Si mueves el control, el clima automático deja de usarse.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
         }
 
         Button(onClick = { vm.generate() }, enabled = !s.loading, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
