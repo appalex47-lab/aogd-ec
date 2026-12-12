@@ -216,20 +216,15 @@ private fun WeatherCard(vm: HomeViewModel, canCreate: Boolean, onGoToCreate: () 
     val w = st.reading
     val summary = remember(w) { w?.let { app.stylemate.core.model.engine.WeatherAdvice.summarize(it) } }
     if (st.declined) return
+    if (summary != null && w != null && !st.busy) {
+        val hour = remember(st.at) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(st.at)) }
+        WeatherCardUi(w, summary, hour, canCreate, onGoToCreate, onRefresh = vm::enable, onClose = vm::hide)
+        return
+    }
     androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
                 st.busy -> Text("Leyendo el clima de tu ubicación…", style = MaterialTheme.typography.bodyMedium)
-                summary != null && w != null -> {
-                    Text("Hoy: ${summary.headline}", style = MaterialTheme.typography.titleLarge)
-                    if (w.minC != null && w.maxC != null) Text("Entre ${w.minC!!.toInt()} y ${w.maxC!!.toInt()} °C · lluvia ${(w.rainProbability * 100).toInt()} %", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                    summary.tips.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (canCreate) androidx.compose.material3.TextButton(onClick = onGoToCreate) { Text("Crear outfit para hoy") }
-                        androidx.compose.material3.TextButton(onClick = vm::enable) { Text("Actualizar") }
-                        androidx.compose.material3.TextButton(onClick = vm::hide) { Text("Ocultar") }
-                    }
-                }
                 else -> {
                     Text("¿Cómo está el clima hoy?", style = MaterialTheme.typography.titleMedium)
                     Text(st.error ?: "Te digo qué esperar y cómo vestir, según tu ubicación aproximada. Se pide permiso solo una vez.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
