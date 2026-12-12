@@ -31,3 +31,10 @@ Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: 
 - **Unidades y venta pueden apuntar en sentido contrario** (el descuento baja el precio medio); cuando pasa en algún grupo, la pantalla lo explica.
 - No se muestran ceros sin sentido («$0 (0 dejaron…)»): solo lo que existe.
 - **Demo determinista:** la fixture de Ofertas siembra el azar con el día relativo (no la fecha absoluta) para que las pruebas no cambien cada día.
+
+## Tendencia semanal (fotos)
+
+- Al abrir el Resumen con datos reales se guarda **una foto por semana** (lunes) en la tabla Turso `resumen_foto`, vía `PUT /resumen-foto`; `GET /resumen-foto` devuelve las últimas 52. Se vuelve a escribir durante la semana: queda la última lectura.
+- Solo se guarda con la lectura estándar (sin «incluir poca venta»), con al menos una oferta con veredicto y fuera del modo ejemplo. Son 13 números (`ResumenCalculo.foto`); el Worker rechaza lunes inválidos y campos no numéricos.
+- El bloque «Tendencia semanal» (`ResumenCalculo.tendencia`) muestra hasta 8 semanas con el cambio en puntos porcentuales contra la semana anterior que tiene dato. Los porcentajes se guardan como fracción (0.12 = 12 %). Cada semana mide una lista de ofertas distinta: se lee la dirección, no el decimal.
+- Pruebas: `calculo-resumen.js` (lunesDe, foto, tendencia), `worker-turso-endpoints/ejemplo-resumen.mjs` y `navegador/resumen-calendario.js`.

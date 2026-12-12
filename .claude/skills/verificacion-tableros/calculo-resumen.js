@@ -42,4 +42,17 @@ const C0 = RC.consolidar(med, [], {}), tx = RC.texto(C0, { corte: '30/06/2026', 
 t('texto: secciones', ['RESUMEN DE PROMOCIONES', 'QUE PASO', 'POR QUE', 'QUE HACEMOS', 'QUE DECIDIMOS', 'NOTA DE LECTURA'].every(x => tx.includes(x)));
 t('texto: sin NaN, undefined ni emojis', !/NaN|undefined|Infinity|[\u{1F000}-\u{1FFFF}]/u.test(tx), tx.slice(0, 200));
 t('texto: vacío no revienta', !/NaN|undefined|Infinity/.test(RC.texto(RC.consolidar([], [], {}), {})));
+// Fotos semanales
+t('lunesDe: cualquier día cae en su lunes', RC.lunesDe('2026-12-07') === '2026-12-07' && RC.lunesDe('2026-12-13') === '2026-12-07' && RC.lunesDe('2026-12-14') === '2026-12-14' && RC.lunesDe('2027-01-01') === '2026-12-28');
+const F0 = RC.foto(RC.consolidar(med, [], {})), CAMPOS = ['of_pct', 'of_extra_dia', 'of_extra_venta', 'of_total', 'of_medidas', 'of_subieron', 'of_bajaron', 'of_cobertura', 'of_revisar', 'of_dias', 'ban_pct', 'ban_incremento', 'ban_medidas'];
+t('foto: solo los 13 campos del Worker, todos número o null', Object.keys(F0).sort().join() === [...CAMPOS].sort().join() && Object.values(F0).every(v => v === null || (typeof v === 'number' && isFinite(v))), F0);
+t('foto: cobertura en porcentaje (0–100)', F0.of_cobertura === null || (F0.of_cobertura >= 0 && F0.of_cobertura <= 100), F0.of_cobertura);
+t('foto: coincide con el consolidado', F0.of_medidas === RC.consolidar(med, [], {}).ofertas.medidas && F0.of_total === RC.consolidar(med, [], {}).ofertas.total);
+t('hayFoto: con ofertas medidas sí; vacío no', RC.hayFoto(RC.consolidar(med, [], {})) === (F0.of_medidas > 0) && RC.hayFoto(RC.consolidar([], [], {})) === false);
+t('foto: vacío no revienta ni da NaN', !/NaN|undefined|Infinity/.test(JSON.stringify(RC.foto(RC.consolidar([], [], {})))));
+const fx = (semana, pct, extra) => ({ semana, datos: { ...F0, of_pct: pct, of_extra_dia: extra } });
+const TD = RC.tendencia([fx('2026-12-07', 0.20, 50), fx('2026-11-23', 0.05, 10), fx('2026-11-30', null, null), fx('2026-12-14', 0.22, 60)], 8);
+t('tendencia: la más reciente primero', TD.map(r => r.semana).join() === '2026-12-14,2026-12-07,2026-11-30,2026-11-23', TD.map(r => r.semana));
+t('tendencia: cambio en pp contra la semana anterior; sin dato anterior = null', TD[0].dPp === 2 && TD[0].dExtra === 10 && TD[1].dPp === null && TD[2].dPp === null && TD[3].dPp === null, TD.map(r => [r.dPp, r.dExtra]));
+t('tendencia: respeta el máximo de filas', RC.tendencia([fx('2026-12-07', 1, 1), fx('2026-12-14', 2, 2), fx('2026-12-21', 3, 3)], 2).length === 2 && RC.tendencia([], 8).length === 0);
 console.log(`${ok} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);

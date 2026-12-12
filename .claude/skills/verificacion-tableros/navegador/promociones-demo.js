@@ -30,6 +30,7 @@ await pg.evaluate(()=>{limpiarFiltros();irVista('resultados')});
 const veredictos=await pg.evaluate(()=>S.promos.filter(p=>p.desde<=hoyISO()).map(p=>p.nombre.slice(0,18)+': '+resultado(p).veredicto+(resultado(p).pct!=null?' '+(resultado(p).pct*100).toFixed(1)+'%':'')));console.log(veredictos.join('\n'));
 const tipos=await pg.evaluate(()=>new Set(S.promos.filter(p=>p.desde<=hoyISO()).map(p=>resultado(p).veredicto.replace(' (parcial)',''))).size);ok('muestra al menos 3 veredictos distintos',tipos>=3);
 ok('hay alerta de traslape',await pg.evaluate(()=>PromoCalculo.traslapes(S.promos).length)>=1);
+ok('traslape: mismo espacio en Web y en App NO se estorba; en el mismo canal o en «Web y App» sí',await pg.evaluate(()=>{const p=(canal)=>({nombre:'x',espacio:'Home 4',canal,desde:'2026-12-01',hasta:'2026-12-10'});const T=PromoCalculo.traslapes;return T([p('Web'),p('App')]).length===0&&T([p('Web'),p('Web')]).length===1&&T([p('Web'),p('Web y App')]).length===1&&T([p('App'),p('Web y App')]).length===1;}));
 await pg.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=true)});await pg.screenshot({path:require('path').join(require('os').tmpdir(), 'demo_res.png'),fullPage:true});
 await pg.evaluate(()=>irVista('hoy'));await pg.screenshot({path:require('path').join(require('os').tmpdir(), 'demo_hoy.png'),fullPage:true});
 await pg.evaluate(()=>irVista('mes'));await pg.screenshot({path:require('path').join(require('os').tmpdir(), 'demo_mes.png')});

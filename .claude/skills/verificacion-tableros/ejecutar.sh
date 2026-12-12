@@ -10,7 +10,7 @@ paso() {   # paso "nombre" comando...  → pasa si el comando sale con 0 y no im
 }
 echo "== Sintaxis"; paso "sintaxis de .js, Worker y scripts en línea" node "$AQUI/verificar-sintaxis.js"
 echo "== Cálculo"; for f in calculo-ofertas calculo-calendario calculo-resumen; do paso "$f" node "$AQUI/$f.js"; done
-echo "== Worker (SQLite local)"; for f in promociones ofertas calendario; do paso "worker: $f" node --no-warnings "$RAIZ/.claude/skills/worker-turso-endpoints/ejemplo-$f.mjs"; done
+echo "== Worker (SQLite local)"; for f in promociones ofertas calendario resumen; do paso "worker: $f" node --no-warnings "$RAIZ/.claude/skills/worker-turso-endpoints/ejemplo-$f.mjs"; done
 if [ $SIN_NAV -eq 0 ]; then
   if NODE_PATH="${NODE_PATH:-$(npm root -g 2>/dev/null)}" node -e "require('playwright')" 2>/dev/null; then
     export NODE_PATH="${NODE_PATH:-$(npm root -g)}"

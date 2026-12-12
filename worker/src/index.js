@@ -428,6 +428,24 @@ const PLAN = {
     async borrar(env, id) { if (!/^[A-Za-z0-9]{1,24}$/.test(id || '')) throw new Err(400, 'Identificador inválido.'); await uno(env, true, { sql: 'DELETE FROM plan_comercial WHERE id = ?', args: [id] }); return { ok: true }; }
 };
 
+// ---------- Fotos semanales del Resumen ----------
+// Una fila por semana (lunes). Se vuelve a escribir durante la semana: queda la última lectura de esa semana.
+const FOTO_CAMPOS = ['of_pct', 'of_extra_dia', 'of_extra_venta', 'of_total', 'of_medidas', 'of_subieron', 'of_bajaron', 'of_cobertura', 'of_revisar', 'of_dias', 'ban_pct', 'ban_incremento', 'ban_medidas'];
+function fotoLimpia(semana, datos) {
+    if (!FECHA.test(semana || '') || isNaN(Date.parse(semana)) || new Date(semana + 'T00:00:00Z').getUTCDay() !== 1) throw new Err(400, 'La semana debe ser un lunes (AAAA-MM-DD).');
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new Err(400, 'Faltan los datos de la foto.');
+    const o = {}; for (const k of FOTO_CAMPOS) { const v = datos[k]; if (v === null || v === undefined) { o[k] = null; continue; } if (typeof v !== 'number' || !isFinite(v)) throw new Err(400, 'El campo ' + k + ' debe ser un número.'); o[k] = v; }
+    return o;
+}
+const FOTOS = {
+    async lista(env) { const { filas } = await uno(env, false, { sql: 'SELECT semana, datos, actualizado_en FROM resumen_foto ORDER BY semana DESC LIMIT 52' }); return { fotos: filas.map(f => ({ semana: f.semana, datos: JSON.parse(f.datos), act: f.actualizado_en })) }; },
+    async guardar(env, b) {
+        const o = fotoLimpia(b.semana, b.datos);
+        await uno(env, true, { sql: `INSERT INTO resumen_foto (semana, datos, actualizado_en) VALUES (?, ?, ${AHORA}) ON CONFLICT(semana) DO UPDATE SET datos = excluded.datos, actualizado_en = ${AHORA}`, args: [b.semana, JSON.stringify(o)] });
+        return { ok: true };
+    }
+};
+
 const RUTAS = {
     async estado_get(env) {
         await uno(env, true, { sql: "INSERT OR IGNORE INTO demanda_estado (id) VALUES ('principal')" });
@@ -537,6 +555,10 @@ export default {
                 if (!r1 && req.method === 'GET') return json(await PLAN.lista(env), 200, h);
                 if (!r1 && req.method === 'PUT') return json(await PLAN.guardar(env, b.plan), 200, h);
                 if (r1 && !ruta[2] && req.method === 'DELETE') return json(await PLAN.borrar(env, r1), 200, h);
+            }
+            if (r0 === 'resumen-foto') {
+                if (!r1 && req.method === 'GET') return json(await FOTOS.lista(env), 200, h);
+                if (!r1 && req.method === 'PUT') return json(await FOTOS.guardar(env, b), 200, h);
             }
             if (r0 === 'conteos' && req.method === 'GET') return json(await RUTAS.conteos(env), 200, h);
             if (req.method === 'POST' && r1 && ['lote', 'limpiar', 'cobertura', 'contar', 'existentes', 'filas', 'borrar', 'resumen'].includes(r0)) return json(await RUTAS[r0](env, b, r1), 200, h);

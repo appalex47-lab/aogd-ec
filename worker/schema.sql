@@ -104,3 +104,8 @@ CREATE TABLE IF NOT EXISTS plan_comercial (
 );
 CREATE INDEX IF NOT EXISTS ix_plan_desde ON plan_comercial (desde);
 
+-- Fotos semanales del Resumen de Promociones: una lectura por semana (lunes) para ver la tendencia. `datos` es un JSON corto con números.
+CREATE TABLE IF NOT EXISTS resumen_foto (
+  semana TEXT PRIMARY KEY, datos TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

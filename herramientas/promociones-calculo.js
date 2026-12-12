@@ -58,6 +58,8 @@
         for (let i = 0; i < promos.length; i++) for (let j = i + 1; j < promos.length; j++) {
             const a = promos[i], b = promos[j];
             if (!a.desde || !b.desde || !a.espacio || a.espacio.trim().toLowerCase() !== (b.espacio || '').trim().toLowerCase()) continue;
+            // Web y App son plataformas distintas: el mismo espacio en una y otra no se estorba. Solo cuenta si comparten canal.
+            if (!canalesDe(a.canal).some(c => canalesDe(b.canal).includes(c))) continue;
             if (a.desde <= b.hasta && b.desde <= a.hasta) out.push([a, b]);
         }
         return out;
