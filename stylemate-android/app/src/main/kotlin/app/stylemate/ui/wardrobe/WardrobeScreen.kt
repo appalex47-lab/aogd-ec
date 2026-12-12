@@ -1,6 +1,7 @@
 package app.stylemate.ui.wardrobe
 
 import android.net.Uri
+import app.stylemate.ui.photo.rememberPhotoGuide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -142,6 +143,7 @@ fun WardrobeScreen(
     val total by vm.totalCount.collectAsStateWithLifecycle()
     val trash by vm.trash.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
+    val guide = rememberPhotoGuide()
     var showTrash by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -197,7 +199,7 @@ fun WardrobeScreen(
                 list.isEmpty() && total == 0 -> EmptyState(
                     "Tu armario está vacío",
                     "Fotografía una prenda para empezar. Solo necesitas indicar su categoría; lo demás es opcional.",
-                    action = { Button(onClick = { showAddSheet = true }) { Text("Agregar prenda") } },
+                    action = { Button(onClick = { guide.firstTimeOr { showAddSheet = true } }) { Text("Agregar prenda") } },
                 )
                 list.isEmpty() -> EmptyState(
                     "Ninguna prenda coincide",
@@ -216,7 +218,7 @@ fun WardrobeScreen(
         }
 
         FloatingActionButton(
-            onClick = { showAddSheet = true },
+            onClick = { guide.firstTimeOr { showAddSheet = true } },
             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
         ) { Icon(Icons.Filled.Add, contentDescription = "Agregar prenda") }
 
@@ -226,6 +228,11 @@ fun WardrobeScreen(
     if (showAddSheet) {
         ModalBottomSheet(onDismissRequest = { showAddSheet = false }) {
             Column(Modifier.padding(bottom = 24.dp)) {
+                ListItem(
+                    headlineContent = { Text("Cómo tomar buenas fotos") },
+                    supportingContent = { Text("Consejos sin equipo especial: fondo, luz y postura.") },
+                    modifier = Modifier.clickable { showAddSheet = false; guide.open() },
+                )
                 ListItem(
                     headlineContent = { Text("Tomar foto") },
                     supportingContent = { Text("Con la cámara de tu teléfono (mejor calidad). Puede estar colgada o extendida.") },

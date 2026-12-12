@@ -17,13 +17,13 @@ object HangerTrimmer {
     fun trim(on: BooleanArray, w: Int, h: Int): BooleanArray {
         val box = MaskOps.boundingBox(on, w, h) ?: return on
         val area = on.count { it }
-        val r = max(2, (box.width * 0.02).toInt())
+        val r = max(2, (box.width * 0.035).toInt())
         // Apertura: lo que sobrevive es "grueso"; lo demás, delgado.
         val opened = MaskOps.dilate(MaskOps.erode(on, w, h, r), w, h, r)
         val thin = BooleanArray(on.size) { on[it] && !opened[it] }
 
         val bandBottom = box.top + (box.height * 0.30).toInt()
-        val xl = box.left + (box.width * 0.35).toInt(); val xr = box.left + (box.width * 0.65).toInt()
+        val xl = box.left + (box.width * 0.30).toInt(); val xr = box.left + (box.width * 0.70).toInt()
         // Candidatos: partes delgadas en la banda superior que ni siquiera tocan una zona gruesa lejos del centro.
         val candidate = BooleanArray(on.size)
         var cand = 0

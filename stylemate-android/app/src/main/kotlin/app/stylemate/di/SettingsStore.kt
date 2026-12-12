@@ -29,6 +29,10 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val reviewerName: Flow<String> = context.dataStore.data.map { it[reviewerKey].orEmpty() }
     suspend fun setReviewerName(value: String) { context.dataStore.edit { it[reviewerKey] = value } }
 
+    private val photoGuideKey = booleanPreferencesKey("photo_guide_seen")
+    val photoGuideSeen: Flow<Boolean> = context.dataStore.data.map { it[photoGuideKey] ?: false }
+    suspend fun setPhotoGuideSeen() { context.dataStore.edit { it[photoGuideKey] = true } }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[onboardingKey] ?: false }
 
     suspend fun setOnboardingCompleted(value: Boolean) {

@@ -88,9 +88,11 @@ class PhotoReviewViewModel @Inject constructor(saved: SavedStateHandle, private 
 fun PhotoReviewScreen(onUse: (photo: Uri, processed: Uri?) -> Unit, onRetake: () -> Unit, onClose: () -> Unit, vm: PhotoReviewViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val source = vm.source
+    val guide = rememberPhotoGuide()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
         TextButton(onClose) { Text("✕ Cancelar") }
         Text("Tu fotografía", style = MaterialTheme.typography.headlineMedium)
+        TextButton({ guide.open() }) { Text("Consejos para una mejor foto") }
 
         when {
             s.stage != null -> Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -98,6 +98,7 @@ object MaskRefiner {
         val w = raw.width; val h = raw.height
         var on = MaskOps.binarize(raw, 128)
         on = MaskOps.removeSpecks(on, w, h)
+        on = MaskOps.dropBorderFragments(on, w, h)
         on = MaskOps.close(on, w, h, 1)
         on = MaskOps.fillSmallHoles(on, w, h)
         // Limpieza por color (fondo colado y cuerpo del gancho) y por forma (gancho delgado).

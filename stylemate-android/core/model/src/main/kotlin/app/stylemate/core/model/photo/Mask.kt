@@ -78,6 +78,25 @@ object MaskOps {
     }
 
     /**
+     * Quita fragmentos pequeños pegados al borde de la foto (una esquina de pared, un mueble) que no son la prenda:
+     * componentes que tocan el borde de la imagen y son menores que `maxFraction` del componente principal.
+     */
+    fun dropBorderFragments(on: BooleanArray, w: Int, h: Int, maxFraction: Double = 0.10): BooleanArray {
+        // Se separa con una apertura para romper puentes delgados (p. ej. la punta del gancho tocando la pared).
+        val r = max(2, (min(w, h) * 0.012).toInt())
+        val core = dilate(erode(on, w, h, r), w, h, r)
+        val (label, comps) = components(core, w, h)
+        if (comps.size < 2) return on
+        val largest = comps.maxOf { it.area }
+        val dropIdx = comps.indices.filter { comps[it].touchesBorder && comps[it].area < largest * maxFraction }
+        if (dropIdx.isEmpty()) return on
+        val drop = BooleanArray(on.size) { label[it] != 0 && (label[it] - 1) in dropIdx }
+        val keepZone = dilate(BooleanArray(on.size) { label[it] != 0 && (label[it] - 1) !in dropIdx }, w, h, r + 1)
+        val dropZone = dilate(drop, w, h, r + 1)
+        return BooleanArray(on.size) { on[it] && !(dropZone[it] && !keepZone[it]) }
+    }
+
+    /**
      * Rellena agujeros pequeños dentro de la prenda (artefactos). Un hueco que toca el borde de la imagen o es
      * grande (> `maxHoleFraction` de la prenda) se respeta: puede ser encaje, calado o el espacio de un gancho.
      */

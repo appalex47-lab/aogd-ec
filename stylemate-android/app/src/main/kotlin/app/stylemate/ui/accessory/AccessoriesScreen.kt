@@ -1,6 +1,7 @@
 package app.stylemate.ui.accessory
 
 import android.net.Uri
+import app.stylemate.ui.photo.rememberPhotoGuide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -110,6 +111,7 @@ fun AccessoriesScreen(
     val total by vm.total.collectAsStateWithLifecycle()
     val trash by vm.trash.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
+    val guide = rememberPhotoGuide()
     var showTrash by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.stage(uri, onNewFromPhoto) }
 
@@ -134,7 +136,7 @@ fun AccessoriesScreen(
                 list.isEmpty() && total == 0 -> EmptyState(
                     "Aún no tienes accesorios",
                     "Relojes, cinturones, bolsas, lentes… Son opcionales; ayudan a completar tus outfits más adelante.",
-                    action = { Button(onClick = { showAdd = true }) { Text("Agregar accesorio") } },
+                    action = { Button(onClick = { guide.firstTimeOr { showAdd = true } }) { Text("Agregar accesorio") } },
                 )
                 list.isEmpty() -> EmptyState("Ningún accesorio coincide", "Prueba con otro tipo.", action = { Button(onClick = { vm.setCategory(null) }) { Text("Ver todos") } })
                 else -> LazyVerticalGrid(
@@ -144,7 +146,7 @@ fun AccessoriesScreen(
                 ) { items(list, key = { it.id }) { a -> Tile(a) { onOpen(a.id) } } }
             }
         }
-        FloatingActionButton(onClick = { showAdd = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)) {
+        FloatingActionButton(onClick = { guide.firstTimeOr { showAdd = true } }, modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)) {
             Icon(Icons.Filled.Add, contentDescription = "Agregar accesorio")
         }
     }
@@ -152,6 +154,11 @@ fun AccessoriesScreen(
     if (showAdd) ModalBottomSheet(onDismissRequest = { showAdd = false }) {
         Column(Modifier.padding(bottom = 24.dp)) {
             ListItem(
+                    headlineContent = { Text("Cómo tomar buenas fotos") },
+                    supportingContent = { Text("Consejos sin equipo especial: fondo, luz y postura.") },
+                    modifier = Modifier.clickable { showAdd = false; guide.open() },
+                )
+                ListItem(
                 headlineContent = { Text("Tomar foto") },
                 supportingContent = { Text("Con la cámara de tu teléfono (mejor calidad)") },
                 modifier = Modifier.clickable { showAdd = false; phoneCamera() },

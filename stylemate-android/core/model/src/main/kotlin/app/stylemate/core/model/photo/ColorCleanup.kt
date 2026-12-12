@@ -52,6 +52,26 @@ object ColorCleanup {
             if (removed < area * 0.08) out = MaskOps.removeSpecks(cleaned, w, h, 0.02)
         }
 
+        // 1b) Fondo atrapado arriba (p. ej. madera entre el gancho y el cuello): en el 28 % superior, zonas del color del
+        // fondo y muy distintas de la prenda, aunque estén rodeadas, se quitan si son pequeñas.
+        if (bg.isNotEmpty() && removeHangerBody) {
+            val top = box.top + (box.height * 0.28).toInt()
+            val like = BooleanArray(on.size)
+            for (y in box.top..min(top, h - 1)) for (x in box.left..box.right) {
+                val i = y * w + x
+                if (!out[i]) continue
+                val l = lab(i)
+                val dB = bg.minOf { dist(l, it) }; val dS = subject.minOf { dist(l, it) }
+                if (dB < BG_NEAR && dB < 0.6 * dS && dS > SUBJECT_FAR) like[i] = true
+            }
+            val (lbl, comps) = MaskOps.components(like, w, h)
+            val kill = BooleanArray(on.size)
+            comps.forEachIndexed { c, comp ->
+                if (comp.area in 12..(area * 0.03).toInt()) for (y in comp.box.top..comp.box.bottom) for (x in comp.box.left..comp.box.right) if (lbl[y * w + x] == c + 1) kill[y * w + x] = true
+            }
+            if (kill.any { it }) out = BooleanArray(on.size) { out[it] && !kill[it] }
+        }
+
         // 2) Cuerpo del gancho: partes muy distintas del color de la prenda en la franja superior que dan a la silueta.
         if (removeHangerBody) out = trimTopOutliers(out, px, subject, ::lab, box, area)
         return out
