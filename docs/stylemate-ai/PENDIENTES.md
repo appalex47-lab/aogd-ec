@@ -10,7 +10,7 @@ Lista viva de lo que falta. Se actualiza al cerrar cada entrega.
 
 ## B. Producto — por construir
 - **Colorimetría personal** (no existe): módulo aparte; la paleta actual es de combinación de prendas, no de la persona.
-- ~~Maniquí 2D en capas~~ **v1 hecha (sin probar en dispositivo):** botón «Ver en maniquí» en cada propuesta de Crear. Pendiente: usarlo también en Mis outfits y en el detalle de un outfit guardado; zonas y proporciones por ajustar con prendas reales; accesorios casi siempre van a la tira porque no tienen recorte. Probador 3D/generativo queda fuera por costo, privacidad y cuota.
+- ~~Maniquí 2D en capas~~ **v1 hecha (sin probar en dispositivo):** botón «Ver en maniquí» en cada propuesta de Crear. **Figura ilustrada v1.2** (silueta, piel, cabello; visto en teléfono por el usuario, se ve bien). «Ver en maniquí» también en Mis outfits (compilado, sin probar en dispositivo). Pendiente: detalle de un outfit guardado si llega a existir; zonas y proporciones por ajustar con prendas reales; accesorios casi siempre van a la tira porque no tienen recorte. Probador 3D/generativo queda fuera por costo, privacidad y cuota.
 - ~~Re-analizar prendas existentes~~ **Hecho (sin probar en dispositivo):** Perfil › Mi armario › «Analizar mi armario» (color y estampado, local, solo campos vacíos, como sugerido) y filtro «Sin tipo» en Armario. El tipo/material/corte siguen siendo prenda por prenda con «Reconocer con IA».
 - **Inicio:** «recomendación destacada» y «últimos outfits» (PRD §13.2).
 - **Verificar:** onboarding pasos 6–7 y clasificación de Mis outfits.

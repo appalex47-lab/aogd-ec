@@ -46,7 +46,32 @@ import java.util.Date
 import javax.inject.Inject
 
 @HiltViewModel
-class OutfitsViewModel @Inject constructor(private val repo: OutfitRepository, private val feedback: FeedbackRepository) : ViewModel() {
+class OutfitsViewModel @Inject constructor(
+    private val repo: OutfitRepository,
+    private val feedback: FeedbackRepository,
+    private val wardrobe: app.stylemate.core.data.repo.WardrobeRepository,
+    private val accessories: app.stylemate.core.data.repo.AccessoryRepository,
+    private val catalog: app.stylemate.core.model.SubcategoryCatalog,
+) : ViewModel() {
+    /** Datos para dibujar un outfit guardado en el maniquí: solo con las prendas que siguen disponibles. */
+    data class MannequinData(val pieces: List<app.stylemate.core.model.engine.Piece>, val thumbs: Map<String, String>, val cutouts: Set<String>)
+    var mannequin by mutableStateOf<MannequinData?>(null)
+        private set
+    fun showMannequin(o: SavedOutfit) = viewModelScope.launch {
+        val ids = o.items.filter { it.available }.map { it.itemId }.toSet()
+        val gs = wardrobe.allActiveGarments().filter { it.id in ids }
+        val accs = accessories.allActive().filter { it.id in ids }
+        val order = o.items.map { it.itemId }
+        val pieces = (gs.map { app.stylemate.core.model.engine.PieceFactory.fromGarment(it, catalog) } + accs.map(app.stylemate.core.model.engine.PieceFactory::fromAccessory))
+            .sortedBy { order.indexOf(it.id) }
+        val thumbs = buildMap {
+            gs.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
+            accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
+        }
+        mannequin = MannequinData(pieces, thumbs, gs.filter { it.catalogPhoto != null }.map { it.id }.toSet())
+    }
+    fun closeMannequin() { mannequin = null }
+
     val ratings: StateFlow<Map<String, FeedbackType>> = feedback.observeByOutfit().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     fun rate(o: SavedOutfit, type: FeedbackType, reason: FeedbackReason?) = viewModelScope.launch { feedback.rate(o.id, type, reason, System.currentTimeMillis()) }
     fun clearRating(o: SavedOutfit) = viewModelScope.launch { feedback.clear(o.id) }
@@ -103,11 +128,13 @@ fun OutfitsScreen(modifier: Modifier = Modifier, vm: OutfitsViewModel = hiltView
                             OutlinedButton(onClick = { vm.worn(o) }) { Text("Lo usé hoy") }
                             TextButton(onClick = { toDelete = o }) { Text("Borrar") }
                         }
+                        if (o.items.any { it.available }) OutlinedButton(onClick = { vm.showMannequin(o) }, modifier = Modifier.padding(top = 4.dp)) { Text("Ver en maniquí") }
                     }
                 }
             }
         }
     }
+    vm.mannequin?.let { m -> MannequinDialog(m.pieces, m.thumbs, m.cutouts, onClose = vm::closeMannequin) }
     askReason?.let { (o, t) ->
         AlertDialog(
             onDismissRequest = { askReason = null },
