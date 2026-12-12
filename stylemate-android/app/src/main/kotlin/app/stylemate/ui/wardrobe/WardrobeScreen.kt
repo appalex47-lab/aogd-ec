@@ -86,6 +86,7 @@ import javax.inject.Inject
 class WardrobeViewModel @Inject constructor(
     private val repo: WardrobeRepository,
     private val photos: PhotoStore,
+    private val drafts: app.stylemate.di.DraftStore,
 ) : ViewModel() {
     private val _filter = MutableStateFlow(GarmentFilter())
     val filter: StateFlow<GarmentFilter> = _filter
@@ -116,6 +117,12 @@ class WardrobeViewModel @Inject constructor(
 
     fun restore(id: String) = viewModelScope.launch { repo.restore(id, System.currentTimeMillis()) }
     fun deletePermanently(id: String) = viewModelScope.launch { repo.deletePermanently(id) }
+
+    private val _hasDraft = MutableStateFlow(drafts.exists())
+    val hasDraft: StateFlow<Boolean> = _hasDraft
+    val draftPhoto: Uri get() = drafts.photoUri
+    fun refreshDraft() { _hasDraft.value = drafts.exists() }
+    fun discardDraft() { drafts.clear(); refreshDraft() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,6 +155,19 @@ fun WardrobeScreen(
                 Text("$total", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
                 IconButton(onClick = { showTrash = true }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Papelera (${trash.size})")
+                }
+            }
+            val hasDraft by vm.hasDraft.collectAsStateWithLifecycle()
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            androidx.compose.runtime.DisposableEffect(lifecycle) {
+                val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) vm.refreshDraft() }
+                lifecycle.addObserver(obs); onDispose { lifecycle.removeObserver(obs) }
+            }
+            if (hasDraft) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tienes una prenda sin terminar.", modifier = Modifier.weight(1f))
+                    TextButton(onClick = vm::discardDraft) { Text("Descartar") }
+                    Button(onClick = { onNewGarmentFromPhoto(vm.draftPhoto) }) { Text("Continuar") }
                 }
             }
             OutlinedTextField(

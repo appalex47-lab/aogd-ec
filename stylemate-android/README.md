@@ -23,8 +23,8 @@ Las versiones de `gradle/libs.versions.toml` no se han probado contra una compil
 4. Pruebas instrumentadas de BD: `./gradlew :core:data:connectedAndroidTest`.
 
 ## Pendiente de la Fase 1
-Recuperación de borradores y UI de accesorios.
+UI de accesorios.
 
-Hecho (sin probar en dispositivo): respaldo `.stylemate` (ZIP con manifiesto, base y fotos), restauración que se aplica al reabrir la app, y verificador de integridad, todo en Perfil → Mis datos.
+Hecho (sin probar en dispositivo): recuperación de borrador de prenda (aviso en Armario), respaldo `.stylemate` (ZIP con manifiesto, base y fotos), restauración que se aplica al reabrir la app, y verificador de integridad, todo en Perfil → Mis datos.
 
 Documentos de referencia: `../docs/stylemate-ai/`.

@@ -88,6 +88,7 @@ class GarmentFormViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val repo: WardrobeRepository,
     val catalog: SubcategoryCatalog,
+    private val drafts: app.stylemate.di.DraftStore,
 ) : ViewModel() {
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
@@ -97,6 +98,16 @@ class GarmentFormViewModel @Inject constructor(
     val state: StateFlow<FormUiState> = _state
 
     init {
+        if (editId == null) viewModelScope.launch {
+            val photo = _state.value.newPhoto
+            if (photo?.path != null) {
+                // Pone a salvo la foto y, si es el borrador pendiente, recupera lo que ya se había llenado.
+                val resuming = photo.path == drafts.photoFile.path
+                if (!resuming) runCatching { drafts.adoptPhoto(File(photo.path!!)) }
+                val restored = if (resuming) drafts.load() else null
+                _state.update { it.copy(newPhoto = drafts.photoUri, form = restored ?: it.form, dirty = restored != null || it.dirty) }
+            }
+        }
         if (editId != null) viewModelScope.launch {
             val g = repo.getGarment(editId)
             if (g == null) {
@@ -112,7 +123,14 @@ class GarmentFormViewModel @Inject constructor(
         }
     }
 
-    fun update(change: (GarmentForm) -> GarmentForm) = _state.update { it.copy(form = change(it.form), dirty = true, error = null) }
+    fun update(change: (GarmentForm) -> GarmentForm) {
+        _state.update { it.copy(form = change(it.form), dirty = true, error = null) }
+        val s = _state.value
+        if (s.isNew && s.newPhoto == drafts.photoUri) runCatching { drafts.save(s.form) }
+    }
+
+    /** El usuario descartó la prenda nueva: no se conserva el borrador. */
+    fun discardDraft() { if (editId == null) drafts.clear() }
 
     /** Etiqueta de procedencia de un campo: lo que el usuario cambió es suyo; lo demás conserva su origen. */
     fun sourceOf(base: Attr<*>?, current: Any?): Source = when {
@@ -132,6 +150,7 @@ class GarmentFormViewModel @Inject constructor(
                 val garment = GarmentEditor.apply(s.base, s.form, garmentId, System.currentTimeMillis())
                 repo.save(garment, s.newPhoto)
             }.onSuccess {
+                if (editId == null) drafts.clear()
                 _state.update { it.copy(saving = false, saved = true) }
             }.onFailure { e ->
                 val message = when (e) {
@@ -249,7 +268,7 @@ fun GarmentFormScreen(onClose: () -> Unit, vm: GarmentFormViewModel = hiltViewMo
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
             title = { Text(if (state.isNew) "¿Descartar esta prenda?" else "¿Descartar los cambios?") },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; onClose() }) { Text("Descartar") } },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discardDraft(); onClose() }) { Text("Descartar") } },
             dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Seguir editando") } },
         )
     }
