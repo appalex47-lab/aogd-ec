@@ -158,6 +158,9 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenReview: () -> Unit = {}, 
             HairHabit.entries.forEach { o -> FilterChip(selected = s.hairHabit == o, onClick = { vm.setHairHabit(if (s.hairHabit == o) null else o) }, label = { Text(o.labelEs) }) }
         }
 
+        SectionTitle("Mi armario")
+        WardrobeToolsSection()
+
         SectionTitle("Tendencias")
         Text("Elige las tendencias que te gustan y las usaremos como un pequeño empujón al armar tus outfits con la ropa que ya tienes.", style = MaterialTheme.typography.bodyMedium)
         androidx.compose.material3.OutlinedButton(onClick = onOpenTrends, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ver tendencias") }

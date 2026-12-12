@@ -11,7 +11,7 @@ Lista viva de lo que falta. Se actualiza al cerrar cada entrega.
 ## B. Producto — por construir
 - **Colorimetría personal** (no existe): módulo aparte; la paleta actual es de combinación de prendas, no de la persona.
 - **Maniquí / vista de outfit en figura** (propuesto): collage 2D por capas con los recortes sobre una silueta; probador virtual 3D o generativo queda fuera por costo, privacidad y cuota.
-- **Re-analizar prendas existentes** (color/estampado/tipo): hoy solo las nuevas.
+- ~~Re-analizar prendas existentes~~ **Hecho (sin probar en dispositivo):** Perfil › Mi armario › «Analizar mi armario» (color y estampado, local, solo campos vacíos, como sugerido) y filtro «Sin tipo» en Armario. El tipo/material/corte siguen siendo prenda por prenda con «Reconocer con IA».
 - **Inicio:** «recomendación destacada» y «últimos outfits» (PRD §13.2).
 - **Verificar:** onboarding pasos 6–7 y clasificación de Mis outfits.
 - **Clima:** ajuste «salgo a las X»; que ocultar la tarjeta persista; armar el outfit con prendas reales en los consejos.

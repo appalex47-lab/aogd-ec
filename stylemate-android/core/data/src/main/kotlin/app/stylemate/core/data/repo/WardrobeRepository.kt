@@ -31,6 +31,8 @@ data class GarmentFilter(
     val availability: Availability? = null,
     val onlyFavorites: Boolean = false,
     val query: String = "",
+    /** Solo prendas que aún no tienen «tipo» (para repasarlas con «Reconocer con IA»). */
+    val onlyWithoutType: Boolean = false,
 )
 
 /** Datos mínimos para la rejilla del armario (UX/UI S-20). */
@@ -223,6 +225,7 @@ class WardrobeRepository(
         if (filter.category != null && category != filter.category.name) return false
         if (filter.availability != null && availability != filter.availability.name) return false
         if (filter.onlyFavorites && !isFavorite) return false
+        if (filter.onlyWithoutType && subcategory != null) return false
         val q = filter.query.trim()
         if (q.isNotEmpty()) {
             val haystack = listOfNotNull(name, catalog[subcategory]?.nameEs, notes).joinToString(" ")

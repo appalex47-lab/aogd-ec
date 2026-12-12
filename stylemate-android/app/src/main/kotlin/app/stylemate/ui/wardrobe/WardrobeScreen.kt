@@ -104,6 +104,7 @@ class WardrobeViewModel @Inject constructor(
 
     fun setCategory(category: GarmentCategory?) = _filter.update { it.copy(category = category) }
     fun setQuery(query: String) = _filter.update { it.copy(query = query) }
+    fun setOnlyWithoutType(value: Boolean) = _filter.update { it.copy(onlyWithoutType = value) }
     fun setOnlyFavorites(value: Boolean) = _filter.update { it.copy(onlyFavorites = value) }
     fun setAvailability(value: Availability?) = _filter.update { it.copy(availability = value) }
     fun clearFilters() { _filter.value = GarmentFilter() }
@@ -195,11 +196,12 @@ fun WardrobeScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
             )
             LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = filter.category == null && !filter.onlyFavorites, onClick = vm::clearFilters, label = { Text("Todo") }) }
+                item { FilterChip(selected = filter.category == null && !filter.onlyFavorites && !filter.onlyWithoutType, onClick = vm::clearFilters, label = { Text("Todo") }) }
                 items(GarmentCategory.entries.toList()) { c ->
                     FilterChip(selected = filter.category == c, onClick = { vm.setCategory(if (filter.category == c) null else c) }, label = { Text(c.labelEs) })
                 }
                 item { FilterChip(selected = filter.onlyFavorites, onClick = { vm.setOnlyFavorites(!filter.onlyFavorites) }, label = { Text("★ Favoritas") }) }
+                item { FilterChip(selected = filter.onlyWithoutType, onClick = { vm.setOnlyWithoutType(!filter.onlyWithoutType) }, label = { Text("Sin tipo") }) }
                 items(Availability.entries.filter { it != Availability.AVAILABLE }) { a ->
                     FilterChip(selected = filter.availability == a, onClick = { vm.setAvailability(if (filter.availability == a) null else a) }, label = { Text(a.labelEs) })
                 }
