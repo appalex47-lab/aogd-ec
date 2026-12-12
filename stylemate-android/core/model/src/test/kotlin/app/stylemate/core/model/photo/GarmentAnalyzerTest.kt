@@ -113,6 +113,15 @@ class DefringeTest {
         assertEquals(0xFF, px[40 * 80 + 40] ushr 24)          // el centro de la prenda sigue
     }
 
+    @Test fun `quita un resto claro separado del fondo por un contorno oscuro fino`() {
+        val ring = 0xFF555555.toInt()
+        val px = base { x, y -> if (y < 12) ring else if (y < 17 && x < 30) white else null }
+        val removed = Defringe.apply(px, 80, 80)
+        assertTrue(removed > 0)
+        assertEquals(0, px[14 * 80 + 15] ushr 24)             // el resto claro ya no está
+        assertEquals(0xFF, px[40 * 80 + 40] ushr 24)
+    }
+
     @Test fun `no toca una franja clara interior ni prendas claras`() {
         val inner = base { x, y -> if (x in 30..40 && y in 30..40) white else null }
         assertEquals(0, Defringe.apply(inner, 80, 80))

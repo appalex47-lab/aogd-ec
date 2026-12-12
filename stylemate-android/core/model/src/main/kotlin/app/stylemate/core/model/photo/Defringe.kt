@@ -10,7 +10,9 @@ import app.stylemate.core.model.ColorLab
  * - si fuera a quitar más del 8 % de la prenda, no hace nada (podría ser una parte blanca real).
  */
 object Defringe {
-    private const val MAX_REMOVED = 0.08
+    private const val MAX_REMOVED = 0.12
+    /** Distancia (en píxeles) al borde transparente desde la que se considera "pegado": cubre un contorno oscuro fino entre el resto claro y el fondo. */
+    private const val EDGE_BAND = 3
 
     /** [argb] se modifica en el lugar; devuelve cuántos píxeles quitó (0 si no actuó). */
     fun apply(argb: IntArray, w: Int, h: Int): Int {
@@ -25,7 +27,7 @@ object Defringe {
         ls.sort()
         if (ls[ls.size / 2] >= 70.0) return 0
 
-        fun light(i: Int): Boolean { val c = ColorLab.rgbToLab(argb[i] and 0xFFFFFF); return c.l > 80.0 && c.chroma < 14.0 }
+        fun light(i: Int): Boolean { val c = ColorLab.rgbToLab(argb[i] and 0xFFFFFF); return c.l > 78.0 && c.chroma < 16.0 }
         val remove = BooleanArray(argb.size)
         val stack = IntArray(argb.size); var sp = 0
         fun touchesOutside(i: Int): Boolean {
@@ -33,7 +35,17 @@ object Defringe {
             if (x == 0 || y == 0 || x == w - 1 || y == h - 1) return true
             return !opaque[i - 1] || !opaque[i + 1] || !opaque[i - w] || !opaque[i + w]
         }
-        for (i in argb.indices) if (opaque[i] && touchesOutside(i) && light(i)) { remove[i] = true; stack[sp++] = i }
+        // Franja pegada al exterior: píxeles a ≤ EDGE_BAND del vacío (se ensancha el vacío paso a paso).
+        var outside = BooleanArray(argb.size) { !opaque[it] }
+        repeat(EDGE_BAND) {
+            val next = outside.copyOf()
+            for (i in argb.indices) if (!outside[i]) {
+                val x = i % w; val y = i / w
+                if ((x > 0 && outside[i - 1]) || (x < w - 1 && outside[i + 1]) || (y > 0 && outside[i - w]) || (y < h - 1 && outside[i + w])) next[i] = true
+            }
+            outside = next
+        }
+        for (i in argb.indices) if (opaque[i] && (touchesOutside(i) || outside[i]) && light(i)) { remove[i] = true; stack[sp++] = i }
         var removed = sp
         while (sp > 0) {
             val i = stack[--sp]; val x = i % w; val y = i / w
