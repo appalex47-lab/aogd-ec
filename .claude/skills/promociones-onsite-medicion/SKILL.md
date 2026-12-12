@@ -33,7 +33,7 @@ Sin los totales de GA4 el tablero mide solo el canal y no bloquea nada.
 
 - Es una comparación antes y durante, **no una prueba causal**. El texto de la tarjeta lo dice siempre. Prohibido escribir «el banner generó», «gracias al banner» o similar a partir de la lectura del canal.
 - La lectura del canal mide **todo el canal**, no solo lo que anuncia el banner. No se atribuye a SKU ni a categoría; el campo «SKUs o categorías» es informativo y no se cruza con ventas (decisión del propietario: sin medición de productos por ahora).
-- Dos promociones en el mismo espacio y fechas se marcan como traslape y su efecto se mezcla. Se avisa al registrar y en Hoy.
+- Dos promociones en el mismo espacio y fechas se marcan como traslape y su efecto se mezcla, pero solo si comparten canal: Web y App son plataformas distintas, así que el mismo espacio en una y otra no es traslape («Web y App» sí choca con cualquiera de las dos). Se avisa al registrar y en Hoy.
 
 ## Lectura del banner (GA4)
 
