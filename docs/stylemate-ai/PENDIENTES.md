@@ -3,7 +3,7 @@
 Lista viva de lo que falta. Se actualiza al cerrar cada entrega.
 
 ## A. Acciones tuyas (bloquean pruebas)
-1. **Poner el secreto `COHERE_KEY`** en Cloudflare: Workers › `stylemate-ai` › Settings › Variables and Secrets (tipo *secret*, nombre exacto). Sin él, «Explicar con IA» y «Reconocer con IA» responden "IA no configurada".
+1. ~~Poner el secreto `COHERE_KEY`~~ **Hecho (12 dic 2026).** El usuario confirmó que la IA funciona en la app; falta confirmar por separado «Reconocer con IA» (visión) con fotos reales.
 2. **Probar en el teléfono** (nada de esto se ha corrido en un dispositivo): Tendencias y «Buscar actualización» (dirección `https://stylemate-trends.appalex47.workers.dev/tendencias.json`), sugerencia de color/estampado, «Reconocer con IA», «Explicar con IA», carga por lote, clima por horas, filtro de perfil de vestimenta, varita/lupa del editor, migración de base de datos con datos viejos, permisos de la Fase 3, guardado de la clave en Keystore.
 3. **Calibrar con 15–20 fotos reales** (detector local de color/estampado, reconocimiento por IA, umbrales de tendencias).
 4. **Antes de publicar la app:** clave de producción de Cohere (la de prueba no permite uso comercial), política de privacidad (ahora hay envío de imagen con consentimiento) y revisar términos.
