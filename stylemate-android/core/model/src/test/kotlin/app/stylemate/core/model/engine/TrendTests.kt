@@ -169,3 +169,44 @@ class AiVisionTest {
         assertEquals(setOf("image", "category", "subcategories"), j.keys)
     }
 }
+
+class MannequinLayoutTest {
+    private val roles = Role.entries.filter { it != Role.ACCESSORY }
+
+    @Test fun `todas las zonas caben en el lienzo y las capas van en orden`() {
+        val slots = roles.map { MannequinLayout.slot(it)!! } +
+            AccessoryCategory.entries.mapNotNull { MannequinLayout.slot(Role.ACCESSORY, it) }
+        slots.forEach {
+            assertTrue(it.x >= 0f && it.right <= 1f && it.y >= 0f && it.bottom <= MannequinLayout.HEIGHT, "fuera del lienzo: $it")
+        }
+        val z = { r: Role -> MannequinLayout.slot(r)!!.z }
+        assertTrue(z(Role.BOTTOM) < z(Role.TOP) && z(Role.TOP) < z(Role.OUTERWEAR))
+        assertEquals(null, MannequinLayout.slot(Role.ACCESSORY, AccessoryCategory.JEWELRY))
+    }
+
+    private fun accessory(id: String, c: AccessoryCategory) = PieceFactory.fromAccessory(
+        app.stylemate.core.model.Accessory(id = id, category = c, createdAt = 0, updatedAt = 0)
+    )
+
+    @Test fun `solo se dibujan piezas con recorte y el resto va a la tira`() {
+        val shirt = top("t", "TSHIRT", C.BLUE); val jeans = bottom("b", "JEANS", C.DENIM); val shoe = shoes("s", "SNEAKERS_CASUAL", C.WHITE)
+        val watch = accessory("w", AccessoryCategory.WATCH)
+        val plan = MannequinLayout.plan(listOf(shirt, jeans, shoe, watch), hasCutout = { it.id != "s" && it.id != "w" })
+        assertEquals(listOf("b", "t"), plan.placed.map { it.piece.id })
+        assertEquals(setOf("s", "w"), plan.strip.map { it.id }.toSet())
+    }
+
+    @Test fun `vestido reemplaza arriba y abajo, y la capa exterior se puede quitar`() {
+        val dress = piece("d", GarmentCategory.FULL_BODY, "DRESS_DAY", C.RED)
+        val shirt = top("t", "TSHIRT", C.BLUE); val coat = outer("o", "TRENCH", C.BEIGE)
+        val all = listOf(dress, shirt, coat)
+        assertEquals(listOf("d", "o"), MannequinLayout.plan(all, { true }).placed.map { it.piece.id })
+        assertEquals(listOf("d"), MannequinLayout.plan(all, { true }, showOuterwear = false).placed.map { it.piece.id })
+    }
+
+    @Test fun `dos piezas del mismo rol no se encimas`() {
+        val a = top("a", "TSHIRT", C.BLUE); val b = top("b", "POLO", C.RED)
+        val plan = MannequinLayout.plan(listOf(a, b), { true })
+        assertEquals(1, plan.placed.size); assertEquals(listOf("b"), plan.strip.map { it.id })
+    }
+}

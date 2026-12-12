@@ -555,3 +555,10 @@ Cada caso fija armario, contexto y resultado esperado verificable. Se implementa
 - **Qué devuelve:** tipo (de la lista que manda la app), material y corte, con confianza. El Worker y la app revalidan: lo que no esté en las listas se descarta. Todo es sugerencia: el usuario elige «Usar todo» o corrige; al usarlo pasa a ser dato suyo.
 - **Efecto en tendencias:** ninguno directo. Al llenarse tipo, material y corte, el emparejador de tendencias (que ya usa esos datos) reconoce la prenda.
 - **Límites:** 5 solicitudes por minuto por IP; clave de prueba compartida y no comercial. **Precisión no medida con fotos reales**: en una prueba con una imagen dibujada, el modelo cambió de «camisa» a «suéter» al quitar cuello y botones, lo que sugiere que mira la forma, pero eso no es una medición.
+
+## Maniquí 2D en capas (v1)
+
+- **Qué es:** un collage ordenado con los recortes de la persona sobre una figura neutra de ~7.5 cabezas. **No simula la tela, no deforma ni ajusta la prenda al cuerpo.**
+- **Capas (de atrás hacia delante):** pantalón, calzado, parte de arriba o vestido, capa exterior, accesorios. Con vestido o enterizo no se dibujan arriba ni abajo. La capa exterior se puede ocultar con un interruptor.
+- **Zonas fijas** por rol (`MannequinLayout`, con pruebas: caben en el lienzo, orden de capas, una pieza por zona). Las prendas sin recorte se dibujan con su fondo y se avisa; los accesorios sin recorte, la joyería y lo que no tiene zona van a una tira debajo.
+- **Límites:** las prendas se ajustan por contenido visible, no por su corte real; calzado y accesorios dependen de que tengan recorte; una sola pieza por zona.

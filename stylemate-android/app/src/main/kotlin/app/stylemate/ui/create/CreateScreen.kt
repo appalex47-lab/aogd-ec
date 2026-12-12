@@ -90,6 +90,8 @@ data class CreateUiState(
     val saved: Set<Set<String>> = emptySet(),
     val message: String? = null,
     val thumbs: Map<String, String> = emptyMap(),
+    /** Ids de prendas con recorte de fondo transparente (para dibujarlas sobre el maniquí). */
+    val cutouts: Set<String> = emptySet(),
     /** Propuesta en la que se está cambiando una pieza, y las alternativas calculadas. */
     val swapping: Proposal? = null,
     val swapPiece: Piece? = null,
@@ -258,7 +260,7 @@ class CreateViewModel @Inject constructor(
             shown += result.proposals.map { it.pieceIds }
             _state.update {
                 it.copy(
-                    loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, swapping = null,
+                    loading = false, generated = true, proposals = result.proposals, limitations = result.limitations, thumbs = thumbs, cutouts = garments.filter { g -> g.catalogPhoto != null }.map { g -> g.id }.toSet(), swapping = null,
                     usedWeather = weatherUsed, learning = !signals.isEmpty,
                     hair = HairInput(profile?.hairLength, profile?.hairTexture, profile?.hairHabit),
                 )
@@ -468,6 +470,9 @@ private fun ProposalCard(p: Proposal, s: CreateUiState, onSave: (Proposal, Boole
                 Text(hair.first().reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
 
+            var showMannequin by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { showMannequin = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Ver en maniquí") }
+            if (showMannequin) app.stylemate.ui.outfits.MannequinDialog(p.pieces, s.thumbs, s.cutouts) { showMannequin = false }
             if (s.aiReady) {
                 when (val ai = s.aiText[p.pieceIds]) {
                     null -> OutlinedButton(onClick = { onAi(p) }, modifier = Modifier.padding(top = 8.dp)) { Text("Explicar con IA") }
