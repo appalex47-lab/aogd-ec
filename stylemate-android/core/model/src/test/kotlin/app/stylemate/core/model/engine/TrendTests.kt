@@ -103,7 +103,7 @@ class RemoteTrendCatalogTest {
 
 class PublishedCatalogTest {
     @Test fun `el catalogo del Worker pasa la validacion y es mas nuevo que el incluido`() {
-        val published = TrendCatalog.parseRemote(java.io.File("../server/trends-worker/tendencias.json").readText())
+        val published = TrendCatalog.parseRemote(java.io.File("../../server/trends-worker/tendencias.json").readText())
         assertTrue(TrendCatalog.compareVersions(published.version, TrendCatalog.fromResources().version) >= 0)
     }
 }
