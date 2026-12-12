@@ -17,6 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +61,9 @@ import javax.inject.Inject
 data class DetailState(
     val loading: Boolean = true,
     val garment: Garment? = null,
+    /** Imagen a mostrar: la recortada si existe, si no la original. */
     val photoPath: String? = null,
+    val originalPath: String? = null,
     val trashed: Boolean = false,
 )
 
@@ -76,7 +81,8 @@ class GarmentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val g = repo.getGarment(id)
             _state.update {
-                DetailState(loading = false, garment = g, photoPath = g?.primaryPhoto?.let { p -> repo.absolutePath(p.relativePath) }, trashed = it.trashed)
+                DetailState(loading = false, garment = g, photoPath = (g?.catalogPhoto ?: g?.primaryPhoto)?.let { p -> repo.absolutePath(p.relativePath) },
+                    originalPath = g?.primaryPhoto?.let { p -> repo.absolutePath(p.relativePath) }, trashed = it.trashed)
             }
         }
     }
@@ -128,10 +134,23 @@ fun GarmentDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, vm: GarmentDetai
         TextButton(onClick = onBack) { Text("← Volver") }
         Text(title, style = MaterialTheme.typography.headlineMedium)
         if (state.photoPath != null) {
+            val hasCutout = state.originalPath != null && state.originalPath != state.photoPath
+            var showOriginal by remember { mutableStateOf(false) }
+            var zoom by remember { mutableStateOf(false) }
+            val shown = if (showOriginal && hasCutout) state.originalPath!! else state.photoPath!!
             AsyncImage(
-                model = File(state.photoPath!!), contentDescription = "$title, ${colorLabel(g.primaryColor.value)}", contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().height(320.dp).padding(vertical = 12.dp).clip(MaterialTheme.shapes.medium),
+                model = File(shown), contentDescription = "$title, ${colorLabel(g.primaryColor.value)}. Toca para ampliar", contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().height(320.dp).padding(vertical = 12.dp).clip(MaterialTheme.shapes.medium)
+                    .background(app.stylemate.ui.theme.Ivory).clickable { zoom = true },
             )
+            if (hasCutout) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !showOriginal, onClick = { showOriginal = false }, label = { Text("Recortada") })
+                    FilterChip(selected = showOriginal, onClick = { showOriginal = true }, label = { Text("Original") })
+                }
+            }
+            Text("Toca la foto para ampliarla", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            if (zoom) app.stylemate.ui.components.ZoomableImageDialog(File(shown), onDismiss = { zoom = false })
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

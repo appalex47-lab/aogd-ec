@@ -6,7 +6,7 @@ import kotlin.math.min
 data class Placement(val scale: Double, val dx: Int, val dy: Int, val drawWidth: Int, val drawHeight: Int)
 
 object CanvasLayout {
-    const val CANVAS = 1024
+    const val CANVAS = 1536
     const val MARGIN = 0.08
     /** Tope de ampliación: ampliar más de 2× vuelve borrosa la prenda. */
     const val MAX_UPSCALE = 2.0

@@ -41,6 +41,9 @@ data class Garment(
         get() = photos.firstOrNull { it.kind == PhotoKind.ORIGINAL && it.isPrimary }
             ?: photos.firstOrNull { it.kind == PhotoKind.ORIGINAL }
 
+    /** Imagen procesada (recorte con transparencia) si el módulo fotográfico la generó. */
+    val catalogPhoto: ItemPhoto? get() = photos.firstOrNull { it.kind == PhotoKind.CATALOG }
+
     val thumbnail: ItemPhoto?
         get() = photos.firstOrNull { it.kind == PhotoKind.THUMBNAIL && it.isPrimary }
             ?: photos.firstOrNull { it.kind == PhotoKind.THUMBNAIL }
