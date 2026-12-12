@@ -11,8 +11,8 @@ Asesor de imagen personal y guardarropa digital. Local y offline-first: la Fase 
 | Módulo | Estado |
 |---|---|
 | `core:model` | Compilado y probado (32 pruebas, 0 fallos) |
-| `core:data` | **Sin compilar** (no había Android SDK ni Google Maven en el entorno) |
-| `app` | **Sin compilar** |
+| `core:data` | Compila (APK debug generado); sin pruebas ejecutadas |
+| `app` | Compila; **nunca ejecutada en un teléfono ni emulador** |
 
 Las versiones de `gradle/libs.versions.toml` no se han probado contra una compilación real; pueden requerir ajustes.
 
@@ -23,6 +23,8 @@ Las versiones de `gradle/libs.versions.toml` no se han probado contra una compil
 4. Pruebas instrumentadas de BD: `./gradlew :core:data:connectedAndroidTest`.
 
 ## Pendiente de la Fase 1
-Recuperación de borradores, UI de accesorios, verificador de integridad, respaldo/exportación (`.stylemate`), pantallas completas de privacidad/almacenamiento.
+Recuperación de borradores y UI de accesorios.
+
+Hecho (sin probar en dispositivo): respaldo `.stylemate` (ZIP con manifiesto, base y fotos), restauración que se aplica al reabrir la app, y verificador de integridad, todo en Perfil → Mis datos.
 
 Documentos de referencia: `../docs/stylemate-ai/`.

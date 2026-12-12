@@ -1,6 +1,8 @@
 package app.stylemate.di
 
 import android.content.Context
+import app.stylemate.core.data.backup.BackupManager
+import app.stylemate.core.data.backup.IntegrityChecker
 import app.stylemate.core.data.db.AppDatabase
 import app.stylemate.core.data.repo.ProfileRepository
 import app.stylemate.core.data.repo.WardrobeRepository
@@ -17,7 +19,10 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DataModule {
     @Provides @Singleton
-    fun database(@ApplicationContext context: Context): AppDatabase = AppDatabase.build(context)
+    fun database(@ApplicationContext context: Context): AppDatabase {
+        BackupManager.applyPendingRestore(context)
+        return AppDatabase.build(context)
+    }
 
     @Provides @Singleton
     fun photoStore(@ApplicationContext context: Context): PhotoStore = PhotoStore(context)
@@ -28,6 +33,12 @@ object DataModule {
     @Provides @Singleton
     fun wardrobe(db: AppDatabase, photos: PhotoStore, catalog: SubcategoryCatalog) =
         WardrobeRepository(db, photos, catalog)
+
+    @Provides @Singleton
+    fun backups(@ApplicationContext context: Context, db: AppDatabase) = BackupManager(context, db)
+
+    @Provides @Singleton
+    fun integrity(db: AppDatabase, photos: PhotoStore) = IntegrityChecker(db, photos)
 
     @Provides @Singleton
     fun profiles(db: AppDatabase) = ProfileRepository(db)

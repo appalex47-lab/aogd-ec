@@ -138,6 +138,8 @@ fun ProfileScreen(modifier: Modifier = Modifier, vm: ProfileViewModel = hiltView
             style = MaterialTheme.typography.bodyMedium,
         )
 
+        DataSection()
+
         s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
         Button(onClick = vm::save, enabled = s.canSave, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
             Text(if (s.saved) "Guardado ✓" else "Guardar cambios")
