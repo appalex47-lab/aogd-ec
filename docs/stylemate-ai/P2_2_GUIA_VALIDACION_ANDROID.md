@@ -201,7 +201,9 @@ Las **12 combinaciones**. La altura queda en el valor central.
 
 **Gestos [diseño según el código, no probado]:** un dedo horizontal = rota (0.25° por píxel); pellizco = zoom; con zoom > 1.05× un dedo vertical = desplaza arriba/abajo; **doble toque** = restablece. Límites de diseño: **±35°** y zoom **0.85×–2.6×**.
 
-### 6.0 Riesgo conocido por análisis de código (NO probado, NO corregido) — LEER ANTES DE F6
+### 6.0 Riesgo conocido por análisis de código — CORREGIDO en el APK nuevo, NO probado en teléfono — LEER ANTES DE F6
+**Actualización:** el APK entregado después de esta guía incluye una corrección (`clampPan` fuerza el límite a 0 cuando el zoom es menor que 1). La hipótesis de abajo describe el defecto del APK anterior; con el APK nuevo el esperado es **que no se cierre**, y eso sigue siendo [ESPERADO – NO PROBADO]: confírmalo con este mismo procedimiento. Si se cierra igual, reporta el registro.
+
 Al leer el código del visor se observó que, con zoom menor que 1×, el cálculo del límite de desplazamiento vertical produce un rango vacío (límite negativo) y la función de acotado de Kotlin lanza `IllegalArgumentException` («Cannot coerce value to an empty range»). Si eso se ejecuta en el gesto de pellizco, **la app podría cerrarse al alejar por debajo de ≈0.97×**, es decir, antes de llegar al mínimo de diseño de 0.85×.
 - Esto es una **hipótesis** derivada de leer el código; no se ejecutó y no se modificó nada.
 - **Procedimiento:** con `logcat` corriendo (§4.0), la **primera** vez que alejes (Z1), hazlo con un solo pellizco lento. Si la app se cierra: anota la hora, guarda `errores.txt` (debe mostrar `FATAL EXCEPTION` y el texto anterior) y una captura/video; **no repitas más de 2 veces**. Resultado de F6‑mín.: **RECHAZO por cierre**; la medida de zoom mínimo queda **«no evaluable»** (§6.3). Continúa con el zoom máximo, que sigue otra ruta de código.

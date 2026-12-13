@@ -259,7 +259,7 @@ class Mannequin3DController(context: Context) {
         }
     }
 
-    private fun clampPan() { val lim = bodyHeight * 0.5f * (1f - 1f / zoom) + 0.02f; panY = panY.coerceIn(-lim, lim) }
+    private fun clampPan() { val lim = (bodyHeight * 0.5f * (1f - 1f / zoom) + 0.02f).coerceAtLeast(0f); panY = panY.coerceIn(-lim, lim) }  // con zoom < 1 el límite sería negativo (rango vacío → cierre): se fuerza a 0
 
     /** Libera todo, en orden inverso a la creación. Idempotente. */
     fun destroy() {
