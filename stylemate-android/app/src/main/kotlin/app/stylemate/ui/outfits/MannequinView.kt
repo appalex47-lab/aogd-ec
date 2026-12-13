@@ -3,6 +3,9 @@ package app.stylemate.ui.outfits
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stylemate.core.model.engine.BodyShape
+import app.stylemate.core.model.engine.BodyBuild
 import app.stylemate.core.model.engine.FigureGeometry
 import app.stylemate.core.model.engine.FigurePalette
 import app.stylemate.core.model.engine.FigureSpec
@@ -58,14 +64,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Decodifica una imagen y, si trae transparencia, la recorta a lo que realmente se ve para que la prenda llene su zona. */
+/** Imágenes ya procesadas (decodificar + limpiar + recortar), compartidas entre aperturas del maniquí: abrirlo de nuevo no repite el trabajo. Solo vive en memoria. */
+private object CroppedCache {
+    private val lru = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: androidx.compose.ui.graphics.ImageBitmap) = value.width * value.height * 4
+    }
+    fun get(k: String) = lru.get(k)
+    fun put(k: String, v: androidx.compose.ui.graphics.ImageBitmap) { lru.put(k, v) }
+}
+
+/** Decodifica una imagen (reducida si es enorme) y, si trae transparencia, la limpia y la recorta a lo que realmente se ve. Todo fuera del hilo principal. */
 @Composable
 private fun rememberCropped(path: String?, cutout: Boolean): androidx.compose.ui.graphics.ImageBitmap? {
-    val state = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path, cutout) {
-        value = if (path == null) null else withContext(Dispatchers.IO) {
+    val key = path?.let { "$it|${File(it).lastModified()}|$cutout" }
+    val state = produceState(key?.let { CroppedCache.get(it) }, key) {
+        value = if (path == null || key == null) null else CroppedCache.get(key) ?: withContext(Dispatchers.IO) {
             runCatching {
-                val bmp = BitmapFactory.decodeFile(path) ?: return@runCatching null
-                (if (cutout) cropToContent(defringed(bmp)) else bmp).asImageBitmap()
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(path, opts)
+                var sample = 1
+                while (opts.outWidth / (sample * 2) >= 1200 || opts.outHeight / (sample * 2) >= 1200) sample *= 2   // basta ~1200 px para una figura en pantalla
+                val bmp = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
+                (if (cutout) cropToContent(defringed(bmp)) else bmp).asImageBitmap().also { CroppedCache.put(key, it) }
             }.getOrNull()
         }
     }
@@ -104,12 +124,23 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
     var outerMode by remember { mutableStateOf(1) }
     val showOuter = outerMode != 2
     val sleeveMap = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
-    val plan = remember(pieces, showOuter, cutouts) { MannequinLayout.plan(pieces, hasCutout = { it.id in cutouts }, showOuterwear = showOuter, allowPhotos = true) }
+    val plan = remember(pieces, showOuter, cutouts, figure.build) { MannequinLayout.plan(pieces, hasCutout = { it.id in cutouts }, showOuterwear = showOuter, allowPhotos = true, build = figure.build.widthFactor) }
     val hasOuter = pieces.any { it.role == Role.OUTERWEAR }
     val withBackground = plan.placed.count { !it.procedural && it.piece.id !in cutouts }
 
-    Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        BoxWithConstraints(Modifier.fillMaxWidth(0.72f).aspectRatio(1f / MannequinLayout.HEIGHT)) {
+    var scale by remember { mutableStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // Escenario: la figura es lo principal. Se amplía con pellizco o con «Ampliar»; al volver a 1× se centra sola.
+        Box(
+            Modifier.weight(1f).fillMaxWidth().clipToBounds().pointerInput(Unit) {
+                detectTransformGestures { _, dp, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(1f, 3f)
+                    pan = if (scale <= 1f) Offset.Zero else pan + dp
+                }
+            },
+        ) {
+        BoxWithConstraints(Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(1f / MannequinLayout.HEIGHT).graphicsLayer(scaleX = scale, scaleY = scale, translationX = pan.x, translationY = pan.y)) {
             val w = maxWidth; val h = maxHeight
             Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure, sleeveMap, openOuter = outerMode == 1) }
             plan.placed.filter { !it.procedural }.forEach { pl ->
@@ -149,6 +180,16 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
             // Accesorios dibujados por código (cinturón, reloj, lentes o sin foto recortada), siempre al frente y en su lugar del cuerpo.
             Canvas(Modifier.fillMaxSize()) { plan.placed.filter { it.procedural }.forEach { drawAccessory(it.piece, size, figure) } }
         }
+        TextButton(
+            onClick = { if (scale > 1f) { scale = 1f; pan = Offset.Zero } else scale = 1.8f },
+            modifier = Modifier.align(Alignment.BottomEnd),
+        ) { Text(if (scale > 1f) "Reducir" else "Ampliar") }
+        }
+        Text(
+            "Representación ilustrativa con tus fotos: no simula la tela ni el calce exacto.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        Column(Modifier.heightIn(max = 230.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         TextButton(onClick = { customize = !customize }) { Text(if (customize) "Ocultar opciones de la figura" else "Personalizar la figura") }
         if (customize) FigureOptions(figure, onFigure)
         if (hasOuter) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -166,6 +207,25 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 plan.strip.forEach { p -> PieceThumb(thumbs[p.id], p.rgb, p.name) }
             }
+        }
+        var listOpen by remember { mutableStateOf(false) }
+        TextButton(onClick = { listOpen = !listOpen }) { Text(if (listOpen) "Ocultar prendas usadas" else "Prendas usadas (${pieces.size})") }
+        if (listOpen) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            pieces.forEach { p ->
+                val placed = plan.placed.firstOrNull { it.piece.id == p.id }
+                val how = when {
+                    p.role == Role.OUTERWEAR && !showOuter -> "Quitada de la vista"
+                    placed == null -> "No se dibuja en la figura"
+                    placed.procedural -> "Dibujo ilustrativo (no es tu foto)"
+                    p.id in cutouts -> "Tu foto, recortada"
+                    else -> "Tu foto, con su fondo"
+                }
+                Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(how, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         }
     }
 }
@@ -213,7 +273,7 @@ private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "PO
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec, sleeves: Map<String, Int>, openOuter: Boolean = false) {
     val hasOuter = placed.any { it.piece.role == Role.OUTERWEAR }
     val u = size.width
-    val g = FigureGeometry.of(spec.body)
+    val g = FigureGeometry.of(spec.body, spec.build)
     val cx = 0.5f; val sh = g.shoulderHalf; val wa = g.waistHalf; val hp = g.hipHalf; val nk = g.neckHalf
     fun p(x: Float, y: Float) = Offset(x * u, y * u)
     fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
@@ -287,7 +347,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
 /** Accesorios dibujados por código con el color de la pieza: se ven puestos aunque no haya foto recortada. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAccessory(piece: Piece, size: Size, spec: FigureSpec) {
     val u = size.width
-    val g = FigureGeometry.of(spec.body)
+    val g = FigureGeometry.of(spec.body, spec.build)
     val col = piece.rgb?.let { Color(0xFF000000.toInt() or it) } ?: Color(0xFF8A8A8A)
     val dark = shade(col, 0.6f)
     val cx = 0.5f
@@ -346,7 +406,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAccessory(piece
 /** Figura ilustrada: cuerpo con curvas, piel y cabello elegibles, sin rostro (como un maniquí). */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Size, spec: FigureSpec) {
     val u = size.width
-    val g = FigureGeometry.of(spec.body)
+    val g = FigureGeometry.of(spec.body, spec.build)
     val skin = Color(0xFF000000.toInt() or spec.skinRgb); val edge = shade(skin, 0.88f)
     val hair = Color(0xFF000000.toInt() or spec.hairRgb)
     fun p(x: Float, y: Float) = Offset(x * u, y * u)
@@ -360,6 +420,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Si
     if (spec.hairStyle == HairStyle.LONG) drawRoundRect(hair, p(cx - 0.125f, 0.10f), Size(0.25f * u, 0.50f * u), CornerRadius(0.10f * u))
     if (spec.hairStyle == HairStyle.MEDIUM) drawRoundRect(hair, p(cx - 0.115f, 0.10f), Size(0.23f * u, 0.30f * u), CornerRadius(0.09f * u))
     drawRoundRect(skin, p(cx - nk, 0.33f), Size(2 * nk * u, 0.16f * u), CornerRadius(0.02f * u))
+
+    // Sombra suave en el piso bajo los pies (dos óvalos translúcidos): da apoyo a la figura sin ocultar el calzado.
+    drawOval(Color(0x16000000), p(cx - 0.30f, 2.115f), Size(0.60f * u, 0.050f * u))
+    drawOval(Color(0x14000000), p(cx - 0.22f, 2.12f), Size(0.44f * u, 0.034f * u))
 
     // Piernas (muslo ancho que se afina hasta el tobillo)
     for (side in listOf(-1f, 1f)) {
@@ -442,6 +506,10 @@ private fun FigureOptions(f: FigureSpec, onChange: (FigureSpec) -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BodyShape.entries.forEach { b -> FilterChip(selected = f.body == b, onClick = { onChange(f.copy(body = b)) }, label = { Text(b.labelEs) }) }
         }
+        Text("Complexión", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BodyBuild.entries.forEach { b -> FilterChip(selected = f.build == b, onClick = { onChange(f.copy(build = b)) }, label = { Text(b.labelEs) }) }
+        }
         swatches("Tono de piel", FigurePalette.skin, FigurePalette.skinNames, f.skin) { onChange(f.copy(skin = it)) }
         Text("Cabello", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -461,10 +529,27 @@ class FigureViewModel @Inject constructor(private val settings: SettingsStore) :
 @Composable
 fun MannequinDialog(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set<String>, onClose: () -> Unit, vm: FigureViewModel = hiltViewModel()) {
     val figure by vm.figure.collectAsStateWithLifecycle()
-    AlertDialog(
+    var show3d by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onClose,
-        title = { Text("Así se vería") },
-        text = { MannequinView(pieces, thumbs, cutouts, figure, vm::set, Modifier.heightIn(max = 560.dp)) },
-        confirmButton = { TextButton(onClick = onClose) { Text("Cerrar") } },
-    )
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Así se vería tu outfit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = "Cerrar", modifier = Modifier.size(24.dp))
+                    }
+                }
+                if (show3d) {
+                    Mannequin3DPane(figure.body, figure.build, { vm.set(figure.copy(body = it)) }, { vm.set(figure.copy(build = it)) }, Modifier.weight(1f).fillMaxWidth())
+                } else {
+                    MannequinView(pieces, thumbs, cutouts, figure, vm::set, Modifier.weight(1f).fillMaxWidth())
+                }
+                androidx.compose.material3.TextButton(onClick = { show3d = !show3d }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(if (show3d) "Volver al maniquí con prendas" else "Maniquí 3D (prueba)") }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { Text("Cerrar") }
+            }
+        }
+    }
 }

@@ -16,6 +16,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Filament trae librerías nativas por ABI: se publican solo las de teléfonos (ARM) para no inflar el APK.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -66,6 +68,9 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
+    // Visor 3D del maniquí (P2): Filament directo, sin SceneView.
+    implementation(libs.filament.android)
+    implementation(libs.filament.gltfio)
     // Segmentación local de sujetos (beta). Detrás de GarmentSegmentationProvider: se puede sustituir sin tocar el resto.
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation(libs.hilt.android)

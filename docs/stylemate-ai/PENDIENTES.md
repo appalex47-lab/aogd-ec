@@ -38,3 +38,13 @@ Lista viva de lo que falta. Se actualiza al cerrar cada entrega.
 
 ## Hecho (para no repetir)
 Fases 0–3, módulo fotográfico y editor, guía de fotos, clima automático por horas, armario de ejemplo, filtro de perfil de vestimenta, carga por lote, catálogo de tendencias + afinidad en el motor + descarga, detección local de color/estampado, IA de texto y de visión por Worker, Worker de catálogo.
+
+## Maniquí v1.6 (sin commit, a la espera de autorización)
+- Hecho: complexión (Delgada/Media/Robusta) en la figura; ancho de la prenda según su corte (slim/regular/holgado/oversize); calzado detrás del pantalón; sombra de piso; modal «Así se vería tu outfit» a pantalla completa con ampliar/pellizco, lista «Prendas usadas» (foto recortada / con fondo / dibujo ilustrativo) y aviso de representación ilustrativa; caché en memoria de imágenes procesadas y decodificación reducida.
+- Pendiente: validar en el teléfono con fotos reales los 10 escenarios; «altura visual» no implementada (se reporta como limitación); sombras grises entre las piernas de un pantalón real; sin simulación de tela.
+
+## P2 — Maniquí 3D realista (estado)
+- Hecho y verificado en el entorno de desarrollo: base MakeHuman CC0, 4 complexiones × 3 siluetas por morph targets en CPU, brazos bajados con skinning, cabeza lisa sin rostro, pruebas automáticas (196 en `:core:model`, 0 fallos), renders de evidencia (rasterizador por software sobre la misma malla) en `stylemate-android/dist/p2/`.
+- Hecho pero **sin ejecutar en un dispositivo**: visor Filament (`Mannequin3DViewer.kt`), entrada «Maniquí 3D (prueba)» en el diálogo del maniquí.
+- Pendiente (requiere teléfono): FPS ≥ 30, tiempo de carga, memoria, rotación ±35°, zoom, cambio de complexión, entrar/salir repetido y fugas, captura de pantalla Android, aspecto real de iluminación y sombra de contacto en Filament.
+- Limitaciones conocidas: ver `P2_1_INFORME.md` (la rayita de la boca, el sombreado bajo la mandíbula, las sombras del cuello y el relieve del torso se corrigieron en P2.1; quedan limitaciones menores y los cruces auditados).

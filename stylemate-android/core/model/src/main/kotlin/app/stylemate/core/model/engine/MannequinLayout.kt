@@ -1,6 +1,7 @@
 package app.stylemate.core.model.engine
 
 import app.stylemate.core.model.AccessoryCategory
+import app.stylemate.core.model.Fit as GarmentFit
 
 /** Dónde va una pieza sobre el maniquí. Coordenadas relativas a un lienzo de ancho 1.0 y alto [MannequinLayout.HEIGHT]. */
 data class Slot(val x: Float, val y: Float, val w: Float, val h: Float, val z: Int, val alignTop: Boolean = true) {
@@ -11,7 +12,7 @@ data class Slot(val x: Float, val y: Float, val w: Float, val h: Float, val z: I
 /**
  * Maniquí 2D en capas: cada rol de pieza tiene una zona fija sobre una figura de ~7.5 cabezas de alto. Es un collage
  * ordenado con los recortes de la persona, no una simulación de tela: no deforma ni ajusta la prenda al cuerpo.
- * Orden de capas: pantalón, calzado, parte de arriba o vestido, capa exterior, accesorios.
+ * Orden de capas (de atrás hacia adelante): calzado, pantalón (su dobladillo cubre la caña del zapato), parte de arriba o vestido, capa exterior, accesorios.
  */
 object MannequinLayout {
     const val HEIGHT = 2.2f
@@ -20,7 +21,7 @@ object MannequinLayout {
     private val bottom = Slot(0.29f, 1.02f, 0.42f, 0.98f, z = 1)
     private val fullBody = Slot(0.20f, 0.46f, 0.60f, 1.45f, z = 3)
     private val outer = Slot(0.15f, 0.44f, 0.70f, 0.88f, z = 4)
-    private val footwear = Slot(0.18f, 1.91f, 0.64f, 0.22f, z = 2, alignTop = false)
+    private val footwear = Slot(0.18f, 1.91f, 0.64f, 0.22f, z = 0, alignTop = false)
 
     /** Zona de la pieza, o `null` si no tiene un lugar claro en la figura (va en la tira de accesorios). */
     fun slot(role: Role, accessory: AccessoryCategory? = null): Slot? = when (role) {
@@ -45,6 +46,24 @@ object MannequinLayout {
     class Placed(val piece: Piece, val slot: Slot, val procedural: Boolean = false)
 
     class Plan(val placed: List<Placed>, val strip: List<Piece>)
+
+    /** Cuánto se ensancha la prenda según su corte (ajuste): una oversize no ocupa lo mismo que una slim. */
+    fun widthFactor(p: Piece): Float = when (p.role) {
+        Role.TOP, Role.OUTERWEAR, Role.FULL_BODY -> when (p.fit) {
+            GarmentFit.SLIM -> 0.94f; GarmentFit.RELAXED -> 1.06f; GarmentFit.OVERSIZE -> 1.18f; else -> 1f
+        }
+        Role.BOTTOM -> when (p.fit) {
+            GarmentFit.SLIM -> 0.90f; GarmentFit.RELAXED -> 1.12f; GarmentFit.OVERSIZE -> 1.22f; else -> 1f
+        }
+        else -> 1f
+    }
+
+    /** Ensancha o angosta la zona alrededor del eje del cuerpo (x = 0.5), sin pasar de los bordes del lienzo. */
+    fun widen(s: Slot, k: Float): Slot {
+        if (k == 1f) return s
+        val w = (s.w * k).coerceAtMost(0.96f)
+        return s.copy(x = 0.5f - w / 2 + (s.x + s.w / 2 - 0.5f), w = w)
+    }
 
     /** Dónde queda el borde (dobladillo) de cada tipo de prenda sobre el cuerpo; así un jean llega al tobillo y una bermuda a la rodilla. */
     private const val WAIST_Y = 0.94f
@@ -108,6 +127,7 @@ object MannequinLayout {
         return Fit(x, y, w, h)
     }
 
+    private val bodyBound = setOf(Role.TOP, Role.BOTTOM, Role.OUTERWEAR, Role.FULL_BODY)
     private val alwaysDrawn = setOf(AccessoryCategory.BELT, AccessoryCategory.WATCH, AccessoryCategory.GLASSES)
 
     /**
@@ -116,7 +136,7 @@ object MannequinLayout {
      * Si hay vestido/enterizo, la parte de arriba y la de abajo no se dibujan. [showOuterwear] permite ver lo que hay debajo.
      * Con cinturón, la camisa/playera se ve fajada para que el cinturón se vea.
      */
-    fun plan(pieces: List<Piece>, hasCutout: (Piece) -> Boolean, showOuterwear: Boolean = true, allowPhotos: Boolean = false): Plan {
+    fun plan(pieces: List<Piece>, hasCutout: (Piece) -> Boolean, showOuterwear: Boolean = true, allowPhotos: Boolean = false, build: Float = 1f): Plan {
         val hasFull = pieces.any { it.role == Role.FULL_BODY }
         val hasBelt = pieces.any { it.role == Role.ACCESSORY && it.accessory == AccessoryCategory.BELT }
         val placed = mutableListOf<Placed>()
@@ -125,6 +145,8 @@ object MannequinLayout {
         for (p in pieces) {
             // Con capa exterior, lo que va debajo se angosta y baja un poco para que sus hombros no asomen por encima de la chamarra.
             val s = slotFor(p, tuckTop = hasBelt)?.let { if (outerOn && p.role == Role.TOP) it.copy(x = 0.26f, w = 0.48f, y = it.y + 0.03f, h = it.h - 0.03f) else it }
+                // Corte de la prenda y complexión de la figura: solo cambian el ancho de la zona, nunca la foto ni el color.
+                ?.let { widen(it, widthFactor(p) * (if (p.role in bodyBound) build else 1f)) }
             val isAcc = p.role == Role.ACCESSORY
             val procedural = isAcc && s != null && (p.accessory in alwaysDrawn || !hasCutout(p))
             val drawable = s != null && (isAcc || hasCutout(p) || allowPhotos)
