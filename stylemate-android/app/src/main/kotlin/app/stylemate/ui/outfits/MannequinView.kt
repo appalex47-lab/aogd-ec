@@ -224,8 +224,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
                 sub in SLEEVELESS -> 0
                 covers == Role.TOP && hasOuter -> 0                       // la chamarra ya cubre los brazos
                 sleeves[piece.id] != null -> sleeves.getValue(piece.id)   // medido sobre la propia foto recortada
-                covers == Role.TOP && sub in SHORT_SLEEVE -> 1
-                else -> 2
+                else -> 0   // sin medida (foto aún cargando o sin recorte): no se inventan mangas
             }
             if (sleeve > 0) for (side in listOf(-1f, 1f)) {
                 val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
