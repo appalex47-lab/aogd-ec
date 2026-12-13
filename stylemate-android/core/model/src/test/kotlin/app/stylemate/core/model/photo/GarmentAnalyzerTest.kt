@@ -154,3 +154,36 @@ class DefringeSoftEdgeTest {
         assertEquals(0xFF, px[40 * 80 + 40] ushr 24)
     }
 }
+
+class DefringeCornerTest {
+    private val navy = 0xFF1F2A44.toInt(); private val gray = 0xFF666666.toInt(); private val white = 0xFFFFFFFF.toInt()
+
+    @Test fun `quita una mancha clara en la esquina aunque un contorno la separe del vacio`() {
+        // Prenda 60×60 en (10..69). Esquina superior izquierda: contorno gris de 6 px y dentro una cuña blanca.
+        val px = IntArray(80 * 80) { i ->
+            val x = i % 80; val y = i / 80
+            when {
+                x !in 10 until 70 || y !in 10 until 70 -> 0
+                x < 26 && y < 14 -> if (x < 16 || y < 16) gray else white
+                x < 22 && y < 20 && x >= 16 && y >= 16 -> white
+                else -> navy
+            }
+        }
+        assertTrue(Defringe.apply(px, 80, 80) > 0)
+        assertEquals(0, px[17 * 80 + 19] ushr 24)
+        assertEquals(0xFF, px[40 * 80 + 40] ushr 24)
+    }
+
+    @Test fun `no toca un cuello blanco en el centro de la prenda`() {
+        val px = IntArray(80 * 80) { i ->
+            val x = i % 80; val y = i / 80
+            when {
+                x !in 10 until 70 || y !in 10 until 70 -> 0
+                x in 34..45 && y in 14..24 -> white
+                else -> navy
+            }
+        }
+        Defringe.apply(px, 80, 80)
+        assertEquals(0xFF, px[18 * 80 + 40] ushr 24)
+    }
+}

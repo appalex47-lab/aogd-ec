@@ -98,11 +98,11 @@ object MannequinLayout {
     /** Tamaño y lugar donde se dibuja la imagen dentro de su zona: llena la zona estirando como máximo [maxStretch] (para que la prenda "quede" al cuerpo sin deformarse de más). */
     class Fit(val x: Float, val y: Float, val w: Float, val h: Float)
 
-    fun fit(slot: Slot, aspect: Float, maxStretch: Float = 1.3f): Fit {
+    fun fit(slot: Slot, aspect: Float, maxStretch: Float = 1.3f, maxStretchY: Float = maxStretch): Fit {
         val a = aspect.coerceIn(0.05f, 20f)
         var w: Float; var h: Float
         if (a >= slot.w / slot.h) { w = slot.w; h = w / a } else { h = slot.h; w = h * a }
-        if (w < slot.w) w = minOf(slot.w, w * maxStretch) else if (h < slot.h) h = minOf(slot.h, h * maxStretch)
+        if (w < slot.w) w = minOf(slot.w, w * maxStretch) else if (h < slot.h) h = minOf(slot.h, h * maxStretchY)
         val x = slot.x + (slot.w - w) / 2
         val y = if (slot.alignTop) slot.y else slot.bottom - h
         return Fit(x, y, w, h)

@@ -124,7 +124,8 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
                     }
                 } else if (bmp != null) {
                     // La prenda se acomoda a su zona del cuerpo (largo según el tipo de prenda), estirándose un poco como máximo.
-                    val fit = MannequinLayout.fit(s, bmp.width.toFloat() / bmp.height)
+                    // Pantalones y faldas pueden estirarse más a lo largo: tienen que llegar al tobillo (o a su largo) aunque la foto salga ancha.
+                    val fit = MannequinLayout.fit(s, bmp.width.toFloat() / bmp.height, maxStretchY = if (pl.piece.role == Role.BOTTOM || pl.piece.role == Role.FULL_BODY) 1.6f else 1.3f)
                     val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
                     Image(
                         bmp, pl.piece.name, contentScale = ContentScale.FillBounds,

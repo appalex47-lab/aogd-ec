@@ -63,8 +63,48 @@ object Defringe {
                 remove[j] = true; stack[sp++] = j; removed++
             }
         }
-        if (removed == 0 || removed > opaqueCount * MAX_REMOVED) return soft
-        for (i in argb.indices) if (remove[i]) argb[i] = 0
-        return removed + soft
+        if (removed > opaqueCount * MAX_REMOVED) removed = 0 else for (i in argb.indices) if (remove[i]) { argb[i] = 0; opaque[i] = false }
+        return removed + soft + cornerPatches(argb, opaque, w, h, opaqueCount)
+    }
+
+    /**
+     * Quita manchas claras pequeñas en las esquinas de la prenda (típico de los hombros de una chamarra recortada sobre pared
+     * blanca) aunque un contorno oscuro las separe del vacío. Solo en prendas oscuras, solo si caben en una esquina y son chicas.
+     */
+    private fun cornerPatches(argb: IntArray, opaque: BooleanArray, w: Int, h: Int, opaqueCount: Int): Int {
+        var minX = w; var maxX = -1; var minY = h; var maxY = -1
+        for (i in argb.indices) if (opaque[i]) { val x = i % w; val y = i / w; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y }
+        if (maxX < minX) return 0
+        val bw = maxX - minX + 1; val bh = maxY - minY + 1
+        val cornerW = (bw * 0.25).toInt(); val cornerH = (bh * 0.20).toInt()
+        fun inCorner(i: Int): Boolean {
+            val x = i % w; val y = i / w
+            val nearSide = x < minX + cornerW || x > maxX - cornerW
+            val nearEnd = y < minY + cornerH || y > maxY - cornerH
+            return nearSide && nearEnd
+        }
+        fun light(i: Int): Boolean { val c = ColorLab.rgbToLab(argb[i] and 0xFFFFFF); return c.l > 78.0 && c.chroma < 20.0 }
+        val seen = BooleanArray(argb.size)
+        val toClear = ArrayList<Int>()
+        var total = 0
+        val stack = IntArray(argb.size)
+        for (start in argb.indices) {
+            if (!opaque[start] || seen[start] || !light(start)) continue
+            var sp = 0; stack[sp++] = start; seen[start] = true
+            val comp = ArrayList<Int>(); var allInCorner = true
+            while (sp > 0) {
+                val i = stack[--sp]; comp += i
+                if (!inCorner(i)) allInCorner = false
+                val x = i % w; val y = i / w
+                for (j in intArrayOf(if (x > 0) i - 1 else -1, if (x < w - 1) i + 1 else -1, if (y > 0) i - w else -1, if (y < h - 1) i + w else -1)) {
+                    if (j < 0 || seen[j] || !opaque[j] || !light(j)) continue
+                    seen[j] = true; stack[sp++] = j
+                }
+            }
+            if (allInCorner && comp.size >= 12 && comp.size <= opaqueCount * 0.05) { toClear += comp; total += comp.size }
+        }
+        if (total > opaqueCount * MAX_REMOVED) return 0
+        toClear.forEach { argb[it] = 0 }
+        return total
     }
 }
