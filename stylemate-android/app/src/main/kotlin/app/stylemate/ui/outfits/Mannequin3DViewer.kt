@@ -309,7 +309,7 @@ fun Mannequin3DPane(shape: BodyShape, build: BodyBuild, onShape: (BodyShape) -> 
     }
     Column(modifier) {
         AndroidView(factory = { controller.surfaceView }, modifier = Modifier.weight(1f).fillMaxWidth())
-        Text(if (loading) "Preparando el maniquí…" else "Gira hasta ±35° · pellizca para acercar · doble toque para restablecer", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
+        Text(if (loading) "Preparando el maniquí…" else "Gira hasta ±35° · pellizca para acercar · doble toque para restablecer", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, minLines = 2)  // altura fija: «Preparando…» (1 línea) y la pista (2 líneas) no deben cambiar el alto del visor
         Text("Complexión", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             BodyBuild.entries.forEach { b -> FilterChip(selected = build == b, onClick = { onBuild(b) }, label = { Text(b.labelEs) }, modifier = Modifier.padding(end = 8.dp)) }
