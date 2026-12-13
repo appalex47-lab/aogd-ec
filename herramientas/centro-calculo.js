@@ -1,0 +1,84 @@
+/* Centro de Dirección Comercial: junta, sin capturar nada nuevo, lo que ya publican las herramientas
+   (pacing por canal de la Revisión Diaria, resumen de «qué decidir» de las cuatro herramientas y el registro de acciones).
+   Sin dependencias del navegador; lo usan index.html y su verificador.
+   Reglas:
+   · Venta real contra plan: Σ real ÷ Σ plan solo con los canales que traen ambos datos; si falta alguno se dice (cobertura), no se rellena con cero.
+   · Lo observado (real acumulado) no se mezcla con proyecciones: aquí no se proyecta nada que las herramientas no hayan publicado.
+   · La prioridad de un hallazgo sale de lo que la herramienta ya clasificó (tipo y prioridad); no se inventa un monto en pesos
+     cuando la herramienta no lo publicó. «nivel» es cualitativo: Crítica, Alta, Media, Informativa.
+   · Una acción cancelada no cuenta como abierta; una acción concluida no equivale a un impacto confirmado. */
+(function (root) {
+    const NIVELES = ['Crítica', 'Alta', 'Media', 'Informativa'];
+    const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+
+    // Nivel cualitativo de un hallazgo publicado: decidir + alta = Crítica; alta = Alta; media = Media; el resto, Informativa.
+    function nivelDe(it) {
+        if (!it) return 'Informativa';
+        if (it.tipo === 'decidir' && it.pri === 'alta') return 'Crítica';
+        if (it.pri === 'alta') return 'Alta';
+        if (it.pri === 'media') return 'Media';
+        return 'Informativa';
+    }
+    // Un hallazgo es oportunidad si la herramienta lo marcó así; todo lo demás es riesgo o desviación por atender.
+    const claseDe = it => (it && (it.tipo === 'oportunidad' || it.pri === 'impulsar')) ? 'oportunidad' : 'riesgo';
+
+    // Resultado comercial por canal y consolidado (observado, no proyectado).
+    function resultado(pac) {
+        const vacio = { hay: false, canales: [], total: null, cobertura: { con: 0, de: 0 }, corte: '', ventana: '', actualizado: '' };
+        if (!pac || !Array.isArray(pac.canales)) return vacio;
+        const canales = pac.canales.map(x => {
+            const real = num(x.real), plan = num(x.plan), pct = num(x.pct);
+            const sinDato = x.g === 'sin' || real === null || plan === null || !(plan > 0);
+            return {
+                c: x.c, nombre: x.nombre || x.c, real, plan, pct: sinDato ? null : (pct !== null ? pct : 100 * real / plan),
+                brecha: sinDato ? null : real - plan, estado: sinDato ? 'sin datos' : (x.g === 'ok' ? 'en pacing' : 'fuera de pacing'),
+                causa: x.causa || '', dias: num(x.dias)
+            };
+        });
+        const con = canales.filter(c => c.estado !== 'sin datos');
+        // Σ antes de dividir: el consolidado no es el promedio de los porcentajes de cada canal
+        const sr = con.reduce((t, c) => t + c.real, 0), sp = con.reduce((t, c) => t + c.plan, 0);
+        const total = (con.length && sp > 0) ? { real: sr, plan: sp, pct: 100 * sr / sp, brecha: sr - sp } : null;
+        return { hay: true, canales, total, cobertura: { con: con.length, de: canales.length }, corte: pac.corte || '', ventana: pac.ventana || '', actualizado: pac.actualizado || '' };
+    }
+
+    // Hallazgos de las herramientas: ordenados por nivel; dentro de cada nivel, primero los que varias herramientas señalan en el mismo tema.
+    function hallazgos(res, opts) {
+        const o = opts || {}, viejo = o.viejo || (() => false), nombres = o.nombres || {}, out = [], frescura = [];
+        Object.entries(res || {}).forEach(([k, r]) => {
+            const stale = !!viejo(k);
+            frescura.push({ o: k, nombre: nombres[k] || k, viejo: stale, actualizado: (r && r.actualizado) || '' });
+            if (stale) return;   // un resumen de un mes anterior no se mezcla con lo vigente
+            ((r && r.items) || []).forEach(it => out.push({ o: k, nombre: nombres[k] || k, t: it.t || '', x: it.x || '', causa: it.causa || '', por: Array.isArray(it.por) ? it.por : [], href: it.href || '', tipo: it.tipo || '', pri: it.pri || '', rol: it.rol || ['g', 'a'], nivel: nivelDe(it), clase: claseDe(it) }));
+        });
+        out.sort((a, b) => NIVELES.indexOf(a.nivel) - NIVELES.indexOf(b.nivel));
+        const porNivel = {}; NIVELES.forEach(n => { porNivel[n] = out.filter(h => h.nivel === n).length; });
+        const porOrigen = {}; out.forEach(h => { porOrigen[h.o] = (porOrigen[h.o] || 0) + 1; });
+        return { items: out, riesgos: out.filter(h => h.clase === 'riesgo'), oportunidades: out.filter(h => h.clase === 'oportunidad'), porNivel, porOrigen, frescura };
+    }
+
+    // Acciones: estado único (Pendiente, En curso, Completada, Cancelada); vencida = abierta con compromiso anterior a hoy.
+    function acciones(lista, hoy) {
+        const L = Array.isArray(lista) ? lista : [], abierta = a => a.estatus !== 'Completada' && !a.cancelada;
+        const ab = L.filter(abierta);
+        const vencidas = ab.filter(a => a.comp && a.comp < hoy).sort((a, b) => a.comp.localeCompare(b.comp));
+        const prox = ab.filter(a => a.comp && a.comp >= hoy).sort((a, b) => a.comp.localeCompare(b.comp));
+        const sinFecha = ab.filter(a => !a.comp), sinResp = ab.filter(a => !a.responsable);
+        const cerradas = L.filter(a => a.estatus === 'Completada' && !a.cancelada);
+        const porEstado = { Pendiente: ab.filter(a => a.estatus === 'Pendiente').length, 'En curso': ab.filter(a => a.estatus === 'En curso').length, Completada: cerradas.length, Cancelada: L.filter(a => a.cancelada).length };
+        const porOrigen = {}; L.forEach(a => { const p = porOrigen[a.origen] = porOrigen[a.origen] || { abiertas: 0, vencidas: 0, concluidas: 0 }; if (abierta(a)) { p.abiertas++; if (a.comp && a.comp < hoy) p.vencidas++; } else if (a.estatus === 'Completada' && !a.cancelada) p.concluidas++; });
+        const porResp = {}; ab.forEach(a => { const r = a.responsable || 'sin responsable'; porResp[r] = (porResp[r] || 0) + 1; });
+        // Con resultado registrado ≠ impacto confirmado: solo se cuenta lo que la persona escribió.
+        const conResultado = cerradas.filter(a => (a.resultado || '').trim());
+        return { total: L.length, abiertas: ab.length, vencidas, proximas: prox, sinFecha, sinResp: sinResp.length, cerradas: cerradas.length, conResultado, porEstado, porOrigen, porResp, prioritarias: vencidas.concat(prox).slice(0, 5) };
+    }
+
+    // Modelo completo que pinta el Centro. «estado» describe si la fuente cargó: nada se muestra como cero si no hay lectura.
+    function modelo(f) {
+        const x = f || {};
+        return { resultado: resultado(x.pac), hallazgos: hallazgos(x.res, { viejo: x.viejo, nombres: x.nombres }), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
+    }
+
+    const API = { NIVELES, nivelDe, claseDe, resultado, hallazgos, acciones, modelo };
+    if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CentroCalculo = API;
+})(typeof window !== 'undefined' ? window : globalThis);

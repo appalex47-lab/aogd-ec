@@ -7,6 +7,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="herramientas/centro-calculo.js?v=202612130700"></script>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,7 +106,7 @@
     <!-- ==================== MARCO DEL PORTAL: BARRA LATERAL (sistema de diseño) ==================== -->
     <div class="ds-app flex-1">
     <header id="app-nav" class="ds-side ds-root no-print">
-        <button type="button" onclick="switchRoleView('gerente'); setManagerTab('estrategia');" aria-label="Inicio FESA E-commerce" class="ds-brand"><span class="ds-brand-mark">AO</span><span>FESA · E-commerce</span></button>
+        <button type="button" onclick="switchRoleView('gerente'); setManagerTab('centro');" aria-label="Inicio FESA E-commerce" class="ds-brand"><span class="ds-brand-mark">AO</span><span>FESA · E-commerce</span></button>
         <div class="ds-navgrp">ROL</div>
         <nav class="ds-nav" id="role-nav" aria-label="Seleccionar vista de rol">
             <button type="button" onclick="switchRoleView('gerente')" id="role-tab-gerente" class="ds-nav-item is-on" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Gerente</span></button>
@@ -116,7 +117,8 @@
         </nav>
         <div class="ds-navgrp" id="nav-grp">GERENTE</div>
         <nav id="subnav-gerente" class="ds-nav" aria-label="Módulos del Gerente">
-            <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="mgr-tab-btn ds-nav-item is-on" aria-current="page"><span>Estrategia y pilares</span></button>
+            <button type="button" onclick="setManagerTab('centro')" id="mgr-tab-centro" class="mgr-tab-btn ds-nav-item is-on" aria-current="page"><span>Centro de Dirección</span></button>
+            <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="mgr-tab-btn ds-nav-item"><span>Estrategia y pilares</span></button>
             <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="mgr-tab-btn ds-nav-item"><span>Hub, gobernanza y equipo</span></button>
             <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="mgr-tab-btn ds-nav-item"><span>Operación, cadencia y crisis</span></button>
             <button type="button" onclick="setManagerTab('procesos')" id="mgr-tab-procesos" class="mgr-tab-btn ds-nav-item"><span>Procesos y políticas</span><span class="ds-nav-count">9</span></button>
@@ -150,7 +152,12 @@
         <main id="view-gerente">
 
             <!-- ==================== MÓDULO G1: ESTRATEGIA, BENTO HERO Y 4 PILARES ==================== -->
-            <section id="mgr-panel-estrategia" class="workspace-panel fade-in">
+            <!-- ==================== CENTRO DE DIRECCIÓN COMERCIAL (lee lo que ya publican las herramientas) ==================== -->
+            <section id="mgr-panel-centro" class="workspace-panel fade-in">
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)" id="centro-raiz"></div>
+            </section>
+
+            <section id="mgr-panel-estrategia" class="workspace-panel hidden fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
                     <!-- Encabezado de la Gerencia -->
@@ -855,7 +862,7 @@
     <script>
         // ==================== ESTADO GLOBAL DEL WORKSPACE ====================
         let activeRole = 'gerente';
-        let activeManagerTab = 'estrategia';
+        let activeManagerTab = 'centro';
         let activeAnalystTab = 'pilares';
         let allPilarsExpanded = false;
 
@@ -882,6 +889,7 @@
             // Carga diferida de la herramienta activa (solo la primera vez que se abre)
             if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);
             if (role === 'hoy') { renderHoy(); if (hoyAcc.estado === 'sin-cargar') hoyAccionesCargar(); }
+            if (role === 'gerente' && activeManagerTab === 'centro') centroAbrir();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         // Elemento activo de una barra de pestañas: clase de selección + aria-current
@@ -946,6 +954,7 @@
             if (panel) panel.classList.remove('hidden');
 
             marcarPestana('mgr-tab-btn', `mgr-tab-${tabId}`);
+            if (tabId === 'centro') centroAbrir();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -5979,7 +5988,7 @@
         // ---- Acciones (solo lectura, misma conexión y misma clave compartida que el tablero de Acciones) ----
         const HOY_ORIGENES = { rd: ['Revisión Diaria', 'tablero_estado'], tc: ['Tráfico y Conversión', 'trafico_estado'], co: ['Comercial', 'comercial_estado'], de: ['Demanda', 'demanda_estado'] };
         const hoyNormEst = e => e === 'Completada' ? 'Completada' : (e === 'En curso' || e === 'En proceso') ? 'En curso' : 'Pendiente';
-        function hoyNormalizar(o, a) { const rd = o === 'rd'; return { origen: HOY_ORIGENES[o][0], id: a.id, titulo: (rd ? a.accion : a.titulo) || '(sin título)', responsable: a.responsable || '', estatus: hoyNormEst(a.estatus), comp: a.fechaCompromiso || '' }; }
+        function hoyNormalizar(o, a) { const rd = o === 'rd'; return { origen: HOY_ORIGENES[o][0], id: a.id, titulo: (rd ? a.accion : a.titulo) || '(sin título)', responsable: a.responsable || '', estatus: hoyNormEst(a.estatus), comp: a.fechaCompromiso || '', cancelada: o === 'co' && a.etapa === 'Cancelada', resultado: a.resultado || '' }; }
         async function hoyAccionesCargar() {
             if (!window.supabase) { hoyAcc.estado = 'error'; hoyAcc.error = 'Sin conexión a la nube: no se pudieron cargar las acciones.'; renderHoy(); return; }
             hoyAcc.estado = 'cargando'; renderHoy();
@@ -6019,7 +6028,7 @@
             const chip = tipo === 'v' ? '<span class="ds-pill is-bad">Vencida</span>' : tipo === 'h' ? '<span class="ds-pill is-warn">Vence hoy</span>' : '<span class="ds-pill is-info">Próxima</span>';
             return `<tr><td data-label="Estado">${chip}</td><td data-label="Acción" class="ds-t-strong">${hoyE(a.titulo)}</td><td data-label="Origen">${hoyE(a.origen)}</td><td data-label="Responsable">${hoyE(a.responsable || 'sin responsable')}</td><td data-label="Estatus">${hoyE(a.estatus)}</td><td data-label="Compromiso" class="ds-num">${hoyE(a.comp)}</td></tr>`;
         }
-        function hoyAccionesAbiertas() { return hoyAcc.estado === 'ok' ? hoyAcc.lista.filter(a => a.estatus !== 'Completada' && hoyAccionDelPerfil(a)) : []; }
+        function hoyAccionesAbiertas() { return hoyAcc.estado === 'ok' ? hoyAcc.lista.filter(a => a.estatus !== 'Completada' && !a.cancelada && hoyAccionDelPerfil(a)) : []; }
         function hoyPanelAcciones() {
             const d = hoyISO(hoyFecha), fin = hoyISO(hoySuma(hoyFecha, 7));
             const cab = `<div class="ds-card-h"><h2>Acciones para hoy</h2><button type="button" class="ds-link ds-link-go" onclick="verEnPortal('acciones')">Abrir Acciones</button></div>`;
@@ -6244,12 +6253,61 @@
             el.innerHTML = `<div class="ds-stack">${cab}${kpis}${hoyPanelResumen()}${hoyDondeMirar()}${cuerpo}${hoyPanelAcciones()}<p class="ds-card-meta">El perfil filtra las actividades y las acciones; no es un permiso, porque la clave de acceso es compartida. Las casillas «hecho», el perfil y el nombre se guardan solo en este navegador. Las acciones se leen del tablero de Acciones sin modificarlas.</p></div>`;
         }
 
-        (function () { const o = renderHoy; renderHoy = function () { const r = o.apply(this, arguments); try { renderGerenteDecidir(); selectHeroChannel(heroCanalIdx); } catch (e) { console.error(e); } return r; }; })();
+        (function () { const o = renderHoy; renderHoy = function () { const r = o.apply(this, arguments); try { renderGerenteDecidir(); selectHeroChannel(heroCanalIdx); renderCentro(); } catch (e) { console.error(e); } return r; }; })();
+
+
+        // ==================== CENTRO DE DIRECCIÓN COMERCIAL ====================
+        // Solo lee lo que ya existe: pacing por canal y resumen que publican las herramientas, y el registro de acciones.
+        // No captura nada, no guarda nada y no calcula proyecciones propias (CentroCalculo, herramientas/centro-calculo.js).
+        let centroNivel = 'gerente';
+        const CENTRO_HERR = { rd: 'tablero', tc: 'trafico', co: 'comercial', de: 'demanda' };
+        const CENTRO_CANAL = { ecommerce: 'Responsabilidad directa', app: 'Responsabilidad directa', whatsapp: 'Influencia y coordinación', llamadas: 'Influencia y coordinación' };
+        function centroAbrir() { renderCentro(); if (hoyAcc.estado === 'sin-cargar') hoyAccionesCargar(); }
+        function centroNivelSet(n) { centroNivel = n === 'analista' ? 'analista' : 'gerente'; renderCentro(); }
+        function renderCentro() {
+            const el = document.getElementById('centro-raiz'); if (!el) return;
+            const e = hoyE, ana = centroNivel === 'analista';
+            const nombres = Object.fromEntries(Object.entries(HOY_ORIGENES).map(([k, v]) => [k, v[0]]));
+            const seg = `<div class="ds-seg" role="group" aria-label="Nivel de detalle"><button type="button" aria-pressed="${!ana}" onclick="centroNivelSet('gerente')">Gerente · resumen</button><button type="button" aria-pressed="${ana}" onclick="centroNivelSet('analista')">Analista · detalle</button></div>`;
+            const cab = (meta) => `<div class="ds-card"><div class="ds-card-b ds-row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><div class="ds-t-label">Nivel 1 · Dirección</div><h1 class="ds-t-h1" style="margin-top:2px">Centro de Dirección Comercial</h1><p class="ds-lead">Cómo va el negocio, dónde están las desviaciones, qué requiere una decisión y qué se ha hecho. Junta lo que ya publican la Revisión Diaria, Tráfico y Conversión, Comercial, Demanda y Acciones; no pide capturas nuevas.</p>${meta ? `<p class="ds-card-meta">${meta}</p>` : ''}</div>${seg}</div></div>`;
+            if (hoyAcc.estado !== 'ok') {
+                const msg = { 'sin-cargar': '<button type="button" class="ds-btn ds-btn-primary" onclick="hoyAccionesCargar()">Cargar el resumen</button>', cargando: '<span class="ds-spinner" role="status" aria-label="Cargando"></span><span>Cargando el resumen de las herramientas…</span>', clave: '<span>Falta la clave de acceso compartida. Escríbela en <button type="button" class="ds-link ds-link-go" onclick="switchRoleView(\'hoy\')">Hoy</button> y regresa.</span>', error: `<span>${e(hoyAcc.error)} <button type="button" class="ds-link" onclick="hoyAccionesCargar()">Reintentar</button></span>` }[hoyAcc.estado] || '';
+                el.innerHTML = `<div class="ds-stack">${cab('')}<div class="ds-card" id="centro-estado"><div class="ds-card-b ds-row">${msg}</div></div></div>`; return;
+            }
+            const hoy = hoyISO(new Date()), M = CentroCalculo.modelo({ pac: hoyAcc.pac, res: hoyAcc.res, lista: hoyAcc.lista, hoy, viejo: hoyEsViejo, nombres });
+            const R = M.resultado, H = M.hallazgos, A = M.acciones;
+            const mon = v => v == null ? '—' : (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('es-MX'), pc = v => v == null ? '—' : v.toFixed(1) + ' %';
+            const kpi = (l, v, d) => `<div class="ds-card ds-kpi"><div class="ds-kpi-l">${l}</div><div class="ds-kpi-v">${v}</div><div class="ds-kpi-d">${d}</div></div>`;
+            const PILL = { 'Crítica': 'is-bad', Alta: 'is-bad', Media: 'is-warn', Informativa: 'is-info' };
+            const ES = { 'en pacing': '<span class="ds-pill is-ok">En pacing</span>', 'fuera de pacing': '<span class="ds-pill is-bad">Fuera de pacing</span>', 'sin datos': '<span class="ds-pill">Sin datos</span>' };
+            const fecha = R.actualizado ? new Date(R.actualizado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+            const meta = R.hay ? `Corte ${e(R.corte)} · ${e(R.ventana)}${fecha ? ' · pacing actualizado ' + e(fecha) : ''}` : 'La Revisión Diaria aún no publica el pacing';
+            // A. Resultado comercial (observado)
+            const T = R.total, sub = R.cobertura.con < R.cobertura.de ? `${R.cobertura.con} de ${R.cobertura.de} canales con dato` : 'todos los canales con dato';
+            const A_ = `<section class="ds-card" id="centro-resultado" aria-labelledby="c-a"><div class="ds-card-h"><h2 id="c-a">Resultado comercial</h2><span class="ds-card-meta">Observado al corte · no es proyección</span></div>${R.hay && T ? `<div class="ds-card-b"><div class="ds-grid ds-grid-4">${kpi('Venta real acumulada', mon(T.real), sub)}${kpi('Plan al corte', mon(T.plan), 'misma ventana y canales')}${kpi('Cumplimiento', pc(T.pct), T.pct >= 100 ? 'en o sobre el plan' : 'bajo el plan')}${kpi('Brecha contra plan', mon(T.brecha), T.brecha >= 0 ? 'a favor' : 'por recuperar')}</div><p class="ds-card-meta" style="margin-top:var(--ds-s-3)">Σ real ÷ Σ plan de los canales con dato (no es el promedio de sus porcentajes). La proyección de cierre, la descomposición pedidos × ticket y las metas del mes están en <button type="button" class="ds-link ds-link-go" onclick="verEnPortal('tablero')">Revisión Diaria</button> y <button type="button" class="ds-link ds-link-go" onclick="verEnPortal('comercial')">Comercial</button>.</p></div>` : `<div class="ds-card-b"><div class="ds-empty"><strong>Sin lectura de pacing</strong>${R.hay ? 'Falta venta o plan en el corte publicado. Completa la captura en la Revisión Diaria; hasta entonces no se calcula cumplimiento.' : 'Abre la Revisión Diaria con la nube conectada para que publique el pacing por canal.'}</div></div>`}</section>`;
+            // B. Productividad por canal
+            const filasC = R.canales.map(c => `<tr><td data-label="Canal" class="ds-t-strong">${e(c.nombre)}<div class="ds-why">${CENTRO_CANAL[c.c] || ''}</div></td><td data-label="Venta real">${mon(c.real)}</td><td data-label="Plan">${mon(c.plan)}</td><td data-label="Cumplimiento">${pc(c.pct)}</td><td data-label="Brecha">${mon(c.brecha)}</td><td data-label="Estado">${ES[c.estado]}${ana && c.causa ? `<div class="ds-why">${e(c.causa)}</div>` : ''}</td></tr>`).join('');
+            const B_ = `<section class="ds-card" id="centro-canales" aria-labelledby="c-b"><div class="ds-card-h"><h2 id="c-b">Productividad por canal</h2><span class="ds-card-meta">Venta contra plan, cada canal con su propio plan</span></div>${R.hay ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Canal</th><th>Venta real</th><th>Plan</th><th>Cumplimiento</th><th>Brecha</th><th>Estado</th></tr></thead><tbody>${filasC}</tbody></table></div><div class="ds-card-f">No se comparan conversiones entre canales: sus denominadores son distintos (sesiones en Web y App; mensajes y llamadas en los otros dos). La conversión y el embudo están en <button type="button" class="ds-link ds-link-go" onclick="verEnPortal('trafico')">Tráfico y Conversión</button>.</div>` : `<div class="ds-card-b"><div class="ds-empty">Sin pacing publicado.</div></div>`}</section>`;
+            // C/D. Diagnóstico, riesgos y oportunidades
+            const nivelPills = CentroCalculo.NIVELES.map(k => [k, H.riesgos.filter(h => h.nivel === k).length]).filter(([, n]) => n).map(([k, n]) => `<span class="ds-pill ${PILL[k]}">${k}: ${n}</span>`).join(' ') || '<span class="ds-pill is-ok">Sin hallazgos vigentes</span>';
+            const lim = ana ? 12 : 5, fila = h => `<tr><td data-label="Nivel"><span class="ds-pill ${PILL[h.nivel]}">${h.nivel}</span></td><td data-label="Hallazgo"><div class="ds-t-strong">${e(h.t)}</div>${h.causa ? `<div class="ds-why">${e(h.causa)}</div>` : ''}${ana && h.por.length ? `<div class="ds-why"><b>Evidencia:</b> ${h.por.slice(0, 6).filter(x => Array.isArray(x)).map(x => e(x[0] + ' ' + x[1])).join(' · ')}</div>` : ''}</td><td data-label="Lo detecta">${e(h.nombre)}</td><td>${hoyHrefOk(h.href) ? `<a class="ds-link ds-link-go" href="${e(h.href)}" target="_blank" rel="noopener" aria-label="Abrir ${e(h.t)}">Abrir</a>` : `<button type="button" class="ds-link ds-link-go" onclick="verEnPortal('${CENTRO_HERR[h.o]}')">Abrir</button>`}</td></tr>`;
+            const tabla = (L, vacio) => L.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Nivel</th><th>Hallazgo</th><th>Lo detecta</th><th></th></tr></thead><tbody>${L.slice(0, lim).map(fila).join('')}</tbody></table></div>${L.length > lim ? `<div class="ds-card-f">Se muestran ${lim} de ${L.length}, de mayor a menor nivel.</div>` : ''}` : `<div class="ds-card-b"><div class="ds-empty">${vacio}</div></div>`;
+            const porHerr = Object.entries(HOY_ORIGENES).map(([k, v]) => { const f = H.frescura.find(x => x.o === k); return `<div class="ds-card ds-kpi"><div class="ds-kpi-l">${e(v[0])}</div><div class="ds-kpi-v">${f ? (f.viejo ? '—' : (H.porOrigen[k] || 0)) : '—'}</div><div class="ds-kpi-d">${!f ? 'sin resumen publicado' : f.viejo ? 'resumen de un mes anterior, no se mezcla' : (H.porOrigen[k] ? 'hallazgos vigentes' : 'sin hallazgos')}</div><button type="button" class="ds-link ds-link-go" onclick="verEnPortal('${CENTRO_HERR[k]}')">Abrir</button></div>`; }).join('');
+            const C_ = `<section class="ds-card" id="centro-atencion" aria-labelledby="c-c"><div class="ds-card-h"><h2 id="c-c">Riesgos y desviaciones por atender</h2><span class="ds-card-meta">${nivelPills}</span></div><div class="ds-card-b"><div class="ds-grid ds-grid-4">${porHerr}</div></div>${tabla(H.riesgos, 'Ninguna herramienta reporta desviaciones vigentes.')}<div class="ds-card-f">El nivel sale de lo que cada herramienta ya clasificó (decidir hoy y prioridad alta = Crítica; alta = Alta; media = Media). No se inventa un monto: cuando una herramienta no publica el impacto en pesos, el nivel es cualitativo. ${M.faltan.length ? `<b>Sin resumen publicado:</b> ${e(M.faltan.join(', '))}.` : ''} Un hallazgo es un hecho con su evidencia; la causa se confirma en la herramienta de origen.</div></section>`;
+            const D_ = `<section class="ds-card" id="centro-oportunidades" aria-labelledby="c-d"><div class="ds-card-h"><h2 id="c-d">Oportunidades</h2><span class="ds-card-meta">${H.oportunidades.length} vigente${H.oportunidades.length === 1 ? '' : 's'}</span></div>${tabla(H.oportunidades, 'Sin oportunidades publicadas por ahora.')}</section>`;
+            // E. Decisiones y acciones
+            const fa = a => `<tr><td data-label="Estado">${a.comp && a.comp < hoy ? '<span class="ds-pill is-bad">Vencida</span>' : `<span class="ds-pill is-info">${e(a.estatus)}</span>`}</td><td data-label="Acción" class="ds-t-strong">${e(a.titulo)}</td><td data-label="Origen">${e(a.origen)}</td><td data-label="Responsable">${e(a.responsable || 'sin responsable')}</td><td data-label="Compromiso">${e(a.comp ? hoyCorta(a.comp) : 'sin fecha')}</td></tr>`;
+            const prio = (ana ? A.vencidas.concat(A.proximas).slice(0, 12) : A.prioritarias);
+            const orig = Object.entries(A.porOrigen).map(([k, p]) => `<tr><td data-label="Origen">${e(k)}</td><td data-label="Abiertas">${p.abiertas}</td><td data-label="Vencidas">${p.vencidas}</td><td data-label="Concluidas">${p.concluidas}</td></tr>`).join('');
+            const E_ = `<section class="ds-card" id="centro-acciones" aria-labelledby="c-e"><div class="ds-card-h"><h2 id="c-e">Decisiones y acciones</h2><button type="button" class="ds-link ds-link-go" onclick="verEnPortal('acciones')">Abrir Acciones</button></div><div class="ds-card-b"><div class="ds-grid ds-grid-4">${kpi('Abiertas', A.abiertas, `${A.porEstado.Pendiente} pendientes · ${A.porEstado['En curso']} en curso`)}${kpi('Vencidas', A.vencidas.length, A.vencidas.length ? 'compromiso ya pasó' : 'ninguna')}${kpi('Concluidas', A.cerradas, `${A.conResultado.length} con resultado escrito`)}${kpi('Sin responsable', A.sinResp, A.sinResp ? 'asignar para dar seguimiento' : 'todas asignadas')}</div></div>${prio.length ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Estado</th><th>Acción</th><th>Origen</th><th>Responsable</th><th>Compromiso</th></tr></thead><tbody>${prio.map(fa).join('')}</tbody></table></div>` : '<div class="ds-card-b"><div class="ds-empty">Sin acciones abiertas.</div></div>'}${ana && orig ? `<div class="ds-table-wrap"><table class="ds-table ds-table-stack"><thead><tr><th>Origen</th><th>Abiertas</th><th>Vencidas</th><th>Concluidas</th></tr></thead><tbody>${orig}</tbody></table></div>` : ''}<div class="ds-card-f">Una acción concluida no confirma por sí sola el impacto: el resultado lo escribe quien la cierra en Acciones, y la venta recuperada se valida con el antes y después de la herramienta de origen. Las acciones canceladas no cuentan como abiertas.</div></section>`;
+            el.innerHTML = `<div class="ds-stack">${cab(meta)}${A_}${B_}${C_}${D_}${E_}</div>`;
+        }
 
         // ==================== INICIALIZACIÓN ====================
         document.addEventListener('DOMContentLoaded', () => {
             selectHeroChannel(0);
             selectHeroGoal(0);
+            renderCentro(); centroAbrir();
             renderFourPilars();
             selectCluster(0);
             selectGovTab('raci');

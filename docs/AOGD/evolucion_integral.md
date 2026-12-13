@@ -1,0 +1,92 @@
+# AOGD · Evolución integral: auditoría, arquitectura y Centro de Dirección
+
+Fecha: 2026-12-13. Estado: **parcialmente validado** (ver «Pruebas» y «Limitaciones»). Sin commits ni publicación hasta autorización expresa.
+
+## 1. Qué se encontró (auditoría del código real, no de la documentación)
+
+| Tema | Hallazgo |
+|---|---|
+| Tecnología | Sitio estático (GitHub Pages): `index.html` (portal con marco de roles) y 8 herramientas en `herramientas/` dentro de iframes. Datos en Supabase (anónimo + dispositivo autorizado por RLS) y, para promociones/calendario, Turso mediante un Worker. Cero backend nuevo en este trabajo. |
+| Módulos | Los cinco tableros existen y funcionan: Revisión Diaria, Tráfico y Conversión, Comercial, Demanda y Acciones; además Promociones onsite y Calendario comercial (no mencionados en el encargo; se conservan). |
+| Integración previa | Ya existía un canal de integración: cada herramienta publica en su `config` un **resumen de «qué decidir»** (`resumenHoy`) y la Revisión Diaria publica el **pacing por canal** (`pacingCanal`); el portal las lee en «Hoy» y «Qué decidir hoy». Faltaba una lectura ejecutiva única que las junte con las acciones. |
+| Tráfico y Conversión | Ya clasifica las fuentes en cuatro perfiles (Motor, Escalable, Fuga de tráfico, Marginal) con benchmark derivado de los datos (peso ≥ 1/n de las sesiones; eficiencia = CR de la fuente ÷ CR del conjunto), «Poco volumen» cuando no llega al mínimo, y estima pedidos que no llegan. El punto 7.3 A del encargo **ya estaba cubierto**; no se duplicó. |
+| Comercial | Ya tiene categorías, estrella/ancla/sin movimiento, AOV/UPT/AUR, cross-selling, canal y la capa ADAC (clasificación, diagnóstico, estrategia, impulsor de ticket). |
+| Acciones | Registro central de las cuatro herramientas con estatus, responsable, compromiso, resultado y cancelación. |
+| Inconsistencia corregida | El portal (Hoy / chip de acciones) trataba una acción **cancelada** de Comercial como pendiente y no traía el resultado escrito. Se corrigió en el portal (`hoyNormalizar`, `hoyAccionesAbiertas`). |
+| Seguridad | Ver sección 6. |
+
+## 2. Arquitectura anterior y final
+
+Antes: portal con vistas por rol (Gerente, Analista, Herramientas, Hoy) y herramientas independientes que compartían un resumen.
+
+Ahora (Nivel 1 → 4):
+
+1. **Centro de Dirección Comercial** (nuevo; primera pestaña del Gerente y vista inicial) — lectura ejecutiva.
+2. **Módulos de inteligencia**: Revisión Diaria, Tráfico y Conversión, Comercial, Demanda (sin cambios de lógica).
+3. **Acciones**: repositorio único; el Centro lo lee, no crea ni duplica registros.
+4. **Áreas ejecutoras**: se reconocen por el origen y el responsable de cada acción; el portal no les asigna permisos.
+
+Flujo: datos existentes → indicadores de cada herramienta → resumen publicado → Centro → navegación a la herramienta de origen → acción → resultado.
+
+## 3. Centro de Dirección: qué muestra y de dónde sale
+
+| Bloque | Contenido | Fuente (ya existente) | Regla |
+|---|---|---|---|
+| A. Resultado comercial | Venta real acumulada, plan al corte, cumplimiento, brecha | `pacingCanal` de la Revisión Diaria | Σ real ÷ Σ plan de los canales con dato (no promedio de porcentajes). Es lo **observado**; no proyecta. Dice cuántos canales tienen dato. |
+| B. Productividad por canal | Real, plan, cumplimiento, brecha, estado por canal; Web/App como responsabilidad directa y WhatsApp/Llamadas como influencia | ídem | Cada canal contra su propio plan. No compara conversiones entre canales. |
+| C. Riesgos y desviaciones | Hallazgos de las 4 herramientas con nivel Crítica/Alta/Media/Informativa y enlace a la herramienta | `resumenHoy` de cada herramienta | El nivel sale de la clasificación que la herramienta ya hizo (decidir + alta = Crítica; alta; media; resto). **No inventa montos**: si la herramienta no publica impacto en pesos, el nivel es cualitativo. Un resumen de un mes anterior no se mezcla. |
+| D. Oportunidades | Hallazgos marcados como oportunidad | ídem | Separados de los riesgos. |
+| E. Decisiones y acciones | Abiertas, vencidas, concluidas (con resultado escrito), sin responsable, prioritarias, por origen | Registro de acciones de las 4 herramientas | Cancelada ≠ abierta. Concluida ≠ impacto confirmado. |
+
+Perfil: el selector **Gerente · resumen / Analista · detalle** cambia la profundidad (más filas, evidencia por hallazgo, causa por canal, tabla por origen) sobre la misma base; no hay dos tableros. No es un control de acceso.
+
+Cálculo en `herramientas/centro-calculo.js` (una sola fuente, con prueba numérica); pintado en `index.html` (`renderCentro`).
+
+## 4. Matriz perfil–módulo
+
+| Módulo | Gerente | Analista |
+|---|---|---|
+| Centro de Dirección | Lectura principal | Vista de detalle y evidencia |
+| Revisión Diaria | Excepciones y decisiones | Captura, validación, desviaciones, tendencia |
+| Tráfico y Conversión | Prioridades de crecimiento | Diagnóstico por fuente, dispositivo y embudo |
+| Comercial | Categorías y productos a impulsar | Evidencia cuantitativa, ADAC |
+| Demanda | Riesgos de disponibilidad y recurrencia | Negados, búsquedas, recurrentes |
+| Acciones | Pendientes, vencidas, bloqueadas | Seguimiento, antes y después |
+
+Quién detecta, analiza, decide, ejecuta y valida: con los campos actuales (origen, responsable, estatus, compromiso, resultado) se distingue **origen** (quien detecta: la herramienta) y **responsable** (quien ejecuta o da seguimiento). Decide y valida no tienen campo propio; **limitación documentada, sin agregar campos**. Un hallazgo no se asigna al Analista solo por haberlo detectado.
+
+## 5. Indicadores y fórmulas revisadas
+
+Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
+
+## 6. Auditoría de seguridad (con lo que el código hace de verdad)
+
+- **No hay seguridad por roles.** El perfil Gerente/Analista solo filtra la vista; el acceso es una **clave compartida** que autoriza el dispositivo (RPC `tablero_es_dispositivo_autorizado`). Cualquier persona con la clave ve ambos perfiles. Está dicho en pantalla.
+- Las claves del repositorio público son la **clave anónima de Supabase** (rol `anon`, pública por diseño; los datos los protege RLS). Los tokens de Turso viven solo como secretos del Worker, no en el repo.
+- Preferencias del perfil, nombre y «hecho» de Hoy se guardan en `localStorage` del navegador; no contienen datos de clientes.
+- Los enlaces que publican las herramientas se validan contra una lista (`herramientas/*.html#vista=…`); un enlace externo no se pinta (prueba incluida).
+- Pendiente de decisión del propietario (no se tocó infraestructura): rotar la clave compartida, y valorar autorización real por usuario si se necesita separar perfiles.
+
+## 7. Pruebas
+
+Ver el informe de la sesión. Nuevas: `calculo-centro.js` (21 comprobaciones numéricas) y `navegador/centro-direccion.js` (bloques A–E, estados sin nube/vacío, enlace seguro, nivel Analista, sin errores y sin desborde propio a 1280, 390 y 320 px). Ambas están en `ejecutar.sh`.
+
+## 8. Limitaciones conocidas
+
+- El Centro **no proyecta**: la proyección de cierre, la descomposición pedidos × ticket y las metas mensuales siguen en Revisión Diaria y Comercial, porque no se publican en el resumen compartido. Mostrarlas aquí exigiría que esas herramientas las publiquen (cambio futuro, sin nuevas capturas).
+- Los hallazgos no traen impacto en pesos uniforme, por eso la priorización es cualitativa; no hay persistencia (cuántos días lleva un hallazgo) porque el resumen guarda solo el último corte.
+- Sin la clave compartida o sin nube, el Centro lo indica y no muestra cifras.
+- A 320 px el portal ya tenía ~11 px de desborde horizontal por otros bloques (anterior a este cambio); el Centro no lo aumenta.
+- No validado con datos reales ni con la clave de producción desde este entorno; las pruebas usan datos simulados en el navegador.
+- Fuera de este alcance y **no implementado**: demás mejoras detalladas del encargo para Revisión Diaria (descomposición adicional), Tráfico (ingresos por sesión por fuente), Comercial (contribución por categoría ampliada) y Demanda (tres bloques separados), y vista de acciones por rol. Quedan como siguientes pasos; varias ya existen en parte (ver sección 1).
+
+## 9. Archivos
+
+Nuevos: `herramientas/centro-calculo.js`, `docs/AOGD/evolucion_integral.md`, `.claude/skills/verificacion-tableros/calculo-centro.js`, `.claude/skills/verificacion-tableros/navegador/centro-direccion.js`.
+Modificados: `index.html`, `herramientas/tailwind.css`, `.claude/skills/verificacion-tableros/ejecutar.sh`.
+
+## 10. Conservado, corregido, mejorado
+
+- Conservado: los cinco tableros, Promociones, Calendario, identificadores, importaciones y exportaciones, datos y esquema (cero cambios de datos).
+- Corregido: acciones canceladas contadas como abiertas en el portal; resultado de la acción no disponible para el portal.
+- Mejorado: lectura ejecutiva integrada (Centro de Dirección) y navegación contextual a cada herramienta de origen.
