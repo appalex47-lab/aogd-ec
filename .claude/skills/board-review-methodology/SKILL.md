@@ -75,3 +75,7 @@ Pestañas actuales en orden: Hoy, Resumen, Resultados, Por mes, Ofertas de produ
 2. Reportar por interacción: fricción, causa y propuesta, sin editar archivos protegidos.
 3. Inventariar los elementos que los verificadores usan (ids, funciones, textos) y los formatos de respaldo, y marcar lo que debe quedar intacto.
 4. Entregar un orden de implementación por riesgo (primero lo que no toca lógica) y esperar aprobación.
+
+## Promociones: dos mediciones, un tablero
+
+`Promociones.html` separa por sección lo que se mide distinto: **Banners y espacios** (venta del canal Web o App contra los 28 días previos; vistas Hoy, Resultados, Por mes y Registro), **Ofertas de producto** (unidades por día por SKU contra los días previos y el año pasado) y **Resumen**, que las pone lado a lado sin sumarlas. Cada sección trae una nota de una línea con su método (`SECCIONES` en el HTML). Una vista nueva se asigna a una sola sección; si necesita datos de las dos, va en el Resumen.

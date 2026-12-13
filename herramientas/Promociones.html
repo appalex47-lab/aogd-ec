@@ -12,12 +12,12 @@
     <script src="accesibilidad.js"></script>
     <script src="filtros-movil.js"></script>
     <script src="glosario.js"></script>
-    <script src="formato.js?v=202612120530"></script>
+    <script src="formato.js?v=202612130632"></script>
     <script src="seguimiento.js"></script>
-    <script src="promociones-calculo.js?v=202612120530"></script>
-    <script src="ofertas-calculo.js?v=202612120530"></script>
-    <script src="calendario-calculo.js?v=202612120530"></script>
-    <script src="resumen-calculo.js?v=202612120530"></script>
+    <script src="promociones-calculo.js?v=202612130632"></script>
+    <script src="ofertas-calculo.js?v=202612130632"></script>
+    <script src="calendario-calculo.js?v=202612130632"></script>
+    <script src="resumen-calculo.js?v=202612130632"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -51,14 +51,16 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Promociones onsite</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Banners, espacios del sitio y productos en oferta: qué corre, dónde y si movió la venta.</p>
+                    <p class="text-xs text-slate-500 hidden sm:block">Dos mediciones separadas: los banners y espacios del sitio, y los productos en oferta.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 max-sm:w-full"><button type="button" id="btn-demo" class="inline-flex items-center px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Ver con datos de ejemplo</button>
                                 <a href="Acciones.html" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Abrir Acciones</a></div>
             </div>
-            <nav role="tablist" aria-label="Vistas" id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-1"></nav>
+            <nav role="tablist" aria-label="Secciones" id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-1"></nav>
+            <nav role="tablist" aria-label="Vistas de banners y espacios" id="subtabs" class="hidden flex gap-1 overflow-x-auto no-scrollbar border-t border-slate-100 pt-1"></nav>
         </div>
     </header>
+    <p id="seccion-nota" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 -mb-2 text-xs text-slate-600"></p>
 
     <main id="main" role="tabpanel" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-20 space-y-5"></main>
 
@@ -135,18 +137,31 @@
         const c = { rojo: 'border-rose-200 bg-white', verde: 'border-emerald-200 bg-white', ambar: 'border-amber-200 bg-white' }[tono] || 'border-slate-200 bg-white';
         return `<div class="rounded-lg border ${c} p-4 min-w-0"><div class="text-xs font-bold text-slate-600">${esc(titulo)}</div><div class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 num-tabular">${valor}</div><div class="mt-1 text-xs text-slate-600 break-words">${sub}</div></div>`;
     }
+    // Dos mediciones que no se mezclan: banners y espacios (venta del canal, Web y App) y ofertas de producto (unidades por SKU). El Resumen las pone lado a lado.
+    const SECCIONES = [
+        ['resumen', 'Resumen', ['resumen'], 'Junta las dos mediciones lado a lado. No se suman: banners y ofertas comparten venta y contarlas juntas la duplicaría.'],
+        ['banners', 'Banners y espacios', ['hoy', 'resultados', 'mes', 'registro'], 'Se mide la venta del canal (Web o App) durante la vigencia contra los 28 días previos, ajustada por día de la semana. No distingue productos.'],
+        ['ofertas', 'Ofertas de producto', ['ofertas'], 'Se mide cada producto: unidades por día de la oferta contra los mismos días justo antes y contra el año pasado. No mide banners.']];
+    const NOMBRE_VISTA = { hoy: 'Hoy', resumen: 'Resumen', resultados: 'Resultados', mes: 'Por mes', ofertas: 'Ofertas de producto', registro: 'Registro' };
+    const seccionDe = v => (SECCIONES.find(x => x[2].includes(v)) || SECCIONES[1])[0];
+    const clsTab = act => `shrink-0 px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${act ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`;
     function renderTabs() {
-        const t = document.getElementById('tabs');
-        t.innerHTML = VISTAS.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${S.vista === k}" aria-controls="main" tabindex="${S.vista === k ? 0 : -1}" onclick="irVista('${k}')" class="shrink-0 px-3 py-2 text-sm font-bold whitespace-nowrap border-b-2 ${S.vista === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${n}</button>`).join('');
-        document.getElementById('main').setAttribute('aria-labelledby', 'tab-' + S.vista);
+        const sec = seccionDe(S.vista), t = document.getElementById('tabs'), st = document.getElementById('subtabs');
+        t.innerHTML = SECCIONES.map(([id, n, vs]) => { const act = id === sec, idb = vs.length === 1 ? vs[0] : id; return `<button role="tab" id="tab-${idb}" aria-selected="${act}" ${vs.length === 1 ? 'aria-controls="main"' : ''} tabindex="${act ? 0 : -1}" onclick="irSeccion('${id}')" class="${clsTab(act)}">${n}</button>`; }).join('');
+        const vs = SECCIONES.find(x => x[0] === sec)[2];
+        st.classList.toggle('hidden', vs.length < 2);
+        st.innerHTML = vs.length < 2 ? '' : vs.map(k => `<button role="tab" id="tab-${k}" aria-selected="${S.vista === k}" aria-controls="main" tabindex="${S.vista === k ? 0 : -1}" onclick="irVista('${k}')" class="${clsTab(S.vista === k)}">${NOMBRE_VISTA[k]}</button>`).join('');
+        document.getElementById('seccion-nota').textContent = SECCIONES.find(x => x[0] === sec)[3];
+        document.getElementById('main').setAttribute('aria-labelledby', 'tab-' + (vs.length < 2 ? vs[0] : S.vista));
     }
+    function irSeccion(id) { const x = SECCIONES.find(v => v[0] === id); irVista(id === 'banners' ? (S.ultBanner || 'hoy') : x[2][0]); }
     document.addEventListener('keydown', e => {
         const t = e.target; if (!t || t.getAttribute('role') !== 'tab') return;
-        const ks = VISTAS.map(v => v[0]); let i = ks.indexOf(S.vista);
-        if (e.key === 'ArrowRight') i = (i + 1) % ks.length; else if (e.key === 'ArrowLeft') i = (i - 1 + ks.length) % ks.length; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = ks.length - 1; else return;
-        e.preventDefault(); irVista(ks[i]); const n = document.getElementById('tab-' + ks[i]); if (n) n.focus();
+        const bs = [...t.parentElement.querySelectorAll('[role=tab]')]; let i = bs.indexOf(t);
+        if (e.key === 'ArrowRight') i = (i + 1) % bs.length; else if (e.key === 'ArrowLeft') i = (i - 1 + bs.length) % bs.length; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = bs.length - 1; else return;
+        e.preventDefault(); const dest = bs[i], hacia = dest.id; dest.click(); const n = document.getElementById(hacia); if (n) n.focus();
     });
-    function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
+    function irVista(v) { if (v !== 'registro') S.imgTmp = ''; S.vista = v; if (seccionDe(v) === 'banners') S.ultBanner = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
     function avisoDemo() { return S.demo ? `<div role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3"><div class="text-xs text-amber-900 max-w-3xl"><strong>Datos de ejemplo.</strong> Todo es inventado y no se guarda. <details class="inline"><summary class="inline cursor-pointer underline">Más</summary> Puedes registrar, editar, filtrar e importar el CSV de ejemplo para practicar; nada se mezcla con los datos reales.</details></div><span class="flex flex-wrap gap-2"><button type="button" onclick="descargarCsvEjemplo()" class="px-3 py-2 rounded-lg border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">Descargar CSV de GA4 de ejemplo</button><button type="button" onclick="salirDemo()" class="px-3 py-2 rounded-lg bg-amber-900 text-white text-xs font-bold hover:bg-amber-800">Salir del ejemplo</button></span></div>` : ''; }
     function render() { renderTabs(); const bd = document.getElementById('btn-demo'); if (bd) { bd.textContent = S.demo ? 'Salir del ejemplo' : 'Ver con datos de ejemplo'; bd.onclick = S.demo ? salirDemo : entrarDemo; } const m = document.getElementById('main'); m.innerHTML = avisoDemo() + (S.vista === 'resumen' ? (window.vistaResumen ? vistaResumen() : '') : S.vista === 'resultados' ? vistaResultados() : S.vista === 'mes' ? vistaMes() : S.vista === 'ofertas' ? vistaOfertas() : S.vista === 'registro' ? vistaRegistro() : vistaHoy()); if (S.vista === 'registro') vistaPreviaImg(); if (S.vista === 'ofertas' || S.vista === 'resumen') ofertasAlRender(); if (S.vista === 'resumen' && window.resumenAlRender) resumenAlRender(); }
 
@@ -640,7 +655,7 @@
         document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.promosOk && !S.demo && !S.editando && !NUBE.timer && !NUBE.guardando) { try { await cargarEstadoNube(); guardarCacheLocal(); await ofertasCargarNube(); await cargarDatos(); render(); cargarImagenes(); } catch (e) { console.error(e); } } });
     });
     </script>
-    <script src="promociones-ofertas.js?v=202612120530"></script>
-    <script src="promociones-resumen.js?v=202612120530"></script>
+    <script src="promociones-ofertas.js?v=202612130632"></script>
+    <script src="promociones-resumen.js?v=202612130632"></script>
 </body>
 </html>
