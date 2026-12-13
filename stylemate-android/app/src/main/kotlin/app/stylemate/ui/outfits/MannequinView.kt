@@ -101,6 +101,7 @@ private fun cropToContent(src: Bitmap): Bitmap {
 fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set<String>, figure: FigureSpec, onFigure: (FigureSpec) -> Unit, modifier: Modifier = Modifier) {
     var customize by remember { mutableStateOf(false) }
     var showOuter by remember { mutableStateOf(true) }
+    val sleeveMap = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     val plan = remember(pieces, showOuter, cutouts) { MannequinLayout.plan(pieces, hasCutout = { it.id in cutouts }, showOuterwear = showOuter, allowPhotos = true) }
     val hasOuter = pieces.any { it.role == Role.OUTERWEAR }
     val withBackground = plan.placed.count { !it.procedural && it.piece.id !in cutouts }
@@ -108,10 +109,13 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
     Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(0.72f).aspectRatio(1f / MannequinLayout.HEIGHT)) {
             val w = maxWidth; val h = maxHeight
-            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure) }
+            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure, sleeveMap) }
             plan.placed.filter { !it.procedural }.forEach { pl ->
                 val s = pl.slot
                 val bmp = rememberCropped(thumbs[pl.piece.id], pl.piece.id in cutouts)
+                if (bmp != null && pl.piece.id in cutouts && (pl.piece.role == Role.TOP || pl.piece.role == Role.OUTERWEAR || pl.piece.role == Role.FULL_BODY)) {
+                    LaunchedEffect(bmp) { sleeveMap[pl.piece.id] = withContext(Dispatchers.Default) { sleeveLevel(bmp) } }
+                }
                 // Un zapato visto de lado (más ancho que alto) se dibuja como par, uno en cada pie, ambos en la misma dirección.
                 val singleShoe = bmp != null && pl.piece.role == Role.FOOTWEAR && pl.piece.id in cutouts && bmp.width.toFloat() / bmp.height >= 1.4f
                 if (bmp != null && singleShoe) {
@@ -165,6 +169,19 @@ private fun shade(c: Color, k: Float) = Color(c.red * k, c.green * k, c.blue * k
 
 
 
+/** Mide en la foto recortada si las mangas llegan abajo (2), son cortas (1): compara el ancho de la prenda a 30 % y a 72 % de su alto. */
+private fun sleeveLevel(bmp: androidx.compose.ui.graphics.ImageBitmap): Int {
+    val w = bmp.width; val h = bmp.height
+    val px = IntArray(w * h); bmp.readPixels(px)
+    fun widthAt(y: Int): Int {
+        var l = -1; var r = -1
+        for (x in 0 until w) if ((px[y * w + x] ushr 24) > 40) { if (l < 0) l = x; r = x }
+        return if (l < 0) 0 else r - l + 1
+    }
+    val mid = widthAt((h * 0.30).toInt().coerceIn(0, h - 1)); val low = widthAt((h * 0.72).toInt().coerceIn(0, h - 1))
+    return if (mid == 0 || low >= mid * 0.84) 2 else 1
+}
+
 private val SLEEVELESS = setOf("TANK", "PUFFER_VEST", "VEST_DRESS", "VEST_KNIT", "TOP_CROP_NONE")
 private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "POLO", "HENLEY", "BLOUSE", "BODYSUIT", "TOP_CROP")
 
@@ -172,7 +189,8 @@ private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "PO
  * "Tela" bajo cada prenda, del color de la prenda: cubre el cuerpo donde la prenda debe cubrir (tronco hasta el largo de la prenda,
  * mangas, piernas hasta el dobladillo), para que el outfit se vea completo y no asome la piel por los huecos de una foto plana.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec, sleeves: Map<String, Int>) {
+    val hasOuter = placed.any { it.piece.role == Role.OUTERWEAR }
     val u = size.width
     val g = FigureGeometry.of(spec.body)
     val cx = 0.5f; val sh = g.shoulderHalf; val wa = g.waistHalf; val hp = g.hipHalf; val nk = g.neckHalf
@@ -188,15 +206,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
             // Tronco hasta el largo de la prenda (más allá de la cadera, el vuelo crece un poco).
             val torso = Path().apply {
                 moveTo((cx - nk) * u, 0.45f * u)
-                quadraticBezierTo((cx - sh * 0.72f) * u, 0.455f * u, (cx - sh) * u, 0.53f * u)
-                cubicTo((cx - sh + 0.004f) * u, 0.68f * u, (cx - wa - 0.004f) * u, 0.74f * u, (cx - wa - 0.012f) * u, 0.88f * u)
+                quadraticBezierTo((cx - sh * 0.7f) * u, 0.475f * u, (cx - sh + 0.02f) * u, 0.585f * u)
+                cubicTo((cx - sh + 0.014f) * u, 0.68f * u, (cx - wa - 0.004f) * u, 0.74f * u, (cx - wa - 0.012f) * u, 0.88f * u)
                 cubicTo((cx - wa - 0.012f) * u, 0.98f * u, (cx - hp - 0.012f) * u, 1.00f * u, (cx - hp - 0.012f) * u, 1.12f * u)
                 lineTo((cx - hp - 0.012f - (hem - 1.12f).coerceAtLeast(0f) * 0.10f) * u, hem * u)
                 lineTo((cx + hp + 0.012f + (hem - 1.12f).coerceAtLeast(0f) * 0.10f) * u, hem * u)
                 lineTo((cx + hp + 0.012f) * u, 1.12f * u)
                 cubicTo((cx + hp + 0.012f) * u, 1.00f * u, (cx + wa + 0.012f) * u, 0.98f * u, (cx + wa + 0.012f) * u, 0.88f * u)
-                cubicTo((cx + wa + 0.004f) * u, 0.74f * u, (cx + sh - 0.004f) * u, 0.68f * u, (cx + sh) * u, 0.53f * u)
-                quadraticBezierTo((cx + sh * 0.72f) * u, 0.455f * u, (cx + nk) * u, 0.45f * u)
+                cubicTo((cx + wa + 0.004f) * u, 0.74f * u, (cx + sh - 0.014f) * u, 0.68f * u, (cx + sh - 0.02f) * u, 0.585f * u)
+                quadraticBezierTo((cx + sh * 0.7f) * u, 0.475f * u, (cx + nk) * u, 0.45f * u)
                 close()
             }
             clipRect(top = 0f, bottom = hem * u) { drawPath(torso, col) }
@@ -204,14 +222,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
             val sub = piece.subcategory
             val sleeve = when {
                 sub in SLEEVELESS -> 0
+                covers == Role.TOP && hasOuter -> 0                       // la chamarra ya cubre los brazos
+                sleeves[piece.id] != null -> sleeves.getValue(piece.id)   // medido sobre la propia foto recortada
                 covers == Role.TOP && sub in SHORT_SLEEVE -> 1
                 else -> 2
             }
             if (sleeve > 0) for (side in listOf(-1f, 1f)) {
                 val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
                 val upperEnd = if (sleeve == 1) 0.74f else 0.88f
-                val t = (upperEnd - 0.55f) / (0.88f - 0.55f)
-                drawLine(col, p(sx, 0.55f), p(lerp(sx, ex, t), upperEnd), strokeWidth = (g.upperArm + 0.028f) * u, cap = StrokeCap.Round)
+                val t = (upperEnd - 0.62f) / (0.88f - 0.62f)
+                drawLine(col, p(sx, 0.62f), p(lerp(sx, ex, t), upperEnd), strokeWidth = (g.upperArm + 0.028f) * u, cap = StrokeCap.Round)
                 if (sleeve == 2) drawLine(col, p(ex, 0.88f), p(wx, 1.14f), strokeWidth = (g.foreArm + 0.024f) * u, cap = StrokeCap.Round)
             }
         }
@@ -340,8 +360,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Si
     // Brazos: brazo y antebrazo con codo, mano al final
     for (side in listOf(-1f, 1f)) {
         val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
-        drawLine(edge, p(sx, 0.55f), p(ex, 0.88f), strokeWidth = g.upperArm * u + 2f, cap = StrokeCap.Round)
-        drawLine(skin, p(sx, 0.55f), p(ex, 0.88f), strokeWidth = g.upperArm * u, cap = StrokeCap.Round)
+        drawLine(edge, p(sx, 0.58f), p(ex, 0.88f), strokeWidth = g.upperArm * u + 2f, cap = StrokeCap.Round)
+        drawLine(skin, p(sx, 0.58f), p(ex, 0.88f), strokeWidth = g.upperArm * u, cap = StrokeCap.Round)
         drawLine(edge, p(ex, 0.88f), p(wx, 1.16f), strokeWidth = g.foreArm * u + 2f, cap = StrokeCap.Round)
         drawLine(skin, p(ex, 0.88f), p(wx, 1.16f), strokeWidth = g.foreArm * u, cap = StrokeCap.Round)
         drawOval(skin, p(wx - 0.032f, 1.15f), Size(0.064f * u, 0.095f * u))
@@ -351,14 +371,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Si
     fill(path { f ->
         val l = { d: Float -> f(cx - d) }; val r = { d: Float -> f(cx + d) }
         moveTo(l(nk), f(0.45f))
-        quadraticBezierTo(l(sh * 0.72f), f(0.455f), l(sh), f(0.53f))
+        quadraticBezierTo(l(sh * 0.72f), f(0.465f), l(sh), f(0.555f))
         cubicTo(l(sh - 0.006f), f(0.68f), l(wa + 0.012f), f(0.74f), l(wa), f(0.88f))
         cubicTo(l(wa), f(0.98f), l(hp), f(1.00f), l(hp), f(1.12f))
         lineTo(f(cx), f(1.18f))
         lineTo(r(hp), f(1.12f))
         cubicTo(r(hp), f(1.00f), r(wa), f(0.98f), r(wa), f(0.88f))
-        cubicTo(r(wa + 0.012f), f(0.74f), r(sh - 0.006f), f(0.68f), r(sh), f(0.53f))
-        quadraticBezierTo(r(sh * 0.72f), f(0.455f), r(nk), f(0.45f))
+        cubicTo(r(wa + 0.012f), f(0.74f), r(sh - 0.006f), f(0.68f), r(sh), f(0.555f))
+        quadraticBezierTo(r(sh * 0.72f), f(0.465f), r(nk), f(0.45f))
         close()
     })
 

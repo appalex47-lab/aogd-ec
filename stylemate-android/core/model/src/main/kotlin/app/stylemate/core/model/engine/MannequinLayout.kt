@@ -121,8 +121,10 @@ object MannequinLayout {
         val hasBelt = pieces.any { it.role == Role.ACCESSORY && it.accessory == AccessoryCategory.BELT }
         val placed = mutableListOf<Placed>()
         val strip = mutableListOf<Piece>()
+        val outerOn = showOuterwear && pieces.any { it.role == Role.OUTERWEAR }
         for (p in pieces) {
-            val s = slotFor(p, tuckTop = hasBelt)
+            // Con capa exterior, lo que va debajo se angosta y baja un poco para que sus hombros no asomen por encima de la chamarra.
+            val s = slotFor(p, tuckTop = hasBelt)?.let { if (outerOn && p.role == Role.TOP) it.copy(x = 0.26f, w = 0.48f, y = it.y + 0.03f, h = it.h - 0.03f) else it }
             val isAcc = p.role == Role.ACCESSORY
             val procedural = isAcc && s != null && (p.accessory in alwaysDrawn || !hasCutout(p))
             val drawable = s != null && (isAcc || hasCutout(p) || allowPhotos)

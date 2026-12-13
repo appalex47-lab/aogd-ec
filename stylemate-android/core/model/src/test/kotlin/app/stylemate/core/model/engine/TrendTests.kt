@@ -260,3 +260,14 @@ class FigureTest {
         assertEquals(FigurePalette.skin.lastIndex, FigureCodec.decode("NEUTRAL|99|SHORT|1").skin)
     }
 }
+
+class MannequinUnderOuterTest {
+    @Test fun `con chamarra la parte de arriba se angosta para que sus hombros no asomen`() {
+        val shirt = top("t", "DRESS_SHIRT", C.WHITE); val jacket = outer("o", "BOMBER", C.BLUE)
+        val with = MannequinLayout.plan(listOf(shirt, jacket), { true }).placed.single { it.piece.id == "t" }.slot
+        val without = MannequinLayout.plan(listOf(shirt), { true }).placed.single { it.piece.id == "t" }.slot
+        val hidden = MannequinLayout.plan(listOf(shirt, jacket), { true }, showOuterwear = false).placed.single { it.piece.id == "t" }.slot
+        assertTrue(with.w < without.w && with.y > without.y)
+        assertEquals(without.w, hidden.w, 1e-4f)   // sin la chamarra visible, la camisa se ve completa
+    }
+}
