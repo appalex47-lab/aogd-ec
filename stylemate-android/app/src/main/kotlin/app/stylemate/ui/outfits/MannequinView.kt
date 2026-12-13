@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
 import app.stylemate.core.model.AccessoryCategory
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -107,7 +108,7 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
     Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(0.72f).aspectRatio(1f / MannequinLayout.HEIGHT)) {
             val w = maxWidth; val h = maxHeight
-            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure) }
+            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure) }
             plan.placed.filter { !it.procedural }.forEach { pl ->
                 val s = pl.slot
                 val bmp = rememberCropped(thumbs[pl.piece.id], pl.piece.id in cutouts)
@@ -163,6 +164,85 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
 private fun shade(c: Color, k: Float) = Color(c.red * k, c.green * k, c.blue * k, 1f)
 
 
+
+private val SLEEVELESS = setOf("TANK", "PUFFER_VEST", "VEST_DRESS", "VEST_KNIT", "TOP_CROP_NONE")
+private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "POLO", "HENLEY", "BLOUSE", "BODYSUIT", "TOP_CROP")
+
+/**
+ * "Tela" bajo cada prenda, del color de la prenda: cubre el cuerpo donde la prenda debe cubrir (tronco hasta el largo de la prenda,
+ * mangas, piernas hasta el dobladillo), para que el outfit se vea completo y no asome la piel por los huecos de una foto plana.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec) {
+    val u = size.width
+    val g = FigureGeometry.of(spec.body)
+    val cx = 0.5f; val sh = g.shoulderHalf; val wa = g.waistHalf; val hp = g.hipHalf; val nk = g.neckHalf
+    fun p(x: Float, y: Float) = Offset(x * u, y * u)
+    fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+    for (pl in placed) {
+        val piece = pl.piece
+        val rgb = piece.rgb ?: continue
+        val col = shade(Color(0xFF000000.toInt() or rgb), 0.94f)
+        val hem = pl.slot.bottom
+        val covers = piece.role
+        if (covers == Role.TOP || covers == Role.OUTERWEAR || covers == Role.FULL_BODY) {
+            // Tronco hasta el largo de la prenda (más allá de la cadera, el vuelo crece un poco).
+            val torso = Path().apply {
+                moveTo((cx - nk) * u, 0.45f * u)
+                quadraticBezierTo((cx - sh * 0.72f) * u, 0.455f * u, (cx - sh) * u, 0.53f * u)
+                cubicTo((cx - sh + 0.004f) * u, 0.68f * u, (cx - wa - 0.004f) * u, 0.74f * u, (cx - wa - 0.012f) * u, 0.88f * u)
+                cubicTo((cx - wa - 0.012f) * u, 0.98f * u, (cx - hp - 0.012f) * u, 1.00f * u, (cx - hp - 0.012f) * u, 1.12f * u)
+                lineTo((cx - hp - 0.012f - (hem - 1.12f).coerceAtLeast(0f) * 0.10f) * u, hem * u)
+                lineTo((cx + hp + 0.012f + (hem - 1.12f).coerceAtLeast(0f) * 0.10f) * u, hem * u)
+                lineTo((cx + hp + 0.012f) * u, 1.12f * u)
+                cubicTo((cx + hp + 0.012f) * u, 1.00f * u, (cx + wa + 0.012f) * u, 0.98f * u, (cx + wa + 0.012f) * u, 0.88f * u)
+                cubicTo((cx + wa + 0.004f) * u, 0.74f * u, (cx + sh - 0.004f) * u, 0.68f * u, (cx + sh) * u, 0.53f * u)
+                quadraticBezierTo((cx + sh * 0.72f) * u, 0.455f * u, (cx + nk) * u, 0.45f * u)
+                close()
+            }
+            clipRect(top = 0f, bottom = hem * u) { drawPath(torso, col) }
+            // Mangas: largas hasta la muñeca, cortas hasta medio brazo, sin mangas ninguna.
+            val sub = piece.subcategory
+            val sleeve = when {
+                sub in SLEEVELESS -> 0
+                covers == Role.TOP && sub in SHORT_SLEEVE -> 1
+                else -> 2
+            }
+            if (sleeve > 0) for (side in listOf(-1f, 1f)) {
+                val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
+                val upperEnd = if (sleeve == 1) 0.74f else 0.88f
+                val t = (upperEnd - 0.55f) / (0.88f - 0.55f)
+                drawLine(col, p(sx, 0.55f), p(lerp(sx, ex, t), upperEnd), strokeWidth = (g.upperArm + 0.028f) * u, cap = StrokeCap.Round)
+                if (sleeve == 2) drawLine(col, p(ex, 0.88f), p(wx, 1.14f), strokeWidth = (g.foreArm + 0.024f) * u, cap = StrokeCap.Round)
+            }
+        }
+        if (covers == Role.BOTTOM || covers == Role.FULL_BODY) {
+            val skirtLike = piece.has("skirt") || (covers == Role.FULL_BODY && hem < 1.95f)
+            val top = 0.93f
+            if (skirtLike) {
+                val flare = ((hem - 1.1f) * 0.10f).coerceAtLeast(0f)
+                val sk = Path().apply {
+                    moveTo((cx - wa - 0.012f) * u, top * u); lineTo((cx + wa + 0.012f) * u, top * u)
+                    lineTo((cx + hp + 0.02f + flare) * u, hem * u); lineTo((cx - hp - 0.02f - flare) * u, hem * u); close()
+                }
+                drawPath(sk, col)
+            } else if (piece.has("shorts") || covers == Role.BOTTOM || hem > 1.95f) {
+                // Cada pierna como un tubo que se afina; llega hasta el dobladillo (tobillo en pantalón largo).
+                for (side in listOf(-1f, 1f)) {
+                    fun x(d: Float) = cx + side * d
+                    val leg = Path().apply {
+                        moveTo(x(0.0f) * u, top * u)
+                        lineTo(x(hp + 0.016f) * u, top * u)
+                        cubicTo(x(hp + 0.018f) * u, 1.40f * u, x(g.thigh * 0.62f + 0.016f) * u, 1.52f * u, x(g.calf + 0.075f) * u, 1.66f * u)
+                        lineTo(x(g.calf + 0.078f) * u, 2.04f * u); lineTo(x(0.018f) * u, 2.04f * u)
+                        lineTo(x(0.012f) * u, 1.62f * u); lineTo(x(0.0f) * u, 1.20f * u); close()
+                    }
+                    clipRect(top = 0f, bottom = hem * u) { drawPath(leg, col) }
+                }
+            }
+        }
+    }
+}
+
 /** Accesorios dibujados por código con el color de la pieza: se ven puestos aunque no haya foto recortada. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAccessory(piece: Piece, size: Size, spec: FigureSpec) {
     val u = size.width
@@ -180,7 +260,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAccessory(piece
             drawRoundRect(Color(0xFF8C7A1E), p(cx - 0.014f, 0.930f), sz(0.028f, 0.024f), CornerRadius(0.004f * u), style = Stroke(2f))
         }
         AccessoryCategory.WATCH -> {
-            val wx = cx - (g.shoulderHalf + 0.052f)
+            val wx = cx - (g.shoulderHalf + 0.030f)
             drawRoundRect(col, p(wx - 0.034f, 1.11f), sz(0.068f, 0.04f), CornerRadius(0.008f * u))
             drawCircle(Color(0xFFD8D8DC), 0.026f * u, p(wx, 1.13f))
             drawCircle(Color(0xFF26262A), 0.021f * u, p(wx, 1.13f))
@@ -259,7 +339,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFigure(size: Si
 
     // Brazos: brazo y antebrazo con codo, mano al final
     for (side in listOf(-1f, 1f)) {
-        val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.030f); val wx = cx + side * (sh + 0.055f)
+        val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
         drawLine(edge, p(sx, 0.55f), p(ex, 0.88f), strokeWidth = g.upperArm * u + 2f, cap = StrokeCap.Round)
         drawLine(skin, p(sx, 0.55f), p(ex, 0.88f), strokeWidth = g.upperArm * u, cap = StrokeCap.Round)
         drawLine(edge, p(ex, 0.88f), p(wx, 1.16f), strokeWidth = g.foreArm * u + 2f, cap = StrokeCap.Round)
