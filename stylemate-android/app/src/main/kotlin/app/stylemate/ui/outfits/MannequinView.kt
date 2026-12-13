@@ -100,7 +100,9 @@ private fun cropToContent(src: Bitmap): Bitmap {
 @Composable
 fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set<String>, figure: FigureSpec, onFigure: (FigureSpec) -> Unit, modifier: Modifier = Modifier) {
     var customize by remember { mutableStateOf(false) }
-    var showOuter by remember { mutableStateOf(true) }
+    // 0 = cerrada (como la foto), 1 = abierta (se ve la prenda de abajo), 2 = quitada
+    var outerMode by remember { mutableStateOf(1) }
+    val showOuter = outerMode != 2
     val sleeveMap = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     val plan = remember(pieces, showOuter, cutouts) { MannequinLayout.plan(pieces, hasCutout = { it.id in cutouts }, showOuterwear = showOuter, allowPhotos = true) }
     val hasOuter = pieces.any { it.role == Role.OUTERWEAR }
@@ -109,7 +111,7 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
     Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(0.72f).aspectRatio(1f / MannequinLayout.HEIGHT)) {
             val w = maxWidth; val h = maxHeight
-            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure, sleeveMap) }
+            Canvas(Modifier.fillMaxSize()) { drawFigure(size, figure); drawUnderlays(plan.placed.filter { !it.procedural }, size, figure, sleeveMap, openOuter = outerMode == 1) }
             plan.placed.filter { !it.procedural }.forEach { pl ->
                 val s = pl.slot
                 val bmp = rememberCropped(thumbs[pl.piece.id], pl.piece.id in cutouts)
@@ -122,18 +124,19 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
                     Box(Modifier.offset(w * s.x, h * (s.y / MannequinLayout.HEIGHT)).size(w * s.w, h * (s.h / MannequinLayout.HEIGHT)).semantics { contentDescription = pl.piece.name }) {
                         // Puntas hacia afuera (como se para una persona): el pie izquierdo va en espejo y el talón queda junto al tobillo.
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
-                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight().graphicsLayer(scaleX = -1f))
-                            Spacer(Modifier.weight(0.08f))
-                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.46f).fillMaxHeight())
+                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.47f).fillMaxHeight().graphicsLayer(scaleX = -1f))
+                            Spacer(Modifier.weight(0.06f))
+                            Image(bmp, null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter, modifier = Modifier.weight(0.47f).fillMaxHeight())
                         }
                     }
                 } else if (bmp != null) {
+                    val shown = if (outerMode == 1 && pl.piece.role == Role.OUTERWEAR && pl.piece.id in cutouts) remember(bmp) { openFront(bmp) } else bmp
                     // La prenda se acomoda a su zona del cuerpo (largo según el tipo de prenda), estirándose un poco como máximo.
                     // Pantalones y faldas pueden estirarse más a lo largo: tienen que llegar al tobillo (o a su largo) aunque la foto salga ancha.
                     val fit = MannequinLayout.fit(s, bmp.width.toFloat() / bmp.height, maxStretchY = if (pl.piece.role == Role.BOTTOM || pl.piece.role == Role.FULL_BODY) 1.6f else 1.3f)
                     val clip = if (pl.piece.id in cutouts) Modifier else Modifier.clip(RoundedCornerShape(8.dp))
                     Image(
-                        bmp, pl.piece.name, contentScale = ContentScale.FillBounds,
+                        shown, pl.piece.name, contentScale = ContentScale.FillBounds,
                         modifier = Modifier.offset(w * fit.x, h * (fit.y / MannequinLayout.HEIGHT)).size(w * fit.w, h * (fit.h / MannequinLayout.HEIGHT)).then(clip),
                     )
                 } else {
@@ -148,9 +151,11 @@ fun MannequinView(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set
         }
         TextButton(onClick = { customize = !customize }) { Text(if (customize) "Ocultar opciones de la figura" else "Personalizar la figura") }
         if (customize) FigureOptions(figure, onFigure)
-        if (hasOuter) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Text("Mostrar la capa exterior", Modifier.padding(end = 12.dp))
-            Switch(checked = showOuter, onCheckedChange = { showOuter = it })
+        if (hasOuter) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            Text("Capa exterior", Modifier.padding(end = 4.dp))
+            listOf("Cerrada", "Abierta", "Quitada").forEachIndexed { i, label ->
+                FilterChip(selected = outerMode == i, onClick = { outerMode = i }, label = { Text(label) })
+            }
         }
         if (withBackground > 0) Text(
             "$withBackground ${if (withBackground == 1) "prenda se ve" else "prendas se ven"} con su fondo porque no tienen recorte. Corrígelo en Editar prenda › Corregir imagen.",
@@ -182,6 +187,22 @@ private fun sleeveLevel(bmp: androidx.compose.ui.graphics.ImageBitmap): Int {
     return if (mid == 0 || low >= mid * 0.84) 2 else 1
 }
 
+/** Chamarra "abierta": se borra una franja central (con borde suave) para que se vea la prenda de abajo, dejando cuello y frentes. */
+private fun openFront(src: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap {
+    val w = src.width; val h = src.height
+    val px = IntArray(w * h); src.readPixels(px)
+    val half = (w * 0.16f); val feather = (w * 0.03f).coerceAtLeast(1f); val topCut = (h * 0.12f).toInt()
+    for (y in topCut until h) for (x in 0 until w) {
+        val d = kotlin.math.abs(x - w / 2f)
+        if (d < half + feather) {
+            val k = if (d <= half) 0f else ((d - half) / feather)          // 0 = transparente, 1 = intacto
+            val a = ((px[y * w + x] ushr 24) * k).toInt().coerceIn(0, 255)
+            px[y * w + x] = (a shl 24) or (px[y * w + x] and 0xFFFFFF)
+        }
+    }
+    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
 private val SLEEVELESS = setOf("TANK", "PUFFER_VEST", "VEST_DRESS", "VEST_KNIT", "TOP_CROP_NONE")
 private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "POLO", "HENLEY", "BLOUSE", "BODYSUIT", "TOP_CROP")
 
@@ -189,7 +210,7 @@ private val SHORT_SLEEVE = setOf("TSHIRT", "GRAPHIC_TSHIRT", "SPORT_TSHIRT", "PO
  * "Tela" bajo cada prenda, del color de la prenda: cubre el cuerpo donde la prenda debe cubrir (tronco hasta el largo de la prenda,
  * mangas, piernas hasta el dobladillo), para que el outfit se vea completo y no asome la piel por los huecos de una foto plana.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec, sleeves: Map<String, Int>) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(placed: List<MannequinLayout.Placed>, size: Size, spec: FigureSpec, sleeves: Map<String, Int>, openOuter: Boolean = false) {
     val hasOuter = placed.any { it.piece.role == Role.OUTERWEAR }
     val u = size.width
     val g = FigureGeometry.of(spec.body)
@@ -203,6 +224,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
         val hem = pl.slot.bottom
         val covers = piece.role
         if (covers == Role.TOP || covers == Role.OUTERWEAR || covers == Role.FULL_BODY) {
+            val drawTorso = !(covers == Role.OUTERWEAR && openOuter)   // chamarra abierta: el frente se ve la prenda de abajo
             // Tronco hasta el largo de la prenda (más allá de la cadera, el vuelo crece un poco).
             val torso = Path().apply {
                 moveTo((cx - nk) * u, 0.45f * u)
@@ -217,7 +239,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
                 quadraticBezierTo((cx + sh * 0.7f) * u, 0.475f * u, (cx + nk) * u, 0.45f * u)
                 close()
             }
-            clipRect(top = 0f, bottom = hem * u) { drawPath(torso, col) }
+            if (drawTorso) clipRect(top = 0f, bottom = hem * u) { drawPath(torso, col) }
             // Mangas: largas hasta la muñeca, cortas hasta medio brazo, sin mangas ninguna.
             val sub = piece.subcategory
             val sleeve = when {
@@ -230,7 +252,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnderlays(place
                 val sx = cx + side * (sh - 0.012f); val ex = cx + side * (sh + 0.018f); val wx = cx + side * (sh + 0.030f)
                 val upperEnd = if (sleeve == 1) 0.74f else 0.88f
                 val t = (upperEnd - 0.62f) / (0.88f - 0.62f)
-                drawLine(col, p(sx, 0.62f), p(lerp(sx, ex, t), upperEnd), strokeWidth = (g.upperArm + 0.028f) * u, cap = StrokeCap.Round)
+                drawLine(col, p(sx, 0.62f), p(lerp(sx, ex, t), upperEnd), strokeWidth = (g.upperArm + (if (sleeve == 1) 0.010f else 0.028f)) * u, cap = StrokeCap.Round)
                 if (sleeve == 2) drawLine(col, p(ex, 0.88f), p(wx, 1.14f), strokeWidth = (g.foreArm + 0.024f) * u, cap = StrokeCap.Round)
             }
         }

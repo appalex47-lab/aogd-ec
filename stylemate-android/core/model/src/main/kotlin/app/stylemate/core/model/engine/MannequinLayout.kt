@@ -20,7 +20,7 @@ object MannequinLayout {
     private val bottom = Slot(0.29f, 1.02f, 0.42f, 0.98f, z = 1)
     private val fullBody = Slot(0.20f, 0.46f, 0.60f, 1.45f, z = 3)
     private val outer = Slot(0.15f, 0.44f, 0.70f, 0.88f, z = 4)
-    private val footwear = Slot(0.295f, 1.91f, 0.41f, 0.22f, z = 2, alignTop = false)
+    private val footwear = Slot(0.18f, 1.91f, 0.64f, 0.22f, z = 2, alignTop = false)
 
     /** Zona de la pieza, o `null` si no tiene un lugar claro en la figura (va en la tira de accesorios). */
     fun slot(role: Role, accessory: AccessoryCategory? = null): Slot? = when (role) {
