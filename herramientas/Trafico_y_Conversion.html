@@ -835,6 +835,17 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         let ses = 0, ped = 0; (PLAN_CANALES[S.canal] || []).forEach(k => (PLANRD.h[mes][k] || []).forEach(d => { ses += Number(d.sesionesPlan) > 0 ? Number(d.sesionesPlan) : 0; ped += Number(d.pedidosPlan) > 0 ? Number(d.pedidosPlan) : 0; }));
         return ses > 0 ? { ses, ped } : null;
     }
+    // Plan (Revisión Diaria) de los días de la ventana: pedidos y sesiones planeados. Los pedidos del plan son pedidos reales de Comercial,
+    // así que su CR se compara con la conversión REAL, no con la de GA4.
+    function planVentanaRD(ini, fin) {
+        if (!PLANRD.h) return null;
+        let ses = 0, ped = 0, d = new Date(ini + 'T00:00:00Z'); const f1 = new Date(fin + 'T00:00:00Z');
+        for (; d <= f1; d = new Date(d.getTime() + 86400000)) {
+            const f = d.toISOString().slice(0, 10), m = PLANRD.h[f.slice(0, 7)], i = Number(f.slice(8)) - 1; if (!m) continue;
+            (PLAN_CANALES[S.canal] || []).forEach(k => { const x = (m[k] || [])[i]; if (x) { ses += Number(x.sesionesPlan) > 0 ? Number(x.sesionesPlan) : 0; ped += Number(x.pedidosPlan) > 0 ? Number(x.pedidosPlan) : 0; } });
+        }
+        return ses > 0 && ped > 0 ? { ses, ped } : null;
+    }
     function pacingMes() {
         if (!S.mes || !S.corte || !S.corte.startsWith(S.mes)) return null;
         const fin = finMes(S.mes); if (S.corte >= fin) return null;
@@ -1124,40 +1135,42 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const tono = (arr, base) => !base ? ['border-slate-200 bg-white', 'text-slate-600'] : arr.some(a => (a.nivel || a.sev) === 'alta') ? ['border-rose-200 bg-rose-50', 'text-rose-700'] : arr.length ? ['border-amber-300 bg-amber-50', 'text-amber-800'] : ['border-emerald-200 bg-emerald-50', 'text-emerald-700'];
         const una = (arr, estado, delta, dest, paso, mej) => { let [c, t] = tono(arr, total.baseOk); const mejora = total.baseOk && delta !== null && delta !== undefined && delta >= S.config.umbral;
             if (mejora) { c = 'border-emerald-200 bg-emerald-50'; t = 'text-emerald-700'; }
-            const resto = mejora && arr.length ? ` Dentro del total hay ${arr.length} segmento${arr.length === 1 ? '' : 's'} con ${mej.segmento}: se ve en ${dest}.` : '';
-            const boton = total.baseOk && (mejora || arr.length) ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="mt-2 text-xs font-bold text-blue-700 hover:underline">${mejora ? mej.boton : 'Investigar en'} ${dest} →</button>` : '';
+            const resto = mejora && arr.length ? `Dentro del total hay ${arr.length} segmento${arr.length === 1 ? '' : 's'} con ${mej.segmento}: se ve en ${dest}.` : '';
+            const boton = total.baseOk && (mejora || arr.length) ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="text-xs font-bold text-blue-700 hover:underline text-left">${mejora ? mej.boton : 'Investigar'} · ${dest.split(' · ')[0]} →</button>` : '';
             return { borde: c, texto: t, mejora, titulo: total.baseOk ? (mejora ? mej.titulo : estado) : 'Sin base suficiente', resto, boton, n: arr.length }; };
         return {
-            trafico: una(traf, traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1', { titulo: 'Mejora de tráfico, no es crisis', segmento: 'caída de tráfico', boton: 'Ver qué lo impulsa en' }),
-            conversion: una(conv, conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2', { titulo: 'Mejora de conversión, no es fuga', segmento: 'fuga de conversión', boton: 'Ver qué la impulsa en' }) };
+            trafico: una(traf, traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1', { titulo: 'Mejora de tráfico, no es crisis', segmento: 'caída de tráfico', boton: 'Ver qué lo impulsa' }),
+            conversion: una(conv, conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2', { titulo: 'Mejora de conversión, no es fuga', segmento: 'fuga de conversión', boton: 'Ver qué la impulsa' }) };
     }
     // Una casilla de la ecuación: valor, cambio, referencia y (si lo hay) veredicto con su enlace. Es la ÚNICA tarjeta de cada cifra en el Resumen.
-    function casilla(titulo, valor, delta, sub, ver, extra = '') {
+    function casilla(titulo, valor, delta, sub, ver) {
         const borde = ver ? ver.borde : 'border-slate-200 bg-white', col = ver ? ver.texto : 'text-slate-900';
-        return `<div class="rounded-2xl border ${borde} p-3 min-w-0">
-            <div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 break-words">${titulo}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div>
-            <div class="mt-1 text-2xl font-extrabold num-tabular break-words ${ver && ver.mejora ? col : 'text-slate-900'}">${valor}</div>
+        return `<div class="rounded-2xl border ${borde} p-3 min-w-0 flex flex-col">
+            <div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 break-words min-w-0">${titulo}</div>${delta !== null && delta !== undefined ? `<div class="shrink-0 whitespace-nowrap">${chipDelta(delta)}</div>` : ''}</div>
+            <div class="mt-1 text-2xl font-extrabold num-tabular break-words text-slate-900">${valor}</div>
             <div class="mt-0.5 text-xs text-slate-600 break-words">${sub}</div>
-            ${ver ? `<div class="mt-1.5 text-sm font-extrabold ${col} break-words">${ver.titulo}</div>${ver.resto ? `<div class="text-xs text-slate-600 break-words">${ver.resto}</div>` : ''}${ver.boton}` : ''}${extra}</div>`;
+            ${ver ? `<div class="mt-auto pt-2 flex flex-col gap-0.5"><div class="text-sm font-extrabold ${col} break-words">${ver.titulo}</div>${ver.boton}</div>` : ''}</div>`;
     }
     // Resumen · «Cómo vamos»: Sesiones × CR = Pedidos; × Ticket = ingresos. Cada cifra aparece una vez, con su veredicto.
     // Los semáforos de tráfico y conversión son el veredicto de Sesiones y de CR; «Mayor fuga» vive dentro de CR.
     function panelEcuacion(A) {
         const { total, fuga } = A, v = veredictos(A), tk = A.tkTot;
         const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
-        const concentra = (!A.sinEmbudo && fuga) ? `<div class="mt-2 pt-2 border-t border-slate-200/70 text-xs text-slate-600 space-y-0.5">
-                <div class="font-bold text-slate-700">${fuga.bajoTotal ? 'Dónde se concentra la fuga' : 'Fuga solo en un segmento · el total no cae'}</div>
+        // Lo que explica los veredictos va en una banda de ancho completo debajo, para que las cinco casillas midan lo mismo
+        const notas = [v.trafico.resto, v.conversion.resto].filter(Boolean).map(t => `<p class="break-words">${t}</p>`).join('');
+        const concentra = (!A.sinEmbudo && fuga) ? `<div class="space-y-1"><div class="font-bold text-slate-800">${fuga.bajoTotal ? 'Dónde se concentra la fuga' : 'Fuga solo en un segmento · el total no cae'}</div>
                 <div class="break-words">${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.bajoTotal && fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ''}</div>
-                ${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div>` : '';
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-0.5">${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words min-w-0"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div></div>` : '';
+        const banda = (notas || concentra) ? `<div id="ecuacion-detalle" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-2">${notas}${concentra}</div>` : '';
         const cas = [
             casilla('Sesiones', fmtN(total.t.ses), total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, `${fmtN(total.sesDia)} por día · lo normal ${fmtN(total.sesDiaB)}`, v.trafico),
-            casilla('CR sesión → pedido', fmtP(total.cr), total.delta, total.cr !== null && total.crB !== null ? `Lo normal ${fmtP(total.crB)} · ${porMil(total.cr)} pedidos por cada 1,000 sesiones` : 'Sin base suficiente para comparar.', v.conversion, concentra),
+            casilla('CR sesión → pedido · GA4', fmtP(total.cr), total.delta, total.cr !== null && total.crB !== null ? `Lo normal ${fmtP(total.crB)} · ${porMil(total.cr)} pedidos por cada 1,000 sesiones` : 'Sin base suficiente para comparar.', v.conversion),
             casilla('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null, total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)})` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)})`) : 'Sin base suficiente para comparar.', null),
             tkAct !== null ? casilla('Ticket promedio', fmtM(tkAct), tkBase !== null ? deltaRel(tkAct, tkBase) : null, tkBase !== null ? `Lo normal ${fmtM(tkBase)} · ingresos ÷ pedidos` : 'Ingresos ÷ pedidos del archivo', null) : '',
             tk ? casilla('Ingresos en riesgo', A.riesgoTot !== null ? fmtM(A.riesgoTot) : fmtM(0), null, A.riesgoTot !== null ? `Pedidos perdidos × ticket ${fmtM(tk.v)}${tk.src === 'config' ? ' (configurado)' : ''}. Cada alerta mide su segmento; no se suman.` : 'Los pedidos van en línea con lo normal o por encima.', null) : ''
         ].filter(Boolean).join('');
         return `<section id="ecuacion" aria-label="Cómo vamos" class="space-y-2"><h3 class="text-sm font-extrabold text-slate-900">Cómo vamos <span class="text-slate-500 font-normal">· Pedidos = Sesiones × CR · Ingresos = Pedidos × Ticket</span></h3>
-            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 items-start max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cas}</div></section>`;
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cas}</div>${banda}</section>`;
     }
     // Plegable que recuerda si el usuario lo abrió (S.abiertos) y que el PDF abre siempre (clase det-pdf).
     function plegable(id, titulo, cuerpo, sub) {
@@ -1260,8 +1273,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const pf2 = v => v === null ? '—' : v.toFixed(2) + '%';
         // Una sola franja de cuatro cifras. Conversión real y de GA4 sobre las mismas sesiones y fechas; el ticket no se repite (ya está en «Cómo vamos»).
         const celda = (titulo, valor, sub, delta, extra = '') => `<div class="min-w-0"><div class="text-xs text-slate-500">${titulo}</div><div class="flex flex-wrap items-center gap-x-2"><div class="text-xl font-extrabold text-slate-900 num-tabular">${valor}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div><div class="text-xs text-slate-500 break-words">${sub}</div>${extra}</div>`;
-        const celdaConv = (cReal === null || cGA === null) ? '' : `<div id="conv-doble" class="min-w-0"><div class="text-xs text-slate-500">Conv. real (pedidos de Comercial ÷ sesiones)</div><div class="text-xl font-extrabold text-emerald-700 num-tabular" data-conv="real">${pf2(cReal)}</div>
-                <div class="text-xs text-slate-500 num-tabular">${fmtN(act.ped)} pedidos ÷ ${fmtN(sesA)} sesiones</div>
+        const cRealB = b.pps === null ? null : b.pps * 100, dReal = cRealB === null || !cRealB ? null : (cReal - cRealB) / cRealB * 100;
+        const pl = planVentanaRD(V.ini, V.fin), cPlan = pl ? pl.ped / pl.ses * 100 : null, difPlan = cPlan !== null && cReal !== null ? cReal - cPlan : null;
+        const celdaConv = (cReal === null || cGA === null) ? '' : `<div id="conv-doble" class="min-w-0"><div class="text-xs text-slate-500">Conv. real (pedidos de Comercial ÷ sesiones)</div>
+                <div class="flex flex-wrap items-center gap-x-2"><div class="text-xl font-extrabold text-emerald-700 num-tabular" data-conv="real">${pf2(cReal)}</div>${dReal !== null ? chipDelta(dReal) : ''}</div>
+                <div class="text-xs text-slate-500 num-tabular">${cRealB !== null ? `Lo normal ${pf2(cRealB)} · ` : ''}${fmtN(act.ped)} pedidos ÷ ${fmtN(sesA)} sesiones</div>
+                ${difPlan !== null ? `<div class="text-xs font-bold num-tabular ${difPlan >= 0 ? 'text-emerald-700' : 'text-rose-700'}" data-conv="meta">Meta (Revisión Diaria): ${pf2(cPlan)} · vas ${Math.abs(difPlan).toFixed(2)} pp ${difPlan >= 0 ? 'arriba' : 'abajo'}</div>` : ''}
                 <div class="mt-1 text-xs text-slate-600">Conv. GA4 <b class="text-amber-700 num-tabular" data-conv="ga4">${pf2(cGA)}</b> (${fmtN(pedGA)} compras de GA4)</div>
                 <div class="text-xs ${fuera ? 'text-rose-700 font-bold' : 'text-slate-500'}">${difPed === null ? '' : `GA4 cuenta ${difPed >= 0 ? '+' : '−'}${Math.abs(difPed).toFixed(1)}% pedidos · ${fuera ? 'revisar medición' : 'dentro de la tolerancia de ' + tolC + '%'}`}</div></div>`;
         const nota = D.hist ? `Recurrente = cliente con una compra anterior (historial de Comercial desde ${fechaCorta(D.hist)}). Un cliente que no compraba desde antes de esa fecha cuenta como nuevo.` : 'Recurrente = cliente con una compra anterior en Comercial.';
@@ -1272,7 +1289,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 ${celda('Pedidos de clientes recurrentes', fmtP(a.rec, 1), `${fmtN(act.pr)} de ${fmtN(act.pr + act.pn)} pedidos; lo normal: ${fmtP(b.rec, 1)}.`, null, dRec !== null ? `<div class="mt-0.5">${chipPp(dRec)}</div>` : '')}
                 ${celda('Venta de clientes recurrentes', fmtP(a.vrec, 1), `Nuevos: ${$m(act.vn)} · Recurrentes: ${$m(act.vr)}. Lo normal: ${fmtP(b.vrec, 1)}.`, null)}
             </div>
-            <p class="text-xs text-slate-500">La conversión real es la que cuadra con venta y meta: úsala para decidir. La de GA4 sirve para comparar fuentes y dispositivos.</p>
+            <p class="text-xs text-slate-500">La conversión real es la que cuadra con venta y con la meta (que se planeó con pedidos de Comercial): úsala para decidir. La de GA4 cuenta más pedidos y sirve para comparar fuentes, campañas y dispositivos; que GA4 esté arriba de su normal no garantiza que la real cumpla la meta.</p>
             ${lectura ? `<p class="text-xs text-slate-700 leading-relaxed">${lectura}</p>` : ''}
             <p class="text-xs text-slate-500">${nota}</p></div>`;
     }
@@ -1297,13 +1314,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         dibujarGraficoDiario();
         pintarValor(A);
     }
-    // Alertas: las 3 de mayor impacto y, plegado, lo que rinde por encima de su benchmark. Sin alertas queda cerrada con «Sin alertas»; con una alta se abre sola.
+    // Alertas siempre a la vista: son buenas o malas, pero hay que verlas. Dice cuántas hay y de qué causa, para casar con los veredictos de arriba.
     function seccionAlertas(alertas, opor) {
-        const alta = alertas.some(a => (a.nivel || a.sev) === 'alta');
-        if (!alertas.length && !opor.length) return `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800"><strong>Sin alertas.</strong> Ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.</div>`;
-        return `<details id="det-alertas" class="det-pdf rounded-2xl bg-white border border-slate-200 p-4" ${(S.abiertos['det-alertas'] !== undefined ? S.abiertos['det-alertas'] : alta) ? 'open' : ''} ontoggle="S.abiertos['det-alertas'] = this.open">
-            <summary class="cursor-pointer text-sm font-extrabold text-slate-900">Alertas <span class="text-slate-500 font-semibold">· ${alertas.length ? `${alertas.length} por pedidos perdidos` : 'sin alertas'}${opor.length ? ` · ${opor.length} segmento${opor.length === 1 ? '' : 's'} por encima de su benchmark` : ''}</span></summary>
-            <div class="mt-3 space-y-4">${panelTopAlertas(alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.')}${panelOportunidades(opor)}</div></details>`;
+        if (!alertas.length && !opor.length) return `<div id="det-alertas" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800"><strong>Sin alertas.</strong> Ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.</div>`;
+        const ok = a => a.sev !== 'aviso' && a.causa, nT = alertas.filter(a => ok(a) && (a.causa.tipo === 'trafico' || a.causa.tipo === 'doble')).length, nC = alertas.filter(a => ok(a) && (a.causa.tipo === 'conversion' || a.causa.tipo === 'doble')).length;
+        const desglose = alertas.length ? `<p class="text-xs text-slate-500">${alertas.length} en total: ${nT} de tráfico (las de «Sesiones» arriba) y ${nC} de conversión (las de «CR»). Aquí van las ${Math.min(TOP_ALERTAS, alertas.length)} de mayor impacto.</p>` : '';
+        return `<section id="det-alertas" aria-label="Alertas" class="space-y-3">${desglose}${panelTopAlertas(alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.')}${panelOportunidades(opor)}</section>`;
     }
 
     function dibujarGraficoDiario() {
@@ -1322,8 +1338,10 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 { type: 'line', label: 'CR %', data: crs, borderColor: '#0f172a', backgroundColor: '#0f172a', yAxisID: 'y1', tension: 0.3, pointRadius: 2 }
             ] },
             options: { responsive: true, maintainAspectRatio: false, animation: false,
+                // Al poner el cursor sobre cualquier día salen las dos cifras (sesiones y CR), sin tener que apuntar a la barra o al punto
+                interaction: { mode: 'index', intersect: false },
                 scales: { y: { beginAtZero: true, title: { display: true, text: 'Sesiones' } }, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'CR %' } } },
-                plugins: { legend: { position: 'bottom' } } }
+                plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.yAxisID === 'y1' ? `CR sesión → pedido: ${Number(c.parsed.y).toFixed(2)} %` : `Sesiones: ${fmtN(c.parsed.y)}` } } } }
         });
     }
 
