@@ -68,6 +68,26 @@ Cálculo en `herramientas/centro-calculo.js` (una sola fuente, con prueba numér
 
 Quién detecta, analiza, decide, ejecuta y valida: con los campos actuales (origen, responsable, estatus, compromiso, resultado) se distingue **origen** (quien detecta: la herramienta) y **responsable** (quien ejecuta o da seguimiento). Decide y valida no tienen campo propio; **limitación documentada, sin agregar campos**. Un hallazgo no se asigna al Analista solo por haberlo detectado.
 
+## 4.1 Consistencia de cifras entre tableros (verificada con datos reales, 2026-12-14)
+
+Comparación de noviembre completo y diciembre al día 10, por canal, contra la base:
+
+| Cifra | Revisión Diaria | Comercial | Tráfico | Resultado |
+|---|---|---|---|---|
+| Venta (4 canales) | lee de Comercial | `comercial_dia` | no la usa | **Idénticas al peso** en los dos meses |
+| Pedidos (4 canales) | lee de Comercial | `comercial_dia` | — | **Idénticos** |
+| Sesiones Web y App | lee de Tráfico | — | `trafico_registros` | **Idénticas** |
+| Plan del mes | `tablero_estado` | lo lee de `tablero_estado` | — | Misma fuente |
+| Cumplimiento, cierre proyectado, piso, techo y meta | `calcularMetricasCalendarioMTD` | copia de la fórmula (`calcularMes`) | — | **Iguales** con los mismos datos (prueba `consistencia-tableros.js`, cortes 10 y 20 de noviembre) |
+| Pedidos de Web y App | los de Comercial | los suyos | **compras de GA4** | **No coinciden**: App +38.6 % (5,025 contra 3,625) en noviembre y +40.2 % en diciembre; Web +7.1 % en noviembre y −1.5 % en diciembre |
+
+Consecuencias y lectura:
+
+- La conversión de la Revisión Diaria (pedidos de Comercial ÷ sesiones) y la de Tráfico (compras de GA4 ÷ sesiones) **no son la misma cifra** en App: es una diferencia de definición (GA4 no descuenta cancelaciones y puede contar eventos que el sistema de ventas no), no un error de cálculo. Tráfico ya la mide en su panel de integridad con tolerancia de 8 %: Web queda dentro y App sale como diferencia grave. Para decisiones de plan y de venta se usa la conversión de la Revisión Diaria; la de Tráfico sirve para comparar fuentes y dispositivos entre sí (misma fuente de pedidos y sesiones).
+- Ticket promedio: Comercial y Revisión Diaria lo calculan con venta ÷ pedidos del sistema de ventas; Tráfico usa los ingresos de GA4 si el archivo los trae (hoy están vacíos en la base) o el ticket configurado. No se compararon entre sí.
+- Con captura incompleta (días o canales sin dato) la Revisión Diaria compara contra el **plan de lo capturado**, y Comercial muestra el cumplimiento contra el plan completo al corte. Con captura completa coinciden; con huecos dicen un porcentaje distinto. Hoy no hay huecos en la base. Queda como diferencia conocida.
+- No se comparó con datos reales Demanda ni Promociones/Calendario; ambos leen la venta de `comercial_dia`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
