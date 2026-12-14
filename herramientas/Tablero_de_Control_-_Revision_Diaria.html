@@ -1504,11 +1504,11 @@
                 });
         }
 
-        function obtenerRegistrosCanalActivo() {
-            if (estadoApp.canal === 'consolidado') {
+        function obtenerRegistrosCanalActivo(canal = estadoApp.canal) {
+            if (canal === 'consolidado') {
                 return construirConsolidadoOmnicanal(estadoApp.datos);
             }
-            return (estadoApp.datos[estadoApp.canal] || []).map(r => {
+            return (estadoApp.datos[canal] || []).map(r => {
                 const ev = evaluarIntegridadRegistroCanal(r);
                 return {
                     ...r,
@@ -1521,9 +1521,9 @@
                         faltantesCount: ev.tieneVenta ? 0 : 1,
                         totalCanales: 1,
                         coberturaCanalesPct: ev.tieneVenta ? 100 : 0,
-                        canalesCapturados: ev.tieneVenta ? [estadoApp.canal] : [],
-                        canalesFaltantes: ev.tieneVenta ? [] : [estadoApp.canal],
-                        canalesCamposIncompletos: (ev.tieneVenta && !ev.camposCompletos) ? [estadoApp.canal] : []
+                        canalesCapturados: ev.tieneVenta ? [canal] : [],
+                        canalesFaltantes: ev.tieneVenta ? [] : [canal],
+                        canalesCamposIncompletos: (ev.tieneVenta && !ev.camposCompletos) ? [canal] : []
                     }
                 };
             });
@@ -5588,12 +5588,20 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
             L.filter(x => x.g === 'sin').slice(0, 2).forEach(x => out.push({ tipo: 'semana', pri: 'media', rol: ['a'], t: `Completar captura: ${x.nombre}`, x: x.sinPlan ? `Hay venta capturada pero no hay plan para el corte ${estadoApp.fechaCorte}.` : `Sin venta capturada en el corte ${estadoApp.fechaCorte}.`, por: [], causa: '', href }));
             return out;
         }
-        // Cierre proyectado del mes por canal (mismo método del tablero: ritmo observado mezclado con el plan); null si no hay evidencia mínima.
-        function proyeccionCanalHoy(c) {
+        // Lo que muestran las tarjetas del tablero para el mes (venta real contra plan comparable, brecha, cierre proyectado y puente de la brecha),
+        // calculado con las MISMAS funciones y los mismos registros que ellas, para que el Centro de Dirección diga exactamente lo mismo.
+        // canal = 'consolidado' o la clave de un canal. null si no hay ningún día capturado.
+        function mesHoy(canal) {
             try {
-                const m = calcularMetricasCalendarioMTD(estadoApp.datos[c] || [], estadoApp.fechaCorte);
-                if (m.pronosticoCierreBase === null || !(m.presupuestoTotalMes > 0)) return null;
-                return { cierre: Math.round(m.pronosticoCierreBase), piso: Math.round(m.pronosticoCierrePiso), techo: Math.round(m.pronosticoCierreTecho), meta: Math.round(m.presupuestoTotalMes), diasRestantes: m.diasRestantesCalendario };
+                const consolidado = canal === 'consolidado', mtd = calcularMetricasCalendarioMTD(obtenerRegistrosCanalActivo(canal), estadoApp.fechaCorte);
+                if (!(mtd.diasCapturadosCount > 0)) return null;
+                const parcial = !!((consolidado ? mtd.esConsolidadoParcial : mtd.pacingParcial) && mtd.planEquivalenteObservado > 0);
+                const plan = parcial ? mtd.planEquivalenteObservado : mtd.planVentaMTD, cumpl = parcial ? mtd.cumplimientoSobreCapturado : mtd.cumplimientoVentaMTD, brecha = mtd.ventaRealObservada - plan;
+                const r = v => v === null || v === undefined || !isFinite(v) ? null : Math.round(v);
+                const o = { real: r(mtd.ventaRealObservada), plan: r(plan), cumpl: cumpl === null || !isFinite(cumpl) ? null : Math.round(cumpl * 10) / 10, brecha: r(brecha), parcial, diasCapturados: mtd.diasCapturadosCount, diasRestantes: mtd.diasRestantesCalendario,
+                    cierre: r(mtd.pronosticoCierreBase), piso: r(mtd.pronosticoCierrePiso), techo: r(mtd.pronosticoCierreTecho), meta: r(mtd.presupuestoTotalMes) };
+                if (consolidado) { const pu = calcularPuenteVenta(Object.keys(CONFIG_CANALES).map(k => calcularMetricasCalendarioMTD(estadoApp.datos[k] || [], estadoApp.fechaCorte)), brecha); if (pu) o.puente = { trafico: r(pu.trafico), conversion: r(pu.conversion), ticket: r(pu.ticket), sinCaptura: r(pu.sinCaptura), sinBase: r(pu.sinBase), total: r(pu.total) }; }
+                return o;
             } catch (e) { return null; }
         }
         function programarResumenHoy() { clearTimeout(window._tResumen); window._tResumen = setTimeout(publicarResumenHoy, 4000); }
@@ -5602,7 +5610,7 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 if (!NUBE.activo || estadoApp.canal !== 'consolidado') return;
                 const cfg = (estadoApp.config = estadoApp.config || {}), prev = cfg.resumenHoy; const hoyIsoPub = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, conDesde = (items, prev) => items.map(it => { const q = prev && Array.isArray(prev.items) ? prev.items.find(z => z.t === it.t) : null; return Object.assign({}, it, { desde: (q && q.desde) || hoyIsoPub() }); }); const items = conDesde(resumenHoyItems().slice(0, 6), prev), igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
                 // Pacing por canal (venta acumulada contra plan acumulado de la ventana) para que el portal lo muestre en Estrategia
-                const pc = { corte: estadoApp.fechaCorte, ventana: dhVentana().nombre, canales: clasificarExcepcionesHoy().map(x => ({ c: x.c, nombre: x.nombre, g: x.g, pct: x.pct === undefined ? null : Math.round(x.pct * 10) / 10, real: x.acum ? Math.round(x.acum.ventaReal) : null, plan: x.acum ? Math.round(x.acum.ventaPlan) : null, dias: x.dias === undefined ? null : x.dias, causa: x.causa || '', proy: proyeccionCanalHoy(x.c) })) }, igualPc = cfg.pacingCanal && JSON.stringify({ corte: cfg.pacingCanal.corte, ventana: cfg.pacingCanal.ventana, canales: cfg.pacingCanal.canales }) === JSON.stringify(pc);
+                const pc = { corte: estadoApp.fechaCorte, ventana: dhVentana().nombre, canales: clasificarExcepcionesHoy().map(x => ({ c: x.c, nombre: x.nombre, g: x.g, pct: x.pct === undefined ? null : Math.round(x.pct * 10) / 10, real: x.acum ? Math.round(x.acum.ventaReal) : null, plan: x.acum ? Math.round(x.acum.ventaPlan) : null, dias: x.dias === undefined ? null : x.dias, causa: x.causa || '', mes: mesHoy(x.c) })), mes: mesHoy('consolidado') }, igualPc = cfg.pacingCanal && JSON.stringify({ corte: cfg.pacingCanal.corte, ventana: cfg.pacingCanal.ventana, canales: cfg.pacingCanal.canales, mes: cfg.pacingCanal.mes }) === JSON.stringify(pc);
                 if (igual && igualPc && !viejo) return;
                 cfg.pacingCanal = Object.assign({ actualizado: new Date().toISOString() }, pc);
                 cfg.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Consolidado', items }; if (typeof nubeProgramarGuardado === 'function') nubeProgramarGuardado(); else if (typeof nubeGuardar === 'function') nubeGuardar();

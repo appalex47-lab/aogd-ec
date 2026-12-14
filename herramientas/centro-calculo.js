@@ -26,31 +26,28 @@
     // Un hallazgo es oportunidad si la herramienta lo marcó así; todo lo demás es riesgo o desviación por atender.
     const claseDe = it => (it && (it.tipo === 'oportunidad' || it.pri === 'impulsar')) ? 'oportunidad' : 'riesgo';
 
-    // Cierre proyectado publicado por la Revisión Diaria: se usa tal cual, solo si trae cierre y meta válidos.
-    function proyDe(p) {
-        if (!p || num(p.cierre) === null || !(num(p.meta) > 0)) return null;
-        return { cierre: p.cierre, piso: num(p.piso), techo: num(p.techo), meta: p.meta, pct: 100 * p.cierre / p.meta, brecha: p.cierre - p.meta, diasRestantes: num(p.diasRestantes) };
+    // El mes que publica la Revisión Diaria (mesHoy): son las MISMAS cifras de sus tarjetas, calculadas allá con sus funciones.
+    // Aquí no se recalcula ni se suma nada de otro origen: lo que el tablero dice del mes, el Centro lo dice igual.
+    function mesDe(m) {
+        if (!m || num(m.real) === null || !(num(m.plan) > 0)) return null;
+        const cierreOk = num(m.cierre) !== null && num(m.meta) > 0;
+        const pu = m.puente && ['trafico', 'conversion', 'ticket', 'sinCaptura', 'sinBase', 'total'].every(k => num(m.puente[k]) !== null) ? m.puente : null;
+        return { real: m.real, plan: m.plan, pct: num(m.cumpl) !== null ? m.cumpl : 100 * m.real / m.plan, brecha: num(m.brecha) !== null ? m.brecha : m.real - m.plan, parcial: !!m.parcial, dias: num(m.diasCapturados),
+            proy: cierreOk ? { cierre: m.cierre, piso: num(m.piso), techo: num(m.techo), meta: m.meta, pct: 100 * m.cierre / m.meta, brecha: m.cierre - m.meta, diasRestantes: num(m.diasRestantes) } : null, puente: pu };
     }
-    // Resultado comercial por canal y consolidado (observado) y, aparte, el cierre proyectado del mes (proyectado).
+    // Resultado comercial: el mes consolidado y cada canal tal como los publica la Revisión Diaria (observado y, aparte, proyectado),
+    // más el ritmo reciente de cada canal (su ventana de pacing), que es otra lectura y se rotula como tal.
     function resultado(pac) {
-        const vacio = { hay: false, canales: [], total: null, proyTotal: null, cobertura: { con: 0, de: 0 }, corte: '', ventana: '', actualizado: '' };
+        const vacio = { hay: false, canales: [], total: null, proyTotal: null, puente: null, cobertura: { con: 0, de: 0 }, corte: '', ventana: '', actualizado: '' };
         if (!pac || !Array.isArray(pac.canales)) return vacio;
         const canales = pac.canales.map(x => {
-            const real = num(x.real), plan = num(x.plan), pct = num(x.pct);
-            const sinDato = x.g === 'sin' || real === null || plan === null || !(plan > 0);
-            return {
-                c: x.c, nombre: x.nombre || x.c, real, plan, pct: sinDato ? null : (pct !== null ? pct : 100 * real / plan),
-                brecha: sinDato ? null : real - plan, estado: sinDato ? 'sin datos' : (x.g === 'ok' ? 'en pacing' : 'fuera de pacing'),
-                causa: x.causa || '', dias: num(x.dias), proy: proyDe(x.proy)
-            };
+            const m = mesDe(x.mes), pctV = num(x.pct);
+            return { c: x.c, nombre: x.nombre || x.c, real: m ? m.real : null, plan: m ? m.plan : null, pct: m ? m.pct : null, brecha: m ? m.brecha : null, parcial: m ? m.parcial : false, proy: m ? m.proy : null,
+                estado: x.g === 'sin' || pctV === null ? 'sin datos' : (x.g === 'ok' ? 'en pacing' : 'fuera de pacing'), ritmoPct: pctV, causa: x.causa || '', dias: num(x.dias) };
         });
-        const con = canales.filter(c => c.estado !== 'sin datos');
-        // Σ antes de dividir: el consolidado no es el promedio de los porcentajes de cada canal
-        const sr = con.reduce((t, c) => t + c.real, 0), sp = con.reduce((t, c) => t + c.plan, 0);
-        const total = (con.length && sp > 0) ? { real: sr, plan: sp, pct: 100 * sr / sp, brecha: sr - sp } : null;
-        const cp = canales.filter(c => c.proy), sc = cp.reduce((t, c) => t + c.proy.cierre, 0), sm = cp.reduce((t, c) => t + c.proy.meta, 0);
-        const proyTotal = (cp.length && sm > 0) ? { cierre: sc, meta: sm, pct: 100 * sc / sm, brecha: sc - sm, piso: cp.every(c => c.proy.piso !== null) ? cp.reduce((t, c) => t + c.proy.piso, 0) : null, techo: cp.every(c => c.proy.techo !== null) ? cp.reduce((t, c) => t + c.proy.techo, 0) : null, cobertura: { con: cp.length, de: canales.length } } : null;
-        return { hay: true, canales, total, proyTotal, cobertura: { con: con.length, de: canales.length }, corte: pac.corte || '', ventana: pac.ventana || '', actualizado: pac.actualizado || '' };
+        const M = mesDe(pac.mes);
+        return { hay: true, canales, total: M ? { real: M.real, plan: M.plan, pct: M.pct, brecha: M.brecha, parcial: M.parcial } : null, proyTotal: M ? M.proy : null, puente: M ? M.puente : null,
+            cobertura: { con: canales.filter(c => c.real !== null).length, de: canales.length }, corte: pac.corte || '', ventana: pac.ventana || '', actualizado: pac.actualizado || '', enFormatoViejo: !pac.mes };
     }
 
     // Un hallazgo con su nivel, el porqué de ese nivel (motivos) y los días que lleva publicado.

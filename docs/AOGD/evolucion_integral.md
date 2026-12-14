@@ -49,7 +49,8 @@ Cálculo en `herramientas/centro-calculo.js` (una sola fuente, con prueba numér
   - Comercial: impacto proyectado de las categorías por recuperar (`imp` = brecha de cierre contra su meta).
   - Tráfico y Demanda: estimados en su propia unidad (`est`: pedidos que no llegan, piezas por semana por cubrir); no se convierten a pesos.
   - Las cuatro: `desde`, la fecha en que el hallazgo se publicó por primera vez y se conserva mientras siga publicado.
-- **Centro:** muestra el cierre proyectado (Σ cierre ÷ Σ meta de los canales con proyección, rotulado como estimación), el impacto de cada hallazgo (pesos observados o proyectados, o el estimado en su unidad, o «sin cifra publicada»), ordena por nivel y, dentro del nivel, por impacto en pesos, y explica por qué cada hallazgo tiene su nivel («Por qué este nivel» en la vista Analista).
+- **Una sola fuente de cifras (regla del propietario):** el Centro **no recalcula** el mes ni la proyección. La Revisión Diaria publica (`mesHoy`) lo que muestran sus tarjetas, calculado con las mismas funciones y los mismos registros (venta real, plan comparable, cumplimiento, brecha, cierre proyectado con piso y techo, meta y el puente tráfico · conversión · ticket), tanto del consolidado como de cada canal. El Centro y la ficha de canal de Estrategia pintan esas cifras tal cual. Una prueba (`centro-publicacion.js`) comprueba que lo publicado aparece en la pantalla de la Revisión Diaria y que cada canal coincide con su tarjeta. El **ritmo reciente** de cada canal (la ventana de pacing) es otra lectura y se rotula así para no confundirla con el mes.
+- **Centro:** muestra el cierre proyectado publicado (rotulado como estimación), el impacto de cada hallazgo (pesos observados o proyectados, o el estimado en su unidad, o «sin cifra publicada»), ordena por nivel y, dentro del nivel, por impacto en pesos, y explica por qué cada hallazgo tiene su nivel («Por qué este nivel» en la vista Analista).
 - **Alertas unificadas:** nivel Crítica/Alta/Media/Informativa según prioridad de la herramienta, decisión pedida, impacto y persistencia. Regla propia del Centro: una prioridad media con 3 días o más publicada sube a Alta; nunca a Crítica por persistencia. El impacto no se suma entre hallazgos (RD observa la brecha acumulada y Comercial proyecta el cierre; pueden traslaparse).
 - **Perfil:** el Gerente solo ve los hallazgos cuyo rol incluye `g`; el Analista ve todos.
 - **Se quitó «Qué decidir hoy» de Estrategia y pilares:** era el mismo contenido que ahora vive en el Centro y esa pestaña es informativa del perfil.
@@ -85,7 +86,8 @@ Ver el informe de la sesión. Nuevas: `calculo-centro.js` (21 comprobaciones num
 
 ## 8. Limitaciones conocidas
 
-- El Centro muestra la proyección de cierre **tal como la publica la Revisión Diaria**; la descomposición pedidos × ticket y las metas por categoría siguen en sus herramientas.
+- El Centro muestra el mes, la proyección de cierre y el puente **tal como los publica la Revisión Diaria**; las metas por categoría siguen en Comercial. **Por verificar con datos reales:** que la proyección de cierre y las metas que muestra Comercial no contradigan a las de la Revisión Diaria (usan fuentes de venta distintas).
+- Si la Revisión Diaria no se ha abierto con la nube conectada desde esta versión, el Centro avisa que el pacing está en formato anterior y no muestra el mes hasta que se publique.
 - Solo Revisión Diaria y Comercial publican impacto en pesos; Tráfico y Demanda publican estimados en pedidos o piezas, y otros hallazgos no traen cifra. La persistencia cuenta días desde la primera publicación seguida: si un hallazgo desaparece y reaparece, reinicia.
 - La regla de persistencia (3 días) es del Centro y no está respaldada por un histórico de las herramientas.
 - Sin la clave compartida o sin nube, el Centro lo indica y no muestra cifras.

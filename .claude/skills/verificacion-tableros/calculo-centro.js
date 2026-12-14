@@ -2,17 +2,25 @@ const RAIZ = require('path').resolve(__dirname, '../../..');
 // Centro de Dirección: el consolidado suma antes de dividir, los canales sin dato no se rellenan con cero y las acciones cuadran
 const CC = require(RAIZ + '/herramientas/centro-calculo.js');
 let ok = 0, mal = 0; const t = (n, c, x) => { if (c) ok++; else { mal++; console.log('FALLA', n, x === undefined ? '' : JSON.stringify(x)); } }, cerca = (a, b) => Math.abs(a - b) < 1e-6;
-const pac = { corte: '2026-12-09', ventana: 'Mes a la fecha', canales: [
-  { c: 'ecommerce', nombre: 'Web', g: 'ok', pct: 105, real: 1050, plan: 1000 }, { c: 'app', nombre: 'App', g: 'alta', pct: 80, real: 400, plan: 500 },
-  { c: 'whatsapp', nombre: 'WhatsApp', g: 'sin', real: null, plan: null }, { c: 'llamadas', nombre: 'Llamadas', g: 'ok', pct: 100, real: 90, plan: 90 }] };
+// El Centro NO recalcula el mes: usa lo que publica la Revisión Diaria (mismas cifras que sus tarjetas)
+const mes = (real, plan, cierre, meta, extra) => Object.assign({ real, plan, cumpl: Math.round(1000 * real / plan) / 10, brecha: real - plan, parcial: false, diasCapturados: 9, diasRestantes: 21, cierre, piso: cierre && Math.round(cierre * 0.97), techo: cierre && Math.round(cierre * 1.03), meta }, extra || {});
+const pac = { corte: '2026-12-09', ventana: 'Mes a la fecha', actualizado: '2026-12-09T10:00:00Z',
+  mes: mes(1540, 1590, 4700, 4800, { puente: { trafico: -30, conversion: -15, ticket: -5, sinCaptura: 0, sinBase: 0, total: -50 } }),
+  canales: [
+    { c: 'ecommerce', nombre: 'Web', g: 'ok', pct: 105, mes: mes(1050, 1000, 3300, 3000) }, { c: 'app', nombre: 'App', g: 'alta', pct: 80, mes: mes(400, 500, 1200, 1500) },
+    { c: 'whatsapp', nombre: 'WhatsApp', g: 'sin', mes: null }, { c: 'llamadas', nombre: 'Llamadas', g: 'ok', pct: 100, mes: mes(90, 90, 270, 300) }] };
 const R = CC.resultado(pac);
-t('consolidado = Σ real ÷ Σ plan (no promedio de %)', cerca(R.total.pct, 100 * 1540 / 1590) && R.total.real === 1540 && R.total.plan === 1590, R.total);
-t('promedio de porcentajes sería distinto', Math.abs(R.total.pct - (105 + 80 + 100) / 3) > 1);
-t('canal sin dato no es cero ni entra al total', R.canales[2].estado === 'sin datos' && R.canales[2].pct === null && R.cobertura.con === 3 && R.cobertura.de === 4);
-t('brecha por canal = real − plan', R.canales[1].brecha === -100 && R.canales[0].brecha === 50);
-t('las brechas de los canales con dato suman la brecha total', cerca(R.canales.filter(c => c.brecha !== null).reduce((s, c) => s + c.brecha, 0), R.total.brecha));
-const v = CC.resultado(null), v2 = CC.resultado({ canales: [{ c: 'a', g: 'sin' }] }), v3 = CC.resultado({ canales: [{ c: 'a', g: 'ok', real: 10, plan: 0 }] });
-t('sin pacing: sin total ni NaN', v.hay === false && v.total === null && v2.total === null && v3.total === null && !/NaN|Infinity/.test(JSON.stringify([v, v2, v3])));
+t('el total del mes es EXACTAMENTE el que publicó la Revisión Diaria (no una suma propia)', R.total.real === 1540 && R.total.plan === 1590 && R.total.pct === pac.mes.cumpl && R.total.brecha === -50, R.total);
+t('la proyección del Centro es la publicada (aunque la suma de canales diera otra cifra)', R.proyTotal.cierre === 4700 && R.proyTotal.meta === 4800 && 3300 + 1200 + 270 !== 4700 && cerca(R.proyTotal.pct, 100 * 4700 / 4800), R.proyTotal);
+t('cada canal trae su mes tal como lo publicó (real, plan, cumplimiento, brecha, cierre)', R.canales[1].real === 400 && R.canales[1].plan === 500 && R.canales[1].pct === 80 && R.canales[1].brecha === -100 && R.canales[1].proy.cierre === 1200);
+t('canal sin mes publicado: sin datos, no cero', R.canales[2].real === null && R.canales[2].pct === null && R.canales[2].proy === null && R.canales[2].estado === 'sin datos' && R.cobertura.con === 3 && R.cobertura.de === 4);
+t('el ritmo reciente (ventana) es otra lectura y queda aparte del mes', R.canales[0].estado === 'en pacing' && R.canales[0].ritmoPct === 105 && R.canales[1].estado === 'fuera de pacing');
+t('puente: tráfico + conversión + ticket + sin captura + sin base = total (exacto)', R.puente && R.puente.trafico + R.puente.conversion + R.puente.ticket + R.puente.sinCaptura + R.puente.sinBase === R.puente.total);
+t('puente con una parte faltante: no se pinta', CC.resultado({ canales: [], mes: mes(10, 20, 30, 40, { puente: { trafico: 1 } }) }).puente === null);
+const v = CC.resultado(null), v2 = CC.resultado({ canales: [{ c: 'a', g: 'sin' }] }), v3 = CC.resultado({ canales: [{ c: 'a', g: 'ok', mes: { real: 10, plan: 0 } }], mes: { real: 5, plan: 0 } });
+t('sin mes publicado o con plan 0: sin total ni NaN', v.hay === false && v.total === null && v2.total === null && v2.enFormatoViejo === true && v3.total === null && v3.canales[0].real === null && !/NaN|Infinity/.test(JSON.stringify([v, v2, v3])));
+t('sin cierre ni meta: no hay proyección (no se inventa)', CC.resultado({ canales: [], mes: { real: 10, plan: 20, cumpl: 50 } }).proyTotal === null);
+t('captura parcial queda marcada', CC.resultado({ canales: [], mes: mes(10, 20, 30, 40, { parcial: true }) }).total.parcial === true);
 // Hallazgos
 t('nivel: decidir+alta = Crítica', CC.nivelDe({ tipo: 'decidir', pri: 'alta' }) === 'Crítica' && CC.nivelDe({ tipo: 'semana', pri: 'alta' }) === 'Alta' && CC.nivelDe({ tipo: 'semana', pri: 'media' }) === 'Media' && CC.nivelDe({ tipo: 'oportunidad', pri: 'impulsar' }) === 'Informativa' && CC.nivelDe(null) === 'Informativa');
 const res = { rd: { items: [{ tipo: 'semana', pri: 'media', t: 'M' }, { tipo: 'decidir', pri: 'alta', t: 'C' }] }, co: { items: [{ tipo: 'oportunidad', pri: 'impulsar', t: 'O' }, { tipo: 'semana', pri: 'alta', t: 'A' }] }, de: { items: [{ tipo: 'decidir', pri: 'alta', t: 'VIEJO' }] } };
@@ -39,17 +47,6 @@ const AV = CC.acciones(null, hoy); t('sin acciones: ceros, sin error', AV.total 
 const M = CC.modelo({ pac, res, lista: L, hoy, viejo: k => k === 'de', nombres: { rd: 'RD', tc: 'TC', co: 'CO', de: 'DE' } });
 t('modelo junta las tres fuentes y avisa qué falta', M.resultado.hay && M.hallazgos.items.length === 4 && M.acciones.abiertas === 3 && M.faltan.join() === 'TC');
 
-// Proyección de cierre: Σ cierre ÷ Σ meta de los canales que la publican (nunca el promedio de sus %), y aparte de lo observado
-const pacP = { corte: '2026-12-09', ventana: 'Mes', canales: [
-  { c: 'a', nombre: 'A', g: 'ok', pct: 100, real: 100, plan: 100, proy: { cierre: 1100, piso: 1000, techo: 1150, meta: 1000, diasRestantes: 10 } },
-  { c: 'b', nombre: 'B', g: 'ok', pct: 100, real: 50, plan: 50, proy: { cierre: 400, piso: 380, techo: 420, meta: 500, diasRestantes: 10 } },
-  { c: 'c', nombre: 'C', g: 'ok', pct: 100, real: 10, plan: 10 }, { c: 'd', nombre: 'D', g: 'ok', pct: 100, real: 10, plan: 10, proy: { cierre: 90, meta: 0 } }] };
-const RP = CC.resultado(pacP);
-t('proyección total = Σ cierre ÷ Σ meta', RP.proyTotal && RP.proyTotal.cierre === 1500 && RP.proyTotal.meta === 1500 && cerca(RP.proyTotal.pct, 100) && RP.proyTotal.brecha === 0, RP.proyTotal);
-t('proyección: solo canales con cierre y meta válidos; cobertura dicha', RP.proyTotal.cobertura.con === 2 && RP.proyTotal.cobertura.de === 4 && RP.canales[2].proy === null && RP.canales[3].proy === null);
-t('piso y techo suman solo si todos los canales los traen', RP.proyTotal.piso === 1380 && RP.proyTotal.techo === 1570);
-t('promedio de % ≠ proyección ponderada (canal A 110 %, B 80 %)', Math.abs(RP.proyTotal.pct - (110 + 80) / 2) > 1);
-t('sin proyección publicada: proyTotal null, sin NaN', CC.resultado(pac).proyTotal === null && !/NaN|Infinity/.test(JSON.stringify(RP)));
 // Impacto, persistencia y niveles
 const hoy2 = '2026-12-14', res2 = { rd: { items: [
   { tipo: 'semana', pri: 'media', t: 'M-viejo', desde: '2026-12-09', imp: 500, impTipo: 'observado' }, { tipo: 'semana', pri: 'media', t: 'M-nuevo', desde: '2026-12-14', imp: 9000, impTipo: 'observado' },
