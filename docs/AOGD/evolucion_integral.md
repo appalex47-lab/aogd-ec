@@ -100,6 +100,16 @@ Dónde: Tráfico y Conversión (bloque «Valor del tráfico», `#conv-doble`) y 
 
 Pruebas: `navegador/conversion-doble.js` y `navegador/conversion-doble-rd.js`.
 
+### 4.3 Excepciones del corte: por qué van arriba y pacientes (2026-12-14)
+
+En la Revisión Diaria, tabla «Excepciones del corte, por prioridad»:
+
+- **Canales en o sobre su pacing** ahora explican por qué van arriba, igual que los de abajo explican por qué faltan: «Por qué: Llamadas +20 % ($) · Conversión +33 % ($) · Ticket +20 % ($) · Pedidos +60 % → impulsan: conversión, llamadas y ticket». Los factores se reparten con el mismo método logarítmico de la brecha, así que los $ suman la diferencia contra el plan.
+- **Nombres del canal:** el factor de volumen se llama como el canal (Sesiones en Ecommerce y App, **Llamadas** en Llamadas, **Mensajes** en WhatsApp), en el «Por qué» y en «afecta/impulsan».
+- **Pacientes nuevos y recurrentes** en cada canal (no en los de captura pendiente): cantidad y venta de cada grupo, % de la venta que viene de recurrentes y, si hay historial suficiente, el cambio contra el año anterior. Usa la misma consulta (`revision_nuevos_recurrentes`) y la misma ventana que el puente de la Revisión Diaria, sin datos nuevos. «Nuevo» = sin compras en los 180 días previos al inicio del periodo (incluye reactivados).
+
+Prueba: `navegador/hoy-por-que-pacientes.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
