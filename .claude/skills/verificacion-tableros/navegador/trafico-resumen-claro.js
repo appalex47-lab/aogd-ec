@@ -26,6 +26,19 @@ const { chromium } = require('playwright');
       out.bandaSolo = /el total no cae/.test(solo) && /Campaña: aw_x \(-17\.6%\)/.test(solo) && !/Dispositivo:/.test(solo) && !/Fuente:/.test(solo) && !/—/.test(solo) && !/De cada 100/.test(solo);
       out.bandaCae = /Dónde se concentra la fuga/.test(cae) && /≈ 74 pedidos menos/.test(cae) && /Dispositivo: Móvil/.test(cae) && !/Campaña:/.test(cae);
     } else { out.bandaSolo = out.bandaCae = true; }
+    // (2c) usuarios de GA4: solo si la columna viene completa; reparto exacto entre usuarios y frecuencia; usuarios necesarios para el plan
+    const viejo = S.registros.map(r => r.usr); S.registros.forEach(r => { r.usr = null; });
+    const sinUsr = panelEcuacion(analisis()) + ''; out.usrNada = !/usuarios por día/.test(sinUsr) && !/Qué mueve las sesiones/.test(sinUsr) && !usuariosAnalisis(analisis());
+    S.registros.forEach((r, i) => { r.usr = Math.max(1, Math.round(r.ses / (r.f >= analisis().V.ini ? 1.25 : 1.1))); });
+    const AU = analisis(), U = usuariosAnalisis(AU), eqU = (() => { const d = document.createElement('div'); d.innerHTML = panelEcuacion(AU); return d.textContent.replace(/\s+/g, ' '); })();
+    out.usrCalc = !!U && Math.abs(U.pU + U.pF - U.dS) < 1e-6 && Math.abs(U.usrDia * U.frec - AU.total.sesDia) < 1e-6;
+    out.usrCasilla = /usuarios por día · \d\.\d\d sesiones por usuario \(normal \d\.\d\d\)/.test(eqU);
+    out.usrCausa = Math.abs(U.dS) < 1 || /Qué mueve las sesiones: por día (suben|bajan) [\d.]+ %: ([+−][\d.]+ puntos por (más|menos)|sin cambio por) usuarios y ([+−][\d.]+ por (más|menos)|sin cambio por) sesiones por usuario/.test(eqU);
+    out.usrResumen = /- Usuarios: ≈ [\d,]+ por día/.test(textoResumenEjecutivo(AU));
+    VALOR.k = null; pintarValor(AU); VALOR.k = null; pintarValor(AU); out.usrValor = /Pedidos por usuario \(real\)/.test(document.getElementById('valor-trafico').textContent);
+    // cobertura parcial (la mitad de las filas sin usuarios): no se calcula ni se muestra
+    S.registros.forEach((r, i) => { if (i % 2) r.usr = null; }); out.usrParcial = !usuariosAnalisis(analisis());
+    S.registros.forEach((r, i) => { r.usr = viejo[i]; }); VALOR.k = null;
     // (3) orden y plegado
     const html = document.getElementById('panel-resumen').innerHTML;
     out.valorVisible = !!document.querySelector('section#det-valor') && !document.querySelector('details#det-valor'); out.graficoVisible = !!document.querySelector('section#det-grafico canvas') && !document.querySelector('details#det-grafico');
@@ -58,6 +71,9 @@ const { chromium } = require('playwright');
     const cs = [...document.querySelectorAll('#ecuacion > div.grid > div')].map(x => Math.round(x.getBoundingClientRect().height)); out.alturas = cs;
     out.casillasParejas = cs.length >= 4 && Math.max(...cs) - Math.min(...cs) <= 1;
     out.graficoAmbas = /interaction: \{ mode: 'index', intersect: false \}/.test(dibujarGraficoDiario.toString()) && /CR sesión → pedido: /.test(dibujarGraficoDiario.toString()) && /Sesiones: /.test(dibujarGraficoDiario.toString());
+    S.registros.forEach(r => { r.usr = Math.max(1, Math.round(r.ses / 1.2)); }); PLANRD.h = { [S.mes]: { ecommerce: Array.from({ length: 31 }, () => ({ sesionesPlan: 5000, pedidosPlan: 120 })), app: Array.from({ length: 31 }, () => ({ sesionesPlan: 1000, pedidosPlan: 50 })) } };
+    const txtU = panelPacing(analisis()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); out.usrPlan = /Eso equivale a ≈ [\d,]+ usuarios por día a 1\.20 sesiones por usuario \(ritmo normal: ≈ [\d,]+\)/.test(txtU);
+    S.registros.forEach(r => { r.usr = null; }); out.usrPlanSin = !/usuarios por día/.test(panelPacing(analisis()).replace(/<[^>]+>/g, ' '));
     PLANRD.h = null; out.pacSinPlan = !/Plan del mes \(Revisión Diaria\)/.test(panelPacing(analisis()));
     out.nan = /NaN|Infinity/.test(html + pac); return out;
   });
@@ -74,6 +90,12 @@ const { chromium } = require('playwright');
   ok('sin plan cargado no muestra meta', r.sinMeta, r);
   ok('la banda bajo las casillas: con total que no cae, solo los segmentos con fuga y sin la frase del total', r.bandaSolo, r);
   ok('la banda bajo las casillas: con total que cae, dice cuánto y solo las dimensiones que tienen segmento', r.bandaCae, r);
+  ok('sin columna de usuarios no sale ninguna cifra de usuarios', r.usrNada, r);
+  ok('usuarios: sesiones = usuarios × frecuencia y las dos partes suman el cambio de sesiones', r.usrCalc && r.usrCausa, r);
+  ok('la casilla Sesiones y el resumen ejecutivo traen usuarios y sesiones por usuario', r.usrCasilla && r.usrResumen, r);
+  ok('Valor del tráfico trae pedidos por usuario (real)', r.usrValor, r);
+  ok('con usuarios en menos del 95 % de las sesiones no se calcula', r.usrParcial, r);
+  ok('el cierre dice cuántos usuarios por día hacen falta para el plan', r.usrPlan && r.usrPlanSin, r);
   ok('el cierre muestra el mismo mes del año anterior', r.pacAA, r);
   ok('el cierre muestra el plan del mes y lo que falta por día', r.pacPlan, r);
   ok('el cierre ya no trae tarjeta de CR ni plan de pedidos/CR', r.pacSinCR, r);

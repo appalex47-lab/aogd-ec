@@ -123,6 +123,18 @@ El Resumen pasa de 14 bloques a 6, sin perder información: cada cifra aparece u
 
 Se corrigió también que en modo demostración «Valor del tráfico» se quedara en «Cruzando con Comercial…». Prueba: `navegador/trafico-resumen-claro.js`.
 
+### 4.5 Tráfico y Conversión · Usuarios de GA4 (2026-12-14)
+
+Con la columna opcional «Usuarios» del archivo (sin pedir nada nuevo), el Resumen suma, sin sección aparte:
+
+- **Casilla Sesiones:** «≈ N usuarios por día · F sesiones por usuario (normal G)».
+- **Qué mueve las sesiones** (banda bajo «Cómo vamos»): reparte el cambio de sesiones por día entre usuarios y frecuencia con logaritmos, de modo que las dos partes suman exactamente el cambio (sesiones = usuarios × sesiones por usuario).
+- **Valor del tráfico:** «Pedidos por usuario (real)» = pedidos de Comercial ÷ usuarios de las mismas fechas y canal, contra lo normal.
+- **Cierre de mes proyectado:** a lo que faltan por día para el plan de sesiones se le agrega «Eso equivale a ≈ N usuarios por día a F sesiones por usuario (ritmo normal: ≈ M)», con la frecuencia de los últimos 28 días sin eventos.
+- **Resumen ejecutivo copiable:** una línea de usuarios.
+
+Límites: los usuarios del archivo son la **suma de sus filas** (un usuario que llega por dos fuentes el mismo día cuenta dos veces, y en «Total» una persona web y app cuenta en ambos), así que sirven para comparar contra lo normal y no como cifra absoluta de personas únicas. Sin la columna, o con ella en menos del 95 % de las sesiones de la ventana o de su base, no se calcula ni se muestra nada. Usuarios nuevos contra recurrentes de GA4 no vienen en el archivo y no se usan.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
