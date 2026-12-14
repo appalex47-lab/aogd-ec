@@ -10,6 +10,10 @@
 (function (root) {
     const NIVELES = ['Crítica', 'Alta', 'Media', 'Informativa'];
     const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+    // Regla del Centro (no de las herramientas): un hallazgo de prioridad media que lleva este número de días o más publicado
+    // seguido sube a Alta, porque un problema que persiste pesa más que uno de un día. Nunca llega a Crítica por persistencia.
+    const PERSISTENCIA_DIAS = 3;
+    const diasEntre = (a, b) => { if (!a || !b) return null; const x = Date.parse(a + 'T12:00:00Z'), y = Date.parse(b + 'T12:00:00Z'); return (isFinite(x) && isFinite(y)) ? Math.max(0, Math.round((y - x) / 864e5)) : null; };
 
     // Nivel cualitativo de un hallazgo publicado: decidir + alta = Crítica; alta = Alta; media = Media; el resto, Informativa.
     function nivelDe(it) {
@@ -22,9 +26,14 @@
     // Un hallazgo es oportunidad si la herramienta lo marcó así; todo lo demás es riesgo o desviación por atender.
     const claseDe = it => (it && (it.tipo === 'oportunidad' || it.pri === 'impulsar')) ? 'oportunidad' : 'riesgo';
 
-    // Resultado comercial por canal y consolidado (observado, no proyectado).
+    // Cierre proyectado publicado por la Revisión Diaria: se usa tal cual, solo si trae cierre y meta válidos.
+    function proyDe(p) {
+        if (!p || num(p.cierre) === null || !(num(p.meta) > 0)) return null;
+        return { cierre: p.cierre, piso: num(p.piso), techo: num(p.techo), meta: p.meta, pct: 100 * p.cierre / p.meta, brecha: p.cierre - p.meta, diasRestantes: num(p.diasRestantes) };
+    }
+    // Resultado comercial por canal y consolidado (observado) y, aparte, el cierre proyectado del mes (proyectado).
     function resultado(pac) {
-        const vacio = { hay: false, canales: [], total: null, cobertura: { con: 0, de: 0 }, corte: '', ventana: '', actualizado: '' };
+        const vacio = { hay: false, canales: [], total: null, proyTotal: null, cobertura: { con: 0, de: 0 }, corte: '', ventana: '', actualizado: '' };
         if (!pac || !Array.isArray(pac.canales)) return vacio;
         const canales = pac.canales.map(x => {
             const real = num(x.real), plan = num(x.plan), pct = num(x.pct);
@@ -32,26 +41,45 @@
             return {
                 c: x.c, nombre: x.nombre || x.c, real, plan, pct: sinDato ? null : (pct !== null ? pct : 100 * real / plan),
                 brecha: sinDato ? null : real - plan, estado: sinDato ? 'sin datos' : (x.g === 'ok' ? 'en pacing' : 'fuera de pacing'),
-                causa: x.causa || '', dias: num(x.dias)
+                causa: x.causa || '', dias: num(x.dias), proy: proyDe(x.proy)
             };
         });
         const con = canales.filter(c => c.estado !== 'sin datos');
         // Σ antes de dividir: el consolidado no es el promedio de los porcentajes de cada canal
         const sr = con.reduce((t, c) => t + c.real, 0), sp = con.reduce((t, c) => t + c.plan, 0);
         const total = (con.length && sp > 0) ? { real: sr, plan: sp, pct: 100 * sr / sp, brecha: sr - sp } : null;
-        return { hay: true, canales, total, cobertura: { con: con.length, de: canales.length }, corte: pac.corte || '', ventana: pac.ventana || '', actualizado: pac.actualizado || '' };
+        const cp = canales.filter(c => c.proy), sc = cp.reduce((t, c) => t + c.proy.cierre, 0), sm = cp.reduce((t, c) => t + c.proy.meta, 0);
+        const proyTotal = (cp.length && sm > 0) ? { cierre: sc, meta: sm, pct: 100 * sc / sm, brecha: sc - sm, piso: cp.every(c => c.proy.piso !== null) ? cp.reduce((t, c) => t + c.proy.piso, 0) : null, techo: cp.every(c => c.proy.techo !== null) ? cp.reduce((t, c) => t + c.proy.techo, 0) : null, cobertura: { con: cp.length, de: canales.length } } : null;
+        return { hay: true, canales, total, proyTotal, cobertura: { con: con.length, de: canales.length }, corte: pac.corte || '', ventana: pac.ventana || '', actualizado: pac.actualizado || '' };
+    }
+
+    // Un hallazgo con su nivel, el porqué de ese nivel (motivos) y los días que lleva publicado.
+    function armar(k, it, hoy) {
+        const imp = num(it.imp) !== null && it.imp > 0 ? it.imp : null, est = it.est && num(it.est.n) !== null && it.est.n > 0 ? { n: it.est.n, u: String(it.est.u || '') } : null;
+        const dias = diasEntre(it.desde, hoy), base = nivelDe(it), motivos = [];
+        if (it.tipo === 'decidir') motivos.push('La herramienta pide una decisión hoy');
+        if (it.pri === 'alta') motivos.push('Prioridad alta en su herramienta'); else if (it.pri === 'media') motivos.push('Prioridad media en su herramienta');
+        if (imp !== null) motivos.push(`Impacto ${it.impTipo === 'proyectado' ? 'proyectado' : 'observado'}: $${Math.round(imp).toLocaleString('es-MX')}`);
+        if (est) motivos.push(`Estimado: ≈ ${est.n.toLocaleString('es-MX')} ${est.u}`);
+        let nivel = base;
+        if (dias !== null && dias >= PERSISTENCIA_DIAS && base === 'Media') { nivel = 'Alta'; motivos.push(`Persiste ${dias} días (regla del Centro: media con ${PERSISTENCIA_DIAS} días o más sube a Alta)`); }
+        else if (dias !== null && dias >= 1) motivos.push(`Lleva ${dias} día${dias === 1 ? '' : 's'} publicado`);
+        return { o: k, nombre: k, t: it.t || '', x: it.x || '', causa: it.causa || '', por: Array.isArray(it.por) ? it.por : [], href: it.href || '', tipo: it.tipo || '', pri: it.pri || '', rol: it.rol || ['g', 'a'], nivel, nivelBase: base, clase: claseDe(it), imp, impTipo: imp !== null ? (it.impTipo === 'proyectado' ? 'proyectado' : 'observado') : '', est, dias, motivos };
     }
 
     // Hallazgos de las herramientas: ordenados por nivel; dentro de cada nivel, primero los que varias herramientas señalan en el mismo tema.
     function hallazgos(res, opts) {
-        const o = opts || {}, viejo = o.viejo || (() => false), nombres = o.nombres || {}, out = [], frescura = [];
+        const o = opts || {}, viejo = o.viejo || (() => false), nombres = o.nombres || {}, hoy = o.hoy || '', rol = o.rol || null, out = [], frescura = [];
         Object.entries(res || {}).forEach(([k, r]) => {
             const stale = !!viejo(k);
             frescura.push({ o: k, nombre: nombres[k] || k, viejo: stale, actualizado: (r && r.actualizado) || '' });
             if (stale) return;   // un resumen de un mes anterior no se mezcla con lo vigente
-            ((r && r.items) || []).forEach(it => out.push({ o: k, nombre: nombres[k] || k, t: it.t || '', x: it.x || '', causa: it.causa || '', por: Array.isArray(it.por) ? it.por : [], href: it.href || '', tipo: it.tipo || '', pri: it.pri || '', rol: it.rol || ['g', 'a'], nivel: nivelDe(it), clase: claseDe(it) }));
+            ((r && r.items) || []).filter(it => !rol || (it.rol || ['g', 'a']).includes(rol)).forEach(it => out.push(Object.assign(armar(k, it, hoy), { nombre: nombres[k] || k })));
         });
-        out.sort((a, b) => NIVELES.indexOf(a.nivel) - NIVELES.indexOf(b.nivel));
+        // Dentro de cada nivel: primero el de mayor impacto en pesos calculado por la herramienta; los que solo traen una cifra estimada
+        // en otra unidad (pedidos, piezas) van después y los que no traen cifra al final. No se comparan unidades distintas entre sí.
+        const peso = h => h.imp !== null ? 2 : (h.est ? 1 : 0);
+        out.sort((a, b) => (NIVELES.indexOf(a.nivel) - NIVELES.indexOf(b.nivel)) || (peso(b) - peso(a)) || ((b.imp || 0) - (a.imp || 0)));
         const porNivel = {}; NIVELES.forEach(n => { porNivel[n] = out.filter(h => h.nivel === n).length; });
         const porOrigen = {}; out.forEach(h => { porOrigen[h.o] = (porOrigen[h.o] || 0) + 1; });
         return { items: out, riesgos: out.filter(h => h.clase === 'riesgo'), oportunidades: out.filter(h => h.clase === 'oportunidad'), porNivel, porOrigen, frescura };
@@ -76,9 +104,9 @@
     // Modelo completo que pinta el Centro. «estado» describe si la fuente cargó: nada se muestra como cero si no hay lectura.
     function modelo(f) {
         const x = f || {};
-        return { resultado: resultado(x.pac), hallazgos: hallazgos(x.res, { viejo: x.viejo, nombres: x.nombres }), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
+        return { resultado: resultado(x.pac), hallazgos: hallazgos(x.res, { viejo: x.viejo, nombres: x.nombres, hoy: x.hoy, rol: x.rol }), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
     }
 
-    const API = { NIVELES, nivelDe, claseDe, resultado, hallazgos, acciones, modelo };
+    const API = { NIVELES, PERSISTENCIA_DIAS, nivelDe, claseDe, resultado, hallazgos, acciones, modelo };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CentroCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

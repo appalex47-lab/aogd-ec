@@ -12,12 +12,13 @@ const { chromium } = require('playwright');
     if (w === 1280) ok('es la vista inicial del Gerente y, sin nube, dice por qué no hay lectura', sinNube.activo && sinNube.tab === 'page' && /Sin conexión|clave|Cargar|Cargando/i.test(sinNube.est), sinNube);
     // Con datos simulados (no se escribe nada)
     const r = await pg.evaluate(() => {
-      const hoy = hoyISO(new Date()), ayer = hoyISO(new Date(Date.now() - 864e5)), futuro = hoyISO(new Date(Date.now() + 5 * 864e5));
+      const hace5 = hoyISO(new Date(Date.now() - 5 * 864e5)), hoy = hoyISO(new Date()), ayer = hoyISO(new Date(Date.now() - 864e5)), futuro = hoyISO(new Date(Date.now() + 5 * 864e5));
       hoyAcc.estado = 'ok'; hoyAcc.ult = {};
       hoyAcc.pac = { corte: hoy, ventana: 'Mes a la fecha', actualizado: new Date().toISOString(), canales: [
-        { c: 'ecommerce', nombre: 'Web', g: 'ok', pct: 105, real: 1050000, plan: 1000000 }, { c: 'app', nombre: 'App', g: 'alta', pct: 80, real: 400000, plan: 500000, causa: 'afectan: pedidos' },
+        { c: 'ecommerce', nombre: 'Web', g: 'ok', pct: 105, real: 1050000, plan: 1000000, proy: { cierre: 3300000, piso: 3100000, techo: 3350000, meta: 3000000, diasRestantes: 20 } }, { c: 'app', nombre: 'App', g: 'alta', pct: 80, real: 400000, plan: 500000, causa: 'afectan: pedidos', proy: { cierre: 1200000, meta: 1500000, diasRestantes: 20 } },
         { c: 'whatsapp', nombre: 'WhatsApp', g: 'sin', real: null, plan: null }, { c: 'llamadas', nombre: 'Llamadas', g: 'ok', pct: 100, real: 90000, plan: 90000 }] };
-      hoyAcc.res = { rd: { actualizado: new Date().toISOString(), items: [{ tipo: 'decidir', pri: 'alta', t: 'Decidir ahora: App fuera de su pacing', causa: 'pedidos', por: [['Pedidos', '−12 %', 'mal']], href: 'herramientas/Comercial.html#vista=categorias' }, { tipo: 'semana', pri: 'media', t: 'Vigilar Web' }] },
+      hoyAcc.res = { rd: { actualizado: new Date().toISOString(), items: [{ tipo: 'decidir', pri: 'alta', t: 'Decidir ahora: App fuera de su pacing', causa: 'pedidos', por: [['Pedidos', '−12 %', 'mal']], href: 'herramientas/Comercial.html#vista=categorias', imp: 100000, impTipo: 'observado', desde: ayer }, { tipo: 'semana', pri: 'media', t: 'Vigilar Web', desde: hace5 }, { tipo: 'semana', pri: 'media', rol: ['a'], t: 'Revisar captura (solo analista)' }] },
+        tc: { actualizado: new Date().toISOString(), items: [{ tipo: 'semana', pri: 'alta', t: 'Ajustar campaña X', est: { n: 40, u: 'pedidos que no llegan' }, desde: hoy }] },
         co: { actualizado: new Date().toISOString(), items: [{ tipo: 'oportunidad', pri: 'impulsar', t: 'Impulsar: Vitaminas', href: 'https://malo.example/x' }] } };
       hoyAcc.lista = [{ origen: 'Revisión Diaria', titulo: 'Revisar App', responsable: 'Ana', estatus: 'Pendiente', comp: ayer }, { origen: 'Comercial', titulo: 'Empujar vitaminas', responsable: '', estatus: 'En curso', comp: futuro }, { origen: 'Comercial', titulo: 'Cerrada', responsable: 'Luis', estatus: 'Completada', comp: ayer, resultado: 'Subió' }, { origen: 'Comercial', titulo: 'Cancelada', responsable: 'Luis', estatus: 'Pendiente', comp: ayer, cancelada: true }];
       centroNivel = 'gerente'; renderCentro(); const q = id => document.getElementById(id), tx = id => q(id).innerText;
@@ -26,8 +27,12 @@ const { chromium } = require('playwright');
         , atencion: /Crítica/i.test(tx('centro-atencion')) && /Decidir ahora: App/.test(tx('centro-atencion')), oport: /Impulsar: Vitaminas/.test(tx('centro-oportunidades'))
         , enlaceSeguro: !/malo\.example/.test(q('centro-oportunidades').innerHTML) && !!q('centro-atencion').querySelector('a[href^="herramientas/Comercial.html#vista=categorias"]')
         , acc: /Abiertas/i.test(tx('centro-acciones')) && q('centro-acciones').querySelectorAll('tbody tr').length === 2 && /Vencida/.test(tx('centro-acciones')) && !/Cancelada/.test(tx('centro-acciones').replace(/canceladas no cuentan/i, '')) && /sin responsable/.test(tx('centro-acciones')) }
+      o.proyeccion = /\$4,500,000/.test(tx('centro-proyeccion')) && /\$4,500,000/.test(tx('centro-proyeccion')) && /100\.0 %/.test(tx('centro-proyeccion')) && /no es venta confirmada/.test(tx('centro-resultado')) && /2 de 3 canales|2 de 4 canales/.test(tx('centro-proyeccion')) && /\$3,300,000/.test(tx('centro-canales'));
+      o.impacto = /\$100,000/.test(tx('centro-atencion')) && /observado/.test(tx('centro-atencion')) && /≈ 40/.test(tx('centro-atencion')) && /pedidos que no llegan \(estimado\)/.test(tx('centro-atencion')) && /sin cifra publicada/.test(tx('centro-atencion'));
+      o.persistencia = /sube por persistencia/.test(tx('centro-atencion'));
+      o.rolGerente = !/solo analista/.test(tx('centro-atencion')) && !document.getElementById('ger-decidir') && !/Qué decidir hoy/.test(document.getElementById('mgr-panel-estrategia').textContent);
       o.sinNaN = !/NaN|undefined|Infinity/.test(document.getElementById('centro-raiz').innerText);
-      centroNivelSet('analista'); o.analista = /Evidencia/.test(tx('centro-atencion')) && /afectan: pedidos/.test(tx('centro-canales')) && /Concluidas/.test(tx('centro-acciones'));
+      centroNivelSet('analista'); o.analista = /solo analista/.test(tx('centro-atencion')) && /Por qué este nivel/.test(tx('centro-atencion')) && /Persiste 5 días/.test(tx('centro-atencion')) && /Evidencia/.test(tx('centro-atencion')) && /afectan: pedidos/.test(tx('centro-canales')) && /Concluidas/.test(tx('centro-acciones'));
       const raiz = document.getElementById('centro-raiz'), con = document.documentElement.scrollWidth; raiz.style.display = 'none'; const sin = document.documentElement.scrollWidth; raiz.style.display = ''; o.sinDesbordeNuevo = con <= sin;   // el portal ya tenía ~11 px de más a 320 px por otros bloques; el Centro no suma
       hoyAcc.pac = null; hoyAcc.res = {}; hoyAcc.lista = []; centroNivelSet('gerente'); o.vacio = /Sin lectura de pacing/.test(tx('centro-resultado')) && /Sin acciones abiertas/.test(tx('centro-acciones')) && !/NaN|undefined/.test(document.getElementById('centro-raiz').innerText);
       return o; });

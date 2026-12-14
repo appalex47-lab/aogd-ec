@@ -42,6 +42,18 @@ Perfil: el selector **Gerente · resumen / Analista · detalle** cambia la profu
 
 Cálculo en `herramientas/centro-calculo.js` (una sola fuente, con prueba numérica); pintado en `index.html` (`renderCentro`).
 
+### 3.1 Segunda ronda (2026-12-14): proyección, impacto y persistencia
+
+- **Las herramientas publican más al resumen compartido** (sin campos ni capturas nuevas; todo sale de lo que ya calculan):
+  - Revisión Diaria: cierre proyectado por canal (`proy`: cierre, piso, techo, meta; mismo método del tablero), impacto observado de cada hallazgo (`imp` = plan − real acumulado).
+  - Comercial: impacto proyectado de las categorías por recuperar (`imp` = brecha de cierre contra su meta).
+  - Tráfico y Demanda: estimados en su propia unidad (`est`: pedidos que no llegan, piezas por semana por cubrir); no se convierten a pesos.
+  - Las cuatro: `desde`, la fecha en que el hallazgo se publicó por primera vez y se conserva mientras siga publicado.
+- **Centro:** muestra el cierre proyectado (Σ cierre ÷ Σ meta de los canales con proyección, rotulado como estimación), el impacto de cada hallazgo (pesos observados o proyectados, o el estimado en su unidad, o «sin cifra publicada»), ordena por nivel y, dentro del nivel, por impacto en pesos, y explica por qué cada hallazgo tiene su nivel («Por qué este nivel» en la vista Analista).
+- **Alertas unificadas:** nivel Crítica/Alta/Media/Informativa según prioridad de la herramienta, decisión pedida, impacto y persistencia. Regla propia del Centro: una prioridad media con 3 días o más publicada sube a Alta; nunca a Crítica por persistencia. El impacto no se suma entre hallazgos (RD observa la brecha acumulada y Comercial proyecta el cierre; pueden traslaparse).
+- **Perfil:** el Gerente solo ve los hallazgos cuyo rol incluye `g`; el Analista ve todos.
+- **Se quitó «Qué decidir hoy» de Estrategia y pilares:** era el mismo contenido que ahora vive en el Centro y esa pestaña es informativa del perfil.
+
 ## 4. Matriz perfil–módulo
 
 | Módulo | Gerente | Analista |
@@ -73,8 +85,9 @@ Ver el informe de la sesión. Nuevas: `calculo-centro.js` (21 comprobaciones num
 
 ## 8. Limitaciones conocidas
 
-- El Centro **no proyecta**: la proyección de cierre, la descomposición pedidos × ticket y las metas mensuales siguen en Revisión Diaria y Comercial, porque no se publican en el resumen compartido. Mostrarlas aquí exigiría que esas herramientas las publiquen (cambio futuro, sin nuevas capturas).
-- Los hallazgos no traen impacto en pesos uniforme, por eso la priorización es cualitativa; no hay persistencia (cuántos días lleva un hallazgo) porque el resumen guarda solo el último corte.
+- El Centro muestra la proyección de cierre **tal como la publica la Revisión Diaria**; la descomposición pedidos × ticket y las metas por categoría siguen en sus herramientas.
+- Solo Revisión Diaria y Comercial publican impacto en pesos; Tráfico y Demanda publican estimados en pedidos o piezas, y otros hallazgos no traen cifra. La persistencia cuenta días desde la primera publicación seguida: si un hallazgo desaparece y reaparece, reinicia.
+- La regla de persistencia (3 días) es del Centro y no está respaldada por un histórico de las herramientas.
 - Sin la clave compartida o sin nube, el Centro lo indica y no muestra cifras.
 - A 320 px el portal ya tenía ~11 px de desborde horizontal por otros bloques (anterior a este cambio); el Centro no lo aumenta.
 - No validado con datos reales ni con la clave de producción desde este entorno; las pruebas usan datos simulados en el navegador.
@@ -82,8 +95,8 @@ Ver el informe de la sesión. Nuevas: `calculo-centro.js` (21 comprobaciones num
 
 ## 9. Archivos
 
-Nuevos: `herramientas/centro-calculo.js`, `docs/AOGD/evolucion_integral.md`, `.claude/skills/verificacion-tableros/calculo-centro.js`, `.claude/skills/verificacion-tableros/navegador/centro-direccion.js`.
-Modificados: `index.html`, `herramientas/tailwind.css`, `.claude/skills/verificacion-tableros/ejecutar.sh`.
+Nuevos: `herramientas/centro-calculo.js`, `docs/AOGD/evolucion_integral.md`, `.claude/skills/verificacion-tableros/calculo-centro.js`, `.claude/skills/verificacion-tableros/navegador/centro-direccion.js`, `.claude/skills/verificacion-tableros/navegador/centro-publicacion.js`.
+Modificados: `index.html`, las cuatro herramientas (solo su publicación al resumen), `herramientas/tailwind.css`, `.claude/skills/verificacion-tableros/ejecutar.sh`.
 
 ## 10. Conservado, corregido, mejorado
 
