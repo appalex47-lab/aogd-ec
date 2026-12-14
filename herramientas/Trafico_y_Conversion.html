@@ -1158,9 +1158,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
         // Lo que explica los veredictos va en una banda de ancho completo debajo, para que las cinco casillas midan lo mismo
         const notas = [v.trafico.resto, v.conversion.resto].filter(Boolean).map(t => `<p class="break-words">${t}</p>`).join('');
-        const concentra = (!A.sinEmbudo && fuga) ? `<div class="space-y-1"><div class="font-bold text-slate-800">${fuga.bajoTotal ? 'Dónde se concentra la fuga' : 'Fuga solo en un segmento · el total no cae'}</div>
-                <div class="break-words">${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.bajoTotal && fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ''}</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-0.5">${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words min-w-0"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div></div>` : '';
+        // Banda de detalle: solo lo que aporta. Si el total del paso cae, se dice cuánto; si el total no cae, se dice «el total no cae» y se enseñan los segmentos con fuga.
+        // Solo salen las dimensiones que tienen un segmento con fuga (sin guiones vacíos) y en una línea que se acomoda sola.
+        const segs = fuga ? ['Dispositivo', 'Fuente', 'Campaña'].filter(d => fuga.seg[d]).map(d => `<span class="whitespace-nowrap max-w-full break-words"><span class="text-slate-500">${d}:</span> <strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})</span>`).join('') : '';
+        const concentra = (!A.sinEmbudo && fuga) ? `<div class="space-y-1"><div class="font-bold text-slate-800">${fuga.bajoTotal ? 'Dónde se concentra la fuga' : 'Fuga solo en un segmento · el total no cae'} <span class="font-normal text-slate-600">· paso: ${esc(fuga.n)}</span></div>
+                ${fuga.bajoTotal ? `<div class="break-words">${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ''}</div>` : ''}
+                ${segs ? `<div class="flex flex-wrap gap-x-5 gap-y-0.5">${segs.replace(/<span class="whitespace-nowrap max-w-full break-words">/g, '<span class="break-words">')}</div>` : ''}</div>` : '';
         const banda = (notas || concentra) ? `<div id="ecuacion-detalle" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-2">${notas}${concentra}</div>` : '';
         const cas = [
             casilla('Sesiones', fmtN(total.t.ses), total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, `${fmtN(total.sesDia)} por día · lo normal ${fmtN(total.sesDiaB)}`, v.trafico),

@@ -19,6 +19,13 @@ const { chromium } = require('playwright');
     const mejora = vtxt(veredictos(fake(-15.5, 18.4))), fuga = vtxt(veredictos(fake(-15.5, -20)));
     out.mejoraTitulo = /Mejora de conversión, no es fuga/.test(mejora); out.mejoraSinFuga = !/Fuga de conversión: 1/.test(mejora); out.mejoraBoton = /Ver qué la impulsa · Paso 2/.test(mejora); out.mejoraSegmento = /1 segmento con fuga de conversión/.test(mejora);
     out.fugaSigue = /Fuga de conversión: 1 alerta/.test(fuga) && /Investigar · Paso 2/.test(fuga);
+    // (2b) banda de detalle bajo las casillas: sin guiones vacíos y sin repetir la frase del total cuando el total no cae
+    const fg0 = A.fuga, tx = f => { const d = document.createElement('div'); d.innerHTML = panelEcuacion({ ...A, fuga: f }); return d.textContent.replace(/\s+/g, ' '); };
+    if (fg0) {
+      const solo = tx({ ...fg0, bajoTotal: false, seg: { Dispositivo: null, Fuente: null, 'Campaña': { nombre: 'aw_x', delta: -17.6 } } }), cae = tx({ ...fg0, bajoTotal: true, perdidos: 74, seg: { Dispositivo: { nombre: 'Móvil', delta: -15 }, Fuente: null, 'Campaña': null } });
+      out.bandaSolo = /el total no cae/.test(solo) && /Campaña: aw_x \(-17\.6%\)/.test(solo) && !/Dispositivo:/.test(solo) && !/Fuente:/.test(solo) && !/—/.test(solo) && !/De cada 100/.test(solo);
+      out.bandaCae = /Dónde se concentra la fuga/.test(cae) && /≈ 74 pedidos menos/.test(cae) && /Dispositivo: Móvil/.test(cae) && !/Campaña:/.test(cae);
+    } else { out.bandaSolo = out.bandaCae = true; }
     // (3) orden y plegado
     const html = document.getElementById('panel-resumen').innerHTML;
     out.valorVisible = !!document.querySelector('section#det-valor') && !document.querySelector('details#det-valor'); out.graficoVisible = !!document.querySelector('section#det-grafico canvas') && !document.querySelector('details#det-grafico');
@@ -65,6 +72,8 @@ const { chromium } = require('playwright');
   ok('la conversión real muestra «lo normal» y su cambio', r.realNormal, r);
   ok('la conversión real se compara con la meta de la Revisión Diaria (arriba/abajo en pp)', r.metaTexto, r);
   ok('sin plan cargado no muestra meta', r.sinMeta, r);
+  ok('la banda bajo las casillas: con total que no cae, solo los segmentos con fuga y sin la frase del total', r.bandaSolo, r);
+  ok('la banda bajo las casillas: con total que cae, dice cuánto y solo las dimensiones que tienen segmento', r.bandaCae, r);
   ok('el cierre muestra el mismo mes del año anterior', r.pacAA, r);
   ok('el cierre muestra el plan del mes y lo que falta por día', r.pacPlan, r);
   ok('el cierre ya no trae tarjeta de CR ni plan de pedidos/CR', r.pacSinCR, r);
