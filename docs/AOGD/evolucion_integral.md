@@ -110,6 +110,19 @@ En la Revisión Diaria, tabla «Excepciones del corte, por prioridad»:
 
 Prueba: `navegador/hoy-por-que-pacientes.js`.
 
+### 4.4 Tráfico y Conversión · Resumen más claro (2026-12-14)
+
+El Resumen pasa de 14 bloques a 6, sin perder información: cada cifra aparece una sola vez y lo que antes se repetía se fusionó.
+
+1. **Cómo vamos** (Sesiones × CR = Pedidos × Ticket, más Ingresos en riesgo). Los dos semáforos son ahora el veredicto de Sesiones y de CR. Si el total está por encima de lo normal en más del umbral dice «Mejora de conversión, no es fuga» (o «Mejora de tráfico, no es crisis»), en verde, con «Ver qué la impulsa en Paso 2 · Conversión» y la nota de las alertas de segmentos que haya dentro. Si el total baja, sigue diciendo «Fuga de conversión» e «Investigar». La tarjeta «Mayor fuga» vive dentro de CR («Dónde se concentra la fuga»; se titula «Fuga solo en un segmento · el total no cae» cuando el total del paso no baja). Los pedidos perdidos aparecen una sola vez, en Pedidos.
+2. **Comportamiento diario del mes**, siempre visible.
+3. **Valor del tráfico**, en una sola franja de cuatro cifras: conversión real (con la de GA4 y su tolerancia), ingreso por sesión, pedidos y venta de clientes recurrentes. No repite el ticket.
+4. **Cierre de mes proyectado**: Sesiones (con mes anterior, mismo mes del año anterior si hay al menos 90 % de sus días, y el plan del mes de la Revisión Diaria con lo que falta por día) y Pedidos (mes anterior y año anterior; sin plan, porque el plan es de pedidos reales de Comercial y GA4 cuenta más). Se quitó la tarjeta de CR al cierre.
+5. **Alertas**: las 3 de mayor impacto y, plegado, lo que rinde por encima de su benchmark. Cerrada si todo va normal («Sin alertas»); se abre sola si hay una alta.
+6. **Pie**: «Ver advertencias de datos (n)» y «¿De dónde sale el benchmark?», cerrados.
+
+Se corrigió también que en modo demostración «Valor del tráfico» se quedara en «Cruzando con Comercial…». Prueba: `navegador/trafico-resumen-claro.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

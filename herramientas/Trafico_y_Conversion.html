@@ -418,8 +418,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const l = [];
         if (a.pedSes.length) l.push(`<li><b>${fmtN(a.pedSes.length)} fila(s) con más Pedidos que Sesiones</b> (por ejemplo: ${esc(a.ejSes)}).</li>`);
         if (a.pedChk.length) l.push(`<li><b>${fmtN(a.pedChk.length)} fila(s) con más Pedidos que Checkouts</b> (por ejemplo: ${esc(a.ejChk)}).</li>`);
-        return `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" role="note" data-pdf-ocultar="true"><strong>Revisa la exportación de datos.</strong> <ul class="list-disc ml-5 mt-1 space-y-0.5">${l.join('')}</ul>
-            <p class="mt-1">Suele ser un desfase de atribución entre pedidos y sesiones, o filas duplicadas en la exportación. El análisis sigue funcionando, pero las alertas de esos segmentos pueden salir sesgadas.</p></div>`;
+        return `<details id="aviso-datos" class="rounded-2xl border border-amber-200 bg-amber-50 text-xs text-amber-900" role="note" data-pdf-ocultar="true"><summary class="cursor-pointer px-3 py-2 font-bold">Ver advertencias de datos (${l.length})</summary>
+            <div class="px-3 pb-3"><strong>Revisa la exportación de datos.</strong> <ul class="list-disc ml-5 mt-1 space-y-0.5">${l.join('')}</ul>
+            <p class="mt-1">Suele ser un desfase de atribución entre pedidos y sesiones, o filas duplicadas en la exportación. El análisis sigue funcionando, pero las alertas de esos segmentos pueden salir sesgadas.</p></div></details>`;
     }
 
     function evaluarGrupo(rows, bRows, V) {
@@ -820,6 +821,20 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
 
     // Pacing del mes: acumulado a la fecha de corte + ritmo diario esperado por día de la semana (promedio de los últimos 28 días con datos,
     // sin días de evento) para los días que faltan. Se compara contra el mes anterior si está cargado (por día, porque los meses miden distinto).
+    // Plan del mes de la Revisión Diaria (tablero_estado.historico[mes][canal][día].sesionesPlan / pedidosPlan): se lee una vez y se repinta al llegar
+    const PLANRD = { h: null, cargado: false, cargando: false };
+    const PLAN_CANALES = { Total: ['ecommerce', 'app'], Web: ['ecommerce'], App: ['app'] };
+    async function cargarPlanRD() {
+        if (PLANRD.cargado || PLANRD.cargando || S.demo || !NUBE.activo || !NUBE.client) return;
+        PLANRD.cargando = true;
+        try { const { data, error } = await NUBE.client.from('tablero_estado').select('historico').eq('id', 'principal').maybeSingle(); if (error) throw error; PLANRD.h = (data && data.historico) || {}; PLANRD.cargado = true; }
+        catch (e) { console.error(e); } finally { PLANRD.cargando = false; if (PLANRD.cargado) renderTodo(); }
+    }
+    function planMesRD(mes) {
+        if (!PLANRD.h || !PLANRD.h[mes]) return null;
+        let ses = 0, ped = 0; (PLAN_CANALES[S.canal] || []).forEach(k => (PLANRD.h[mes][k] || []).forEach(d => { ses += Number(d.sesionesPlan) > 0 ? Number(d.sesionesPlan) : 0; ped += Number(d.pedidosPlan) > 0 ? Number(d.pedidosPlan) : 0; }));
+        return ses > 0 ? { ses, ped } : null;
+    }
     function pacingMes() {
         if (!S.mes || !S.corte || !S.corte.startsWith(S.mes)) return null;
         const fin = finMes(S.mes); if (S.corte >= fin) return null;
@@ -837,19 +852,26 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const filasPrev = S.registros.filter(r => r.f.startsWith(mesPrev) && okC(r)), diasPrev = Number(finMes(mesPrev).slice(8));
         const prevOk = new Set(filasPrev.map(r => r.f)).size >= diasPrev * 0.9, prev = prevOk ? sumar(filasPrev) : null;
         const proyS = mtd.ses + restS, proyP = mtd.ped + restP;
-        return { mes: S.mes, mtd, restS, restP, diasRest, diasMes, proyS, proyP, proyCR: div(proyP, proyS), prev, mesPrev, diasPrev,
+        const mesAA = `${y - 1}-${String(m).padStart(2, '0')}`, filasAA = S.registros.filter(r => r.f.startsWith(mesAA) && okC(r)), diasAA = Number(finMes(mesAA).slice(8)), aa = new Set(filasAA.map(r => r.f)).size >= diasAA * 0.9 ? sumar(filasAA) : null;
+        cargarPlanRD(); const plan = planMesRD(S.mes);
+        return { mes: S.mes, mtd, restS, restP, diasRest, diasMes, proyS, proyP, proyCR: div(proyP, proyS), prev, mesPrev, diasPrev, aa, mesAA, plan,
             dS: prev ? deltaRel(proyS / diasMes, prev.ses / diasPrev) : null, dP: prev ? deltaRel(proyP / diasMes, prev.ped / diasPrev) : null, dCR: prev ? deltaRel(div(proyP, proyS), crDe(prev)) : null };
     }
     function panelPacing(A) {
         const P = A.pacing; if (!P) return '';
         if (P.insuficiente) return `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600" role="note"><strong class="text-slate-900">Cierre de mes proyectado.</strong> Hacen falta al menos 14 días con datos en los últimos 28 para estimarlo; hay ${P.dias}.</div>`;
-        const sub = (acum, rest, prev, un) => `Acumulado ${fmtN(acum)} + ≈ ${fmtN(rest)} por llegar en ${P.diasRest} día${P.diasRest === 1 ? '' : 's'}.${prev !== null ? ` ${etiquetaMes(P.mesPrev)}: ${fmtN(prev)}${un || ''}.` : ''}`;
+        const sub = (acum, rest, prev, aa) => `Acumulado ${fmtN(acum)} + ≈ ${fmtN(rest)} por llegar en ${P.diasRest} día${P.diasRest === 1 ? '' : 's'}.${prev !== null ? ` ${etiquetaMes(P.mesPrev)}: ${fmtN(prev)}.` : ''}${aa !== null ? ` ${etiquetaMes(P.mesAA)}: ${fmtN(aa)}.` : ''}`;
+        // Lo que se necesita este mes (plan de la Revisión Diaria): meta, cuánto cubre el ritmo normal y cuánto hay que traer por día para llegar
+        const necesita = (plan, acum, rest, proy) => { if (!plan) return ''; const falta = Math.max(0, plan - acum), porDia = P.diasRest > 0 ? falta / P.diasRest : null, ritmo = P.diasRest > 0 ? rest / P.diasRest : null;
+            return `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600"><b class="text-slate-800">Plan del mes (Revisión Diaria): ${fmtN(plan)}.</b> Al ritmo normal se llega a ${(proy / plan * 100).toFixed(0)} %.${falta > 0 && porDia !== null ? ` Para cumplirlo faltan ${fmtN(falta)}: ${fmtN(porDia)} por día${ritmo !== null ? ` (ritmo normal: ${fmtN(ritmo)})` : ''}.` : ' El acumulado ya cubre el plan.'}</div>`; };
+        const aaS = P.aa ? P.aa.ses : null, aaP = P.aa ? P.aa.ped : null;
+        const planPed = P.plan && P.plan.ped > 0 ? `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600">Sin plan aquí: el plan de la Revisión Diaria es de pedidos reales de Comercial y GA4 cuenta más, así que no se compara directo.</div>` : '';
+        const subSes = sub(P.mtd.ses, P.restS, P.prev ? P.prev.ses : null, aaS), subPed = sub(P.mtd.ped, P.restP, P.prev ? P.prev.ped : null, aaP);
         return `<div class="space-y-2"><div><h3 class="text-sm font-extrabold text-slate-900">Cierre de mes proyectado · ${etiquetaMes(P.mes)}</h3>
             <p class="text-xs text-slate-500">Ritmo normal de cada día de la semana (últimos 28 días, sin días de evento) aplicado a los ${P.diasRest} días que faltan. Es una estimación a ritmo constante.${P.prev ? ' La variación compara el promedio por día contra el mes anterior.' : ' No hay un mes anterior completo cargado para comparar.'}</p></div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
-                ${tarjeta('Sesiones al cierre', fmtN(P.proyS), sub(P.mtd.ses, P.restS, P.prev ? P.prev.ses : null), P.dS)}
-                ${tarjeta('Pedidos al cierre', fmtN(P.proyP), sub(P.mtd.ped, P.restP, P.prev ? P.prev.ped : null), P.dP)}
-                ${tarjeta('CR al cierre', fmtP(P.proyCR), P.prev ? `${etiquetaMes(P.mesPrev)}: ${fmtP(crDe(P.prev))}.` : 'Pedidos ÷ sesiones proyectados.', P.dCR)}</div></div>`;
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                ${tarjeta('Sesiones al cierre', fmtN(P.proyS), subSes, P.dS, necesita(P.plan && P.plan.ses, P.mtd.ses, P.restS, P.proyS))}
+                ${tarjeta('Pedidos al cierre', fmtN(P.proyP), subPed, P.dP, planPed)}</div></div>`;
     }
 
     // Resumen ejecutivo en texto limpio (Contexto → Problema → Evidencia → Acción) de la ventana activa, para pegar en correo o chat.
@@ -1092,19 +1114,50 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <ul class="space-y-2">${top.length ? top.map(a => itemAlerta(a, true)).join('') : `<li class="p-4 text-xs text-slate-500 rounded-xl bg-emerald-50 border border-emerald-200">${vacio}</li>`}</ul>
             ${arr.length > TOP_ALERTAS ? `<button type="button" data-pdf-ocultar="true" onclick="cambiarVista('acciones')" class="mt-3 text-xs font-bold text-blue-700 hover:underline">Ver las ${arr.length} alertas en el Plan de Acción →</button>` : ''}</div>`;
     }
-    // Salud del negocio en una línea: Pedidos = Sesiones × CR. Un semáforo para el tráfico y otro para la conversión, con las alertas de cada causa.
-    function panelSalud(A) {
+    // Veredicto de tráfico y de conversión: Pedidos = Sesiones × CR. Un veredicto para cada factor, con las alertas de su causa.
+    // Si el total mejora (por encima de lo normal en más del umbral) no es crisis ni fuga: se dice mejora y se invita a ver qué la empuja.
+    // Las alertas que queden son de segmentos dentro de ese total y se mencionan aparte.
+    function veredictos(A) {
         const { total, alertas } = A, ok = a => a.sev !== 'aviso' && a.causa;
         const traf = alertas.filter(a => ok(a) && (a.causa.tipo === 'trafico' || a.causa.tipo === 'doble')), conv = alertas.filter(a => ok(a) && (a.causa.tipo === 'conversion' || a.causa.tipo === 'doble'));
-        const tono = (arr, base) => !base ? ['border-slate-200 bg-white', 'text-slate-600'] : arr.some(a => (a.nivel || a.sev) === 'alta') ? ['border-rose-200 bg-rose-50', 'text-rose-700'] : arr.length ? ['border-amber-300 bg-amber-50', 'text-amber-800'] : ['border-emerald-200 bg-emerald-50', 'text-emerald-700'];
-        const caja = (titulo, estado, arr, linea, delta, dest, paso) => { const [c, t] = tono(arr, total.baseOk);
-            return `<div class="rounded-2xl border ${c} p-4 min-w-0"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase text-slate-500">${titulo}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div>
-                <div class="mt-1 text-lg font-extrabold ${t} break-words">${total.baseOk ? estado : 'Sin base suficiente'}</div><div class="mt-0.5 text-xs text-slate-600 break-words">${linea}</div>
-                ${total.baseOk && arr.length ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="mt-2 text-xs font-bold text-blue-700 hover:underline">Investigar en ${dest} →</button>` : ''}</div>`; };
         const n = arr => `${arr.length} alerta${arr.length === 1 ? '' : 's'}`;
-        return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${caja('Tráfico · Sesiones', traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', traf, `${fmtN(total.sesDia)} sesiones por día; lo normal: ${fmtN(total.sesDiaB)}.`, total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1')}
-            ${caja('Conversión · CR', conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', conv, `CR ${fmtP(total.cr)}; lo normal: ${fmtP(total.crB)}.`, total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2')}</div>`;
+        const tono = (arr, base) => !base ? ['border-slate-200 bg-white', 'text-slate-600'] : arr.some(a => (a.nivel || a.sev) === 'alta') ? ['border-rose-200 bg-rose-50', 'text-rose-700'] : arr.length ? ['border-amber-300 bg-amber-50', 'text-amber-800'] : ['border-emerald-200 bg-emerald-50', 'text-emerald-700'];
+        const una = (arr, estado, delta, dest, paso, mej) => { let [c, t] = tono(arr, total.baseOk); const mejora = total.baseOk && delta !== null && delta !== undefined && delta >= S.config.umbral;
+            if (mejora) { c = 'border-emerald-200 bg-emerald-50'; t = 'text-emerald-700'; }
+            const resto = mejora && arr.length ? ` Dentro del total hay ${arr.length} segmento${arr.length === 1 ? '' : 's'} con ${mej.segmento}: se ve en ${dest}.` : '';
+            const boton = total.baseOk && (mejora || arr.length) ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="mt-2 text-xs font-bold text-blue-700 hover:underline">${mejora ? mej.boton : 'Investigar en'} ${dest} →</button>` : '';
+            return { borde: c, texto: t, mejora, titulo: total.baseOk ? (mejora ? mej.titulo : estado) : 'Sin base suficiente', resto, boton, n: arr.length }; };
+        return {
+            trafico: una(traf, traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1', { titulo: 'Mejora de tráfico, no es crisis', segmento: 'caída de tráfico', boton: 'Ver qué lo impulsa en' }),
+            conversion: una(conv, conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2', { titulo: 'Mejora de conversión, no es fuga', segmento: 'fuga de conversión', boton: 'Ver qué la impulsa en' }) };
+    }
+    // Una casilla de la ecuación: valor, cambio, referencia y (si lo hay) veredicto con su enlace. Es la ÚNICA tarjeta de cada cifra en el Resumen.
+    function casilla(titulo, valor, delta, sub, ver, extra = '') {
+        const borde = ver ? ver.borde : 'border-slate-200 bg-white', col = ver ? ver.texto : 'text-slate-900';
+        return `<div class="rounded-2xl border ${borde} p-3 min-w-0">
+            <div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 break-words">${titulo}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div>
+            <div class="mt-1 text-2xl font-extrabold num-tabular break-words ${ver && ver.mejora ? col : 'text-slate-900'}">${valor}</div>
+            <div class="mt-0.5 text-xs text-slate-600 break-words">${sub}</div>
+            ${ver ? `<div class="mt-1.5 text-sm font-extrabold ${col} break-words">${ver.titulo}</div>${ver.resto ? `<div class="text-xs text-slate-600 break-words">${ver.resto}</div>` : ''}${ver.boton}` : ''}${extra}</div>`;
+    }
+    // Resumen · «Cómo vamos»: Sesiones × CR = Pedidos; × Ticket = ingresos. Cada cifra aparece una vez, con su veredicto.
+    // Los semáforos de tráfico y conversión son el veredicto de Sesiones y de CR; «Mayor fuga» vive dentro de CR.
+    function panelEcuacion(A) {
+        const { total, fuga } = A, v = veredictos(A), tk = A.tkTot;
+        const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
+        const concentra = (!A.sinEmbudo && fuga) ? `<div class="mt-2 pt-2 border-t border-slate-200/70 text-xs text-slate-600 space-y-0.5">
+                <div class="font-bold text-slate-700">${fuga.bajoTotal ? 'Dónde se concentra la fuga' : 'Fuga solo en un segmento · el total no cae'}</div>
+                <div class="break-words">${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.bajoTotal && fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ''}</div>
+                ${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div>` : '';
+        const cas = [
+            casilla('Sesiones', fmtN(total.t.ses), total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, `${fmtN(total.sesDia)} por día · lo normal ${fmtN(total.sesDiaB)}`, v.trafico),
+            casilla('CR sesión → pedido', fmtP(total.cr), total.delta, total.cr !== null && total.crB !== null ? `Lo normal ${fmtP(total.crB)} · ${porMil(total.cr)} pedidos por cada 1,000 sesiones` : 'Sin base suficiente para comparar.', v.conversion, concentra),
+            casilla('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null, total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)})` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)})`) : 'Sin base suficiente para comparar.', null),
+            tkAct !== null ? casilla('Ticket promedio', fmtM(tkAct), tkBase !== null ? deltaRel(tkAct, tkBase) : null, tkBase !== null ? `Lo normal ${fmtM(tkBase)} · ingresos ÷ pedidos` : 'Ingresos ÷ pedidos del archivo', null) : '',
+            tk ? casilla('Ingresos en riesgo', A.riesgoTot !== null ? fmtM(A.riesgoTot) : fmtM(0), null, A.riesgoTot !== null ? `Pedidos perdidos × ticket ${fmtM(tk.v)}${tk.src === 'config' ? ' (configurado)' : ''}. Cada alerta mide su segmento; no se suman.` : 'Los pedidos van en línea con lo normal o por encima.', null) : ''
+        ].filter(Boolean).join('');
+        return `<section id="ecuacion" aria-label="Cómo vamos" class="space-y-2"><h3 class="text-sm font-extrabold text-slate-900">Cómo vamos <span class="text-slate-500 font-normal">· Pedidos = Sesiones × CR · Ingresos = Pedidos × Ticket</span></h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 items-start max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cas}</div></section>`;
     }
     // Plegable que recuerda si el usuario lo abrió (S.abiertos) y que el PDF abre siempre (clase det-pdf).
     function plegable(id, titulo, cuerpo, sub) {
@@ -1175,7 +1228,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const el = document.getElementById('valor-trafico'); if (!el) return;
         VALOR.A = A; const V = A.V;
         if (!NUBE.activo && !S.demo) { el.innerHTML = ''; return; }
-        if (VALOR.k !== `${V.bIni}|${V.fin}|${S.demo ? 'demo' : 'nube'}`) { cargarValor(V); el.innerHTML = '<div class="text-xs text-slate-500">Cruzando con Comercial…</div>'; return; }
+        if (VALOR.k !== `${V.bIni}|${V.fin}|${S.demo ? 'demo' : 'nube'}`) { cargarValor(V); if (!VALOR.datos && !VALOR.error) el.innerHTML = '<div class="text-xs text-slate-500">Cruzando con Comercial…</div>'; return; }
         if (VALOR.error) { el.innerHTML = `<div class="text-xs text-rose-700">${VALOR.error}</div>`; return; }
         const D = VALOR.datos; if (!D) { el.innerHTML = ''; return; }
         const cs = canalesComercial(), en = (f, a, b) => f >= a && f <= b;
@@ -1205,64 +1258,52 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const pedGA = V.rows.reduce((t, r) => t + r.ped, 0), cReal = sesA ? act.ped / sesA * 100 : null, cGA = sesA ? pedGA / sesA * 100 : null;
         const difPed = act.ped > 0 ? (pedGA - act.ped) / act.ped * 100 : null, tolC = igAj().tolPed, fuera = difPed !== null && Math.abs(difPed) > tolC;
         const pf2 = v => v === null ? '—' : v.toFixed(2) + '%';
-        const bloqueConv = (cReal === null || cGA === null) ? '' : `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2" id="conv-doble">
-                <div class="text-sm font-bold text-slate-800">Conversión: real y de GA4</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-                    <div class="min-w-0"><div class="text-xs text-slate-500">Conv. real (pedidos de Comercial ÷ sesiones)</div><div class="text-xl font-extrabold text-emerald-700 num-tabular" data-conv="real">${pf2(cReal)}</div><div class="text-xs text-slate-500 num-tabular">${fmtN(act.ped)} pedidos ÷ ${fmtN(sesA)} sesiones</div></div>
-                    <div class="min-w-0"><div class="text-xs text-slate-500">Conv. GA4 (compras de GA4 ÷ sesiones)</div><div class="text-xl font-extrabold text-amber-700 num-tabular" data-conv="ga4">${pf2(cGA)}</div><div class="text-xs text-slate-500 num-tabular">${fmtN(pedGA)} compras ÷ ${fmtN(sesA)} sesiones</div></div>
-                    <div class="min-w-0"><div class="text-xs text-slate-500">Diferencia</div><div class="text-xl font-extrabold num-tabular ${fuera ? 'text-rose-700' : 'text-slate-800'}">${(cGA - cReal >= 0 ? '+' : '−') + Math.abs(cGA - cReal).toFixed(2)} pp</div>
-                        <div class="text-xs ${fuera ? 'text-rose-700 font-bold' : 'text-slate-500'}">${difPed === null ? '' : `GA4 cuenta ${difPed >= 0 ? '+' : '−'}${Math.abs(difPed).toFixed(1)}% pedidos · ${fuera ? 'revisar medición' : 'dentro de la tolerancia de ' + tolC + '%'}`}</div></div>
-                </div>
-                <p class="text-xs text-slate-500">La real es la que cuadra con venta y meta: úsala para decidir. La de GA4 sirve para comparar fuentes y dispositivos, donde solo GA4 tiene detalle.</p></div>`;
+        // Una sola franja de cuatro cifras. Conversión real y de GA4 sobre las mismas sesiones y fechas; el ticket no se repite (ya está en «Cómo vamos»).
+        const celda = (titulo, valor, sub, delta, extra = '') => `<div class="min-w-0"><div class="text-xs text-slate-500">${titulo}</div><div class="flex flex-wrap items-center gap-x-2"><div class="text-xl font-extrabold text-slate-900 num-tabular">${valor}</div>${delta !== null && delta !== undefined ? chipDelta(delta) : ''}</div><div class="text-xs text-slate-500 break-words">${sub}</div>${extra}</div>`;
+        const celdaConv = (cReal === null || cGA === null) ? '' : `<div id="conv-doble" class="min-w-0"><div class="text-xs text-slate-500">Conv. real (pedidos de Comercial ÷ sesiones)</div><div class="text-xl font-extrabold text-emerald-700 num-tabular" data-conv="real">${pf2(cReal)}</div>
+                <div class="text-xs text-slate-500 num-tabular">${fmtN(act.ped)} pedidos ÷ ${fmtN(sesA)} sesiones</div>
+                <div class="mt-1 text-xs text-slate-600">Conv. GA4 <b class="text-amber-700 num-tabular" data-conv="ga4">${pf2(cGA)}</b> (${fmtN(pedGA)} compras de GA4)</div>
+                <div class="text-xs ${fuera ? 'text-rose-700 font-bold' : 'text-slate-500'}">${difPed === null ? '' : `GA4 cuenta ${difPed >= 0 ? '+' : '−'}${Math.abs(difPed).toFixed(1)}% pedidos · ${fuera ? 'revisar medición' : 'dentro de la tolerancia de ' + tolC + '%'}`}</div></div>`;
         const nota = D.hist ? `Recurrente = cliente con una compra anterior (historial de Comercial desde ${fechaCorta(D.hist)}). Un cliente que no compraba desde antes de esa fecha cuenta como nuevo.` : 'Recurrente = cliente con una compra anterior en Comercial.';
-        el.innerHTML = `<div class="space-y-3">
-            <p class="text-xs text-slate-500">Sesiones de Tráfico contra venta y clientes de Comercial (Web${S.canal === 'Web' ? '' : ' y App'}). Un CR alto con ticket bajo engaña: aquí se ve cuánto deja cada sesión.</p></div>
-            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 items-start max-md:items-stretch">
-                ${tarjeta('Ingreso por sesión', $m(a.rps), `${fmtN(act.venta)} de venta ÷ ${fmtN(sesA)} sesiones. Lo normal: ${$m(b.rps)}.`, dRps)}
-                ${tarjeta('Ticket promedio', $m(a.ticket), `Pedidos por sesión: ${a.pps === null ? '—' : (a.pps * 100).toFixed(2) + '%'} (normal ${b.pps === null ? '—' : (b.pps * 100).toFixed(2) + '%'}).`, dTk)}
-                ${tarjeta('Pedidos de clientes recurrentes', fmtP(a.rec, 1), `${fmtN(act.pr)} de ${fmtN(act.pr + act.pn)} pedidos; lo normal: ${fmtP(b.rec, 1)}. ${chipPp(dRec)}`)}
-                ${tarjeta('Venta de clientes recurrentes', fmtP(a.vrec, 1), `Nuevos: ${$m(act.vn)} · Recurrentes: ${$m(act.vr)}. Lo normal: ${fmtP(b.vrec, 1)}.`)}
+        el.innerHTML = `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+                ${celdaConv}
+                ${celda('Ingreso por sesión', $m(a.rps), `${fmtN(act.venta)} de venta ÷ ${fmtN(sesA)} sesiones. Lo normal: ${$m(b.rps)}.`, dRps)}
+                ${celda('Pedidos de clientes recurrentes', fmtP(a.rec, 1), `${fmtN(act.pr)} de ${fmtN(act.pr + act.pn)} pedidos; lo normal: ${fmtP(b.rec, 1)}.`, null, dRec !== null ? `<div class="mt-0.5">${chipPp(dRec)}</div>` : '')}
+                ${celda('Venta de clientes recurrentes', fmtP(a.vrec, 1), `Nuevos: ${$m(act.vn)} · Recurrentes: ${$m(act.vr)}. Lo normal: ${fmtP(b.vrec, 1)}.`, null)}
             </div>
-            ${bloqueConv}
+            <p class="text-xs text-slate-500">La conversión real es la que cuadra con venta y meta: úsala para decidir. La de GA4 sirve para comparar fuentes y dispositivos.</p>
             ${lectura ? `<p class="text-xs text-slate-700 leading-relaxed">${lectura}</p>` : ''}
             <p class="text-xs text-slate-500">${nota}</p></div>`;
     }
 
-    // Resumen: máximo 6 tarjetas, de resultado de negocio a diagnóstico (ingresos en riesgo → pedidos → CR → sesiones → ticket → mayor fuga),
-    // y justo debajo las alertas. El detalle (valor del tráfico, gráfica, oportunidades, benchmark) va después. Las tarjetas que dependen de
-    // datos opcionales (ticket, funnel) se omiten si faltan; nunca se pide un dato extra.
+    // Resumen en 6 bloques: Cómo vamos (Sesiones × CR = Pedidos × Ticket, cada cifra una sola vez con su veredicto) → comportamiento diario → valor del
+    // tráfico → cierre proyectado → alertas (plegadas si todo va normal) → pie (advertencias y benchmark). Lo que depende de datos opcionales
+    // (ticket, funnel) se omite si falta; nunca se pide un dato extra.
     function renderResumen(A) {
-        const { V, total, alertas, fuga } = A;
-        const deltaSes = deltaRel(total.sesDia, total.sesDiaB);
-        const tk = A.tkTot;
-        const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
-        const tarjetas = [
-            tk ? tarjeta('Ingresos en riesgo', A.riesgoTot !== null ? fmtM(A.riesgoTot) : fmtM(0),
-                A.riesgoTot !== null ? `≈ ${fmtN(A.perdTot)} pedidos menos que lo normal × ticket ${fmtM(tk.v)}${tk.src === 'config' ? ' (configurado)' : ''}. Cada alerta mide su segmento; no se suman.` : 'Los pedidos van en línea con lo normal o por encima.') : '',
-            tarjeta('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)}).` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)}).`) : 'Sin base suficiente para comparar.', total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null),
-            tarjeta('CR sesión → pedido', fmtP(total.cr), total.cr !== null && total.crB !== null ? `Salen ${porMil(total.cr)} pedidos por cada 1,000 sesiones; lo normal eran ${porMil(total.crB)}.` : 'Sin base suficiente para comparar.', total.delta),
-            tarjeta('Sesiones', fmtN(total.t.ses), `${fmtN(total.sesDia)} sesiones por día; lo normal eran ${fmtN(total.sesDiaB)} por día.`, total.baseOk ? deltaSes : null),
-            tkAct !== null ? tarjeta('Ticket promedio', fmtM(tkAct), tkBase !== null ? `Lo normal: ${fmtM(tkBase)}. Ingresos ÷ pedidos del archivo.` : 'Ingresos ÷ pedidos del archivo.', tkBase !== null ? deltaRel(tkAct, tkBase) : null) : '',
-            (!A.sinEmbudo) ? tarjeta('Mayor fuga vs benchmark', fuga ? fuga.n : 'Sin fuga relevante',
-                fuga ? `${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.bajoTotal && fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ' A nivel total sigue normal, pero está concentrada en un segmento.'}` : `Ninguna etapa ni segmento cae ${S.config.umbral}% o más contra su benchmark.`,
-                fuga ? fuga.delta : undefined,
-                fuga ? `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-0.5">${['Dispositivo', 'Fuente', 'Campaña'].map(d => `<div class="break-words"><span class="text-slate-500">${d}:</span> ${fuga.seg[d] ? `<strong>${esc(fuga.seg[d].nombre)}</strong> (${fmtP(fuga.seg[d].delta, 1)})` : '—'}</div>`).join('')}</div>` : '') : ''
-        ].filter(Boolean);
-        const cards = tarjetas.join('');
+        const { V, alertas } = A;
+        const opor = [...A.oportunidadesPorDim.Fuente, ...A.oportunidadesPorDim['Campaña'], ...A.oportunidadesPorDim.Dispositivo].sort((a, b) => b.extra - a.extra);
         document.getElementById('panel-resumen').innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${textoVentana(V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
-                <button type="button" id="btn-copiar-resumen" onclick="copiarResumen()" data-pdf-ocultar="true" title="Copia al portapapeles un resumen de la ventana activa para pegarlo en un correo o chat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copiar resumen ejecutivo</button></div>${Seguimiento.aviso(V.ini, V.fin, V.bIni, V.bFin)}${avisoDatos(V)}
-            ${panelSalud(A)}
+                <button type="button" id="btn-copiar-resumen" onclick="copiarResumen()" data-pdf-ocultar="true" title="Copia al portapapeles un resumen de la ventana activa para pegarlo en un correo o chat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copiar resumen ejecutivo</button></div>${Seguimiento.aviso(V.ini, V.fin, V.bIni, V.bFin)}
+            ${panelEcuacion(A)}
             ${notaMezcla(A)}
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 items-start max-md:items-stretch max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${cards}</div>
+            <section id="det-grafico" aria-label="Comportamiento diario del mes" class="rounded-2xl bg-white border border-slate-200 p-4"><h3 class="text-sm font-extrabold text-slate-900">Comportamiento diario del mes</h3><p class="text-xs text-slate-500 mb-3">Sesiones (barras) y CR sesión → pedido (línea) hasta el corte</p><div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div></section>
+            <section id="det-valor" aria-label="Valor del tráfico" class="space-y-2"><h3 class="text-sm font-extrabold text-slate-900">Valor del tráfico <span class="text-slate-500 font-normal">· cruce con Comercial</span></h3><div id="valor-trafico"></div></section>
             ${panelPacing(A)}
-            ${panelTopAlertas(alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.')}
-            ${panelOportunidades([...A.oportunidadesPorDim.Fuente, ...A.oportunidadesPorDim['Campaña'], ...A.oportunidadesPorDim.Dispositivo].sort((a, b) => b.extra - a.extra))}
-            ${plegable('det-valor', 'Valor del tráfico', '<div id="valor-trafico"></div>', '· cruce con Comercial')}
-            ${plegable('det-grafico', 'Comportamiento diario del mes', `<div><p class="text-xs text-slate-500 mb-3">Sesiones (barras) y CR sesión → pedido (línea) hasta el corte</p><div class="relative h-44 sm:h-64"><canvas id="chart-diario"></canvas></div></div>`)}
+            ${seccionAlertas(alertas, opor)}
+            ${avisoDatos(V)}
             ${textoBenchmark(V)}`;
         dibujarGraficoDiario();
         pintarValor(A);
+    }
+    // Alertas: las 3 de mayor impacto y, plegado, lo que rinde por encima de su benchmark. Sin alertas queda cerrada con «Sin alertas»; con una alta se abre sola.
+    function seccionAlertas(alertas, opor) {
+        const alta = alertas.some(a => (a.nivel || a.sev) === 'alta');
+        if (!alertas.length && !opor.length) return `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800"><strong>Sin alertas.</strong> Ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.</div>`;
+        return `<details id="det-alertas" class="det-pdf rounded-2xl bg-white border border-slate-200 p-4" ${(S.abiertos['det-alertas'] !== undefined ? S.abiertos['det-alertas'] : alta) ? 'open' : ''} ontoggle="S.abiertos['det-alertas'] = this.open">
+            <summary class="cursor-pointer text-sm font-extrabold text-slate-900">Alertas <span class="text-slate-500 font-semibold">· ${alertas.length ? `${alertas.length} por pedidos perdidos` : 'sin alertas'}${opor.length ? ` · ${opor.length} segmento${opor.length === 1 ? '' : 's'} por encima de su benchmark` : ''}</span></summary>
+            <div class="mt-3 space-y-4">${panelTopAlertas(alertas, 'Sin alertas: ninguna fuente, campaña, etapa o dispositivo convierte menos de lo normal.')}${panelOportunidades(opor)}</div></details>`;
     }
 
     function dibujarGraficoDiario() {
