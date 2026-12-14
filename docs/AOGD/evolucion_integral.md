@@ -88,6 +88,18 @@ Consecuencias y lectura:
 - Con captura incompleta (días o canales sin dato) la Revisión Diaria compara contra el **plan de lo capturado**, y Comercial muestra el cumplimiento contra el plan completo al corte. Con captura completa coinciden; con huecos dicen un porcentaje distinto. Hoy no hay huecos en la base. Queda como diferencia conocida.
 - No se comparó con datos reales Demanda ni Promociones/Calendario; ambos leen la venta de `comercial_dia`.
 
+### 4.2 Conversión en dos versiones (2026-12-14)
+
+Los pedidos de GA4 y los de Comercial no coinciden (App ≈ +40 %, Web dentro de 8 %), y es esperado: GA4 no descuenta cancelaciones. En vez de esconder la diferencia, los dos tableros que cruzan ambas fuentes muestran las dos conversiones sobre **las mismas sesiones y fechas**:
+
+- **Conv. real** = pedidos de Comercial ÷ sesiones. Es la que cuadra con venta y meta; se usa para decidir.
+- **Conv. GA4** = compras de GA4 ÷ sesiones. Sirve para comparar fuentes y dispositivos, donde solo GA4 tiene detalle.
+- Diferencia en puntos porcentuales y en % de pedidos; se marca «revisar medición» solo si pasa la tolerancia de pedidos (8 %, la misma del panel de integridad).
+
+Dónde: Tráfico y Conversión (bloque «Valor del tráfico», `#conv-doble`) y Revisión Diaria (tabla del pacing, por canal Web y App; usa los pedidos que ya trae `trafico_integridad`, sin consulta nueva). El Centro de Dirección sigue mostrando solo la real. Por fuente o dispositivo queda solo GA4, porque Comercial no trae ese nivel. Sin datos nuevos ni cambios en la base.
+
+Pruebas: `navegador/conversion-doble.js` y `navegador/conversion-doble-rd.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

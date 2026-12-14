@@ -1201,6 +1201,19 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 + `${Math.abs(dPps) >= Math.abs(dTk) ? `El movimiento viene sobre todo de cuántas sesiones terminan en pedido (${dPps >= 0 ? '+' : ''}${dPps.toFixed(1)}%)` : `El movimiento viene sobre todo del ticket (${dTk >= 0 ? '+' : ''}${dTk.toFixed(1)}%)`}; `
                 + `${Math.abs(dPps) >= Math.abs(dTk) ? `el ticket cambió ${dTk >= 0 ? '+' : ''}${dTk.toFixed(1)}%.` : `los pedidos por sesión cambiaron ${dPps >= 0 ? '+' : ''}${dPps.toFixed(1)}%.`}`;
         }
+        // Conversión en dos versiones sobre las MISMAS sesiones y fechas: real (pedidos de Comercial) y GA4 (compras de GA4)
+        const pedGA = V.rows.reduce((t, r) => t + r.ped, 0), cReal = sesA ? act.ped / sesA * 100 : null, cGA = sesA ? pedGA / sesA * 100 : null;
+        const difPed = act.ped > 0 ? (pedGA - act.ped) / act.ped * 100 : null, tolC = igAj().tolPed, fuera = difPed !== null && Math.abs(difPed) > tolC;
+        const pf2 = v => v === null ? '—' : v.toFixed(2) + '%';
+        const bloqueConv = (cReal === null || cGA === null) ? '' : `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2" id="conv-doble">
+                <div class="text-sm font-bold text-slate-800">Conversión: real y de GA4</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                    <div class="min-w-0"><div class="text-xs text-slate-500">Conv. real (pedidos de Comercial ÷ sesiones)</div><div class="text-xl font-extrabold text-emerald-700 num-tabular" data-conv="real">${pf2(cReal)}</div><div class="text-xs text-slate-500 num-tabular">${fmtN(act.ped)} pedidos ÷ ${fmtN(sesA)} sesiones</div></div>
+                    <div class="min-w-0"><div class="text-xs text-slate-500">Conv. GA4 (compras de GA4 ÷ sesiones)</div><div class="text-xl font-extrabold text-amber-700 num-tabular" data-conv="ga4">${pf2(cGA)}</div><div class="text-xs text-slate-500 num-tabular">${fmtN(pedGA)} compras ÷ ${fmtN(sesA)} sesiones</div></div>
+                    <div class="min-w-0"><div class="text-xs text-slate-500">Diferencia</div><div class="text-xl font-extrabold num-tabular ${fuera ? 'text-rose-700' : 'text-slate-800'}">${(cGA - cReal >= 0 ? '+' : '−') + Math.abs(cGA - cReal).toFixed(2)} pp</div>
+                        <div class="text-xs ${fuera ? 'text-rose-700 font-bold' : 'text-slate-500'}">${difPed === null ? '' : `GA4 cuenta ${difPed >= 0 ? '+' : '−'}${Math.abs(difPed).toFixed(1)}% pedidos · ${fuera ? 'revisar medición' : 'dentro de la tolerancia de ' + tolC + '%'}`}</div></div>
+                </div>
+                <p class="text-xs text-slate-500">La real es la que cuadra con venta y meta: úsala para decidir. La de GA4 sirve para comparar fuentes y dispositivos, donde solo GA4 tiene detalle.</p></div>`;
         const nota = D.hist ? `Recurrente = cliente con una compra anterior (historial de Comercial desde ${fechaCorta(D.hist)}). Un cliente que no compraba desde antes de esa fecha cuenta como nuevo.` : 'Recurrente = cliente con una compra anterior en Comercial.';
         el.innerHTML = `<div class="space-y-3">
             <p class="text-xs text-slate-500">Sesiones de Tráfico contra venta y clientes de Comercial (Web${S.canal === 'Web' ? '' : ' y App'}). Un CR alto con ticket bajo engaña: aquí se ve cuánto deja cada sesión.</p></div>
@@ -1210,6 +1223,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 ${tarjeta('Pedidos de clientes recurrentes', fmtP(a.rec, 1), `${fmtN(act.pr)} de ${fmtN(act.pr + act.pn)} pedidos; lo normal: ${fmtP(b.rec, 1)}. ${chipPp(dRec)}`)}
                 ${tarjeta('Venta de clientes recurrentes', fmtP(a.vrec, 1), `Nuevos: ${$m(act.vn)} · Recurrentes: ${$m(act.vr)}. Lo normal: ${fmtP(b.vrec, 1)}.`)}
             </div>
+            ${bloqueConv}
             ${lectura ? `<p class="text-xs text-slate-700 leading-relaxed">${lectura}</p>` : ''}
             <p class="text-xs text-slate-500">${nota}</p></div>`;
     }

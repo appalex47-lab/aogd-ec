@@ -2750,7 +2750,13 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const out = [ghC(nom, 5)];
                 if (cfg) out.push(filaCif(cfg.etiquetaTrafico, ses, hay ? aggr.planS : null, fmtNumero, 'n'));
                 out.push(filaCif('Pedidos', p, hay ? aggr.planP : null, fmtNumero, 'n'));
-                if (cfg) out.push(filaCif('Conversión (CR)', crR, crP, v2 => v2.toFixed(2) + ' %', 'pp'));
+                if (cfg) out.push(filaCif('Conv. real (pedidos de Comercial ÷ sesiones)', crR, crP, v2 => v2.toFixed(2) + ' %', 'pp'));
+                // Referencia: conversión con las compras de GA4 sobre las mismas sesiones y fechas. Solo Web y App, y solo si Tráfico trae pedidos de GA4.
+                const nombreFuente = nom === 'Web' || /e-?commerce|web/i.test(nom) ? 'Web' : (/app/i.test(nom) ? 'App' : null);
+                if (cfg && hay && nombreFuente && FUENTE.ped) {
+                    let sg = 0, pg = 0; Object.keys(FUENTE.ses).forEach(k => { if (!k.startsWith(nombreFuente + '|')) return; const f = k.slice(nombreFuente.length + 1); if (f >= iniCif && f <= estadoApp.fechaCorte) { sg += FUENTE.ses[k]; pg += FUENTE.ped[k] || 0; } });
+                    if (sg > 0) { const cg = pg / sg * 100, difPed = aggr.pedidos > 0 ? (pg - aggr.pedidos) / aggr.pedidos * 100 : null, tol = (igCfg().aj && igCfg().aj.tolPed) || 8, fuera = difPed !== null && Math.abs(difPed) > tol;
+                        out.push(`<tr class="pm-sub"><th scope="row" data-l="">Conv. GA4 (referencia: compras de GA4 ÷ sesiones)</th><td data-l="Acumulado"><strong>${cg.toFixed(2)} %</strong></td><td data-l="Plan del periodo">—</td><td data-l="Delta" colspan="2" class="${fuera ? 'pm-neg' : 'pm-mut'}">${difPed === null ? '—' : `GA4 cuenta ${sgn(difPed)}${Math.abs(difPed).toFixed(1)} % pedidos · ${fuera ? 'revisar medición en Tráfico' : 'dentro de la tolerancia de ' + tol + ' %'}`}</td></tr>`); } }
                 out.push(filaCif('Ticket promedio', tkR, tkP, fmtMoneda, 'mon'));
                 out.push(filaCif('Venta', v, hay ? aggr.planV : null, fmtMoneda, 'mon'));
                 return out.join('');
@@ -5175,9 +5181,9 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                 const com = {}, ult = {}; let pg = 0;
                 for (;;) { const { data, error } = await NUBE.client.from('comercial_dia').select('fecha,canal,pedidos,venta').order('fecha').range(pg * 1000, pg * 1000 + 999); if (error) throw error;
                     data.forEach(x => { com[`${x.canal}|${x.fecha}`] = { p: Number(x.pedidos), v: Number(x.venta) }; if (!ult[x.canal] || x.fecha > ult[x.canal]) ult[x.canal] = x.fecha; }); if (data.length < 1000) break; pg++; }
-                const ses = {}, r = await NUBE.client.rpc('trafico_integridad'); if (r.error) throw r.error;
-                r.data.dias.forEach(x => { const c = x.c === 'Web' ? 'Web' : 'App'; ses[`${c}|${x.f}`] = (ses[`${c}|${x.f}`] || 0) + Number(x.ses); if (!ult['Tráfico ' + c] || x.f > ult['Tráfico ' + c]) ult['Tráfico ' + c] = x.f; });
-                Object.assign(FUENTE, { com, ses, ult, listo: true, activa: true, cuando: Date.now() });
+                const ses = {}, ped = {}, r = await NUBE.client.rpc('trafico_integridad'); if (r.error) throw r.error;
+                r.data.dias.forEach(x => { const c = x.c === 'Web' ? 'Web' : 'App'; ses[`${c}|${x.f}`] = (ses[`${c}|${x.f}`] || 0) + Number(x.ses); ped[`${c}|${x.f}`] = (ped[`${c}|${x.f}`] || 0) + Number(x.ped || 0); if (!ult['Tráfico ' + c] || x.f > ult['Tráfico ' + c]) ult['Tráfico ' + c] = x.f; });
+                Object.assign(FUENTE, { com, ses, ped, ult, listo: true, activa: true, cuando: Date.now() });
                 const cambio = aplicarFuentes();
                 if (cambio) guardarEstadoLocal();
                 IG.raw = null; renderizarTodo();
