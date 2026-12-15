@@ -147,6 +147,18 @@ Solo con el canal en **Total** (con Web o App solos no cambia nada):
 
 Prueba: `navegador/web-app-juntos.js`.
 
+### 4.7 Tráfico y Conversión · Canal y segmento con usuarios (2026-12-15)
+
+Todo sale de las mismas columnas del archivo (la de Usuarios sigue siendo opcional; sin ella o con menos de 95 % de cobertura, esto se oculta sin avisos de error).
+
+- **Conversión real contra su meta, por canal** (en «Valor del tráfico», solo con el canal en Total): Web y App por separado, con sus pedidos de Comercial, sus sesiones, lo normal de cada una y la meta del plan de **su** canal en la Revisión Diaria (Web = ecommerce, App = app). «vas X pp arriba/abajo» = conversión real − meta. Sin plan del canal dice «Sin meta de Revisión Diaria para este canal»; no inventa nada.
+- **Usuarios por segmento:** columnas «Usuarios» (usuarios por día y sesiones por usuario) y «Ped./usuario» (pedidos de GA4 ÷ usuarios de GA4, contra su propia normal) en Fuentes y Dispositivo; en Campañas, una línea bajo las sesiones. Los usuarios del archivo son suma de filas, no personas únicas: se compara solo contra lo normal.
+- **Aviso «Mucha frecuencia, poca compra»:** un segmento con al menos 1.3 veces las sesiones por usuario del total y un CR de 70 % o menos del CR del total (con volumen suficiente). Es un aviso: no entra a los veredictos de tráfico ni de conversión y solo sale si el segmento no tiene ya una alerta propia.
+- **Datos propios de cada canal:** el aviso de Web y App trae «Ver iOS y Android» (App) o «Ver fuentes y campañas de Web» (Web): cambia el canal y abre esa vista.
+- **Se dejó fuera** usuarios nuevos contra recurrentes de GA4: pide una columna nueva que el archivo no trae.
+
+Prueba: `navegador/canal-segmento-usuarios.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

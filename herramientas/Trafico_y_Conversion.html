@@ -677,7 +677,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                     `Impacto: ≈ ${fmtN(cz.perdidos)} pedidos menos que su ritmo normal.`] }), cz.perdidos);
         }
         if (g.delta <= -u && !g.sigCR) return null;   // el CR bajó pero puede ser ruido de muestreo: ni alerta ni aviso
-        if (!crBajo && !(peorConv && !crAlto)) return null;
+        if (!crBajo && !(peorConv && !crAlto)) return alertaFrecuencia(dim, nombre, g, ctx, quien);
         const paso = crBajo ? d.peor : peorConv;
         const revisar = [paso ? CONSEJO_PASO[paso.paso.k] : '', cz && cz.tipo === 'doble' ? CONSEJO_TRAFICO[dim] : '', CONSEJO_DIM[dim]].filter(Boolean).join(' ');
         if (crBajo) {
@@ -695,6 +695,23 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 'Todavía no se refleja en el total; conviene vigilarlo antes de que pese en la conversión.'] });
     }
 
+    // «Mucha frecuencia, poca compra»: el segmento trae sesiones por usuario ≥ 1.3 veces las del total y convierte ≤ 70 % del CR del total.
+    // Es un aviso (no entra a los veredictos). Solo con usuarios en ≥ 95 % de las filas de la ventana; con los mismos datos del archivo.
+    const FREC_ALTA = 1.3, FREC_CR = 0.7;
+    function frecuenciaSeg(g, ctx) {
+        if (!ctx || !ctx.total || !ctx.V || !g || !g.volumenOk || !(g.t.usr > 0) || !(ctx.total.t.usr > 0) || cobUsr(ctx.V.rows) < 0.95 || !(g.cr !== null) || !(ctx.total.cr > 0)) return null;
+        const fS = g.t.ses / g.t.usr, fT = ctx.total.t.ses / ctx.total.t.usr, rel = fS / fT, relCR = g.cr / ctx.total.cr;
+        return { fS, fT, rel, relCR, usrDia: g.t.usr / ctx.V.dias, alerta: rel >= FREC_ALTA && relCR <= FREC_CR };
+    }
+    function alertaFrecuencia(dim, nombre, g, ctx, quien) {
+        const f = frecuenciaSeg(g, ctx); if (!f || !f.alerta) return null;
+        return cerrarAlerta({ tipo: dim, titulo: nombre, sev: 'aviso', perdidos: 0, frecuencia: true,
+            revisar: 'Revisa si es tráfico que regresa a mirar sin comprar (remarketing, notificaciones, usuarios que comparan) y qué le falta para decidir: precio, envío, disponibilidad o un recordatorio de carrito.',
+            titular: `Mucha frecuencia, poca compra`,
+            lineas: [`${quien} trae ${f.fS.toFixed(2)} sesiones por usuario; el total, ${f.fT.toFixed(2)} (${f.rel.toFixed(1)} veces).`,
+                `Convierte ${porMil(g.cr)} pedidos por cada 1,000 sesiones; el total, ${porMil(ctx.total.cr)} (${Math.round(f.relCR * 100)} % del total).`,
+                'Los usuarios regresan varias veces y compran menos: el volumen de sesiones puede verse sano sin traer pedidos.'] });
+    }
     // Oportunidad = el segmento convierte muy por encima de su benchmark (≥ 50% más y ≥ 3 pedidos extra).
     function oportunidadDeGrupo(dim, nombre, g) {
         if (!g.diag || g.cr === null || g.crB === null || g.delta === null || g.crB <= 0) return null;
@@ -839,12 +856,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     }
     // Plan (Revisión Diaria) de los días de la ventana: pedidos y sesiones planeados. Los pedidos del plan son pedidos reales de Comercial,
     // así que su CR se compara con la conversión REAL, no con la de GA4.
-    function planVentanaRD(ini, fin) {
+    function planVentanaRD(ini, fin, canal = S.canal) {
         if (!PLANRD.h) return null;
         let ses = 0, ped = 0, d = new Date(ini + 'T00:00:00Z'); const f1 = new Date(fin + 'T00:00:00Z');
         for (; d <= f1; d = new Date(d.getTime() + 86400000)) {
             const f = d.toISOString().slice(0, 10), m = PLANRD.h[f.slice(0, 7)], i = Number(f.slice(8)) - 1; if (!m) continue;
-            (PLAN_CANALES[S.canal] || []).forEach(k => { const x = (m[k] || [])[i]; if (x) { ses += Number(x.sesionesPlan) > 0 ? Number(x.sesionesPlan) : 0; ped += Number(x.pedidosPlan) > 0 ? Number(x.pedidosPlan) : 0; } });
+            (PLAN_CANALES[canal] || []).forEach(k => { const x = (m[k] || [])[i]; if (x) { ses += Number(x.sesionesPlan) > 0 ? Number(x.sesionesPlan) : 0; ped += Number(x.pedidosPlan) > 0 ? Number(x.pedidosPlan) : 0; } });
         }
         return ses > 0 && ped > 0 ? { ses, ped } : null;
     }
@@ -950,6 +967,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function analisis() {
         const V = ventanas();
         const total = evaluarGrupo(V.rows, V.bRows, V);
+        S._usr = { ok: total.t.usr > 0 && cobUsr(V.rows) >= 0.95, okB: total.b.usr > 0 && cobUsr(V.bRows) >= 0.95, dias: V.dias, bDias: V.bDias };   // columnas de usuarios solo con cobertura >= 95 %
         // Fuentes
         const porFuente = [...agrupar(V.rows, r => r.s)].map(([fuente, rows]) => {
             const g = evaluarGrupo(rows, V.bRows.filter(r => r.s === fuente), V);
@@ -1186,8 +1204,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return (cual === 'trafico' && l.find(a => a.tipo === 'Fuente' || a.tipo === 'Campaña')) || l[0] || null;
     }
     // «Ver solo App/Web»: cambia el canal y lleva a la causa de ese canal (tráfico si pesa más el cambio de sesiones; conversión si pesa más el del CR).
-    function verSoloCanal(c) {
+    function verSoloCanal(c, vista) {
         const sel = document.getElementById('sel-canal'); if (sel) sel.value = c; cambiarCanal(c);
+        if (vista) return irAFoco(vista, null);   // datos propios del canal: iOS contra Android (App), fuentes y campañas (Web)
         const A = analisis(), t = A.total, dS = t.baseOk ? deltaRel(t.sesDia, t.sesDiaB) : null, dC = t.delta;
         const cual = (dS !== null && (dC === null || Math.abs(dS) >= Math.abs(dC))) ? 'trafico' : 'conversion', d = cual === 'trafico' ? dS : dC;
         irAVeredicto(cual, d !== null && d >= S.config.umbral);
@@ -1197,17 +1216,18 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function avisoCanales(C, totalPed) {
         if (!C) return '';
         const u = S.config.umbral, enlace = c => `<button type="button" data-pdf-ocultar="true" onclick="verSoloCanal('${c}')" class="font-bold text-blue-700 hover:underline">Ver solo ${c} →</button>`;
+        const propios = c => c === 'App' ? `<button type="button" data-pdf-ocultar="true" onclick="verSoloCanal('App', 'dispositivo')" class="font-bold text-blue-700 hover:underline" data-canales="propios">Ver iOS y Android →</button>` : `<button type="button" data-pdf-ocultar="true" onclick="verSoloCanal('Web', 'fuentes')" class="font-bold text-blue-700 hover:underline" data-canales="propios">Ver fuentes y campañas de Web →</button>`;
         const baja = ['Web', 'App'].find(k => !C[k].volumenOk || !C[k].baseOk);
         if (baja) return `<p class="break-words" data-canales="aviso">${baja} con poco volumen: no se compara Web contra App.</p>`;
         const dW = C.Web.t.ped - C.Web.pedEsp, dA = C.App.t.ped - C.App.pedEsp, dT = dW + dA, esp = C.Web.pedEsp + C.App.pedEsp;
         const rW = deltaRel(C.Web.t.ped, C.Web.pedEsp), rA = deltaRel(C.App.t.ped, C.App.pedEsp), rT = deltaRel(totalPed, esp);
         const reparto = `<span class="text-slate-500">Reparto: el cambio de pedidos del total (${sgnN(dT)}) = Web ${sgnN(dW)} + App ${sgnN(dA)}.</span>`;
         if (rW !== null && rA !== null && rW * rA < 0 && Math.abs(rW) >= u && Math.abs(rA) >= u)
-            return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El total esconde una diferencia:</strong> Web ${rW > 0 ? 'sube' : 'baja'} ${Math.abs(rW).toFixed(1)} % (${sgnN(dW)} pedidos) y App ${rA > 0 ? 'sube' : 'baja'} ${Math.abs(rA).toFixed(1)} % (${sgnN(dA)} pedidos); el total sale ${sgn(rT)}. ${enlace(rA < 0 ? 'App' : 'Web')} ${reparto}</p>`;
+            return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El total esconde una diferencia:</strong> Web ${rW > 0 ? 'sube' : 'baja'} ${Math.abs(rW).toFixed(1)} % (${sgnN(dW)} pedidos) y App ${rA > 0 ? 'sube' : 'baja'} ${Math.abs(rA).toFixed(1)} % (${sgnN(dA)} pedidos); el total sale ${sgn(rT)}. ${enlace(rA < 0 ? 'App' : 'Web')} ${propios(rA < 0 ? 'App' : 'Web')} ${reparto}</p>`;
         if (rT !== null && Math.abs(rT) >= u && dT !== 0) {
             const sW = dW / dT * 100, sA = dA / dT * 100, mx = Math.max(sW, sA), q = sA >= sW ? 'App' : 'Web';
             if (mx >= CONC_CANAL && sW >= 0 && sA >= 0)
-                return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El ${Math.round(mx)} % del cambio de pedidos viene de ${q}.</strong> El total ${rT > 0 ? 'sube' : 'baja'} ${Math.abs(rT).toFixed(1)} %: Web ${sgnN(dW)} pedidos, App ${sgnN(dA)}. ${enlace(q)} ${reparto}</p>`;
+                return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El ${Math.round(mx)} % del cambio de pedidos viene de ${q}.</strong> El total ${rT > 0 ? 'sube' : 'baja'} ${Math.abs(rT).toFixed(1)} %: Web ${sgnN(dW)} pedidos, App ${sgnN(dA)}. ${enlace(q)} ${propios(q)} ${reparto}</p>`;
         }
         return '';
     }
@@ -1386,6 +1406,25 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const rA = V.rows, rB = filasU(V.bIni, V.bFin), usrA = rA.reduce((t, r) => t + (r.usr || 0), 0), usrB = rB.reduce((t, r) => t + (r.usr || 0), 0);
         const hayUsr = usrA > 0 && cobUsr(rA) >= 0.95, pU = hayUsr ? act.ped / usrA * 100 : null, pUB = hayUsr && usrB > 0 && cobUsr(rB) >= 0.95 && bas.ped > 0 ? bas.ped / usrB * 100 : null;
         const celdaUsr = hayUsr ? celda('Pedidos por usuario (real)', pf2(pU), `${pUB !== null ? `Lo normal ${pf2(pUB)} · ` : ''}${fmtN(act.ped)} pedidos ÷ ${fmtN(usrA)} usuarios`, pUB !== null ? deltaRel(pU, pUB) : null) : '';
+        // Conversión real contra su meta, por canal (solo con el canal en Total y Web + App sumando el total): cada canal con su normal y su meta
+        let tablaCanal = '';
+        if (S.canal === 'Total') {
+            const filasC = ['Web', 'App'].map(k => {
+                const fk = k === 'Web' ? (r => r.c === 'Web') : (r => esApp(r.c)), rk = V.rows.filter(fk), rkB = S.registros.filter(r => r.f >= V.bIni && r.f <= V.bFin && fk(r));
+                const sA = rk.reduce((t, r) => t + r.ses, 0), sB = rkB.reduce((t, r) => t + r.ses, 0), gaP = rk.reduce((t, r) => t + r.ped, 0);
+                const sumaC = (x, z) => D.dias.filter(q => q.canal === k && en(q.fecha, x, z)).reduce((t, q) => t + q.pedidos, 0), pA = sumaC(V.ini, V.fin), pB = sumaC(V.bIni, V.bFin);
+                const cr = sA > 0 && pA > 0 ? pA / sA * 100 : null, crB = sB > 0 && pB > 0 ? pB / sB * 100 : null, cga = sA > 0 ? gaP / sA * 100 : null, plc = planVentanaRD(V.ini, V.fin, k), meta = plc ? plc.ped / plc.ses * 100 : null;
+                return { k, sA, pA, cr, crB, cga, meta, dif: cr !== null && meta !== null ? cr - meta : null, dN: cr !== null && crB !== null ? (cr - crB) / crB * 100 : null };
+            });
+            if (filasC.every(f => f.cr !== null)) {
+                const celdaC = f => `<div class="min-w-0" data-conv-canal="${f.k}"><div class="text-xs font-bold text-slate-700">${f.k}</div>
+                    <div class="flex flex-wrap items-center gap-x-2"><span class="text-lg font-extrabold text-emerald-700 num-tabular">${pf2(f.cr)}</span>${f.dN !== null ? chipDelta(f.dN) : ''}</div>
+                    <div class="text-xs text-slate-500 num-tabular">${f.crB !== null ? `Lo normal ${pf2(f.crB)} · ` : ''}${fmtN(f.pA)} pedidos ÷ ${fmtN(f.sA)} sesiones</div>
+                    ${f.dif !== null ? `<div class="text-xs font-bold num-tabular ${f.dif >= 0 ? 'text-emerald-700' : 'text-rose-700'}" data-conv-meta="${f.k}">Meta: ${pf2(f.meta)} · vas ${Math.abs(f.dif).toFixed(2)} pp ${f.dif >= 0 ? 'arriba' : 'abajo'}</div>` : '<div class="text-xs text-slate-400">Sin meta de Revisión Diaria para este canal</div>'}
+                    ${f.cga !== null ? `<div class="text-xs text-slate-500 num-tabular">Conv. GA4 ${pf2(f.cga)}</div>` : ''}</div>`;
+                tablaCanal = `<div id="conv-canal" class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="sm:col-span-2 text-xs font-bold text-slate-700">Conversión real contra su meta, por canal <span class="font-normal text-slate-500">· misma ventana, cada canal con sus pedidos de Comercial, su normal y su plan</span></div>${filasC.map(celdaC).join('')}</div>`;
+            }
+        }
         const nota = D.hist ? `Recurrente = cliente con una compra anterior (historial de Comercial desde ${fechaCorta(D.hist)}). Un cliente que no compraba desde antes de esa fecha cuenta como nuevo.` : 'Recurrente = cliente con una compra anterior en Comercial.';
         el.innerHTML = `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
             <div class="grid grid-cols-2 ${celdaUsr ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3 items-start">
@@ -1395,6 +1434,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 ${celda('Pedidos de clientes recurrentes', fmtP(a.rec, 1), `${fmtN(act.pr)} de ${fmtN(act.pr + act.pn)} pedidos; lo normal: ${fmtP(b.rec, 1)}.`, null, dRec !== null ? `<div class="mt-0.5">${chipPp(dRec)}</div>` : '')}
                 ${celda('Venta de clientes recurrentes', fmtP(a.vrec, 1), `Nuevos: ${$m(act.vn)} · Recurrentes: ${$m(act.vr)}. Lo normal: ${fmtP(b.vrec, 1)}.`, null)}
             </div>
+            ${tablaCanal}
             <p class="text-xs text-slate-500">La conversión real es la que cuadra con venta y con la meta (que se planeó con pedidos de Comercial): úsala para decidir. La de GA4 cuenta más pedidos y sirve para comparar fuentes, campañas y dispositivos; que GA4 esté arriba de su normal no garantiza que la real cumpla la meta.</p>
             ${lectura ? `<p class="text-xs text-slate-700 leading-relaxed">${lectura}</p>` : ''}
             <p class="text-xs text-slate-500">${nota}</p></div>`;
@@ -1493,6 +1533,23 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const f = arr.filter(a => !titulosEnTabla.has(a.titulo)), o = op.filter(a => !titulosEnTabla.has(a.titulo));
         return (f.length || o.length) ? `<div class="space-y-3">${f.length ? panelAlertas('Otras alertas (sin fila en la tabla)', f, vacio) : ''}${o.length ? panelOportunidades(o) : ''}</div>` : '';
     }
+    // Columnas «Usuarios» y «Pedidos por usuario» de las tablas por segmento (solo con usuarios en >= 95 % de las filas). Pedidos de GA4 ÷ usuarios de GA4.
+    const usrCols = () => !!(S._usr && S._usr.ok);
+    const heads_usr = () => usrCols() ? '<th class="px-3 py-2 text-right" title="Usuarios por día (suma de las filas) y sesiones por usuario">Usuarios</th><th class="px-3 py-2 text-right" title="Pedidos de GA4 ÷ usuarios de GA4; se compara con su propia normal">Ped./usuario</th>' : '';
+    function celdasUsr(g) {
+        if (!usrCols()) return '';
+        const U = S._usr, t = g.t, b = g.b || {};
+        if (!(t.usr > 0)) return '<td class="px-3 py-2.5 text-right text-slate-400">—</td><td class="px-3 py-2.5 text-right text-slate-400">—</td>';
+        const pu = t.ped / t.usr * 100, puB = U.okB && b.usr > 0 ? b.ped / b.usr * 100 : null;
+        return `<td class="px-3 py-2.5 text-right num-tabular" data-usr="usuarios"><div class="text-sm">${fmtN(t.usr / U.dias)}/día</div><div class="text-xs text-slate-500 whitespace-nowrap">${(t.ses / t.usr).toFixed(2)} ses./usuario</div></td>
+                <td class="px-3 py-2.5 text-right num-tabular" data-usr="pedidos"><div class="text-sm font-bold">${pu.toFixed(2)} %</div><div class="text-xs text-slate-500 whitespace-nowrap">${puB !== null ? `normal ${puB.toFixed(2)} %` : 'sin normal'}</div></td>`;
+    }
+    // Línea de usuarios para las campañas (la tabla ya es ancha): usuarios por día, sesiones por usuario y pedidos por usuario contra su normal.
+    function lineaUsr(g) {
+        if (!usrCols() || !(g.t.usr > 0)) return '';
+        const U = S._usr, b = g.b || {}, pu = g.t.ped / g.t.usr * 100, puB = U.okB && b.usr > 0 ? b.ped / b.usr * 100 : null;
+        return `<div class="text-xs text-slate-500" data-usr="linea">${fmtN(g.t.usr / U.dias)} usuarios/día · ${(g.t.ses / g.t.usr).toFixed(2)} ses./usuario · ${pu.toFixed(2)} % ped./usuario${puB !== null ? ` (normal ${puB.toFixed(2)} %)` : ''}</div>`;
+    }
     function tablaCompacta(c) {
         const filas = c.items.map((g, i) => {
             const m = c.filaDe(g);
@@ -1503,11 +1560,12 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <td class="px-3 py-2.5 text-right num-tabular"><div class="text-sm">${fmtN(g.t.ses)}</div><div class="text-xs text-slate-500 whitespace-nowrap">${fmtP(m.mix, 1)} del total</div></td>
                 <td class="px-3 py-2.5 text-right num-tabular"><div class="text-sm font-bold">${fmtP(g.cr)}</div><div class="text-xs text-slate-500 whitespace-nowrap">normal ${fmtP(g.crB)}</div></td>
                 <td class="px-3 py-2.5 text-right">${chipTend(g.delta)}</td>
+                ${celdasUsr(g)}
                 <td class="px-3 py-2.5 text-right">${g.efic !== null && g.efic !== undefined ? chipEfic(g.efic) : '<span class="text-slate-400">—</span>'}</td>
                 <td class="px-3 py-2.5">${g.perfil ? chipPerfil(g.perfil) : '<span class="text-slate-400">—</span>'}</td>
                 <td class="px-3 py-2.5 text-right">${celdaImpacto(g)}</td>
                 <td class="px-2 text-slate-500 text-center w-6">${m.sinDetalle ? '' : `<span id="chev-${c.id}-${i}" class="inline-block transition-transform ${abierto ? 'rotate-180' : ''}">▾</span>`}</td></tr>`;
-            const det = m.sinDetalle ? '' : `<tr id="det-${c.id}-${i}" class="${abierto ? '' : 'hidden'}"><td colspan="8" class="p-0 border-b border-slate-200">${listaAlertasFila(m.alertas)}${detalleCompacto(g, c.uni, m.extra, c.tipoAccion, m.tituloAccion, (m.alertas || []).length > 0)}</td></tr>`;
+            const det = m.sinDetalle ? '' : `<tr id="det-${c.id}-${i}" class="${abierto ? '' : 'hidden'}"><td colspan="${usrCols() ? 10 : 8}" class="p-0 border-b border-slate-200">${listaAlertasFila(m.alertas)}${detalleCompacto(g, c.uni, m.extra, c.tipoAccion, m.tituloAccion, (m.alertas || []).length > 0)}</td></tr>`;
             return fila + det;
         }).join('');
         return `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
@@ -1519,9 +1577,9 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             </div>
             <div class="overflow-x-auto"><table class="w-full text-left text-xs sm:text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>
-                    <th class="px-3 py-2">${c.col1}</th><th class="px-3 py-2 text-right">Sesiones</th><th class="px-3 py-2 text-right">CR</th><th class="px-3 py-2 text-right">Tendencia vs benchmark</th>
+                    <th class="px-3 py-2">${c.col1}</th><th class="px-3 py-2 text-right">Sesiones</th><th class="px-3 py-2 text-right">CR</th><th class="px-3 py-2 text-right">Tendencia vs benchmark</th>${heads_usr()}
                     <th class="px-3 py-2 text-right" title="CR del segmento ÷ CR promedio de sus pares">Eficiencia</th><th class="px-3 py-2">Perfil</th><th class="px-3 py-2 text-right" title="Paso más débil y pedidos que habría tenido de mantener su benchmark">Impacto</th><th></th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${filas || '<tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">Sin datos en esta ventana.</td></tr>'}</tbody></table></div></div>`;
+                <tbody class="divide-y divide-slate-100">${filas || '<tr><td colspan="${usrCols() ? 10 : 8}" class="px-3 py-8 text-center text-slate-500">Sin datos en esta ventana.</td></tr>'}</tbody></table></div></div>`;
     }
     function fijarDetalle(tabla, i, abrir) {
         const fila = document.getElementById(`fila-${tabla}-${i}`), det = document.getElementById(`det-${tabla}-${i}`), chev = document.getElementById(`chev-${tabla}-${i}`);
@@ -1608,7 +1666,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const pri = x => x.gr === 'a' ? (x.alta ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-rose-100 text-rose-700 border-rose-200">Alta</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">Media</span>') : x.gr === 'e' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-emerald-100 text-emerald-800 border-emerald-200">Escalar</span>' : '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-600 border-slate-200">Mantener</span>';
         const fila = x => { const t = textoCamp(x), i = S._campLista.indexOf(x), clave = `${x.g.campana} (${x.g.fuente})`, k = `camp|${clave}`, ab = S.abiertos[k] === true;
             const als = alertasDe(A.alertasPorDim['Campaña'], A.oportunidadesPorDim['Campaña'], clave);
-            const fp = `<tr id="fila-camp-${i}" data-clave="${esc(clave)}" onclick="alternarDetalle('camp', ${i})" aria-expanded="${ab}" class="border-t border-slate-100 align-top cursor-pointer hover:bg-slate-50"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem] ${als.some(z => !z.oportunidad && z.sev !== 'aviso') ? 'border-l-4 border-l-rose-300' : ''}">${esc(x.g.campana)}<div class="text-xs text-slate-500 font-normal">${esc(x.g.fuente)}</div>${chipAlertaFila(als)}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('camp:' + x.g.fuente + '|' + x.g.campana, { cr: x.g.cr, delta: x.g.delta }, SEG_CAMP))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri(x)}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtN(x.g.t.ses)}</b> ses.<div class="text-xs text-slate-500">CR ${fmtP(x.g.cr, 1)} · normal ${fmtP(x.g.crB, 1)}</div><div class="mt-1">${chipTend(x.g.delta)} ${x.g.efic !== null && x.g.efic !== undefined ? chipEfic(x.g.efic) : ''}</div></td><td class="px-2 py-2 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); accionCamp(${i})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button> <span id="chev-camp-${i}" class="inline-block transition-transform text-slate-500 ${ab ? 'rotate-180' : ''}" aria-hidden="true">▾</span></td></tr>`;
+            const fp = `<tr id="fila-camp-${i}" data-clave="${esc(clave)}" onclick="alternarDetalle('camp', ${i})" aria-expanded="${ab}" class="border-t border-slate-100 align-top cursor-pointer hover:bg-slate-50"><td class="px-3 py-2 font-semibold text-slate-800 min-w-[9rem] ${als.some(z => !z.oportunidad && z.sev !== 'aviso') ? 'border-l-4 border-l-rose-300' : ''}">${esc(x.g.campana)}<div class="text-xs text-slate-500 font-normal">${esc(x.g.fuente)}</div>${chipAlertaFila(als)}</td><td class="px-2 py-2 text-slate-700 leading-snug min-w-[14rem] whitespace-normal">${t.que}</td><td class="px-2 py-2 text-slate-800 leading-snug min-w-[14rem] whitespace-normal">${t.hacer}${accSegHtml(accSeg('camp:' + x.g.fuente + '|' + x.g.campana, { cr: x.g.cr, delta: x.g.delta }, SEG_CAMP))}</td><td class="px-2 py-2 min-w-[8rem] whitespace-normal">${pri(x)}<div class="text-xs text-slate-500 mt-1">${x.pts.filter(q => q[1]).map(q => q[0]).join(' · ')}</div></td><td class="px-2 py-2 whitespace-nowrap"><b>${fmtN(x.g.t.ses)}</b> ses.<div class="text-xs text-slate-500">CR ${fmtP(x.g.cr, 1)} · normal ${fmtP(x.g.crB, 1)}</div>${lineaUsr(x.g)}<div class="mt-1">${chipTend(x.g.delta)} ${x.g.efic !== null && x.g.efic !== undefined ? chipEfic(x.g.efic) : ''}</div></td><td class="px-2 py-2 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); accionCamp(${i})" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700 whitespace-nowrap">Registrar acción</button> <span id="chev-camp-${i}" class="inline-block transition-transform text-slate-500 ${ab ? 'rotate-180' : ''}" aria-hidden="true">▾</span></td></tr>`;
             const dt = `<tr id="det-camp-${i}" class="${ab ? '' : 'hidden'}"><td colspan="6" class="p-0 border-b border-slate-200">${listaAlertasFila(als)}${detalleCompacto(x.g, { crU: A.totalC.cr }, `Tipo: <strong>${esc(x.g.tipo)}</strong> · Intención: <strong>${esc(x.g.etiqueta)}</strong>`, 'Campaña', clave, true)}</td></tr>`;
             return fp + dt; };
         const grupos = ['a', 'e', 'm'].map(g => { const its = por(g); if (!its.length) return ''; const ab = grupoCampAbierto(g);
