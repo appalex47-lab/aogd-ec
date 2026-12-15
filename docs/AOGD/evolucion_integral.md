@@ -159,6 +159,19 @@ Todo sale de las mismas columnas del archivo (la de Usuarios sigue siendo opcion
 
 Prueba: `navegador/canal-segmento-usuarios.js`.
 
+### 4.8 Tráfico y Conversión · Usuarios nuevos y recurrentes (2026-12-15)
+
+Columna **opcional** nueva del archivo de GA4: `Usuarios nuevos` (también `Usuarios_nuevos`, `New users`). Sin ella, o con menos de 95 % de las sesiones con dato en la ventana o en la base, no sale nada y todo queda como antes. Debe ir con la columna `Usuarios`.
+
+- **Recurrentes = usuarios − nuevos.** El cambio de usuarios por día contra lo normal = el de nuevos + el de recurrentes (suma exacta; en la banda de «Cómo vamos»: «Quién trae los usuarios»). La línea sale cuando los usuarios cambian 1 % o más, o la mezcla se mueve 2 puntos o más.
+- **% de nuevos contra lo normal** en la casilla de Sesiones, en las columnas de usuarios de Fuentes y Dispositivo, en la línea de Campañas y en el resumen ejecutivo.
+- **Cuidado al leer:** los usuarios del archivo son suma de filas, no personas únicas; sirven para comparar contra lo normal. «Nuevo» de GA4 (primer visita al sitio o app) no es el «nuevo» de Comercial (primera compra del cliente): no se mezclan ni se dividen entre sí.
+- **Validación al cargar:** una fila con más nuevos que usuarios (o nuevos sin usuarios) se importa sin el dato de nuevos y con aviso. «Usuarios nuevos» no se confunde con «Usuarios».
+- **Base de datos:** la tabla `trafico_registros` necesita la columna `usuarios_nuevos` (entero, admite vacío). El tablero solo la envía en las filas que traen el dato; hasta crear la columna, no se debe cargar un archivo con ella.
+- **Respaldo y machote:** ambos incluyen `Usuarios_nuevos`; el respaldo se puede volver a cargar.
+
+Prueba: `navegador/usuarios-nuevos.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
