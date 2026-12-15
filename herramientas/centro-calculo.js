@@ -111,6 +111,23 @@
         }).filter(x => x.estado !== 'nada');
     }
 
+    // Estado de actualización: hasta qué día llega cada dato y cuándo publicó cada herramienta su resumen. Solo lee fechas que el portal ya consulta.
+    // Días = desde la última fecha del dato hasta hoy (0 = hoy, 1 = ayer). Al día: 0 o 1; Con retraso: 2 a 4; Atrasado: 5 o más. Sin fecha: «sin lectura» (no cuenta como alerta).
+    const DIAS_RETRASO = 2, DIAS_ATRASADO = 5;
+    const estadoDias = d => d === null ? 'sin' : d >= DIAS_ATRASADO ? 'atrasado' : d >= DIAS_RETRASO ? 'retraso' : 'ok';
+    const DATOS = [['rd', 'Venta capturada por canal', 'pac'], ['co', 'Venta diaria', 'venta'], ['tc', 'Sesiones y pedidos', 'trafico'], ['de', 'Negados', 'negados'], ['de', 'Búsquedas del sitio', 'busquedas']];
+    function actualizacion(f) {
+        const x = f || {}, hoy = x.hoy || '', N = x.nombres || {}, ult = x.ult || {}, res = x.res || {};
+        const fecha = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) ? v.slice(0, 10) : null;
+        const filas = DATOS.map(([o, dato, k]) => { const hasta = k === 'pac' ? fecha(x.pac && x.pac.corte) : fecha(ult[k]), dias = hasta ? diasEntre(hasta, hoy) : null;
+            return { o, nombre: N[o] || o, dato, hasta, dias, dow: hasta ? new Date(hasta + 'T12:00:00Z').getUTCDay() : null, estado: estadoDias(dias) }; });
+        const resumenes = Object.keys(N).map(o => { const r = res[o], t = r && r.actualizado ? Date.parse(r.actualizado) : NaN, ref = Date.parse(hoy + 'T12:00:00Z');
+            const dias = isFinite(t) && isFinite(ref) ? Math.max(0, Math.round((ref - Date.parse(new Date(t).toISOString().slice(0, 10) + 'T12:00:00Z')) / 864e5)) : null;
+            const viejo = !!(x.viejo && x.viejo(o)); return { o, nombre: N[o], actualizado: isFinite(t) ? r.actualizado : '', dias, viejo, estado: !r ? 'sin' : viejo ? 'atrasado' : estadoDias(dias) }; });
+        const todos = filas.concat(resumenes), atrasados = todos.filter(z => z.estado === 'atrasado'), retrasos = todos.filter(z => z.estado === 'retraso');
+        return { filas, resumenes, atrasados: atrasados.length, retrasos: retrasos.length, nivel: atrasados.length ? 'rojo' : retrasos.length ? 'ambar' : 'ok' };
+    }
+
     // Modelo completo que pinta el Centro. «estado» describe si la fuente cargó: nada se muestra como cero si no hay lectura.
     function modelo(f) {
         const x = f || {};
@@ -118,6 +135,6 @@
         return { resultado: resultado(x.pac), hallazgos: H, cobertura: cobertura(H.riesgos, x.lista, x.hoy || '', x.nombres), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
     }
 
-    const API = { NIVELES, PERSISTENCIA_DIAS, nivelDe, claseDe, resultado, hallazgos, acciones, cobertura, modelo };
+    const API = { NIVELES, PERSISTENCIA_DIAS, nivelDe, claseDe, resultado, hallazgos, acciones, cobertura, actualizacion, DIAS_RETRASO, DIAS_ATRASADO, modelo };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CentroCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

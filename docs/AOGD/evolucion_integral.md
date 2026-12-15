@@ -219,6 +219,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Sin lectura de acciones el bloque lo dice y no muestra ceros. No cambia lo que publican las herramientas ni agrega datos. Se descartó por ahora agrupar por canal: solo Revisión Diaria publica hallazgos por canal y Demanda no publica sus alertas por canal.
 - Pruebas: `calculo-centro.js` (cobertura) y `centro-cobertura.js`.
 
+### 4.14 Hoy · estado de actualización (2026-12-15)
+
+- Engrane arriba a la derecha de Hoy. Si algo está con retraso o atrasado, lleva un número con el total (ámbar o rojo); abre, dentro de Hoy, el tablero «Estado de actualización de los tableros» (con «Volver a Hoy»).
+- **Datos por herramienta:** hasta qué fecha llega la venta capturada (corte de la Revisión Diaria), la venta diaria de Comercial, sesiones y pedidos de Tráfico, y negados y búsquedas de Demanda, con el día de la semana. Días desde el dato: 0 o 1 = Al día; 2 a 4 = Con retraso; 5 o más = Atrasado. Sin fecha: «Sin lectura», que no cuenta como alerta.
+- **Resúmenes:** cuándo publicó cada herramienta el resumen que alimenta Hoy y el Centro (vigente, desactualizado o de un mes anterior).
+- Solo lee fechas que Hoy ya consultaba (se agregó la última fecha de búsquedas); no hay capturas ni cambios en las herramientas. Promociones y Calendario no están incluidos. Un fin de semana sin captura se ve como retraso.
+- Cálculo en `centro-calculo.js` (`actualizacion`); pruebas: `calculo-centro.js` y `hoy-estado-actualizacion.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
