@@ -196,6 +196,14 @@ Sin datos ni columnas nuevas: usa la venta y las unidades por categoría que Com
 
 Prueba: `navegador/comercial-unidades-precio.js`.
 
+### 4.11 Demanda · qué fuente explica cada alerta (2026-12-15)
+
+- Las alertas de Web y App ahora traen el bloque «Qué fuente explica la baja (o el alza)», con la tabla «Origen del tráfico» que Demanda ya leía: antes, ahora, cambio y parte de la baja o del alza. Las partes suman 100 % de los cambios en esa dirección; las fuentes que van en sentido contrario se marcan «compensa».
+- Compara contra la ventana anterior, mientras que la alerta compara contra lo esperado; el bloque lo rotula y no reparte dinero por fuente.
+- WhatsApp y Llamadas no tienen fuentes: no muestran el bloque. Sin fuentes cargadas o sin cambios en esa dirección, tampoco (sin error).
+- Resumen: el aviso dice la fuente principal («Web −23 % (sobre todo google / cpc)»). Canales propios: columna «Parte de las bajas o alzas del canal» y enlace a Tráfico y Conversión con el canal filtrado. La acción registrada lleva la fuente en el detalle.
+- Sin datos nuevos ni cambios en Supabase o Turso. Prueba: `demanda-fuentes.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
