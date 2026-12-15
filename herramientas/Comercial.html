@@ -592,7 +592,7 @@
             const a = mA.get(n) || { v: 0, u: 0 }, b = mB.get(n); const vb = hay ? (b ? b.v * V.esc : 0) : null;
             const meta = planVent > 0 ? planVent * final[n] / 100 : null;
             const rz = ruido[n], z = rz ? (a.v - rz.mu) / rz.sd : null, yv = YD ? (yCat[n] || 0) : null;
-            return { z, yv, gY: yv > 0 ? (a.v / yv - 1) * 100 : null, n, v: a.v, u: a.u, vb, g: vb > 0 ? (a.v / vb - 1) * 100 : null, sh: vRows > 0 ? a.v / vRows * 100 : 0,
+            return { z, yv, gY: yv > 0 ? (a.v / yv - 1) * 100 : null, n, v: a.v, u: a.u, vb, ub: hay ? (b ? b.u * V.esc : 0) : null, g: vb > 0 ? (a.v / vb - 1) * 100 : null, sh: vRows > 0 ? a.v / vRows * 100 : 0,
                 shb: vbRows > 0 && vb !== null ? vb / vbRows * 100 : null, ctr: vbRows > 0 && vb !== null ? (a.v - vb) / vbRows * 100 : null,
                 aur: razon(a.v, a.u), baseSh: base.sh[n], finalSh: final[n], meta, cumpl: meta > 0 ? a.v / meta * 100 : null,
                 metaMes: planMes > 0 ? planMes * final[n] / 100 : null };
@@ -938,6 +938,15 @@
             <div class="mt-2">${top.map(x => filaBarra(esc(x.n), x.hint, x.v, mx)).join('')}${filas.length > 8 ? `<div class="text-xs text-slate-500 py-1">Otras ${filas.length - 8} categorías: ${fmtM(resto)}</div>` : ''}</div>
             <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2"><strong>Total ${conPlan ? 'de la brecha' : 'del cambio'}: ${fmtM(tot)}</strong>${concent >= 50 ? `. <strong>${esc(top[0].n)}</strong> explica ${concent} % del total: ahí se decide la semana.` : `. Las categorías que suben compensan en parte a las que bajan; la mayor brecha es <strong>${esc(top[0].n)}</strong> (${fmtM(top[0].v)}).`}</p></div>`;
     }
+    // Cambio contra lo normal por categoría, repartido entre unidades y precio por unidad (suman el cambio de la categoría)
+    function resumenUnidadesPrecio(A) {
+        const L = A.cats.map(c => ({ c, q: causaUP(c) })).filter(x => x.q).sort((x, y) => Math.abs(y.q.dV) - Math.abs(x.q.dV)); if (L.length < 2) return '';
+        const top = L.slice(0, 6), mx = Math.max(...top.flatMap(x => [Math.abs(x.q.eu), Math.abs(x.q.ep)]), 1), tU = L.reduce((t, x) => t + x.q.eu, 0), tP = L.reduce((t, x) => t + x.q.ep, 0);
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Unidades y precio por categoría" data-up="1"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Cambio contra lo normal: unidades y precio</h3><span class="text-xs text-slate-500">Cada categoría: unidades + precio por unidad = su cambio de venta</span></div>
+            <div class="mt-2 divide-y divide-slate-100">${top.map(x => `<div class="py-2"><div class="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span class="font-bold text-slate-900">${esc(x.c.n)}</span><span class="font-extrabold num-tabular ${x.q.dV >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${sgM(x.q.dV)}</span></div>
+                ${filaBarra('Unidades', sgR(x.q.ru), x.q.eu, mx)}${filaBarra('Precio por unidad', sgR(x.q.rp), x.q.ep, mx)}</div>`).join('')}</div>
+            <p class="mt-2 text-xs text-slate-700 border-t border-slate-100 pt-2">En las ${L.length} categorías con base: unidades <strong>${sgM(tU)}</strong> y precio <strong>${sgM(tP)}</strong> (suman ${sgM(tU + tP)}). El precio por unidad incluye el cambio de mezcla de productos dentro de la categoría.</p></div>`;
+    }
     // Mezcla y dependencia: cambio de participación (pp) contra lo normal y peso de las 3 mayores
     function resumenMezcla(A) {
         const cs = A.cats.filter(c => c.shb !== null && c.sh > 0 || c.shb > 0); if (cs.length < 2 || !A.hay) return '';
@@ -990,7 +999,7 @@
             ${resumenPrioridades()}
             ${panelAlertas('Alertas de mayor impacto', A.alertas, 'Sin alertas: ninguna categoría, producto o componente del ticket cae más de lo normal.', 3)}
             <details id="det-resumen-porque" class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden" ${S.porQue ? 'open' : ''} ontoggle="S.porQue = this.open"><summary class="cursor-pointer px-4 py-3 text-sm font-extrabold text-slate-900">Por qué se movió la venta <span class="text-xs font-semibold text-slate-500">(brecha por categoría, qué movió la venta y productos que sostienen la meta)</span></summary>
-                <div class="p-3 sm:p-4 space-y-4">${resumenBrecha(A)}${mov}${resumenProductos(A)}</div></details>`;
+                <div class="p-3 sm:p-4 space-y-4">${resumenBrecha(A)}${resumenUnidadesPrecio(A)}${mov}${resumenProductos(A)}</div></details>`;
         dibujarGrafico();
     }
     function dibujarGrafico() {
@@ -1131,11 +1140,36 @@
             return { c, m, rc, cierre, brecha, g, sube, baja, gr, pts, alta, poco };
         });
     }
+    // ¿Unidades o precio? El cambio de venta de una categoría contra su ritmo normal = efecto de las unidades + efecto del precio por unidad (logaritmos: suma exacta).
+    // El «precio por unidad» (venta ÷ unidades) incluye el cambio de mezcla de productos dentro de la categoría. Sin base, sin unidades, con poco volumen (menos de volMin % de la venta)
+    // o con un cambio menor a 2 % de su venta normal, no se reparte.
+    function causaUP(c) {
+        if (!c || c.vb === null || c.vb === undefined || !(c.v > 0) || !(c.vb > 0) || !(c.u > 0) || !(c.ub > 0) || c.sh < CAT_UMBRAL.volMin) return null;
+        const dV = c.v - c.vb, L = Math.log(c.v / c.vb); if (Math.abs(L) < 1e-9 || Math.abs(dV) / c.vb < 0.02) return null;
+        const eu = dV * Math.log(c.u / c.ub) / L, ep = dV - eu;
+        const dom = Math.abs(eu) >= 2 * Math.abs(ep) ? 'unidades' : Math.abs(ep) >= 2 * Math.abs(eu) ? 'precio' : 'mixta', mayor = Math.abs(eu) >= Math.abs(ep) ? 'unidades' : 'precio';
+        // rec = a qué se dirige la recomendación: el factor dominante; si están parejos y se compensan (signos opuestos), el mayor; si van juntos, ambos
+        return { mayor, rec: dom !== 'mixta' ? dom : (eu * ep < 0 ? mayor : 'ambas'), opuestos: eu * ep < 0, dV, eu, ep, ru: (c.u / c.ub - 1) * 100, rp: ((c.v / c.u) / (c.vb / c.ub) - 1) * 100, dom };
+    }
+    const sgM = x => `${x < 0 ? '−' : '+'}${fmtM(Math.abs(x))}`, sgR = x => `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(1)} %`;
+    function textoUP(c) {
+        const q = causaUP(c); if (!q) return '';
+        const baja = q.dV < 0, cls = baja ? 'text-rose-700' : 'text-emerald-700', otro = q.mayor === 'unidades' ? 'precio' : 'unidades';
+        const tit = q.dom !== 'mixta' ? (baja ? (q.dom === 'unidades' ? 'Pierde por unidades' : 'Pierde por precio') : (q.dom === 'unidades' ? 'Crece por unidades' : 'Crece sobre todo por precio'))
+            : q.opuestos ? `${baja ? 'Pierde' : 'Crece'} por ${q.mayor}; el ${otro} ${baja ? 'lo compensa en parte' : 'lo frena en parte'}` : `${baja ? 'Pierde' : 'Crece'} por unidades y precio`;
+        return `<div class="mt-1 rounded-md bg-slate-50 border border-slate-200 px-2 py-1" data-causa-up="${q.dom}"><b class="${cls}">${tit}:</b> unidades ${sgR(q.ru)} (<b class="num-tabular ${q.eu < 0 ? 'text-rose-700' : 'text-emerald-700'}">${sgM(q.eu)}</b>) y precio por unidad ${sgR(q.rp)} (<b class="num-tabular ${q.ep < 0 ? 'text-rose-700' : 'text-emerald-700'}">${sgM(q.ep)}</b>). Suman ${sgM(q.dV)}.</div>`;
+    }
+    const enlaceNeg = '<a href="Demanda.html#vista=negados" target="_blank" rel="noopener" class="font-bold text-blue-700 hover:underline">Ver negados en Demanda →</a>';
+    const enlaceEstrella = `<button type="button" onclick="cambiarVista('productos')" class="font-bold text-blue-700 hover:underline">Ver Estrella vs. ancla →</button>`;
     function textoCat(x) {
         const { c, m, cierre, brecha, g, sube, baja, rc } = x, cr = g === null ? '' : ` ${g >= 0 ? 'Crece' : 'Cae'} <b>${Math.abs(g).toFixed(1)} %</b> contra sus 28 días previos.`, rach = sube >= 2 ? ` <b>Crece desde ${fechaCorta(rc.desde)}, ${sube} semanas seguidas.</b>` : baja >= 2 ? ` <b>Lleva ${baja} semanas bajando.</b>` : '', av = m && m.meta > 0 ? `Lleva <b>${fmtMeta(m.pacingReal)}</b> de avance y debería llevar ${fmtP(m.meta > 0 ? m.planMTD / m.meta * 100 : 0, 0)}. ` : '';
-        if (x.gr === 'r') return { que: `${av}Cierra en <b>${cierre.toFixed(0)} %</b> de la meta (brecha ${fmtM(brecha)}).${cr}${rach}`, hacer: '<b>Plan de recuperación:</b> el Gerente decide con MKT Digital y CRM. Revisar precio y promociones publicadas (B8) y los negados de la categoría.' };
-        if (x.gr === 'v') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta.` : ''}${cr}${rach}`, hacer: '<b>Vigilar</b> el ritmo; si sigue cayendo o la brecha crece, pasa a recuperación.' };
-        if (x.gr === 'i') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta y c` : 'C'}rece${g !== null ? ` <b>+${g.toFixed(1)} %</b>` : ''} contra sus 28 días previos.${rach}`, hacer: '<b>El Gerente decide qué se impulsa</b> con MKT Digital y CRM. <b>Antes, confirmar con Abasto</b> que no hay negados (Demanda). Úsala en cross-selling con las categorías en recuperación.' };
+        const up = causaUP(c), tUP = textoUP(c), plan = '<b>Plan de recuperación:</b> el Gerente decide con MKT Digital y CRM. ';
+        if (x.gr === 'r') return { que: `${av}Cierra en <b>${cierre.toFixed(0)} %</b> de la meta (brecha ${fmtM(brecha)}).${cr}${rach}${tUP}`, hacer: !up || up.dV >= 0 ? plan + 'Revisar precio y promociones publicadas (B8) y los negados de la categoría.'
+            : up.rec === 'unidades' ? `${plan}Se venden menos piezas: revisar <b>disponibilidad</b> y los negados de la categoría. El precio explica poco.<div class="mt-1">${enlaceNeg}</div>`
+            : up.rec === 'precio' ? `${plan}Las piezas casi se sostienen, pero se venden más baratas: revisar <b>promociones, descuentos y cambio de mezcla</b> hacia productos de menor precio (B8).<div class="mt-1">${enlaceEstrella}</div>`
+            : `${plan}Caen las piezas y el precio: revisar <b>disponibilidad</b> (negados) y las <b>promociones</b> publicadas (B8).<div class="mt-1">${enlaceNeg} · ${enlaceEstrella}</div>` };
+        if (x.gr === 'v') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta.` : ''}${cr}${rach}${tUP}`, hacer: '<b>Vigilar</b> el ritmo; si sigue cayendo o la brecha crece, pasa a recuperación.' };
+        if (x.gr === 'i') return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta y c` : 'C'}rece${g !== null ? ` <b>+${g.toFixed(1)} %</b>` : ''} contra sus 28 días previos.${rach}${tUP}`, hacer: '<b>El Gerente decide qué se impulsa</b> con MKT Digital y CRM. <b>Antes, confirmar con Abasto</b> que no hay negados (Demanda). Úsala en cross-selling con las categorías en recuperación.' + (up && up.dV > 0 && up.rec === 'precio' ? ' El volumen casi no se mueve: confirmar que el alza viene de mezcla o de precio y no de menos promoción que luego frene piezas.' : '') };
         if (x.poco) return { que: `Pesa solo <b>${c.sh.toFixed(1)} %</b> de la venta de la ventana: con tan poca base una variación no distingue ruido de tendencia.`, hacer: '<b>Sin clasificar:</b> se revisa cuando pase de ' + CAT_UMBRAL.volMin + ' % de la venta o con más días de historia.' };
         return { que: `${cierre !== null ? `Cierra en <b>${cierre.toFixed(0)} %</b> de la meta; c` : 'C'}rece poco o se mantiene.`, hacer: '<b>Sostener:</b> no mover. Se revisa cada semana.' };
     }

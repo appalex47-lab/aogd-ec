@@ -184,6 +184,18 @@ Sin datos ni columnas nuevas. Todo sale del plan y lo real por día y canal que 
 
 Prueba: `navegador/revision-diaria-fuga.js`.
 
+### 4.10 Comercial · ¿unidades o precio? (2026-12-15)
+
+Sin datos ni columnas nuevas: usa la venta y las unidades por categoría que Comercial ya trae.
+
+- **Cada categoría reparte su cambio de venta contra lo normal entre unidades y precio por unidad** (logaritmos; los dos efectos suman exacto el cambio de la categoría). El «precio por unidad» (venta ÷ unidades) incluye el cambio de mezcla de productos dentro de la categoría: no se puede separar con estos datos.
+- **No se reparte** con poco volumen (menos de 1 % de la venta de la ventana), sin base o sin unidades en la ventana o en la base, ni con un cambio menor a 2 % de su venta normal.
+- **Categorías por prioridad:** «Qué pasa» suma la línea «Pierde por unidades / por precio / por unidades y precio» (o «Crece …») con los dos montos. Cuando los dos factores van en sentidos opuestos y están parejos, el título dice cuál compensa al otro.
+- **«Qué hacer» de recuperación cambia con la causa:** unidades → disponibilidad y negados (enlace a Demanda · Negados); precio → promociones, descuentos y cambio de mezcla (enlace a Estrella vs. ancla); ambos → las dos cosas; sin causa calculable queda el texto de siempre. En «Impulsar», si el alza viene de precio y el volumen casi no se mueve, avisa que se confirme que no es menos promoción que luego frene piezas.
+- **Tarjeta «Cambio contra lo normal: unidades y precio»** en «Por qué se movió la venta»: las seis categorías que más cambian, con una barra para unidades y otra para precio, y el total.
+
+Prueba: `navegador/comercial-unidades-precio.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
