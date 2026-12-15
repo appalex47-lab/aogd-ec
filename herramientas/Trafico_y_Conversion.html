@@ -297,8 +297,10 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const id = ALIAS_VISTA[m[1].toLowerCase()] || m[1].toLowerCase();
         return VISTAS.some(v => v.id === id) ? id : null;
     }
-    { const v0 = vistaDeHash(); if (v0) S.vista = v0; }
-    window.addEventListener('hashchange', () => { const v = vistaDeHash(); if (v && v !== S.vista) { S.vista = v; renderTodo(); } });
+    // Enlace con canal: #vista=funnel&canal=App (lo usa la Revisión Diaria para llegar al canal que hay que investigar)
+    function canalDeHash() { const m = /[#&]canal=(web|app)\b/i.exec(location.hash || ''); return m ? (m[1].toLowerCase() === 'app' ? 'App' : 'Web') : null; }
+    { const v0 = vistaDeHash(), c0 = canalDeHash(); if (v0) S.vista = v0; if (c0) S.canal = c0; }
+    window.addEventListener('hashchange', () => { const v = vistaDeHash(), c = canalDeHash(); let cambio = false; if (c && c !== S.canal) { S.canal = c; S.abiertos = {}; cambio = true; } if (v && v !== S.vista) { S.vista = v; cambio = true; } if (cambio) renderTodo(); });
 
     const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
     const fmtP = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v.toFixed(d)}%`;

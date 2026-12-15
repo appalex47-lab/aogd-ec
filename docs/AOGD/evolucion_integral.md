@@ -172,6 +172,18 @@ Columna **opcional** nueva del archivo de GA4: `Usuarios nuevos` (también `Usua
 
 Prueba: `navegador/usuarios-nuevos.js`.
 
+### 4.9 Revisión Diaria · de la señal a la causa (2026-12-15)
+
+Sin datos ni columnas nuevas. Todo sale del plan y lo real por día y canal que el tablero ya captura.
+
+- **«Qué revisar» lleva a donde se investiga.** Si la palanca que más pierde de un canal pasa la materialidad (1 % del plan de ese canal): tráfico o conversión de Ecommerce y App → Tráfico y Conversión con el canal ya puesto (`#vista=fuentes|funnel&canal=Web|App`); ticket → Comercial (categorías). Llamadas y WhatsApp no tienen tablero de tráfico: se dice quién lo revisa y no se pone enlace.
+- **Aviso estricto de fuga escondida** sobre la tabla «Señales por canal». Sale solo si la venta consolidada va igual o arriba del plan **y** un canal pierde más del 1 % de su propio plan en una palanca (la misma materialidad de la tabla). Nombra el mayor caso y cuántos más hay. Con el total por debajo del plan no sale (no hay nada escondido), ni con pérdidas menores al 1 %.
+- **Ticket en la tarjeta de pedidos:** ticket promedio (venta ÷ pedidos) contra el plan del mismo periodo y, en mes a la fecha, cierre proyectado y meta del ticket.
+- **Tráfico y Conversión** acepta `&canal=Web|App` en el enlace (inicio y cambio de hash).
+- Se descartó, por repetir lo que la tabla ya muestra, una matriz de canal × palanca en pesos; y fusionar las tarjetas de venta y pedidos, que habría perdido «Falta por día», «Últimos 7 días» y el rango del cierre.
+
+Prueba: `navegador/revision-diaria-fuga.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

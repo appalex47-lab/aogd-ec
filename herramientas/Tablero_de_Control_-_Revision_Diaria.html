@@ -2668,12 +2668,20 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     const crR = real.s > 0 ? real.p / real.s * 100 : null, crP = plan.s > 0 ? plan.p / plan.s * 100 : null;
                     const tkR = real.p > 0 ? real.v / real.p : null, tkP = plan.p > 0 ? plan.v / plan.p : null;
                     const rc = analizarRachaYVelocidad(mC.capturadosAlCorte);
+                    // Dónde se investiga la palanca que más pierde: tráfico y conversión de Ecommerce y App → Tráfico y Conversión (con el canal ya puesto); ticket → Comercial;
+                    // Llamadas y WhatsApp no tienen tablero de tráfico: se dice quién lo revisa y no se pone un enlace que no existe.
+                    const enlaceRev = palanca => {
+                        const a = (h, t) => `<a class="pm-ir" href="${h}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#1d4ed8;font-weight:700;font-size:12px">${t} →</a>`;
+                        if (palanca === 'ticket') return a('Comercial.html#vista=categorias', 'Ver categorías en Comercial');
+                        if (k === 'ecommerce' || k === 'app') { const c = k === 'app' ? 'App' : 'Web'; return a(`Trafico_y_Conversion.html#vista=${palanca === 'trafico' ? 'fuentes' : 'funnel'}&canal=${c}`, `Investigar en Tráfico y Conversión (${c})`); }
+                        return `<small class="pm-mut">Sin tablero de tráfico para este canal: revisar con el equipo de ${cfg.nombre}</small>`;
+                    };
                     let revisar;
                     if (!hayC) revisar = '<span class="pm-mut">Sin captura en el mes</span>';
                     else if (ef) {
                         const lista = [['trafico', ef.trafico, `${cfg.etiquetaTrafico}: ${sgn(real.s - plan.s)}${fmtNumero(Math.abs(real.s - plan.s))} ${unidadTraf(cfg)}`], ['conversion', ef.conversion, crR !== null && crP !== null ? `Conversión: ${ppF(crR - crP)}` : 'Conversión'], ['ticket', ef.ticket, tkR !== null && tkP !== null ? `Ticket: ${monF(tkR - tkP)} por pedido` : 'Ticket']].sort((x, y) => x[1] - y[1]);
                         const peor = lista[0];
-                        revisar = peor[1] < -mat ? `<strong>${peor[2]}</strong><small class="pm-neg">${monF(peor[1])} de venta</small>` : (gap >= 0 ? '<span class="pm-pos"><strong>En ritmo</strong></span>' : '<strong>Sin palanca concentrada</strong><small>La brecha no pasa del umbral en ningún driver</small>');
+                        revisar = peor[1] < -mat ? `<strong>${peor[2]}</strong><small class="pm-neg">${monF(peor[1])} de venta</small>${enlaceRev(peor[0])}` : (gap >= 0 ? '<span class="pm-pos"><strong>En ritmo</strong></span>' : '<strong>Sin palanca concentrada</strong><small>La brecha no pasa del umbral en ningún driver</small>');
                     } else revisar = '<strong>Sin base para repartir</strong><small>Faltan pedidos o tráfico</small>';
                     if (hayC && rc.rachaTipo === 'DOWN') revisar += `<small>${rc.textoRacha}</small>`;
                     if (sinCorte) revisar += `<div class="pm-capt"><span>Sin venta del ${estadoApp.fechaCorte}</span><button type="button" onclick="event.stopPropagation(); abrirModalCaptura('${estadoApp.fechaCorte}'); seleccionarCanalEnModal('${k}');">Capturar</button></div>`;
@@ -2685,10 +2693,18 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                         ${celda('Conversión', crR !== null && crP !== null ? ppF(crR - crP) : null, crR !== null && crP !== null ? `${crR.toFixed(2)} % / ${crP.toFixed(2)} %` : '', ef ? clsEf(ef.conversion, mat) : '')}
                         ${celda('Ticket', tkR !== null && tkP !== null ? monF(tkR - tkP) : null, tkR !== null && tkP !== null ? `${fmtMoneda(tkR)} / ${fmtMoneda(tkP)}` : '', ef ? clsEf(ef.ticket, mat) : '')}
                         <td data-l="Qué revisar" class="pm-rev">${revisar}</td></tr>`;
-                    return { gap: gap === null ? Infinity : gap, html };
+                    return { gap: gap === null ? Infinity : gap, html, k, cfg, ef, mat, hayC };
                 }).sort((x, y) => x.gap - y.gap);
+                // Aviso estricto de fuga escondida: la venta consolidada va igual o arriba del plan y, aun así, un canal pierde en una palanca más del 1 % de SU plan
+                // (la misma materialidad de la tabla). Si el total va por debajo del plan no hay nada escondido: la tabla ya lo muestra.
+                const gapTotalSen = filasSen.reduce((t, x) => t + (x.gap === Infinity ? 0 : x.gap), 0), nomPal = { trafico: 'tráfico', conversion: 'conversión', ticket: 'ticket' };
+                const fugas = []; if (gapTotalSen >= 0) filasSen.forEach(x => { if (!x.ef || !(x.mat > 0)) return; ['trafico', 'conversion', 'ticket'].forEach(pl => { if (x.ef[pl] < -x.mat) fugas.push({ x, pl, v: x.ef[pl] }); }); });
+                fugas.sort((a, b) => a.v - b.v);
+                const fuga0 = fugas[0], avisoFuga = fuga0 ? (() => { const ks = fuga0.x.k, enl = (ks === 'ecommerce' || ks === 'app') && fuga0.pl !== 'ticket' ? ` <a class="pm-ir" href="Trafico_y_Conversion.html#vista=${fuga0.pl === 'trafico' ? 'fuentes' : 'funnel'}&canal=${ks === 'app' ? 'App' : 'Web'}" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:700">Ver ${ks === 'app' ? 'App' : 'Web'} en Tráfico y Conversión →</a>` : '';
+                    return `<p class="pm-aviso" data-fuga="1"><strong>El consolidado esconde una fuga.</strong> La venta va ${monF(gapTotalSen)} sobre el plan, pero ${fuga0.x.cfg.nombre} pierde ${fmtMoneda(Math.abs(fuga0.v))} por ${nomPal[fuga0.pl]} y otros canales lo compensan.${fugas.length > 1 ? ` Hay ${fugas.length - 1} caso(s) más en la tabla.` : ''}${enl}</p>`; })() : '';
                 matrizHTML = `<section class="pm-card" aria-label="Señales por canal">
                     <div class="pm-ch"><h3>Señales por canal: qué revisar primero</h3><span class="pm-mut">Cada cifra es real contra plan de lo capturado, en la unidad de su canal; el tráfico no se suma entre canales. Ordenado por venta en riesgo.</span></div>
+                    ${avisoFuga}
                     <div class="pm-sen"><table class="pm-tabla num-tabular"><thead><tr><th scope="col">Canal</th><th scope="col">Venta (excedente o falta)</th><th scope="col">Tráfico</th><th scope="col">Conversión</th><th scope="col">Ticket</th><th scope="col" class="pm-th-rev">Qué revisar</th></tr></thead><tbody>${filasSen.map(x => x.html).join('')}</tbody></table></div>
                     ${parcial && pendNombres.length ? `<p class="pm-aviso">Plan total al corte ${fmtMoneda(mtd.planVentaMTD)} · pendientes: ${pendNombres.join(', ')}</p>` : ''}
                 </section>`;
@@ -2735,7 +2751,9 @@ const ppF = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
                     <div class="pm-pt" role="img" aria-label="Pedidos: ${fmtNumero(r)} de ${fmtNumero(meta)}${marca !== null ? `; plan al corte ${fmtNumero(p)}` : ''}" style="margin:10px 0 6px"><i class="${ok ? 'ok' : 'mal'}" style="left:0;width:${llena.toFixed(2)}%"></i>${marca !== null ? `<span aria-hidden="true" style="position:absolute;left:${marca.toFixed(2)}%;top:-4px;bottom:-4px;width:2px;background:#14181f"></span>` : ''}</div>
                     <div class="pm-mut" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><span>0</span>${marca !== null ? `<span>▏ Plan al corte (dónde deberías ir hoy): <strong class="num-tabular" style="color:inherit">${fmtNumero(p)}</strong></span>` : ''}<span>${fmtNumero(meta)}</span></div>
                     <div class="pm-tot"><span>${esMes ? 'Contra el plan al corte' : 'Contra el plan del periodo'}</span><span class="${d >= 0 ? 'pm-pos' : 'pm-neg'}">${sgn(d)}${fmtNumero(Math.abs(d))}${dp === null ? '' : ` (${sgn(dp)}${Math.abs(dp).toFixed(1)} %)`}</span></div>
-                    ${cierre !== null ? `<p class="pm-mut">Cierre proyectado: <strong class="num-tabular" style="color:inherit">${fmtNumero(cierre)}</strong> pedidos${meta > 0 ? ` (${(cierre / meta * 100).toFixed(1)} % de la meta)` : ''}.</p>` : ''}</div></section>`; })() : '';
+                    ${cierre !== null ? `<p class="pm-mut">Cierre proyectado: <strong class="num-tabular" style="color:inherit">${fmtNumero(cierre)}</strong> pedidos${meta > 0 ? ` (${(cierre / meta * 100).toFixed(1)} % de la meta)` : ''}.</p>` : ''}
+                    ${(() => { const tkR = r > 0 ? aggPed.venta / r : null, tkP = p > 0 ? aggPed.planV / p : null; if (tkR === null || tkP === null) return ''; const dT = tkR - tkP, cV = esMes ? PM.venta.cierre : null, cP = esMes ? PM.pedidos.cierre : null, mV = esMes ? PM.venta.mes : null, mP = esMes ? PM.pedidos.mes : null, tkC = cV > 0 && cP > 0 ? cV / cP : null, tkM = mV > 0 && mP > 0 ? mV / mP : null;
+                        return `<div class="pm-tot" data-ticket="1"><span>Ticket promedio (venta ÷ pedidos)</span><span class="${dT >= 0 ? 'pm-pos' : 'pm-neg'}">${fmtMoneda(tkR)} · ${monF(dT)} contra el plan (${fmtMoneda(tkP)})</span></div>${tkC !== null && tkM !== null ? `<p class="pm-mut">Cierre proyectado del ticket: <strong class="num-tabular" style="color:inherit">${fmtMoneda(tkC)}</strong> · meta del mes ${fmtMoneda(tkM)}.</p>` : ''}`; })()}</div></section>`; })() : '';
             const puenteFinal = puenteHTML ? puenteHTML.replace(/<\/div><\/section>\s*$/, clientesHTML + '</div></section>') : '';
             const filaCif = (nom, r, p, fmt, tipo) => {
                 if (r === null) return `<tr class="pm-sub"><th scope="row" data-l="">${nom}</th><td data-l="Acumulado">—</td><td data-l="Plan del periodo">—</td><td data-l="Delta">—</td><td data-l="Delta %">—</td></tr>`;
