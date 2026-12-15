@@ -62,4 +62,16 @@ t('sin fecha de publicación: no inventa persistencia', CC.hallazgos({ rd: { ite
 // Perfil: el Gerente solo ve lo que le toca (rol g); el Analista, todo
 const resR = { rd: { items: [{ tipo: 'decidir', pri: 'alta', rol: ['g'], t: 'Para gerente' }, { tipo: 'semana', pri: 'media', rol: ['a'], t: 'Solo analista' }, { tipo: 'semana', pri: 'media', t: 'Sin rol (ambos)' }] } };
 t('rol g: sin lo exclusivo del analista; rol a y sin rol: todo lo suyo', CC.hallazgos(resR, { rol: 'g' }).items.map(h => h.t).join() === 'Para gerente,Sin rol (ambos)' && CC.hallazgos(resR, {}).items.length === 3 && CC.hallazgos(resR, { rol: 'a' }).items.map(h => h.t).join() === 'Solo analista,Sin rol (ambos)');
+// Cobertura: alertas Alta o Crítica de cada herramienta contra sus acciones abiertas (cruce por herramienta)
+const NM = { rd: 'Revisión Diaria', tc: 'Tráfico y Conversión', co: 'Comercial', de: 'Demanda' }, hoyC = '2026-12-14';
+const resC = { de: { items: [{ tipo: 'decidir', pri: 'alta', t: 'D1' }, { tipo: 'semana', pri: 'alta', t: 'D2' }] }, rd: { items: [{ tipo: 'decidir', pri: 'alta', t: 'R1' }] }, co: { items: [{ tipo: 'semana', pri: 'alta', t: 'C1' }] }, tc: { items: [{ tipo: 'semana', pri: 'baja', t: 'T-info' }] } };
+const listaC = [{ origen: 'Revisión Diaria', estatus: 'Pendiente', comp: '2026-12-10' }, { origen: 'Comercial', estatus: 'En curso', comp: '2026-12-20' }, { origen: 'Comercial', estatus: 'Pendiente', comp: '' },
+  { origen: 'Demanda', estatus: 'Completada', comp: '2026-12-20' }, { origen: 'Demanda', estatus: 'Pendiente', cancelada: true, comp: '2026-12-20' }, { origen: 'Tráfico y Conversión', estatus: 'Pendiente', comp: '2026-12-30' }];
+const cobC = CC.modelo({ res: resC, lista: listaC, hoy: hoyC, nombres: NM }).cobertura, cb = k => cobC.find(x => x.o === k);
+t('cobertura: sin acción cuando no hay ninguna abierta (completada y cancelada no cuentan)', cb('de').estado === 'sin' && cb('de').altas.length === 2 && cb('de').abiertas === 0);
+t('cobertura: acción vencida si todas las abiertas tienen compromiso pasado', cb('rd').estado === 'vencida' && cb('rd').vencidas === 1 && cb('rd').vence === '2026-12-10');
+t('cobertura: con acción si hay una vigente (con o sin fecha)', cb('co').estado === 'con' && cb('co').vigentes === 2);
+t('cobertura: solo acciones y sin alertas altas', cb('tc').estado === 'sinAltas' && cb('tc').altas.length === 0);
+t('cobertura: sin lista de acciones no hay lectura (null, no ceros)', CC.modelo({ res: resC, lista: null, hoy: hoyC, nombres: NM }).cobertura === null);
+t('cobertura: herramienta sin alertas ni acciones no aparece', !CC.cobertura([], [], hoyC, { de: 'Demanda' }).length);
 console.log(mal ? `HAY FALLAS: ${mal}` : `Centro de Dirección: ${ok} comprobaciones`); process.exit(mal ? 1 : 0);

@@ -211,6 +211,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Acciones abiertas repetidas:** aviso cuando dos abiertas tienen el mismo título (sin acentos ni mayúsculas). No detecta descripciones distintas del mismo tema.
 - Los bloques no aparecen si no hay nada que mostrar. La vista por responsable ya existía (filtro y tabla). Sin datos nuevos. Prueba: `acciones-seguimiento.js`.
 
+### 4.13 Centro · alertas altas contra acciones abiertas (2026-12-15)
+
+- Dentro de «Riesgos y desviaciones por atender», un bloque por herramienta: alertas Alta o Crítica (el nivel que ya muestra el Centro, con la subida por persistencia), acciones abiertas y estado: **Sin acción**, **Acción vencida** (todas las abiertas con compromiso pasado), **Con acción** o **Sin alertas altas**. Completadas y canceladas no cuentan como abiertas.
+- El cruce es **por herramienta**, no por alerta: una acción abierta de la herramienta cuenta como atención aunque sea de otro tema. El pie del bloque lo dice.
+- «Registrar acción» (solo en «Sin acción») abre Acciones con el hallazgo principal prellenado (título, detalle, impacto si hay y referencia). El Gerente ve el resumen; el Analista, además, los títulos de las alertas.
+- Sin lectura de acciones el bloque lo dice y no muestra ceros. No cambia lo que publican las herramientas ni agrega datos. Se descartó por ahora agrupar por canal: solo Revisión Diaria publica hallazgos por canal y Demanda no publica sus alertas por canal.
+- Pruebas: `calculo-centro.js` (cobertura) y `centro-cobertura.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

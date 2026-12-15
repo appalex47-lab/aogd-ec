@@ -98,12 +98,26 @@
         return { total: L.length, abiertas: ab.length, vencidas, proximas: prox, sinFecha, sinResp: sinResp.length, cerradas: cerradas.length, conResultado, porEstado, porOrigen, porResp, prioritarias: vencidas.concat(prox).slice(0, 5) };
     }
 
+    // Alertas Alta o Crítica de cada herramienta contra sus acciones abiertas. Cruce por herramienta (no por alerta): una acción abierta de esa herramienta
+    // cuenta como atención. Estados: sin acción (hay alertas altas y ninguna acción abierta), acción vencida (abiertas, todas con compromiso pasado),
+    // con acción (al menos una vigente) y sin alertas altas (solo tiene acciones). Completadas y canceladas no cuentan como abiertas.
+    function cobertura(riesgos, lista, hoy, nombres) {
+        if (!Array.isArray(lista)) return null;
+        const N = nombres || {}, abierta = a => a.estatus !== 'Completada' && !a.cancelada, altas = h => h.nivel === 'Crítica' || h.nivel === 'Alta';
+        return Object.keys(N).map(k => {
+            const al = (riesgos || []).filter(h => h.o === k && altas(h)), ab = lista.filter(a => a.origen === N[k] && abierta(a)), vig = ab.filter(a => !(a.comp && a.comp < hoy));
+            const estado = al.length ? (!ab.length ? 'sin' : (!vig.length ? 'vencida' : 'con')) : (ab.length ? 'sinAltas' : 'nada');
+            return { o: k, nombre: N[k], altas: al, abiertas: ab.length, vigentes: vig.length, vencidas: ab.length - vig.length, estado, vence: ab.filter(a => a.comp && a.comp < hoy).map(a => a.comp).sort()[0] || '' };
+        }).filter(x => x.estado !== 'nada');
+    }
+
     // Modelo completo que pinta el Centro. «estado» describe si la fuente cargó: nada se muestra como cero si no hay lectura.
     function modelo(f) {
         const x = f || {};
-        return { resultado: resultado(x.pac), hallazgos: hallazgos(x.res, { viejo: x.viejo, nombres: x.nombres, hoy: x.hoy, rol: x.rol }), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
+        const H = hallazgos(x.res, { viejo: x.viejo, nombres: x.nombres, hoy: x.hoy, rol: x.rol });
+        return { resultado: resultado(x.pac), hallazgos: H, cobertura: cobertura(H.riesgos, x.lista, x.hoy || '', x.nombres), acciones: acciones(x.lista, x.hoy || ''), faltan: Object.keys(x.nombres || {}).filter(k => !(x.res || {})[k]).map(k => x.nombres[k]) };
     }
 
-    const API = { NIVELES, PERSISTENCIA_DIAS, nivelDe, claseDe, resultado, hallazgos, acciones, modelo };
+    const API = { NIVELES, PERSISTENCIA_DIAS, nivelDe, claseDe, resultado, hallazgos, acciones, cobertura, modelo };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CentroCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
