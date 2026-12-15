@@ -227,6 +227,16 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Solo lee fechas que Hoy ya consultaba (se agregó la última fecha de búsquedas); no hay capturas ni cambios en las herramientas. Promociones y Calendario no están incluidos. Un fin de semana sin captura se ve como retraso.
 - Cálculo en `centro-calculo.js` (`actualizacion`); pruebas: `calculo-centro.js` y `hoy-estado-actualizacion.js`.
 
+### 4.15 Tráfico y Conversión · brief para la agencia (2026-12-15)
+
+- **Criterios escritos:** en Campañas, el desplegable «Cómo se clasifica una campaña y a quién se le pide» explica con la misma regla para toda campaña los estados (Caída: conversión baja el umbral configurado, hoy 5 %, o más contra sus 28 días previos; Fuga de tráfico; Marginal; Base estable; Escalable; Motor; Poco volumen) y quién actúa.
+- **Quién corrige un paso del funnel:** se compara la caída del paso en la campaña contra el mismo paso en el resto del tráfico de su canal (mismo benchmark). Si el resto no cae (menos de la mitad del umbral): **campaña** (calidad o promesa del tráfico, agencia). Si el resto cae el umbral o más y la campaña no cae más del doble: **sitio** (Ecom y TI; a la agencia solo se le avisa). Si cae más en la campaña pero también en el resto: **mixto**. Sin embudo, sin un paso claro o sin base para comparar: «no se puede separar sitio de tráfico» y se revisan ambos. Una alerta de frecuencia suma la petición de revisar frecuencia y exclusiones.
+- **Botón «Brief para la agencia»** (campañas por ajustar o escalar): texto copiable con campaña, periodo, estado, qué vemos, lectura (siempre como hipótesis), qué se pide a la agencia (respuesta en 3 días hábiles), qué hacemos nosotros y cómo se medirá. «Registrar acción con este brief» prellena la acción (el detalle se recorta a 600 caracteres; el brief completo se copia desde el botón).
+- **Meta (propuesta, constantes en el código):** con caída, la mitad de la brecha a los 14 días y su normal a los 28; sin caída, llegar a 0.7× el promedio de campañas en 28 días; revisión a los 7 días.
+- No hay gasto, CPC ni ROAS en los datos: el brief le pide a la agencia gasto, CPC, CTR y las ubicaciones o productos con más clics. No se inventan.
+- Fase 2 pendiente: cargar en Demanda el export de GA4 con campaña y producto, para que el brief nombre los productos de cada campaña (requiere tabla y endpoint nuevos en Turso y el Worker, con aprobación).
+- Prueba: `brief-agencia.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
