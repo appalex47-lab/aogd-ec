@@ -197,6 +197,32 @@
         const c = { rojo: 'border-rose-200 bg-rose-50/60', verde: 'border-emerald-200 bg-emerald-50/60', ambar: 'border-amber-200 bg-amber-50/60' }[tono] || 'border-slate-200 bg-white';
         return `<div class="rounded-2xl border ${c} p-4 shadow-sm min-w-0"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${titulo}</div><div class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 num-tabular">${valor}</div><div class="mt-1 text-xs text-slate-500 break-words">${sub}</div></div>`;
     }
+    // Lecturas de seguimiento con los mismos campos: pendientes que no arrancan, resultados por herramienta y acciones abiertas repetidas
+    const DIAS_SIN_ARRANCAR = 14, MIN_BASE_HERR = 5;
+    function diasEntre(a, b) { const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000); }
+    // Pendiente con más de 14 días desde que se creó (no hay historial de estatus: la antigüedad cuenta desde la creación)
+    function sinArrancar(lista) { return lista.filter(a => a.estatus === 'Pendiente' && a.creada && diasEntre(a.creada, hoy()) > DIAS_SIN_ARRANCAR).map(a => ({ a, dias: diasEntre(a.creada, hoy()) })).sort((x, y) => y.dias - x.dias); }
+    function porHerramienta(lista) {
+        const r = Object.keys(ORIGENES).map(o => {
+            const l = lista.filter(a => a.origen === o); if (!l.length) return null; const m = metricas(l);
+            let est = 0, log = 0, n = 0; l.forEach(a => { if (a.estatus === 'Completada' && a.impacto && a.logrado !== null) { est += a.impacto; log += a.logrado; n++; } });
+            return { o, total: m.total, cumpl: m.cumpl, est: n ? est : null, log: n ? log : null, medido: m.medido, pocaBase: m.total < MIN_BASE_HERR };
+        }).filter(Boolean); return r.length >= 2 ? r : [];
+    }
+    const claveTitulo = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    function repetidas(lista) {
+        const m = new Map(); lista.filter(a => !cerrada(a) && a.titulo !== '(sin título)').forEach(a => { const k = claveTitulo(a.titulo); if (k) m.set(k, [...(m.get(k) || []), a]); });
+        return [...m.values()].filter(g => g.length >= 2);
+    }
+    function bloquesSeguimiento(base) {
+        const sa = sinArrancar(base), ph = porHerramienta(base), rp = repetidas(base), caja = 'rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden', av = 'rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+        const b1 = sa.length ? `<div data-sin-arrancar="1" class="${caja}"><div class="p-4"><h3 class="text-sm font-extrabold text-slate-900">Pendientes que no arrancan</h3><div class="${av} mt-2">${sa.length} acci${sa.length === 1 ? 'ón lleva' : 'ones llevan'} más de ${DIAS_SIN_ARRANCAR} días en «Pendiente» sin pasar a «En curso». Distinto de «vencidas»: tienen fecha, pero nadie las empezó. La antigüedad cuenta desde que se creó.</div></div>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Acción</th><th class="px-3 py-2">Herramienta</th><th class="px-3 py-2">Responsable</th><th class="px-3 py-2 text-right">Días pendiente</th></tr></thead><tbody class="divide-y divide-slate-100">${sa.map(({ a, dias }) => `<tr><td class="px-3 py-2 font-semibold text-slate-900 break-words">${esc(a.titulo)}</td><td class="px-3 py-2">${ORIGENES[a.origen].n}</td><td class="px-3 py-2">${a.responsable ? esc(a.responsable) : '<span class="font-bold text-rose-700">(sin responsable)</span>'}</td><td class="px-3 py-2 text-right font-bold text-rose-700">${dias}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+        const b2 = ph.length ? `<div data-por-herramienta="1" class="${caja}"><div class="p-4"><h3 class="text-sm font-extrabold text-slate-900">¿Qué herramienta genera acciones que sí funcionan?</h3><p class="text-xs text-slate-500">Estimado y logrado suman solo completadas con ambos montos. Con menos de ${MIN_BASE_HERR} acciones se marca «poca base».</p></div>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Herramienta</th><th class="px-3 py-2 text-right">Propuestas</th><th class="px-3 py-2 text-right">Cumplimiento</th><th class="px-3 py-2 text-right">Estimado</th><th class="px-3 py-2 text-right">Logrado</th><th class="px-3 py-2 text-right">Con resultado</th></tr></thead><tbody class="divide-y divide-slate-100">${ph.map(x => `<tr><td class="px-3 py-2 font-bold text-slate-900">${ORIGENES[x.o].n}${x.pocaBase ? ' <span class="font-normal text-amber-700">poca base</span>' : ''}</td><td class="px-3 py-2 text-right">${x.total}</td><td class="px-3 py-2 text-right">${fmtP(x.cumpl)}</td><td class="px-3 py-2 text-right">${fmtM(x.est)}</td><td class="px-3 py-2 text-right">${fmtM(x.log)}</td><td class="px-3 py-2 text-right">${fmtP(x.medido)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+        const b3 = rp.length ? `<div data-repetidas="1" class="${av}"><strong>Acciones abiertas repetidas:</strong> ${rp.map(g => `«${esc(g[0].titulo)}» está abierta ${g.length} veces (${g.map(a => ORIGENES[a.origen].n).join(', ')})`).join('; ')}. Conviene cerrar una para no duplicar el seguimiento. Solo detecta títulos iguales.</div>` : '';
+        return b3 + b1 + b2;
+    }
     function render() {
         const cont = document.getElementById('contenido');
         if (!S.cargado) { cont.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Cargando acciones de las herramientas…</div>'; return; }
@@ -242,7 +268,7 @@
         const grupos = [['Vencidas', abiertas.filter(vencida), 'text-rose-700'], ['Vencen esta semana', abiertas.filter(a => !vencida(a) && a.fechaCompromiso && a.fechaCompromiso <= sem), 'text-amber-700'],
             ['Después o sin fecha', abiertas.filter(a => !vencida(a) && !(a.fechaCompromiso && a.fechaCompromiso <= sem)), 'text-slate-600'], ['Completadas', ordenadas.filter(a => a.estatus === 'Completada'), 'text-emerald-700'], ['Canceladas', ordenadas.filter(a => a.estatus === 'Cancelada'), 'text-slate-500']];
         const items = grupos.filter(g => g[1].length).map(([t, l, c]) => `<div class="mt-4 first:mt-0"><h4 class="text-xs font-extrabold uppercase tracking-wide ${c} mb-1.5">${t} (${l.length})</h4><ul class="space-y-2">${l.map(itemHtml).join('')}</ul></div>`).join('');
-        cont.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${tarjetas}</div>${tabla}
+        cont.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">${tarjetas}</div>${tabla}${bloquesSeguimiento(base)}
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-2">Acciones <span class="text-slate-500 font-semibold">(${lista.length})</span></h3>${items || '<p class="p-6 text-xs text-slate-500 rounded-2xl bg-slate-50 border border-slate-200">No hay acciones con estos filtros. Las acciones se registran desde cada herramienta, junto a la alerta o el hallazgo que las origina.</p>'}</div>`;
         if (typeof resumenFiltros === 'function') resumenFiltros();
     }

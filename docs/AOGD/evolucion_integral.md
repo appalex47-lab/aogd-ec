@@ -204,6 +204,13 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Resumen: el aviso dice la fuente principal («Web −23 % (sobre todo google / cpc)»). Canales propios: columna «Parte de las bajas o alzas del canal» y enlace a Tráfico y Conversión con el canal filtrado. La acción registrada lleva la fuente en el detalle.
 - Sin datos nuevos ni cambios en Supabase o Turso. Prueba: `demanda-fuentes.js`.
 
+### 4.12 Acciones · seguimiento (2026-12-15)
+
+- **Pendientes que no arrancan:** acciones en «Pendiente» con más de 14 días desde que se crearon. Distinto de «vencidas». No hay historial de estatus, así que la antigüedad cuenta desde la creación.
+- **¿Qué herramienta genera acciones que sí funcionan?** Por herramienta: propuestas, cumplimiento, estimado contra logrado (solo completadas con ambos montos) y porcentaje con resultado. Menos de 5 acciones: «poca base». Se muestra con dos o más herramientas.
+- **Acciones abiertas repetidas:** aviso cuando dos abiertas tienen el mismo título (sin acentos ni mayúsculas). No detecta descripciones distintas del mismo tema.
+- Los bloques no aparecen si no hay nada que mostrar. La vista por responsable ya existía (filtro y tabla). Sin datos nuevos. Prueba: `acciones-seguimiento.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
