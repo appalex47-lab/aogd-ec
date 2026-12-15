@@ -36,6 +36,8 @@
         body .rounded-3xl, body .rounded-2xl { border-radius: var(--ac-radio-tarjeta); }
         body .rounded-xl, body .rounded-lg, body .rounded-md { border-radius: var(--ac-radio-control); }
         body .shadow-sm { box-shadow: none; }
+        .foco-fila, .foco-fila > td { background: #eff6ff !important; }
+        .foco-fila { outline: 2px solid #2563eb; outline-offset: -2px; }
         .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; display: inline-block; }
         .ico-t { margin-right: 6px; }
         .ico-xl { width: 40px; height: 40px; stroke-width: 1.5; }
@@ -1113,7 +1115,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <ul class="mt-1 text-xs text-slate-600 space-y-0.5 list-disc pl-4">${a.lineas.filter(l => !(a.perdidos >= 1 && /^Impacto: ≈/.test(l)) && !(a.riesgo && /^Ingresos en riesgo:/.test(l))).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
                 ${a.revisar ? `<div class="mt-1.5 text-xs text-slate-500"><strong class="text-slate-700">Qué revisar:</strong> ${esc(a.revisar)}</div>` : ''}
             </div>
-            <div class="shrink-0 flex flex-wrap items-center gap-1.5">${inv === true ? `<button type="button" data-pdf-ocultar="true" onclick="cambiarVista('${destinoAlerta(a)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Investigar →</button>` : ''}${botonAccion(a.tipo, a.titulo, a.detalle, { impacto: a.riesgo, causa: a.causa })}</div></li>`;
+            <div class="shrink-0 flex flex-wrap items-center gap-1.5">${inv === true ? `<button type="button" data-pdf-ocultar="true" onclick="irAFoco('${destinoAlerta(a)}', ${esc(JSON.stringify(a.titulo))})" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Investigar →</button>` : ''}${botonAccion(a.tipo, a.titulo, a.detalle, { impacto: a.riesgo, causa: a.causa })}</div></li>`;
     }
     // «Investigar →» lleva a donde está la causa: tráfico → Paso 1; conversión → Paso 2; doble impacto → Paso 1 primero (sin tráfico no hay qué convertir).
     function destinoAlerta(a) {
@@ -1145,6 +1147,71 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     const pts1 = x => Math.abs(x) < 0.05 ? '0.0' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
     const parteUsr = (x, quien, puntos) => Math.abs(x) < 0.05 ? `sin cambio por ${quien}` : `${pts1(x)}${puntos ? ' puntos' : ''} por ${x >= 0 ? 'más' : 'menos'} ${quien}`;
 
+    // Web y App al mismo tiempo (solo con el canal en Total): el mismo cálculo del total, hecho para cada canal con la misma ventana y su normal.
+    // El cambio de pedidos contra lo normal del total = el de Web + el de App (suma exacta). Si Web y App no suman el total (hay otro canal), no se muestra.
+    function porCanalWA(A) {
+        if (S.canal !== 'Total') return null;
+        const V = A.V, C = {};
+        [['Web', r => r.c === 'Web'], ['App', r => esApp(r.c)]].forEach(([k, f]) => { const g = evaluarGrupo(V.rows.filter(f), V.bRows.filter(f), V); C[k] = { ...g, pedEsp: g.b.ped * V.dias / V.bDias }; });
+        if (!(C.Web.t.ses > 0) || !(C.App.t.ses > 0) || Math.abs(C.Web.t.ses + C.App.t.ses - A.total.t.ses) > A.total.t.ses * 0.005) return null;
+        return C;
+    }
+    const sgnN = x => `${x >= 0 ? '+' : '−'}${fmtN(Math.abs(x))}`;
+    // Navegación dirigida: los enlaces llevan a donde está lo que hay que investigar, con esa fila abierta y resaltada, y no al tablero completo.
+    // Si la fila no se encuentra (la causa es un paso del funnel o un cruce), se llega a la vista correcta y se deja arriba.
+    function irAFoco(vista, clave) {
+        if (vista === 'campanas') S.campGrp = { a: true, e: true, m: true };   // los grupos plegados no pintan sus filas
+        cambiarVista(vista);
+        const panel = document.getElementById('panel-' + vista); if (!panel) return;
+        const fila = clave ? [...panel.querySelectorAll('tr[data-clave]')].find(r => r.dataset.clave === clave) : null;
+        if (!fila) { panel.scrollIntoView({ block: 'start' }); window.scrollTo({ top: Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 120) }); return; }
+        const m = fila.id.match(/^fila-(.+)-(\d+)$/); if (m) fijarDetalle(m[1], m[2], true);
+        fila.scrollIntoView({ block: 'center' }); fila.classList.add('foco-fila'); setTimeout(() => fila.classList.remove('foco-fila'), 3000);
+    }
+    // Veredicto de tráfico o de conversión: si va mal, a la alerta de mayor impacto de esa causa; si mejora, a lo que más rinde por encima de su normal.
+    function irAVeredicto(cual, mejora) {
+        const A = analisis();
+        if (mejora) {
+            const op = [...A.oportunidadesPorDim.Fuente.map(x => ({ x, v: 'fuentes' })), ...A.oportunidadesPorDim['Campaña'].map(x => ({ x, v: 'campanas' })), ...A.oportunidadesPorDim.Dispositivo.map(x => ({ x, v: 'dispositivo' }))].sort((a, b) => b.x.extra - a.x.extra)[0];
+            if (op && cual === 'conversion') return irAFoco(op.v, op.x.titulo);
+            return irAFoco(cual === 'trafico' ? 'fuentes' : 'funnel', null);
+        }
+        const top = alertaDeVeredicto(A, cual);
+        if (top) return irAFoco(destinoAlerta(top), top.titulo);
+        irAFoco(cual === 'trafico' ? 'fuentes' : 'funnel', null);
+    }
+    // La alerta a investigar de un veredicto: la de mayor impacto de esa causa; en tráfico, la que se puede abrir en el Paso 1 (fuente o campaña) antes que un cruce.
+    function alertaDeVeredicto(A, cual) {
+        const causas = cual === 'trafico' ? ['trafico', 'doble'] : ['conversion', 'doble'], l = A.alertas.filter(a => a.sev !== 'aviso' && a.causa && causas.includes(a.causa.tipo));
+        return (cual === 'trafico' && l.find(a => a.tipo === 'Fuente' || a.tipo === 'Campaña')) || l[0] || null;
+    }
+    // «Ver solo App/Web»: cambia el canal y lleva a la causa de ese canal (tráfico si pesa más el cambio de sesiones; conversión si pesa más el del CR).
+    function verSoloCanal(c) {
+        const sel = document.getElementById('sel-canal'); if (sel) sel.value = c; cambiarCanal(c);
+        const A = analisis(), t = A.total, dS = t.baseOk ? deltaRel(t.sesDia, t.sesDiaB) : null, dC = t.delta;
+        const cual = (dS !== null && (dC === null || Math.abs(dS) >= Math.abs(dC))) ? 'trafico' : 'conversion', d = cual === 'trafico' ? dS : dC;
+        irAVeredicto(cual, d !== null && d >= S.config.umbral);
+    }
+    // Aviso cuando el total esconde una diferencia entre canales: sentidos opuestos, o un canal que explica 70 % o más del cambio. Parejos: nada.
+    const CONC_CANAL = 70;
+    function avisoCanales(C, totalPed) {
+        if (!C) return '';
+        const u = S.config.umbral, enlace = c => `<button type="button" data-pdf-ocultar="true" onclick="verSoloCanal('${c}')" class="font-bold text-blue-700 hover:underline">Ver solo ${c} →</button>`;
+        const baja = ['Web', 'App'].find(k => !C[k].volumenOk || !C[k].baseOk);
+        if (baja) return `<p class="break-words" data-canales="aviso">${baja} con poco volumen: no se compara Web contra App.</p>`;
+        const dW = C.Web.t.ped - C.Web.pedEsp, dA = C.App.t.ped - C.App.pedEsp, dT = dW + dA, esp = C.Web.pedEsp + C.App.pedEsp;
+        const rW = deltaRel(C.Web.t.ped, C.Web.pedEsp), rA = deltaRel(C.App.t.ped, C.App.pedEsp), rT = deltaRel(totalPed, esp);
+        const reparto = `<span class="text-slate-500">Reparto: el cambio de pedidos del total (${sgnN(dT)}) = Web ${sgnN(dW)} + App ${sgnN(dA)}.</span>`;
+        if (rW !== null && rA !== null && rW * rA < 0 && Math.abs(rW) >= u && Math.abs(rA) >= u)
+            return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El total esconde una diferencia:</strong> Web ${rW > 0 ? 'sube' : 'baja'} ${Math.abs(rW).toFixed(1)} % (${sgnN(dW)} pedidos) y App ${rA > 0 ? 'sube' : 'baja'} ${Math.abs(rA).toFixed(1)} % (${sgnN(dA)} pedidos); el total sale ${sgn(rT)}. ${enlace(rA < 0 ? 'App' : 'Web')} ${reparto}</p>`;
+        if (rT !== null && Math.abs(rT) >= u && dT !== 0) {
+            const sW = dW / dT * 100, sA = dA / dT * 100, mx = Math.max(sW, sA), q = sA >= sW ? 'App' : 'Web';
+            if (mx >= CONC_CANAL && sW >= 0 && sA >= 0)
+                return `<p class="break-words rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-1.5 text-slate-800" data-canales="aviso"><strong>El ${Math.round(mx)} % del cambio de pedidos viene de ${q}.</strong> El total ${rT > 0 ? 'sube' : 'baja'} ${Math.abs(rT).toFixed(1)} %: Web ${sgnN(dW)} pedidos, App ${sgnN(dA)}. ${enlace(q)} ${reparto}</p>`;
+        }
+        return '';
+    }
+
     // Veredicto de tráfico y de conversión: Pedidos = Sesiones × CR. Un veredicto para cada factor, con las alertas de su causa.
     // Si el total mejora (por encima de lo normal en más del umbral) no es crisis ni fuga: se dice mejora y se invita a ver qué la empuja.
     // Las alertas que queden son de segmentos dentro de ese total y se mencionan aparte.
@@ -1156,25 +1223,25 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const una = (arr, estado, delta, dest, paso, mej) => { let [c, t] = tono(arr, total.baseOk); const mejora = total.baseOk && delta !== null && delta !== undefined && delta >= S.config.umbral;
             if (mejora) { c = 'border-emerald-200 bg-emerald-50'; t = 'text-emerald-700'; }
             const resto = mejora && arr.length ? `Dentro del total hay ${arr.length} segmento${arr.length === 1 ? '' : 's'} con ${mej.segmento}: se ve en ${dest}.` : '';
-            const boton = total.baseOk && (mejora || arr.length) ? `<button type="button" data-pdf-ocultar="true" onclick="irAPaso('${paso}')" class="text-xs font-bold text-blue-700 hover:underline text-left">${mejora ? mej.boton : 'Investigar'} · ${dest.split(' · ')[0]} →</button>` : '';
+            const boton = total.baseOk && (mejora || arr.length) ? `<button type="button" data-pdf-ocultar="true" onclick="irAVeredicto('${paso === 'paso1' ? 'trafico' : 'conversion'}', ${mejora})" class="text-xs font-bold text-blue-700 hover:underline text-left">${mejora ? mej.boton : 'Investigar'} · ${dest.split(' · ')[0]} →</button>` : '';
             return { borde: c, texto: t, mejora, titulo: total.baseOk ? (mejora ? mej.titulo : estado) : 'Sin base suficiente', resto, boton, n: arr.length }; };
         return {
             trafico: una(traf, traf.length ? `Crisis de tráfico: ${n(traf)}` : 'Tráfico normal', total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, 'Paso 1 · Adquisición', 'paso1', { titulo: 'Mejora de tráfico, no es crisis', segmento: 'caída de tráfico', boton: 'Ver qué lo impulsa' }),
             conversion: una(conv, conv.length ? `Fuga de conversión: ${n(conv)}` : 'Conversión normal', total.baseOk ? total.delta : null, 'Paso 2 · Conversión', 'paso2', { titulo: 'Mejora de conversión, no es fuga', segmento: 'fuga de conversión', boton: 'Ver qué la impulsa' }) };
     }
     // Una casilla de la ecuación: valor, cambio, referencia y (si lo hay) veredicto con su enlace. Es la ÚNICA tarjeta de cada cifra en el Resumen.
-    function casilla(titulo, valor, delta, sub, ver) {
+    function casilla(titulo, valor, delta, sub, ver, extra = '') {
         const borde = ver ? ver.borde : 'border-slate-200 bg-white', col = ver ? ver.texto : 'text-slate-900';
         return `<div class="rounded-2xl border ${borde} p-3 min-w-0 flex flex-col">
             <div class="flex items-start justify-between gap-2"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 break-words min-w-0">${titulo}</div>${delta !== null && delta !== undefined ? `<div class="shrink-0 whitespace-nowrap">${chipDelta(delta)}</div>` : ''}</div>
             <div class="mt-1 text-2xl font-extrabold num-tabular break-words text-slate-900">${valor}</div>
-            <div class="mt-0.5 text-xs text-slate-600 break-words">${sub}</div>
+            <div class="mt-0.5 text-xs text-slate-600 break-words">${sub}</div>${extra}
             ${ver ? `<div class="mt-auto pt-2 flex flex-col gap-0.5"><div class="text-sm font-extrabold ${col} break-words">${ver.titulo}</div>${ver.boton}</div>` : ''}</div>`;
     }
     // Resumen · «Cómo vamos»: Sesiones × CR = Pedidos; × Ticket = ingresos. Cada cifra aparece una vez, con su veredicto.
     // Los semáforos de tráfico y conversión son el veredicto de Sesiones y de CR; «Mayor fuga» vive dentro de CR.
     function panelEcuacion(A) {
-        const { total, fuga } = A, v = veredictos(A), tk = A.tkTot, U = usuariosAnalisis(A);
+        const { total, fuga } = A, v = veredictos(A), tk = A.tkTot, U = usuariosAnalisis(A), C = porCanalWA(A);
         const tkReal = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null, tkAct = tkReal(total.t), tkBase = tkReal(total.b);
         // Lo que explica los veredictos va en una banda de ancho completo debajo, para que las cinco casillas midan lo mismo
         const notas = [v.trafico.resto, v.conversion.resto].filter(Boolean).map(t => `<p class="break-words">${t}</p>`).join('');
@@ -1185,12 +1252,21 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 ${fuga.bajoTotal ? `<div class="break-words">${mayus(frasePaso(fuga.paso, fuga.act, fuga.base))}.${fuga.perdidos >= 1 ? ` ≈ ${fmtN(fuga.perdidos)} pedidos menos.` : ''}</div>` : ''}
                 ${segs ? `<div class="flex flex-wrap gap-x-5 gap-y-0.5">${segs.replace(/<span class="whitespace-nowrap max-w-full break-words">/g, '<span class="break-words">')}</div>` : ''}</div>` : '';
         const usrLinea = (U && Math.abs(U.dS) >= 1 && U.pU !== null) ? `<p class="break-words" data-usuarios="causa"><strong class="text-slate-800">Qué mueve las sesiones:</strong> por día ${U.dS >= 0 ? 'suben' : 'bajan'} ${Math.abs(U.dS).toFixed(1)} %: ${parteUsr(U.pU, 'usuarios', true)} y ${parteUsr(U.pF, 'sesiones por usuario', false)}. <span class="text-slate-500">Los usuarios son la suma de las filas del archivo: sirven para comparar con lo normal.</span></p>` : '';
-        const banda = (notas || usrLinea || concentra) ? `<div id="ecuacion-detalle" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-2">${notas}${usrLinea}${concentra}</div>` : '';
+        const avCan = avisoCanales(C, total.t.ped);
+        const banda = (notas || avCan || usrLinea || concentra) ? `<div id="ecuacion-detalle" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-2">${notas}${avCan}${usrLinea}${concentra}</div>` : '';
+        // Línea «Web | App» de cada casilla (solo con el canal en Total)
+        const tkG = x => (x.hayIng && x.pedIng > 0) ? x.ing / x.pedIng : null;
+        const chipS = d => d === null || d === undefined ? '' : chipDelta(d);
+        const dos = (f, d) => `<div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-200 text-xs space-y-0.5 num-tabular" data-canales="linea">${['Web', 'App'].map(k => `<div class="flex items-baseline justify-between gap-1"><span class="text-slate-500">${k}</span><span class="text-right">${f(C[k])} ${chipS(d(C[k]))}</span></div>`).join('')}</div>`;
+        const spSes = C ? dos(g => fmtN(g.t.ses), g => g.baseOk ? deltaRel(g.sesDia, g.sesDiaB) : null) : '';
+        const spCR = C ? dos(g => fmtP(g.cr), g => g.delta) : '';
+        const spPed = C ? dos(g => fmtN(g.t.ped), g => g.baseOk && g.pedEsp > 0 ? deltaRel(g.t.ped, g.pedEsp) : null) : '';
+        const spTk = C ? dos(g => tkG(g.t) !== null ? fmtM(tkG(g.t)) : '—', g => tkG(g.t) !== null && tkG(g.b) !== null ? deltaRel(tkG(g.t), tkG(g.b)) : null) : '';
         const cas = [
-            casilla('Sesiones', fmtN(total.t.ses), total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, `${fmtN(total.sesDia)} por día · lo normal ${fmtN(total.sesDiaB)}${U ? `<div data-usuarios="casilla" class="mt-0.5 num-tabular">≈ ${fmtN(U.usrDia)} usuarios por día · ${U.frec.toFixed(2)} sesiones por usuario (normal ${U.frecB.toFixed(2)})</div>` : ''}`, v.trafico),
-            casilla('CR sesión → pedido · GA4', fmtP(total.cr), total.delta, total.cr !== null && total.crB !== null ? `Lo normal ${fmtP(total.crB)} · ${porMil(total.cr)} pedidos por cada 1,000 sesiones` : 'Sin base suficiente para comparar.', v.conversion),
-            casilla('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null, total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)})` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)})`) : 'Sin base suficiente para comparar.', null),
-            tkAct !== null ? casilla('Ticket promedio', fmtM(tkAct), tkBase !== null ? deltaRel(tkAct, tkBase) : null, tkBase !== null ? `Lo normal ${fmtM(tkBase)} · ingresos ÷ pedidos` : 'Ingresos ÷ pedidos del archivo', null) : '',
+            casilla('Sesiones', fmtN(total.t.ses), total.baseOk ? deltaRel(total.sesDia, total.sesDiaB) : null, `${fmtN(total.sesDia)} por día · lo normal ${fmtN(total.sesDiaB)}${U ? `<div data-usuarios="casilla" class="mt-0.5 num-tabular">≈ ${fmtN(U.usrDia)} usuarios por día · ${U.frec.toFixed(2)} sesiones por usuario (normal ${U.frecB.toFixed(2)})</div>` : ''}`, v.trafico, spSes),
+            casilla('CR sesión → pedido · GA4', fmtP(total.cr), total.delta, total.cr !== null && total.crB !== null ? `Lo normal ${fmtP(total.crB)} · ${porMil(total.cr)} pedidos por cada 1,000 sesiones` : 'Sin base suficiente para comparar.', v.conversion, spCR),
+            casilla('Pedidos', fmtN(total.t.ped), total.baseOk && A.pedBench > 0 ? deltaRel(total.t.ped, A.pedBench) : null, total.baseOk && A.pedBench > 0 ? (A.perdTot >= 1 ? `Pedidos perdidos contra lo normal: ≈ ${fmtN(A.perdTot)} (esperaba ≈ ${fmtN(A.pedBench)})` : `En línea con lo normal (esperaba ≈ ${fmtN(A.pedBench)})`) : 'Sin base suficiente para comparar.', null, spPed),
+            tkAct !== null ? casilla('Ticket promedio', fmtM(tkAct), tkBase !== null ? deltaRel(tkAct, tkBase) : null, tkBase !== null ? `Lo normal ${fmtM(tkBase)} · ingresos ÷ pedidos` : 'Ingresos ÷ pedidos del archivo', null, spTk) : '',
             tk ? casilla('Ingresos en riesgo', A.riesgoTot !== null ? fmtM(A.riesgoTot) : fmtM(0), null, A.riesgoTot !== null ? `Pedidos perdidos × ticket ${fmtM(tk.v)}${tk.src === 'config' ? ' (configurado)' : ''}. Cada alerta mide su segmento; no se suman.` : 'Los pedidos van en línea con lo normal o por encima.', null) : ''
         ].filter(Boolean).join('');
         return `<section id="ecuacion" aria-label="Cómo vamos" class="space-y-2"><h3 class="text-sm font-extrabold text-slate-900">Cómo vamos <span class="text-slate-500 font-normal">· Pedidos = Sesiones × CR · Ingresos = Pedidos × Ticket</span></h3>

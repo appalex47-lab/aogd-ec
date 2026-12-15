@@ -135,6 +135,18 @@ Con la columna opcional «Usuarios» del archivo (sin pedir nada nuevo), el Resu
 
 Límites: los usuarios del archivo son la **suma de sus filas** (un usuario que llega por dos fuentes el mismo día cuenta dos veces, y en «Total» una persona web y app cuenta en ambos), así que sirven para comparar contra lo normal y no como cifra absoluta de personas únicas. Sin la columna, o con ella en menos del 95 % de las sesiones de la ventana o de su base, no se calcula ni se muestra nada. Usuarios nuevos contra recurrentes de GA4 no vienen en el archivo y no se usan.
 
+### 4.6 Tráfico y Conversión · Web y App al mismo tiempo (2026-12-15)
+
+Solo con el canal en **Total** (con Web o App solos no cambia nada):
+
+- **Línea «Web | App» dentro de las casillas** de Sesiones, CR, Pedidos y Ticket: valor y cambio contra lo normal de cada canal, con la misma ventana y su propio benchmark. El CR sale de las sesiones y pedidos de cada canal; el ticket del total es el ponderado por pedidos. Ingresos en riesgo no se parte: cada alerta ya mide su segmento. Si Web y App no suman el total (hay otro canal), no se muestra.
+- **Aviso en la banda de detalle**, solo cuando aporta. Sentidos opuestos: un canal sube y el otro baja y cada uno se mueve al menos el umbral (el de Ajustes, 5 % por defecto) en pedidos: «El total esconde una diferencia: Web sube X %, App baja Y %». Concentración: van en el mismo sentido, el total se mueve al menos el umbral y un canal explica el 70 % o más del cambio. Parejos: no sale nada. Con un canal con poco volumen dice «App con poco volumen: no se compara Web contra App».
+- **Reparto exacto:** el cambio de pedidos del total contra lo normal = el de Web + el de App. El aviso lo muestra y trae «Ver solo App/Web», que cambia el filtro de canal.
+
+- **Los enlaces llevan a lo que hay que investigar, no al tablero completo.** «Investigar» de un veredicto y «Ver solo App/Web» llevan a la vista de la causa con la fila del segmento **abierta y resaltada**: si el veredicto va mal, a la alerta de mayor impacto de esa causa (en tráfico, primero una fuente o campaña, que se abre en el Paso 1); si mejora, a lo que más rinde por encima de su normal (o al funnel o las fuentes si no hay). «Ver solo App/Web» cambia el canal y elige tráfico o conversión según cuál pesa más en ese canal. El botón «Investigar →» de cada alerta también lleva con foco a su segmento. Si la causa es un paso del funnel o un cruce, llega a la vista correcta y la deja arriba.
+
+Prueba: `navegador/web-app-juntos.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
