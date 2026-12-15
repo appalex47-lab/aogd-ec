@@ -53,7 +53,8 @@ const { chromium } = require('playwright');
     const pl = planVentanaRD(A.V.ini, A.V.fin), tc = cd() ? cd().textContent : '', real = cd() ? parseFloat(cd().querySelector('[data-conv="real"]').textContent) : NaN;
     const esper = pl ? pl.ped / pl.ses * 100 : null;
     out.realNormal = /Lo normal \d+\.\d\d%/.test(tc) && !!cd().querySelector('.num-tabular');
-    out.metaTexto = !!pl && !!esper && new RegExp('Meta \\(Revisión Diaria\\): ' + esper.toFixed(2) + '% · vas ' + Math.abs(real - esper).toFixed(2) + ' pp ' + (real >= esper ? 'arriba' : 'abajo')).test(tc);
+    const mm = tc.match(/Meta \(Revisión Diaria\): ([\d.]+)% · vas ([\d.]+) pp (arriba|abajo)/);   // las cifras salen redondeadas a 2 decimales: se compara con tolerancia
+    out.metaTexto = !!pl && !!esper && !!mm && Math.abs(parseFloat(mm[1]) - esper) < 0.006 && Math.abs(parseFloat(mm[2]) - Math.abs(real - esper)) < 0.02 && (mm[3] === 'arriba') === (real >= esper - 0.0051);
     PLANRD.h = null; VALOR.k = null; pintarValor(A); VALOR.k = null; pintarValor(A); out.sinMeta = !/Meta \(Revisión Diaria\)/.test(cd() ? cd().textContent : '');
     // (4) cierre: año anterior y plan del mes
     const [y, m] = S.mes.split('-'), mesAA = `${Number(y) - 1}-${m}`, base = S.registros.filter(x => x.f.startsWith(S.mes))[0];
