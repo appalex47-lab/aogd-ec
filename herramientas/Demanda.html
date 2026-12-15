@@ -12,7 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js"></script>
+    <script src="demanda-turso.js?v=202612152332"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -1034,14 +1034,17 @@ function descargarMachote(tipo) {
 const sinAc = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 const ESQ = {
     ga4: { tabla: 'demanda_ga4_productos', titulo: 'Cargar GA4 por producto', ayuda: 'Un export de GA4 (informe de comercio electrónico → Productos, o una exploración con la dimensión “ID del artículo”) con una fila por producto y día: fecha, ID del producto (el mismo SKU de Comercial), nombre, vistas del producto y agregados al carrito. Opcionales: plataforma (Web o App), pagos iniciados, compras e ingresos.',
-        campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sku', 'ID del producto (SKU)', true, ['itemid', 'iddelarticulo', 'idarticulo', 'iddelelemento', 'idelemento', 'idproducto', 'productid', 'sku', 'codigo']], ['producto', 'Nombre del producto', false, ['itemname', 'nombredelarticulo', 'nombredelelemento', 'nombredelproducto', 'producto', 'nombre', 'articulo']],
-            ['vistas', 'Vistas del producto', true, ['itemsviewed', 'articulosvistos', 'elementosvistos', 'articulosvisualizados', 'vistas', 'views', 'itemviews', 'vistasdeproducto', 'vistasdelarticulo']], ['carritos', 'Agregados al carrito', false, ['itemsaddedtocart', 'articulosagregadosalcarrito', 'elementosagregadosalcarrito', 'agregadosalcarrito', 'carritos', 'addtocart', 'addedtocart']],
-            ['canal', 'Plataforma', false, ['plataforma', 'platform', 'canal', 'dispositivo', 'devicecategory', 'categoriadedispositivo']], ['checkouts', 'Pagos iniciados', false, ['itemscheckedout', 'articulosenelpago', 'checkouts', 'pagosiniciados']], ['compras', 'Compras del producto', false, ['itemspurchased', 'articuloscomprados', 'elementoscomprados', 'compras', 'purchases']], ['ingreso', 'Ingresos', false, ['itemrevenue', 'ingresosporarticulo', 'ingresosdelarticulo', 'ingresos', 'revenue']]] },
+        campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sku', 'ID del producto (SKU)', true, ['itemid', 'iddearticulo', 'iddelarticulo', 'idarticulo', 'iddelelemento', 'idelemento', 'idproducto', 'productid', 'sku', 'codigo']], ['producto', 'Nombre del producto', false, ['itemname', 'nombredelarticulo', 'nombredelelemento', 'nombredelproducto', 'producto', 'nombre', 'articulo']],
+            ['vistas', 'Vistas del producto', true, ['itemsviewed', 'articulosvistos', 'elementosvistos', 'articulosvisualizados', 'vistas', 'views', 'itemviews', 'vistasdeproducto', 'vistasdelarticulo']], ['carritos', 'Agregados al carrito', false, ['itemsaddedtocart', 'articulosagregadosalcarrito', 'articulosanadidosalcarrito', 'articulosanadidosalcarro', 'elementosagregadosalcarrito', 'agregadosalcarrito', 'carritos', 'addtocart', 'addedtocart']],
+            ['canal', 'Plataforma', false, ['plataforma', 'platform', 'canal', 'dispositivo', 'devicecategory', 'categoriadedispositivo']], ['checkouts', 'Pagos iniciados', false, ['itemscheckedout', 'articulosconcomprainiciada', 'articulosenelpago', 'checkouts', 'pagosiniciados']], ['compras', 'Compras del producto', false, ['itemspurchased', 'articuloscomprados', 'elementoscomprados', 'compras', 'purchases']], ['ingreso', 'Ingresos', false, ['itemrevenue', 'ingresosporarticulo', 'ingresosdelarticulo', 'ingresos', 'revenue']]] },
+    campanas: { tabla: 'demanda_ga4_campanas', titulo: 'Cargar productos por campaña', ayuda: 'El export de GA4 (o de Looker Studio) con una fila por día, producto y campaña de la sesión: fecha, plataforma, ID y nombre del artículo, campaña de la sesión, artículos vistos, añadidos al carrito, con compra iniciada, comprados e ingresos. No necesita el grupo de canales. Cada archivo reemplaza solo las fechas que trae; si exportas cada día, marca «Solo agregar días nuevos». Se guarda solo en la nube (Turso).',
+        campos: null },
     busquedas: { tabla: 'demanda_busquedas', titulo: 'Cargar búsquedas del sitio', ayuda: 'Un CSV o Excel con una fila por término y día: fecha, término buscado, veces buscado y resultados (0 = sin resultado). Si no trae “veces”, cada fila cuenta como una búsqueda.',
         campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['canal', 'Canal', false, ['canal', 'channel', 'plataforma']], ['termino', 'Término', true, ['termino', 'busqueda', 'query', 'keyword', 'palabra', 'searchterm', 'texto']], ['veces', 'Veces buscado', false, ['veces', 'busquedas', 'cantidad', 'count', 'total', 'frecuencia', 'searches']], ['resultados', 'Resultados', false, ['resultados', 'results', 'numresultados', 'resultcount']], ['sinres', 'Veces sin resultado', false, ['sinresultado', 'sinresultados', 'noresults', 'cero']]] },
     negados: { tabla: 'demanda_negados', titulo: 'Cargar negados por sucursal', ayuda: 'Un CSV o Excel con una fila por producto, sucursal y día: fecha, sucursal, SKU, producto, veces negado, piezas y monto negado. Opcional: la sustancia activa (columna «Sustancia activa») para ver cuánto se niega por sustancia; si el archivo no la trae, se conserva la que ya tenía cada SKU. Si no trae el monto pero sí el precio unitario, el monto es piezas × precio; si no trae ninguno, el tablero lo estima con el precio promedio del producto en Comercial y lo marca como estimado.',
         campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sucursal', 'Sucursal', false, ['sucursal', 'tienda', 'branch', 'store', 'cedis']], ['sku', 'SKU', true, ['sku', 'codigo', 'articulo', 'material', 'clave', 'upc', 'ean']], ['producto', 'Producto', false, ['producto', 'descripcion', 'nombre']], ['categoria', 'Categoría', false, ['categoria', 'familia', 'departamento', 'clase']], ['sustancia', 'Sustancia activa', false, ['sustanciaactiva', 'sustanciasactivas', 'sustancia', 'principioactivo', 'principiosactivos', 'molecula']], ['veces', 'Veces negado', false, ['veces', 'negados', 'cantidad', 'count', 'frecuencia']], ['piezas', 'Piezas', false, ['piezas', 'unidades', 'qty', 'cantidadsolicitada']], ['monto', 'Monto negado ($)', false, ['monto', 'montonegado', 'importe', 'ventaperdida', 'ventanegada', 'valornegado', 'total']], ['precio', 'Precio unitario ($)', false, ['precio', 'preciounitario', 'pu', 'precioventa']]] }
 };
+ESQ.campanas.campos = ESQ.ga4.campos.slice(0, 3).concat([['campana', 'Campaña de la sesión', true, ['campanadelasesion', 'campana', 'campaign', 'sessioncampaign', 'campananame', 'campanadelatrafico']]], ESQ.ga4.campos.slice(3));
 function normFecha(v) {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'number') { if (v > 59 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400000)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; } return null; }
@@ -1074,9 +1077,9 @@ function procesarImport() {
     const falt = e.campos.filter(([k, , o]) => o && mp[k] === undefined).map(c => c[1]); if (falt.length) adv.push(`Faltan columnas obligatorias: ${falt.join(', ')}.`);
     if (!falt.length) I.filas.forEach((r, i) => {
         if (!r || r.every(x => x === '' || x === null)) return; const f = normFecha(r[mp.fecha]); if (!f) { omit++; if (adv.length < 30) adv.push(`Fila ${i + 2}: fecha inválida. Omitida.`); return; }
-        if (I.tipo === 'ga4') {
+        if (I.tipo === 'ga4' || I.tipo === 'campanas') {
             const sku = String(r[mp.sku] ?? '').trim().slice(0, 60); if (!sku || /^\(not set\)$/i.test(sku)) { omit++; return; } const canalRaw = mp.canal !== undefined ? sinAc(r[mp.canal]) : 'web', canal = /app|android|ios/.test(canalRaw) ? 'App' : 'Web';
-            const g = k => mp[k] !== undefined ? (num(r[mp[k]]) ?? 0) : 0, k = `${f}|${canal}|${sku}`, o = reg.get(k) || { fecha: f, canal, sku, producto: '', vistas: 0, carritos: 0, checkouts: 0, compras: 0, ingreso: null };
+            const g = k => mp[k] !== undefined ? (num(r[mp[k]]) ?? 0) : 0, camp = I.tipo === 'campanas' ? (String(r[mp.campana] ?? '').trim().slice(0, 200) || '(not set)') : null, k = I.tipo === 'campanas' ? `${f}|${canal}|${camp}|${sku}` : `${f}|${canal}|${sku}`, o = reg.get(k) || { fecha: f, canal, ...(camp !== null ? { campana: camp } : {}), sku, producto: '', vistas: 0, carritos: 0, checkouts: 0, compras: 0, ingreso: null };
             if (mp.producto !== undefined) o.producto = String(r[mp.producto] ?? '').trim().slice(0, 160) || o.producto; o.vistas += Math.round(g('vistas')); o.carritos += Math.round(g('carritos')); o.checkouts += Math.round(g('checkouts')); o.compras += Math.round(g('compras'));
             if (mp.ingreso !== undefined && num(r[mp.ingreso]) !== null) o.ingreso = (o.ingreso || 0) + num(r[mp.ingreso]); reg.set(k, o);
         } else if (I.tipo === 'busquedas') {
@@ -1095,7 +1098,8 @@ function procesarImport() {
     I.registros = [...reg.values()]; const fs = I.registros.map(r => r.fecha).sort();
     if (I.tipo === 'negados' && mp.sustancia === undefined) { const conocida = new Map((S.neg || []).filter(r => r.sustancia).map(r => [r.sku, r.sustancia])); if (conocida.size) { I.registros.forEach(r => { r.sustancia = conocida.get(r.sku) || null; }); adv.push(`El archivo no trae «Sustancia activa»: se conservó la sustancia de ${fmtN(I.registros.filter(r => r.sustancia).length)} de ${fmtN(I.registros.length)} filas que ya la tenían.`); } }
     if (I.tipo === 'negados' && mp.sustancia !== undefined) { const sin = I.registros.filter(r => !r.sustancia).length; if (sin) adv.push(`${fmtN(sin)} de ${fmtN(I.registros.length)} filas no traen sustancia activa y se verán como «Sin sustancia».`); }
-    if (I.tipo === 'ga4' && I.registros.length) {
+    if ((I.tipo === 'ga4' || I.tipo === 'campanas') && I.registros.length) {
+        if (I.tipo === 'campanas') { const sinC = I.registros.filter(r => /^\(/.test(r.campana)).length; if (sinC) adv.push(`${fmtN(sinC)} de ${fmtN(I.registros.length)} filas vienen sin campaña de pago («(direct)», «(organic)», «(not set)», «(referral)»). Se guardan, pero no entran en el resumen de productos por campaña.`); }
         if (mp.carritos === undefined) adv.push('El archivo no trae “agregados al carrito”: se podrá ver el interés (vistas) pero no la señal de “ven y no agregan”.');
         const ds = [...new Set(I.registros.map(r => r.fecha))].sort(); if (ds.length >= 3 && ds.every((d, i) => i === 0 || Math.round((Date.parse(d) - Date.parse(ds[i - 1])) / 864e5) === 7)) adv.push('Las fechas parecen semanales (una por semana). El tablero funciona mejor con datos diarios; con semanales la comparación por ventana se aproxima.');
     }
@@ -1105,7 +1109,7 @@ function procesarImport() {
     document.getElementById('imp-validos').textContent = fmtN(I.registros.length); document.getElementById('imp-adv').textContent = fmtN(adv.length); document.getElementById('imp-omit').textContent = fmtN(omit);
     document.getElementById('imp-mapa').innerHTML = e.campos.map(([k, n, o]) => `<label class="block min-w-0"><span class="text-xs font-bold uppercase text-slate-500">${n}${o ? ' *' : ''}</span><select onchange="remapearImport('${k}', this.value)" class="mt-0.5 w-full rounded-lg border ${o && mp[k] === undefined ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'} px-2 py-1 text-xs"><option value="">— ninguna —</option>${I.cab.map((c, i) => `<option value="${i}" ${mp[k] === i ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`).join('');
     const w = document.getElementById('imp-warn'); w.classList.toggle('hidden', !adv.length); w.innerHTML = adv.slice(0, 30).map(a => `<div>• ${esc(a)}</div>`).join('');
-    const cols = I.tipo === 'ga4' ? ['fecha', 'canal', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'busquedas' ? ['fecha', 'canal', 'termino', 'veces', 'sin_resultado'] : ['fecha', 'sucursal', 'sku', 'producto', 'categoria', 'sustancia', 'veces', 'piezas', 'monto'];
+    const cols = I.tipo === 'campanas' ? ['fecha', 'canal', 'campana', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'ga4' ? ['fecha', 'canal', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'busquedas' ? ['fecha', 'canal', 'termino', 'veces', 'sin_resultado'] : ['fecha', 'sucursal', 'sku', 'producto', 'categoria', 'sustancia', 'veces', 'piezas', 'monto'];
     document.getElementById('imp-tabla').innerHTML = `<table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0"><tr>${cols.map(c => `<th class="px-3 py-2">${c}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${I.registros.slice(0, 8).map(r => `<tr>${cols.map(c => `<td class="px-3 py-1.5">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     document.getElementById('imp-confirmar').disabled = !I.registros.length;
     pintarPlanImport();
@@ -1113,10 +1117,11 @@ function procesarImport() {
 function remapearImport(k, v) { S.imp.mapa[k] = v === '' ? undefined : Number(v); procesarImport(); }
 
 // ---- Datos cargados: cobertura por fuente, «qué va a pasar» al cargar y borrado con control ----
-const FUENTES_DATOS = { negados: ['📦', 'Negados'], ga4: ['📈', 'GA4 por producto'], busquedas: ['🔎', 'Búsquedas'] };
+const FUENTES_DATOS = { negados: ['📦', 'Negados'], ga4: ['📈', 'GA4 por producto'], campanas: ['🎯', 'Productos por campaña'], busquedas: ['🔎', 'Búsquedas'] };
 const COB = {};   // caché de cobertura por fuente
 const nubeOk = () => NUBE.activo && !S.demo;
-const filasLocales = t => t === 'negados' ? S.neg : t === 'busquedas' ? S.busq : (S.ga4Rows || []);
+const filasLocales = t => t === 'negados' ? S.neg : t === 'busquedas' ? S.busq : t === 'campanas' ? [] : (S.ga4Rows || []);
+const turOk = () => !S.demo && TURSO.disponible();   // productos por campaña solo viven en Turso
 const finMesISO = k => { const [y, m] = k.split('-').map(Number); return `${k}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; };
 function mesesDe(desde, hasta) { const out = []; let [y, m] = desde.slice(0, 7).split('-').map(Number); const fin = hasta.slice(0, 7); for (;;) { const k = `${y}-${String(m).padStart(2, '0')}`; out.push(k); if (k >= fin) break; m++; if (m > 12) { m = 1; y++; } } return out; }
 function coberturaLocal(t) {
@@ -1134,6 +1139,12 @@ async function coberturaNube(t) {
     return { estado: 'ok', desde: a, hasta: z, filas: Object.values(meses).reduce((x, m) => x + m.n, 0), dias: null, meses };
 }
 function pedirCobertura(t, forzar) {
+    if (t === 'campanas') {
+        if (!turOk()) { COB[t] = { estado: 'ok', filas: 0, dias: 0, meses: {}, sinConexion: true }; return COB[t]; }
+        if (forzar) delete COB[t];
+        if (!COB[t]) { COB[t] = { estado: 'cargando', meses: {} }; TURSO.cobertura('campanas').then(c => { COB[t] = Object.assign({ estado: 'ok', dias: null }, c); pintarPanelDatos(); }).catch(e => { console.error(e); COB[t] = { estado: 'error', meses: {} }; pintarPanelDatos(); }); }
+        return COB[t];
+    }
     if (!nubeOk()) { COB[t] = coberturaLocal(t); return COB[t]; }
     if (forzar) delete COB[t];
     if (!COB[t]) { COB[t] = { estado: 'cargando', meses: {} }; coberturaNube(t).then(c => { COB[t] = c; pintarPanelDatos(); }).catch(e => { console.error(e); COB[t] = { estado: 'error', meses: {} }; pintarPanelDatos(); }); }
@@ -1151,20 +1162,20 @@ function tarjetaDatos(t) {
     const fin = S.corte || hoyISO(), ult = mesesDe(addDias(`${fin.slice(0, 7)}-01`, -150), fin), ks = [...new Set([...ult, ...Object.keys(c.meses || {})])].sort().slice(-8);
     const chips = ks.map(k => { const [cl, et, ay] = estadoMes(k, (c.meses || {})[k]); return `<button type="button" onclick="abrirImport('${t}')" title="${esc(ay)}. Clic para agregar datos" class="px-2 py-0.5 rounded-lg border text-xs font-extrabold ${cls[cl]}">${et}</button>`; }).join(' ');
     const faltan = ks.map(k => ({ k, e: estadoMes(k, (c.meses || {})[k]) })).filter(x => x.e[0] === 'par').map(x => x.e[2]);
-    const cuerpo = c.estado === 'cargando' ? '<p class="mt-2 text-xs text-slate-500">Consultando lo que hay cargado…</p>' : c.estado === 'error' ? '<p class="mt-2 text-xs text-rose-700">No se pudo consultar lo cargado. Intenta de nuevo.</p>' : !c.desde ? '<p class="mt-2 text-xs text-slate-600">Sin datos todavía. Carga un archivo para empezar.</p>'
+    const cuerpo = c.sinConexion ? '<p class="mt-2 text-xs text-slate-600">Se guarda solo en la nube: abre la herramienta desde un dispositivo autorizado para cargar o consultar.</p>' : c.estado === 'cargando' ? '<p class="mt-2 text-xs text-slate-500">Consultando lo que hay cargado…</p>' : c.estado === 'error' ? '<p class="mt-2 text-xs text-rose-700">No se pudo consultar lo cargado. Intenta de nuevo.</p>' : !c.desde ? '<p class="mt-2 text-xs text-slate-600">Sin datos todavía. Carga un archivo para empezar.</p>'
         : `<p class="mt-1 text-sm font-extrabold text-slate-900">${fechaCorta(c.desde)}/${c.desde.slice(0, 4)} → ${fechaCorta(c.hasta)}/${c.hasta.slice(0, 4)}</p><p class="text-xs text-slate-500">${fmtN(c.filas)} filas${c.dias ? ' · ' + c.dias + ' días con datos' : ''}</p><div class="mt-2 flex flex-wrap gap-1">${chips}</div>${faltan.length ? `<p class="mt-1 text-xs text-amber-800">${faltan.slice(0, 2).map(esc).join(' · ')}</p>` : ''}`;
     const sinDatos = c.estado === 'ok' && !c.desde;
     return `<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm min-w-0"><h4 class="text-sm font-extrabold text-slate-900">${ic} ${nom}</h4>${sinDatos ? '' : ''}${cuerpo}${sinDatos || c.estado !== 'ok' ? `<div class="mt-2"><button type="button" onclick="abrirImport('${t}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar datos</button></div>`
         : `<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="abrirImport('${t}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar más datos</button><button type="button" onclick="abrirBorrar('${t}')" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">🗑 Borrar…</button></div>`}</div>`;
 }
 function pintarPanelDatos() {
-    const v = S.vista, tipos = v === 'negados' ? ['negados'] : v === 'busquedas' ? ['busquedas'] : v === 'productos' ? ['ga4'] : v === 'config' ? ['negados', 'ga4', 'busquedas'] : null; if (!tipos) return;
+    const v = S.vista, tipos = v === 'negados' ? ['negados'] : v === 'busquedas' ? ['busquedas'] : v === 'productos' ? ['ga4', 'campanas'] : v === 'config' ? ['negados', 'ga4', 'campanas', 'busquedas'] : null; if (!tipos) return;
     const host = document.getElementById('panel-' + v); if (!host) return; let d = host.querySelector(':scope > #datos-cargados'); if (!d) { d = document.createElement('div'); d.id = 'datos-cargados'; d.setAttribute('data-pdf-ocultar', 'true'); host.prepend(d); }
-    d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas que trae.</p></div><div class="mt-2 grid grid-cols-1 ${tipos.length > 1 ? 'md:grid-cols-3' : 'md:grid-cols-1 max-w-xl'} gap-3">${tipos.map(tarjetaDatos).join('')}</div></div>`;
+    d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas que trae.</p></div><div class="mt-2 grid grid-cols-1 ${tipos.length > 2 ? 'md:grid-cols-4' : tipos.length > 1 ? 'md:grid-cols-2' : 'md:grid-cols-1 max-w-xl'} gap-3">${tipos.map(tarjetaDatos).join('')}</div></div>`;
 }
 // Qué va a pasar al cargar un archivo
 async function diasExistentes(t, dias, canales) {
-    const out = new Set();
+    const out = new Set(); if (t === 'campanas') { (await TURSO.existentes('campanas', dias, canales)).forEach(d => out.add(d)); return out; }
     if (!nubeOk()) { const R = filasLocales(t), ds = new Set(dias); R.forEach(r => { if (ds.has(r.fecha) && (t === 'negados' || canales.includes(r.canal))) out.add(r.fecha); }); return out; }
     const tabla = ESQ[t].tabla;
     for (let i = 0; i < dias.length; i += 12) await Promise.all(dias.slice(i, i + 12).map(async d => { let q = NUBE.client.from(tabla).select('fecha', { count: 'exact', head: true }).eq('fecha', d); if (t !== 'negados') q = q.in('canal', canales); const r = await q; if (r.error) throw r.error; if (r.count) out.add(d); }));
@@ -1206,22 +1217,22 @@ function renderBorrar() {
 async function calcularBorrado() {
     const B = S.bor; if (!B) return; const r = rangoBorrar(), el = document.getElementById('bor-resumen'); B.n = null; validarBorrar();
     if (!r) { el.textContent = 'Elige un mes o un rango de fechas válido.'; return; } el.textContent = 'Contando lo que se borraría…';
-    try { let n; if (nubeOk()) { const q = await NUBE.client.from(ESQ[B.tipo].tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', r[0]).lte('fecha', r[1]); if (q.error) throw q.error; n = q.count || 0; } else n = filasLocales(B.tipo).filter(x => x.fecha >= r[0] && x.fecha <= r[1]).length;
+    try { let n; if (B.tipo === 'campanas') { if (!turOk()) throw new Error('sin conexión'); n = (await TURSO.contar('campanas', r[0], r[1])).n; } else if (nubeOk()) { const q = await NUBE.client.from(ESQ[B.tipo].tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', r[0]).lte('fecha', r[1]); if (q.error) throw q.error; n = q.count || 0; } else n = filasLocales(B.tipo).filter(x => x.fecha >= r[0] && x.fecha <= r[1]).length;
         if (S.bor !== B) return; B.n = n; B.rango = r; el.innerHTML = n ? `Se borrarán <b>${fmtN(n)} filas</b> de <b>${FUENTES_DATOS[B.tipo][1]}</b>${B.modo === 'todo' ? ' (todo lo cargado)' : ` (${fechaCorta(r[0])}/${r[0].slice(0, 4)} a ${fechaCorta(r[1])}/${r[1].slice(0, 4)})`}. No se borra ninguna otra fuente.` : 'No hay datos cargados en ese periodo: no hay nada que borrar.'; } catch (e) { console.error(e); if (S.bor === B) el.textContent = 'No se pudo contar lo que se borraría.'; }
     validarBorrar();
 }
 function validarBorrar() { const B = S.bor, b = document.getElementById('bor-confirmar'); if (!B || !b) return; const ok = B.n > 0 && B.texto.trim().toUpperCase() === 'BORRAR'; b.disabled = !ok; b.textContent = B.n > 0 ? `Borrar ${fmtN(B.n)} filas` : 'Borrar'; }
 async function respaldoDatos(t, a, z) {
-    let filas; if (nubeOk()) { filas = []; for (let p = 0; ; p++) { const r = await NUBE.client.from(ESQ[t].tabla).select('*').gte('fecha', a).lte('fecha', z).order('fecha').range(p * 1000, p * 1000 + 999); if (r.error) throw r.error; filas.push(...r.data); if (r.data.length < 1000) break; } } else filas = filasLocales(t).filter(x => x.fecha >= a && x.fecha <= z);
+    let filas; if (t === 'campanas') filas = await TURSO.filas('campanas', a, z); else if (nubeOk()) { filas = []; for (let p = 0; ; p++) { const r = await NUBE.client.from(ESQ[t].tabla).select('*').gte('fecha', a).lte('fecha', z).order('fecha').range(p * 1000, p * 1000 + 999); if (r.error) throw r.error; filas.push(...r.data); if (r.data.length < 1000) break; } } else filas = filasLocales(t).filter(x => x.fecha >= a && x.fecha <= z);
     if (!filas.length) return; const cab = Object.keys(filas[0]).filter(k => k !== 'id' && k !== 'created_at'); bajarCSV(`Respaldo_${FUENTES_DATOS[t][1].replace(/\s+/g, '_')}_${a === '1900-01-01' ? 'todo' : a + '_a_' + z}.csv`, [cab, ...filas.map(f => cab.map(k => f[k]))]);
 }
 async function confirmarBorrar() {
     const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…';
     try {
         if (B.resp) await respaldoDatos(t, a, z);
-        if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
+        if (t === 'campanas') await TURSO.borrar('campanas', a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
-        if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
+        if (t === 'campanas') { /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
         if (t === 'ga4') { if (nubeOk()) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); }
         renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
@@ -1234,6 +1245,11 @@ async function confirmarImport() {
     const I = Object.assign({}, I0, { registros: regs }); btn.disabled = true; btn.textContent = 'Importando…';
     try {
         const e = ESQ[I.tipo], fs = I.registros.map(r => r.fecha).sort(), a = fs[0], z = fs[fs.length - 1];
+        if (I.tipo === 'campanas') {   // solo vive en Turso: se escribe por el Worker y se espera la respuesta
+            if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
+            const rech = await TURSO.importar('campanas', I.registros, a, z, !!I0.solo); S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas', rech);
+            delete COB.campanas; const n = I.registros.length; cerrarImport(); S.vista = 'productos'; renderTodo(); toast(`✅ ${fmtN(n)} filas de productos por campaña guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
+        }
         if (NUBE.activo && !S.demo) {
             // Reemplazo seguro: primero se escriben las filas nuevas (con una marca de tiempo común) y solo al final se borran las
             // filas viejas del mismo rango. Si algo falla a medias, los datos anteriores siguen en la nube.

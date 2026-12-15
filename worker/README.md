@@ -8,7 +8,7 @@ Intermediario entre `Demanda.html` y Turso. Diseño y decisiones: `docs/turso_de
 - Secretos del Worker (nunca en el repo): `TURSO_READ_TOKEN` (solo lectura) y `TURSO_WRITE_TOKEN`.
 - `ORIGENES`: lista de orígenes permitidos por CORS separada por comas. Hoy `*` (la protección real es el JWT); conviene fijarla al dominio donde se publica el tablero.
 
-Endpoints (todos piden `Authorization: Bearer <JWT de Supabase>`): `GET /estado`, `PUT /estado`, `POST /lote|limpiar|cobertura|contar|existentes|filas|borrar|resumen/{ga4|negados|busquedas}`, `GET /conteos`, `GET /health` (sin sesión).
+Endpoints (todos piden `Authorization: Bearer <JWT de Supabase>`): `GET /estado`, `PUT /estado`, `POST /lote|limpiar|cobertura|contar|existentes|filas|borrar|resumen/{ga4|negados|busquedas|campanas}`, `GET /conteos`, `GET /health` (sin sesión).
 
 ## Promociones onsite (`herramientas/Promociones.html`)
 
@@ -24,6 +24,7 @@ Una fila por promoción en Turso (`promociones`); la imagen subida como archivo 
 Dos lecturas de solo consulta sobre el espejo `comercial_registros` y una tabla de plan.
 
 - `POST /calc/temporada` con `{ top_skus? }` (1–1000, por defecto 400): venta y unidades por categoría y mes, por canal y mes, y por SKU y mes para los SKU de mayor venta. Devuelve también `primera` y `ultima` fecha con datos. Se guarda en caché como los demás cálculos.
+- `POST /calc/campanas-productos` con `{ desde, hasta }`: los 5 productos con más vistas de cada campaña en el rango (vistas, carritos, pagos iniciados, compras y total de vistas de la campaña), sin las campañas que empiezan con «(» (direct, organic, not set, referral), más la cobertura (`desde`, `hasta`) de la tabla `demanda_ga4_campanas`. Se guarda en caché y se invalida al cargar o borrar.
 - `POST /calc/ventas-sku` con `{ skus: [hasta 500], desde }`: unidades y venta por día, canal y SKU (máximo 60 000 filas). Sirve para medir las exclusivas e-commerce contra los canales de control.
 - `GET /plan`, `PUT /plan` con `{ plan: [{ id, nivel, categoria, sku, producto, accion, mecanica, descuento, canal, desde, hasta, objetivo, responsable, estado, notas, origen }] }` (hasta 500, todo o nada) y `DELETE /plan/{id}`. Tabla `plan_comercial` en `schema.sql` (aplicar antes de desplegar el Worker). Listas cerradas: nivel (Categoría / Producto / Fecha clave), mecánica, canal (Todos / Web / App / Exclusivo e-commerce), estado, origen (marketing / propio).
 

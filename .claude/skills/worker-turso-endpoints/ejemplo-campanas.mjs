@@ -1,0 +1,34 @@
+// Pruebas del Worker para productos por campaña: /lote|limpiar|cobertura|existentes|borrar/campanas y /calc/campanas-productos.
+// Uso (desde la raíz del repo): node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-campanas.mjs
+import { montar, probador } from './arnes-turso.mjs';
+const { llamar } = await montar(); const { ok, listo } = probador();
+const f = (fecha, campana, sku, vistas, carritos, compras, x = {}) => ({ fecha, canal: 'Web', campana, sku, producto: 'P' + sku, vistas, carritos, checkouts: carritos, compras, ingreso: compras * 100, ...x });
+const t0 = '2026-12-15T10:00:00.000Z';
+let s, j;
+[s, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' }); ok('sin datos: lista vacía y cobertura nula', s === 200 && j.filas.length === 0 && j.cobertura.desde === null, [s, j]);
+const reg = [];
+for (let i = 1; i <= 7; i++) reg.push(f('2026-12-10', 'av_pmax', 'S' + i, i * 10, i, i > 5 ? 1 : 0));
+reg.push(f('2026-12-11', 'av_pmax', 'S7', 5, 1, 0), f('2026-12-10', '(direct)', 'S1', 999, 9, 9), f('2026-12-10', '(not set)', 'S1', 999, 9, 9), f('2026-12-10', 'av_sem', 'S1', 40, 4, 1, { canal: 'App' }));
+[s, j] = await llamar('POST', '/lote/campanas', { t0, registros: reg }); ok('carga el lote', s === 200 && j.escritas === 11 && j.rechazadas.length === 0, [s, j]);
+[s, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' });
+const pm = j.filas.filter(r => r.campana === 'av_pmax');
+ok('solo los 5 productos con más vistas, de mayor a menor', pm.length === 5 && pm[0].sku === 'S7' && pm[4].sku === 'S3', pm.map(r => r.sku));
+ok('suma los días de un mismo producto', pm[0].vistas === 75 && pm[0].carritos === 8, pm[0]);
+ok('trae el total de vistas de la campaña', pm[0].vistas_campana === 285, pm[0]);
+ok('excluye (direct) y (not set)', !j.filas.some(r => r.campana.startsWith('(')), j.filas.map(r => r.campana));
+ok('incluye otra campaña y la cobertura', j.filas.some(r => r.campana === 'av_sem') && j.cobertura.hasta === '2026-12-11' && j.cobertura.desde === '2026-12-10', j.cobertura);
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-11', hasta: '2026-12-14' }); ok('respeta el rango', j.filas.length === 1 && j.filas[0].vistas === 5, j.filas);
+await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-11', 'av_pmax', 'S7', 50, 5, 1)] });
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-11', hasta: '2026-12-14' }); ok('recargar el mismo día reemplaza y no duplica (también la caché)', j.filas.length === 1 && j.filas[0].vistas === 50, j.filas);
+[, j] = await llamar('POST', '/existentes/campanas', { dias: ['2026-12-10', '2026-12-12'], canales: ['Web'] }); ok('existentes: solo el día con datos', j.dias.join() === '2026-12-10', j);
+[, j] = await llamar('POST', '/cobertura/campanas', {}); ok('cobertura por mes', j.filas === 11 && j.meses['2026-12'].dias === 2, j);
+const t1 = '2026-12-16T10:00:00.000Z';
+await llamar('POST', '/lote/campanas', { t0: t1, registros: [f('2026-12-10', 'av_pmax', 'S1', 3, 0, 0)] });
+[, j] = await llamar('POST', '/limpiar/campanas', { a: '2026-12-10', z: '2026-12-10', t0: t1, canales: ['Web'] }); ok('limpiar borra lo viejo del rango, no lo recién cargado', j.borradas >= 7, j);
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-10', hasta: '2026-12-10' }); ok('después de limpiar solo queda lo nuevo (y la campaña de App)', j.filas.filter(r => r.campana === 'av_pmax').length === 1 && j.filas.some(r => r.campana === 'av_sem'), j.filas);
+for (const [n, b] of [['fecha inválida', { desde: 'ayer', hasta: '2026-12-14' }], ['rango al revés', { desde: '2026-12-14', hasta: '2026-12-01' }]]) { [s] = await llamar('POST', '/calc/campanas-productos', b); ok('rechaza ' + n + ' (400)', s === 400, s); }
+[, j] = await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', '', 'S1', 1, 0, 0), f('no', 'x', 'S1', 1, 0, 0), f('2026-12-10', 'x', '', 1, 0, 0)] }); ok('rechaza filas sin campaña, sin SKU o con fecha mala', j.escritas === 0 && j.rechazadas.length === 3, j);
+[, j] = await llamar('POST', '/borrar/campanas', { a: '2026-12-01', z: '2026-12-31' }); [, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-31' }); ok('borrar vacía la tabla y la caché', j.filas.length === 0 && j.cobertura.desde === null, j);
+[s] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' }, { sesion: false }); ok('sin sesión = 401', s === 401);
+[s] = await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', 'x', 'S1', 1, 0, 0)] }, { sesion: false }); ok('cargar sin sesión = 401', s === 401);
+process.exit(listo() ? 0 : 1);

@@ -237,6 +237,17 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Fase 2 pendiente: cargar en Demanda el export de GA4 con campaña y producto, para que el brief nombre los productos de cada campaña (requiere tabla y endpoint nuevos en Turso y el Worker, con aprobación).
 - Prueba: `brief-agencia.js`.
 
+### 4.16 Demanda y Tráfico · productos por campaña (2026-12-15)
+
+- **Qué entra:** el export de GA4 o Looker con una fila por día, producto y campaña de la sesión (fecha, plataforma, ID y nombre del artículo, campaña, vistas, carritos, compra iniciada, compras, ingresos). No necesita el grupo de canales. iOS y Android cuentan como App.
+- **Dónde vive:** solo en Turso (tabla `demanda_ga4_campanas`, clave fecha-canal-campaña-SKU) por el Worker; no hay copia en Supabase. Sin conexión o en modo ejemplo, Demanda lo dice y no guarda nada local. Se carga en Demanda → Productos («Productos por campaña»), con la misma pantalla de revisión, «qué va a pasar» y borrado con control que las otras fuentes.
+- **Carga diaria:** cada archivo reemplaza solo las fechas que trae; con «Solo agregar días nuevos» no toca los días ya cargados. Recargar el mismo archivo no duplica filas.
+- **Qué calcula el Worker:** `/calc/campanas-productos` devuelve los 5 productos con más vistas de cada campaña en el periodo del brief y excluye las campañas sin nombre de pago («(direct)», «(organic)», «(not set)», «(referral)»).
+- **En el brief para la agencia:** si hay archivo que cubre el periodo, el brief nombra esos productos con vistas, carritos y compras, y marca los que agregan al carrito menos de la mitad que el conjunto (con al menos 30 vistas). Si el archivo termina antes del corte, lo dice.
+- **Equivalencia de nombres:** el nombre en GA4 no siempre es el de Tráfico. Si coincide ignorando mayúsculas y símbolos, se une solo; si no, el brief ofrece las campañas más parecidas y una persona confirma «Es esta campaña». La elección se guarda en la configuración de Tráfico y se puede quitar. Sin confirmación, el brief sale sin productos como antes.
+- **Límites:** sin gasto, CPC ni ROAS; los productos son por campaña (Web y App juntas) y la lectura sigue siendo una hipótesis. Pruebas: `demanda-campanas.js`, `brief-productos.js` y `worker: campanas`.
+- **Producción:** la tabla se crea con el bloque nuevo de `worker/schema.sql` y después se despliega el Worker (orden: esquema, Worker, tableros).
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

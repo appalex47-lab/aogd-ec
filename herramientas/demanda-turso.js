@@ -76,6 +76,21 @@ const TURSO = (() => {
                 return { data: await llamar('POST', '/calc/' + nombre.replace(/^demanda_/, '').replace(/_/g, '-'), b), error: null };
             } catch (e) { console.warn('Cálculo en Turso falló (' + nombre + '), uso Supabase:', e); return respaldo(); }
         },
+        // Productos por campaña: solo existe en Turso (no hay copia en Supabase). Estas llamadas esperan el resultado y lanzan el error al llamador.
+        disponible() { return !!getToken && modo() !== 'supabase'; },
+        async importar(tipo, registros, a, z, solo) {
+            const t0 = new Date().toISOString(); let rech = [];
+            for (let i = 0; i < registros.length; i += LOTE) rech = rech.concat((await llamar('POST', '/lote/' + tipo, { t0, registros: registros.slice(i, i + LOTE) })).rechazadas);
+            if (!solo) await llamar('POST', '/limpiar/' + tipo, { a, z, t0, canales: [...new Set(registros.map(r => r.canal).filter(Boolean))] });
+            return rech;
+        },
+        cobertura(tipo) { return llamar('POST', '/cobertura/' + tipo, {}); },
+        contar(tipo, a, z) { return llamar('POST', '/contar/' + tipo, { a, z }); },
+        async existentes(tipo, dias, canales) { const out = []; for (let i = 0; i < dias.length; i += 400) out.push(...(await llamar('POST', '/existentes/' + tipo, { dias: dias.slice(i, i + 400), canales })).dias); return out; },
+        borrar(tipo, a, z) { return llamar('POST', '/borrar/' + tipo, { a, z }); },
+        async filas(tipo, a, z) { const out = []; for (let d = 0; ; d += 1000) { const r = (await llamar('POST', '/filas/' + tipo, { a, z, desde: d, limite: 1000 })).filas; out.push(...r); if (r.length < 1000) break; } return out; },
+        // Lectura directa de un cálculo del Worker (sin respaldo en Supabase). Devuelve null si no hay conexión o falla.
+        async leer(nombre, params) { if (!this.disponible()) return null; try { return await llamar('POST', '/calc/' + nombre, params); } catch (e) { console.warn('Cálculo en Turso falló (' + nombre + '):', e); return null; } },
         conteos() { return llamar('GET', '/conteos'); }   // para comparar contra Supabase durante la migración
     };
 })();

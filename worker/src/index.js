@@ -16,6 +16,9 @@ const TIPOS = {
     negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
         cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
 };
+// Productos por campaña (export de GA4 con la campaña de la sesión). Solo vive en Turso; ver docs/AOGD/evolucion_integral.md §4.16.
+TIPOS.campanas = { tabla: 'demanda_ga4_campanas', pk: ['fecha', 'canal', 'campana', 'sku'], req: ['campana', 'sku'], canal: true,
+    cols: { fecha: 'f', canal: 't', campana: 't', sku: 't', producto: 't', vistas: 'i', carritos: 'i', checkouts: 'i', compras: 'i', ingreso: 'n' } };
 // Réplica de Comercial y tráfico (opción A): mismas columnas que en Supabase; ver docs/turso_demanda_fase0.md §4.
 TIPOS.lineas = { tabla: 'comercial_lineas', pk: ['id'], req: ['id', 'sku', 'pedido_id'], canal: true,
     cols: { id: 'i', fecha: 'f', canal: 't', pedido_id: 't', cliente_id: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r' } };
@@ -23,7 +26,7 @@ TIPOS.registros = { tabla: 'comercial_registros', pk: ['fecha', 'canal', 'sku'],
     cols: { fecha: 'f', canal: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r', pedidos: 'i' } };
 TIPOS.fuentes = { tabla: 'trafico_fuentes_dia', pk: ['fecha', 'canal', 'fuente'], req: ['fuente'], canal: true,
     cols: { fecha: 'f', canal: 't', fuente: 't', sesiones: 'i', pedidos: 'i' } };
-const SUMAS = { ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
+const SUMAS = { campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
 const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
 
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
@@ -272,6 +275,19 @@ const CALC = {
                 sql: `SELECT fuente, CASE WHEN canal = 'Web' THEN 'Web' ELSE 'App' END AS canal, ${act('sesiones')} AS ses_act, ${prv('sesiones')} AS ses_prev, ${act('pedidos')} AS ped_act, ${prv('pedidos')} AS ped_prev
                       FROM trafico_fuentes_dia WHERE (fecha > ? AND fecha <= ?) OR fecha BETWEEN ? AND ? GROUP BY fuente, 2`,
                 args: [...A, ...P, ...A, ...P, ...A, ...P] })).filas;
+        });
+    },
+    // Los 5 productos con más vistas de cada campaña en un rango (campañas de pago: las de GA4 que empiezan con «(» se excluyen).
+    async 'campanas-productos'(env, b) {
+        const desde = fechaP(b.desde, 'desde'), hasta = fechaP(b.hasta, 'hasta'); if (hasta < desde) throw new Err(400, 'Rango de fechas inválido.');
+        return conCache(env, 'campanas', 'productos', { desde, hasta }, async () => {
+            const [cob, f] = await sql(env, false, [
+                { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_ga4_campanas' },
+                { sql: `WITH g AS (SELECT campana, sku, substr(max(CASE WHEN producto <> '' THEN fecha || producto END), 11) AS producto, sum(vistas) AS vistas, sum(carritos) AS carritos, sum(checkouts) AS checkouts, sum(compras) AS compras,
+                        count(DISTINCT fecha) AS dias FROM demanda_ga4_campanas WHERE fecha >= ? AND fecha <= ? AND campana NOT LIKE '(%' GROUP BY campana, sku),
+                        r AS (SELECT g.*, ROW_NUMBER() OVER (PARTITION BY campana ORDER BY vistas DESC, sku) AS rn, SUM(vistas) OVER (PARTITION BY campana) AS vistas_campana FROM g)
+                        SELECT campana, sku, producto, vistas, carritos, checkouts, compras, vistas_campana FROM r WHERE rn <= 5 ORDER BY campana, rn LIMIT 4000`, args: [desde, hasta] }]);
+            return { cobertura: cob.filas[0], filas: f.filas };
         });
     },
     async 'ga4-cobertura'(env) {

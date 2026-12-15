@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js"></script>
+    <script src="demanda-turso.js?v=202612152332"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -205,6 +205,7 @@
         <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 space-y-3 my-6">
             <h3 id="brief-titulo" class="text-base font-extrabold text-slate-900">Brief para la agencia</h3>
             <p class="text-xs text-slate-500">Texto listo para copiar en un correo o llevar a la reunión. Es una lectura a confirmar con lo que ve la agencia.</p>
+            <div id="brief-prod" class="text-xs text-slate-700"></div>
             <pre id="brief-texto" class="whitespace-pre-wrap break-words rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs leading-relaxed text-slate-800 max-h-[60vh] overflow-y-auto font-sans"></pre>
             <div class="flex flex-wrap items-center gap-2"><button type="button" id="brief-copiar" onclick="copiarBrief()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Copiar brief</button><button type="button" onclick="accionDesdeBrief()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500">Registrar acción con este brief</button><button type="button" onclick="cerrarBrief()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700">Cerrar</button><span id="brief-ok" class="text-xs text-slate-500" role="status"></span></div>
         </div>
@@ -1709,6 +1710,32 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         chk: { agencia: ['Confirmar que lo que ofrece la campaña (envío, descuento, cupón) se cumple al llegar al carrito.'], lectura: 'Agregan al carrito pero no avanzan a pagar solo en esta campaña: parece que lo ofrecido no coincide con lo que ven en el carrito.', sitio: 'Ecom y TI: revisar carrito y costos de envío en todo el canal.' },
         ped: { agencia: ['Confirmar que la oferta y el precio del anuncio coinciden con lo que se cobra al pagar.'], lectura: 'Inician el pago pero no lo completan solo en esta campaña: parece una diferencia entre lo ofrecido y lo cobrado.', sitio: 'TI y Pagos: revisar pasarela y medios de pago en todo el canal.' }
     };
+    // Productos por campaña (Fase 2): vienen del export de GA4 que se carga en Demanda y viven solo en Turso. Si no hay archivo, conexión o equivalencia, el brief sale como siempre.
+    const nkCamp = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+    const tokensCamp = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]+/g)?.filter(w => w.length >= 2) || [];
+    function similitudCamp(a, b) { const A = tokensCamp(a), B = tokensCamp(b); if (!A.length || !B.length) return 0; const n = A.filter(x => B.some(y => x === y || (x.length >= 3 && y.length >= 3 && (x.startsWith(y) || y.startsWith(x))))).length; return n / Math.max(A.length, B.length); }
+    async function cargarProductosCamp(A) {
+        const V = A.V, key = V.ini + '|' + V.fin; if (S._prod && S._prod.key === key) return S._prod;
+        const r = await (typeof TURSO !== 'undefined' ? TURSO.leer('campanas-productos', { desde: V.ini, hasta: V.fin }) : null);
+        const por = new Map(); if (r && r.filas) r.filas.forEach(f => { if (!por.has(f.campana)) por.set(f.campana, []); por.get(f.campana).push(f); });
+        return (S._prod = { key, ok: !!r, cob: r ? r.cobertura : null, por });
+    }
+    function productosDe(nombre, V) {   // { estado, filas, campanaGA4, hasta, candidatos }
+        const P = S._prod; if (!P || !P.ok) return { estado: 'sinConexion' };
+        if (!P.cob || !P.cob.desde) return { estado: 'sinArchivo' };
+        if (P.cob.hasta < V.ini || P.cob.desde > V.fin) return { estado: 'fueraDeRango', cob: P.cob };
+        const nk = nkCamp(nombre), eq = (S.config.equivCampanas || {})[nk], nombres = [...P.por.keys()];
+        const exacta = nombres.find(c => nkCamp(c) === nk), elegida = eq && P.por.has(eq) ? eq : exacta || null;
+        if (!elegida) return { estado: eq && !P.por.has(eq) ? 'equivSinDatos' : 'sinEquivalencia', candidatos: nombres.map(c => [c, similitudCamp(nombre, c)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12).map(c => c[0]), cob: P.cob, manual: !!eq };
+        return { estado: 'ok', filas: P.por.get(elegida), campanaGA4: elegida, manual: !!eq && eq === elegida, hasta: P.cob.hasta < V.fin ? P.cob.hasta : V.fin, cob: P.cob };
+    }
+    function lineaProductos(pr, V) {
+        const f = pr.filas, vC = f[0].vistas_campana, v5 = f.reduce((t, q) => t + q.vistas, 0), c5 = f.reduce((t, q) => t + q.carritos, 0), ref = v5 > 0 ? c5 / v5 : null;
+        const nom = q => (q.producto || q.sku).slice(0, 40), pct = q => vC > 0 ? ` (${(q.vistas / vC * 100).toFixed(0)} % de las vistas de la campaña)` : '';
+        const L = [`Productos que más vistas traen de esta campaña (${fechaCorta(V.ini)} – ${fechaCorta(pr.hasta)}${pr.hasta < V.fin ? ', el archivo de productos llega hasta ahí' : ''}):`];
+        f.forEach(q => { const tasa = q.vistas > 0 ? q.carritos / q.vistas : null, flojo = ref !== null && tasa !== null && q.vistas >= 30 && tasa < ref * 0.5; L.push(`${nom(q)}: ${fmtN(q.vistas)} vistas${pct(q)}, ${fmtN(q.carritos)} carritos, ${fmtN(q.compras)} compras${flojo ? '. Agrega al carrito mucho menos que el resto: revisar que el anuncio prometa lo que la ficha cumple' : ''}.`); });
+        return L;
+    }
     function briefCampana(x, A, hoy) {
         const g = x.g, V = A.V, U = S.config.umbral, peor = g.diag && g.diag.peor, paso = peor ? peor.paso : null, nombre = g.campana;
         const esEsta = r => r.s === g.fuente && (r.k || '(sin nombre de campaña)') === nombre;
@@ -1743,7 +1770,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             agencia.push('Revisar audiencias, términos y que anuncio y destino digan lo mismo.'); if (pn !== 'Marginal') agencia.push('No escalar hasta tener el diagnóstico.'); else agencia.push('Pausar la campaña salvo razón estratégica.');
             nosotros.push('Revisar la ficha de producto y el carrito del canal para descartar un problema del sitio.');
         }
-        agencia.push('Traer a la revisión: gasto, CPC, CTR y las ubicaciones o productos con más clics.');
+        const prod = productosDe(nombre, V); if (prod.estado === 'ok' && prod.filas.length) { const L = lineaProductos(prod, V); agencia.push(L[0] + '\n   - ' + L.slice(1).join('\n   - ')); agencia.push('Traer a la revisión: gasto, CPC, CTR y las ubicaciones con más clics.'); } else agencia.push('Traer a la revisión: gasto, CPC, CTR y las ubicaciones o productos con más clics.');
         const medir = []; if (meta && meta.tipo === 'caida') { medir.push(`Meta: llevar la conversión de ${fmtP(g.cr, 1)} a ${fmtP(meta.cr14, 1)} en ${META_DIAS_MEDIA} días (la mitad de la brecha) y a su normal, ${fmtP(meta.cr28, 1)}, en ${META_DIAS_TOTAL}.`); }
         else if (meta) medir.push(`Meta: llegar a ${fmtP(meta.cr28, 1)} de conversión (0.7× el promedio de campañas) en ${META_DIAS_TOTAL} días.`); else if (x.gr === 'e') medir.push(`Meta: mantener la conversión arriba de su normal (${fmtP(g.crB, 1)}) al subir el volumen.`); else medir.push('Meta: volver a convertir en línea con su normal.');
         medir.push(`Revisión a los ${DIAS_REVISION} días: ${fechaCorta(addDias(hoy, DIAS_REVISION))}.`);
@@ -1751,14 +1778,29 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const texto = [`Campaña: ${nombre} · ${g.fuente}`, `Periodo revisado: ${periodo} (${fechaCorta(V.ini)} – ${fechaCorta(V.fin)}) contra sus 28 días previos (${fechaCorta(V.bIni)} – ${fechaCorta(V.bFin)})`, `Estado: ${estados.join(' y ')}`, '',
             'Qué vemos', ...vemos.map(v => '- ' + v), '', 'Lectura', lectura + ' Es una hipótesis a confirmar.', '', `Qué pedimos a la agencia (respuesta en ${DIAS_RESPUESTA_AGENCIA} días hábiles)`, ...agencia.map((v, i) => `${i + 1}. ${v}`), '',
             'Qué hacemos nosotros', ...nosotros.map(v => '- ' + v), '', 'Cómo mediremos', ...medir.map(v => '- ' + v)].join('\n');
-        return { texto, quien, estados, meta, paso: paso ? paso.k : null, agencia, nosotros, restoDelta: ri ? ri.delta : null };
+        return { texto, quien, estados, meta, paso: paso ? paso.k : null, agencia, nosotros, restoDelta: ri ? ri.delta : null, productos: prod.estado };
     }
-    function abrirBrief(i) {
+    async function abrirBrief(i) {
         const x = (S._campLista || [])[i], A = S._campA; if (!x || !A) return;
+        S._briefI = i; pintarBrief(); const m = document.getElementById('modal-brief'); m.classList.remove('hidden'); m.classList.add('flex'); document.getElementById('brief-copiar').focus();
+        try { await cargarProductosCamp(A); } catch (e) { console.warn('Productos por campaña:', e); }
+        if (S._briefI === i && !document.getElementById('modal-brief').classList.contains('hidden')) pintarBrief();
+    }
+    function pintarBrief() {
+        const i = S._briefI, x = (S._campLista || [])[i], A = S._campA; if (!x || !A) return;
         const b = briefCampana(x, A, hoyISO()); S._brief = { i, texto: b.texto };
         document.getElementById('brief-titulo').textContent = `Brief para la agencia · ${x.g.campana}`; document.getElementById('brief-texto').textContent = b.texto; document.getElementById('brief-ok').textContent = '';
-        const m = document.getElementById('modal-brief'); m.classList.remove('hidden'); m.classList.add('flex'); document.getElementById('brief-copiar').focus();
+        const pr = productosDe(x.g.campana, A.V), host = document.getElementById('brief-prod'); let h = '';
+        if (pr.estado === 'ok') h = `<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">Productos tomados de la campaña «${esc(pr.campanaGA4)}» del archivo de Demanda.${pr.manual ? ` <button type="button" onclick="quitarEquivCamp()" class="underline font-bold">No es esa</button>` : ''}</div>`;
+        else if (pr.estado === 'sinEquivalencia' || pr.estado === 'equivSinDatos') h = `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 space-y-1.5"><div>${pr.estado === 'equivSinDatos' ? 'La campaña que elegiste ya no tiene productos en este periodo.' : 'Hay productos por campaña cargados en Demanda, pero ninguna se llama igual que esta.'} Si alguna es la misma, elígela y se recuerda para los próximos briefs. Si ninguna lo es, no hagas nada: el brief sale sin productos.</div><div class="flex flex-wrap items-center gap-2"><select id="brief-equiv" class="min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">${pr.candidatos.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><button type="button" onclick="confirmarEquivCamp()" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">Es esta campaña</button></div></div>`;
+        else if (pr.estado === 'fueraDeRango') h = `<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">El archivo de productos por campaña cubre del ${fechaCorta(pr.cob.desde)} al ${fechaCorta(pr.cob.hasta)}, fuera del periodo de este brief. Se carga en Demanda → Productos.</div>`;
+        host.innerHTML = h;
     }
+    function confirmarEquivCamp() {
+        const x = (S._campLista || [])[S._briefI], v = document.getElementById('brief-equiv'); if (!x || !v || !v.value) return;
+        S.config.equivCampanas = Object.assign({}, S.config.equivCampanas, { [nkCamp(x.g.campana)]: v.value }); persistirEstado(); pintarBrief();
+    }
+    function quitarEquivCamp() { const x = (S._campLista || [])[S._briefI]; if (!x || !S.config.equivCampanas) return; delete S.config.equivCampanas[nkCamp(x.g.campana)]; persistirEstado(); pintarBrief(); }
     function cerrarBrief() { const m = document.getElementById('modal-brief'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function copiarBrief() {
         const ok = document.getElementById('brief-ok'), t = document.getElementById('brief-texto'), sel = () => { const r = document.createRange(); r.selectNodeContents(t); const q = getSelection(); q.removeAllRanges(); q.addRange(r); ok.textContent = 'Selecciona y copia (Ctrl+C)'; };
