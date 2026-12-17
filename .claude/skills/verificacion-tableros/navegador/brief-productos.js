@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
     const V = S._campA.V, fila5 = (campana, extra) => [['S1', 'GARDASIL 9', 1240, 210, 160, 140], ['S2', 'WEGOVY 2.4 MG', 3050, 80, 22, 15], ['S3', 'BEYFORTUS 100 MG', 1820, 96, 71, 48], ['S4', 'ZYTIGA 500 mg', 20, 0, 0, 0]].map(([sku, producto, vistas, carritos, checkouts, compras]) => ({ campana, sku, producto, vistas, carritos, checkouts, compras, vistas_campana: 6130, ...extra })).sort((x, y) => y.vistas - x.vistas);   // el Worker ya las entrega de más a menos vistas
     const nombreGA4 = 'av_fesa_ecomm_do_pmax_feed_ao', cob = { desde: addDias(fin, -200), hasta: fin };
     const ver = async (leer) => { TURSO.leer = leer; S._prod = null; await abrirBrief(i); return { texto: document.getElementById('brief-texto').textContent, panel: document.getElementById('brief-prod').innerHTML }; };
-    const base = briefCampana(S._campLista[i], S._campA, '2026-12-15').texto;
+    const base = briefCampana(S._campLista[i], S._campA, hoyISO()).texto;
     // 1. sin conexión o sin archivo: el brief es el de siempre
     const a = await ver(async () => null); o.sinConexion = a.texto === base && a.panel === '' && /ubicaciones o productos con más clics/.test(a.texto);
     const b2 = await ver(async () => ({ cobertura: { desde: null, hasta: null }, filas: [] })); o.sinArchivo = b2.texto === base && b2.panel === '';
