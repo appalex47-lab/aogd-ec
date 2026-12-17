@@ -248,23 +248,19 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Límites:** sin gasto, CPC ni ROAS; los productos son por campaña (Web y App juntas) y la lectura sigue siendo una hipótesis. Pruebas: `demanda-campanas.js`, `brief-productos.js` y `worker: campanas`.
 - **Producción:** la tabla se crea con el bloque nuevo de `worker/schema.sql` y después se despliega el Worker (orden: esquema, Worker, tableros).
 
-### 4.17 Perfiles del equipo (maqueta funcional)
+### 4.17 Perfiles del equipo
 
-**Qué es.** Una capa de entrada nueva, `perfiles.html`, que presenta a la Gerencia y al Analista en tres niveles: portada ejecutiva (dos perfiles y el flujo Analista → Entregable → Gerencia → Resultado → Retroalimentación), perfil individual de 10 bloques con índice lateral, e información operativa (procesos, tableros, documentación). Azul = Gerencia, verde = Analista.
+**Qué es.** Una sección nueva del portal, «Perfiles del equipo», con su submenú en la barra lateral: Inicio, Gerente, Analista, Procesos y flujos, Tableros y herramientas, y Documentación. Presenta a la Gerencia y al Analista en tres niveles: portada ejecutiva (dos perfiles y el flujo Analista → Entregable → Gerencia → Resultado → Retroalimentación), perfil individual de 10 bloques con índice lateral, e información operativa. Usa los componentes y los colores del portal (`sistema-diseno/`).
 
-**Arquitectura.** Es aditiva: `index.html` solo ganó un enlace en la barra lateral y el manejador `#ir=<rol>/<sub>` (14 enlaces profundos que abren el módulo del portal). El contenido sale del propio `index.html`: `perfiles/extraer.js` lo lee y genera `perfiles/datos.js`; `perfiles/app.js` lo pinta. No se copió ni se reescribió ningún texto.
+**Arquitectura.** Todo se pinta en la misma página, sin marco ni copia del contenido. `perfiles/portal.js` se carga después del script principal de `index.html` y lee directo sus arreglos (`fourPilarsData`, `routineData`, `analystTasksData`, `analystBlocks`, `processDocsData`, `kpisData`, `raciRows`, `glossaryTerms`…) y, para el texto que vive en el HTML de las pestañas del Gerente y del Analista, lo lee de esos mismos elementos. Si cambia un texto del portal, cambia aquí sin regenerar nada. Las pestañas interactivas de Gerente, Analista, Herramientas y Hoy no se tocaron. Enlaces profundos: `index.html#ir=perfiles/<sección>`, `#ir=gerente/<pestaña>`, `#ir=analista/<pestaña>`, `#ir=herramientas/<id>`, `#ir=hoy`.
 
-**Regenerar.** Si cambia un arreglo de contenido de `index.html`, ejecutar `node perfiles/extraer.js`. `node perfiles/extraer.js --revisar` falla si `datos.js` quedó desactualizado; la prueba lo exige.
+**Conservación.** La prueba `perfiles-equipo.js` verifica que aparecen todas las actividades (36), bloques de trabajo (34), indicadores (36), RACI (14), glosario (18), procesos (9), pilares y tareas de rutina (22), y que no desborda en móvil.
 
-**Conservación.** También se muestran los 34 bloques de trabajo del Analista (Documentación). La prueba `perfiles-equipo.js` verifica que todas las actividades (36), bloques de trabajo (34), indicadores (36), RACI (14), glosario (18), procesos (9), pilares y tareas de rutina (22) aparecen en las páginas nuevas.
+**Textos «Por validar».** Son propuestas mías, marcadas en pantalla: «Existe para» (Gerente y Analista), la línea de margen y rentabilidad fuera del alcance del Gerente, el alcance B de calidad de datos del Analista, la medición de resultados de acciones y el criterio adicional de acciones medidas.
 
-**Textos «Por validar».** Son propuestas mías, marcadas en pantalla: «Existe para» (Gerente y Analista), la línea de margen/rentabilidad fuera del alcance del Gerente, el alcance B de calidad de datos del Analista, la medición de resultados de acciones y el criterio adicional de acciones medidas.
+**Hallazgos de la auditoría resueltos.** (1) «Gobernanza de datos» del Gerente ahora dice «validación funcional de lo que TI implementa en Data Layer, GTM y GA4»; la validación UAT se queda porque el proceso de TI la asigna a la Gerencia. (2) 36 actividades y 34 bloques no son un error: el bloque es la unidad de carga y capacidad, y varias actividades comparten bloque; se explica en Documentación. (3) «Gerencia» es el área y «Gerente» el puesto; se aclara en el perfil. (4) El portal conserva su apertura en tablero (Hoy en días hábiles); la portada comparativa es Perfiles del equipo.
 
-**Hallazgos de la auditoría.** (1) «Gobernanza de datos» del Gerente menciona Data Layer, GTM, GA4 y UAT, que implementa TI. (2) `analystTasksData` tiene 36 actividades y `analystBlocks` 34. (3) El nombre del puesto alterna «Gerencia…» y «Gerente de E-commerce…». (4) El portal abre en un tablero, no en una portada comparativa.
-
-**Hallazgos resueltos.** (1) «Gobernanza de datos» del Gerente ahora dice «validación funcional de lo que TI implementa en Data Layer, GTM y GA4»; la validación UAT se queda porque el proceso de TI la asigna a la Gerencia. (2) 36 actividades y 34 bloques no son un error: el bloque es la unidad de carga y capacidad, y varias actividades comparten bloque; se explica en Documentación. (3) «Gerencia» es el área y «Gerente» el puesto; se aclara en el perfil. (4) El portal conserva su apertura en tablero (Hoy en días hábiles); la portada comparativa es `perfiles.html`, enlazada desde la barra lateral.
-
-**Límites.** No sustituye al portal; no hay datos nuevos ni servicios nuevos.
+**Límites.** No hay datos nuevos ni servicios nuevos. Gerente y Analista aparecen dos veces en el menú: como roles con pestañas interactivas y como perfiles de lectura; se pueden fusionar más adelante.
 
 ## 5. Indicadores y fórmulas revisadas
 

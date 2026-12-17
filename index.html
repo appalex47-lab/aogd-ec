@@ -15,7 +15,7 @@
     
     <link rel="stylesheet" href="sistema-diseno/tokens.css">
     <link rel="stylesheet" href="sistema-diseno/componentes.css">
-    <style>#view-hoy{background:var(--ds-bg)}
+    <style>#view-hoy{background:var(--ds-bg)}@media (max-width:820px){.perf-layout{grid-template-columns:minmax(0,1fr)!important}.perf-indice{position:static!important;display:flex!important;overflow-x:auto;gap:var(--ds-s-1)}.perf-indice .ds-nav-item{white-space:nowrap;flex:none}}
 .hoy-tit{font-size:inherit;font-weight:inherit;text-align:left;color:var(--ds-ink);text-decoration:underline dotted;text-underline-offset:3px;min-height:24px;height:auto;padding:0;display:inline-flex;align-items:center}
 .hoy-tit:hover{color:var(--ds-acc)}
 /* Cadencia (Gerente y Agenda del Analista): estructura propia; sus tarjetas usan los componentes del sistema de diseño */
@@ -114,7 +114,7 @@
             <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
             <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
             <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
-            <a href="perfiles.html" class="ds-nav-item" id="enlace-perfiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles del equipo</span></a>
+            <button type="button" onclick="switchRoleView('perfiles')" id="role-tab-perfiles" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles del equipo</span></button>
         </nav>
         <div class="ds-navgrp" id="nav-grp">GERENTE</div>
         <nav id="subnav-gerente" class="ds-nav" aria-label="Módulos del Gerente">
@@ -130,6 +130,14 @@
             <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="an-tab-btn ds-nav-item"><span>Ecosistema de herramientas</span></button>
             <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="an-tab-btn ds-nav-item"><span>Agenda y cadencias</span></button>
             <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="an-tab-btn ds-nav-item"><span>Carga y capacidad</span></button>
+        </nav>
+        <nav id="subnav-perfiles" class="ds-nav hidden" aria-label="Perfiles del equipo">
+            <button type="button" onclick="setPerfil('inicio')" id="perf-tab-inicio" class="perf-tab-btn ds-nav-item is-on" aria-current="page"><span>Inicio</span></button>
+            <button type="button" onclick="setPerfil('gerente')" id="perf-tab-gerente" class="perf-tab-btn ds-nav-item"><span>Gerente</span></button>
+            <button type="button" onclick="setPerfil('analista')" id="perf-tab-analista" class="perf-tab-btn ds-nav-item"><span>Analista</span></button>
+            <button type="button" onclick="setPerfil('procesos')" id="perf-tab-procesos" class="perf-tab-btn ds-nav-item"><span>Procesos y flujos</span></button>
+            <button type="button" onclick="setPerfil('tableros')" id="perf-tab-tableros" class="perf-tab-btn ds-nav-item"><span>Tableros y herramientas</span></button>
+            <button type="button" onclick="setPerfil('documentacion')" id="perf-tab-documentacion" class="perf-tab-btn ds-nav-item"><span>Documentación</span></button>
         </nav>
         <nav id="subnav-herramientas" class="ds-nav hidden" aria-label="Herramientas">
             <button type="button" onclick="setHerramienta('tablero')" id="tool-tab-tablero" class="tool-tab-btn ds-nav-item is-on" aria-current="page"><span>Salud del negocio · Revisión Diaria</span></button>
@@ -677,6 +685,9 @@
         <!-- ========================================================================= -->
         <!-- VISTA 3: HERRAMIENTAS (enlaza al Tablero de Control sin modificarlo)      -->
         <!-- ========================================================================= -->
+        <main id="view-perfiles" class="hidden">
+            <div class="ds-root ds-body" style="padding-bottom:var(--ds-s-8)"><div id="perfiles-contenido"></div></div>
+        </main>
         <main id="view-hoy" class="hidden">
             <div class="ds-root ds-body" style="padding-bottom:var(--ds-s-8)"><div id="hoy-board"></div></div>
         </main>
@@ -873,8 +884,8 @@
         // ==================== NAVEGACIÓN PRINCIPAL POR ROLES Y PESTAÑAS ====================
         function switchRoleView(role) {
             activeRole = role;
-            const subnav = { gerente: 'subnav-gerente', analista: 'subnav-analista', herramientas: 'subnav-herramientas', hoy: null };
-            const grupos = { gerente: 'GERENTE', analista: 'ANALISTA', herramientas: 'HERRAMIENTAS', hoy: '' };
+            const subnav = { gerente: 'subnav-gerente', analista: 'subnav-analista', herramientas: 'subnav-herramientas', perfiles: 'subnav-perfiles', hoy: null };
+            const grupos = { gerente: 'GERENTE', analista: 'ANALISTA', herramientas: 'HERRAMIENTAS', perfiles: 'PERFILES', hoy: '' };
             Object.keys(subnav).forEach(r => {
                 const active = r === role;
                 document.getElementById('view-' + r).classList.toggle('hidden', !active);
@@ -886,9 +897,16 @@
             const g = document.getElementById('nav-grp'); if (g) { g.textContent = grupos[role] || ''; g.style.display = grupos[role] ? '' : 'none'; }
             // Carga diferida de la herramienta activa (solo la primera vez que se abre)
             if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);
+            if (role === 'perfiles') setPerfil(window.perfilActivo || 'inicio');
             if (role === 'hoy') { renderHoy(); if (hoyAcc.estado === 'sin-cargar') hoyAccionesCargar(); }
             if (role === 'gerente' && activeManagerTab === 'centro') centroAbrir();
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        // Perfiles del equipo: se pintan en esta misma página (perfiles/portal.js lee los arreglos de este archivo).
+        function setPerfil(sec) {
+            window.perfilActivo = sec; marcarPestana('perf-tab-btn', 'perf-tab-' + sec);
+            if (window.perfilesNativo) window.perfilesNativo(sec);
+            window.scrollTo({ top: 0 });
         }
         // Elemento activo de una barra de pestañas: clase de selección + aria-current
         function marcarPestana(clase, activoId) {
@@ -6339,17 +6357,19 @@
             if (new Date().getDay() >= 1 && new Date().getDay() <= 5) switchRoleView('hoy');
             irDesdeHash();
         });
-        // Enlaces desde «Perfiles del equipo» (perfiles.html): index.html#ir=gerente/hub, analista/agenda, herramientas/trafico, hoy.
+        // Enlaces profundos del portal: #ir=gerente/hub, analista/agenda, herramientas/trafico, perfiles/gerente, hoy.
         function irDesdeHash() {
             const m = /^#ir=([a-z]+)(?:\/([a-z]+))?$/.exec(location.hash || ''); if (!m) return;
             try {
                 if (m[1] === 'gerente') { switchRoleView('gerente'); if (m[2]) setManagerTab(m[2]); }
                 else if (m[1] === 'analista') { switchRoleView('analista'); if (m[2]) setAnalystTab(m[2]); }
                 else if (m[1] === 'herramientas') { switchRoleView('herramientas'); if (m[2]) setHerramienta(m[2]); }
+                else if (m[1] === 'perfiles') { window.perfilActivo = m[2] || 'inicio'; switchRoleView('perfiles'); }
                 else if (m[1] === 'hoy') switchRoleView('hoy');
             } catch (e) { console.warn('No se pudo abrir el enlace', e); }
         }
         window.addEventListener('hashchange', irDesdeHash);
     </script>
+    <script src="perfiles/portal.js?v=7"></script>
 </body>
 </html>
