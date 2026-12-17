@@ -262,6 +262,8 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Hallazgos de la auditoría.** (1) «Gobernanza de datos» del Gerente menciona Data Layer, GTM, GA4 y UAT, que implementa TI. (2) `analystTasksData` tiene 36 actividades y `analystBlocks` 34. (3) El nombre del puesto alterna «Gerencia…» y «Gerente de E-commerce…». (4) El portal abre en un tablero, no en una portada comparativa.
 
+**Hallazgos resueltos.** (1) «Gobernanza de datos» del Gerente ahora dice «validación funcional de lo que TI implementa en Data Layer, GTM y GA4»; la validación UAT se queda porque el proceso de TI la asigna a la Gerencia. (2) 36 actividades y 34 bloques no son un error: el bloque es la unidad de carga y capacidad, y varias actividades comparten bloque; se explica en Documentación. (3) «Gerencia» es el área y «Gerente» el puesto; se aclara en el perfil. (4) El portal conserva su apertura en tablero (Hoy en días hábiles); la portada comparativa es `perfiles.html`, enlazada desde la barra lateral.
+
 **Límites.** No sustituye al portal; no hay datos nuevos ni servicios nuevos.
 
 ## 5. Indicadores y fórmulas revisadas

@@ -141,7 +141,7 @@ window.PERFILES_DATOS = {
      },
      {
       "title": "Gobernanza de datos",
-      "text": "Responsable funcional de medición comercial: requerimientos, validación de Data Layer, revisión de GTM y GA4, integridad de eventos, medición de App, conciliación comercial y requerimientos de tableros. TI implementa técnicamente; BI desarrolla soluciones analíticas."
+      "text": "Responsable funcional de medición comercial: requerimientos, validación funcional de lo que TI implementa en Data Layer, GTM y GA4, integridad de eventos, medición de App, conciliación comercial y requerimientos de tableros. TI implementa técnicamente; BI desarrolla soluciones analíticas."
      }
     ]
    },
