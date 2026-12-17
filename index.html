@@ -6354,7 +6354,8 @@
             renderAnalystTasks();
             selectEcosystemTool(0);
             renderHoy();
-            if (new Date().getDay() >= 1 && new Date().getDay() <= 5) switchRoleView('hoy');
+            // El portal abre en la portada de Perfiles del equipo; «Hoy» queda a un clic en la barra lateral.
+            switchRoleView('perfiles');
             irDesdeHash();
         });
         // Enlaces profundos del portal: #ir=gerente/hub, analista/agenda, herramientas/trafico, perfiles/gerente, hoy.

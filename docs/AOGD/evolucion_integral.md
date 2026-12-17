@@ -258,7 +258,7 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Textos «Por validar».** Son propuestas mías, marcadas en pantalla: «Existe para» (Gerente y Analista), la línea de margen y rentabilidad fuera del alcance del Gerente, el alcance B de calidad de datos del Analista, la medición de resultados de acciones y el criterio adicional de acciones medidas.
 
-**Hallazgos de la auditoría resueltos.** (1) «Gobernanza de datos» del Gerente ahora dice «validación funcional de lo que TI implementa en Data Layer, GTM y GA4»; la validación UAT se queda porque el proceso de TI la asigna a la Gerencia. (2) 36 actividades y 34 bloques no son un error: el bloque es la unidad de carga y capacidad, y varias actividades comparten bloque; se explica en Documentación. (3) «Gerencia» es el área y «Gerente» el puesto; se aclara en el perfil. (4) El portal conserva su apertura en tablero (Hoy en días hábiles); la portada comparativa es Perfiles del equipo.
+**Hallazgos de la auditoría resueltos.** (1) «Gobernanza de datos» del Gerente ahora dice «validación funcional de lo que TI implementa en Data Layer, GTM y GA4»; la validación UAT se queda porque el proceso de TI la asigna a la Gerencia. (2) 36 actividades y 34 bloques no son un error: el bloque es la unidad de carga y capacidad, y varias actividades comparten bloque; se explica en Documentación. (3) «Gerencia» es el área y «Gerente» el puesto; se aclara en el perfil. (4) El portal abre en la portada de Perfiles del equipo; «Hoy» y los demás módulos quedan a un clic en la barra lateral.
 
 **Límites.** No hay datos nuevos ni servicios nuevos. Gerente y Analista aparecen dos veces en el menú: como roles con pestañas interactivas y como perfiles de lectura; se pueden fusionar más adelante.
 

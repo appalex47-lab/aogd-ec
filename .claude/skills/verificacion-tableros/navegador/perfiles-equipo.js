@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + RAIZ + '/index.html'); await p.waitForTimeout(500);
   const sec = s => p.evaluate(s => { switchRoleView('perfiles'); setPerfil(s); const c = document.getElementById('perfiles-contenido'); return c.innerText; }, s);
 
+  ok('el portal abre en la portada de Perfiles del equipo', await p.evaluate(() => !document.getElementById('view-perfiles').classList.contains('hidden') && document.getElementById('perf-tab-inicio').classList.contains('is-on') && /Perfiles del equipo de E-commerce/.test(document.getElementById('perfiles-contenido').textContent)));
   // 1. menú y portada
   let t = await sec('inicio');
   let r = await p.evaluate(() => ({ menu: [...document.querySelectorAll('#subnav-perfiles .perf-tab-btn')].map(x => x.textContent.trim()).join('|'), visible: !document.getElementById('subnav-perfiles').classList.contains('hidden'), marco: !!document.getElementById('perfiles-marco'), perfiles: document.querySelectorAll('#perfiles-contenido .ds-grid-2 > .ds-card').length, pasos: [...document.querySelectorAll('#perfiles-contenido b.ds-t-strong')].filter(x => ['Analista', 'Entregable', 'Gerencia', 'Resultado', 'Retroalimentación'].includes(x.textContent)).length, pv: document.querySelectorAll('#perfiles-contenido .ds-pill.is-warn').length, enlaces: document.querySelectorAll('#perfiles-contenido a[href^="#ir="]').length }));
