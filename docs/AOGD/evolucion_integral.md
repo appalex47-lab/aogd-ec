@@ -248,6 +248,22 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Límites:** sin gasto, CPC ni ROAS; los productos son por campaña (Web y App juntas) y la lectura sigue siendo una hipótesis. Pruebas: `demanda-campanas.js`, `brief-productos.js` y `worker: campanas`.
 - **Producción:** la tabla se crea con el bloque nuevo de `worker/schema.sql` y después se despliega el Worker (orden: esquema, Worker, tableros).
 
+### 4.17 Perfiles del equipo (maqueta funcional)
+
+**Qué es.** Una capa de entrada nueva, `perfiles.html`, que presenta a la Gerencia y al Analista en tres niveles: portada ejecutiva (dos perfiles y el flujo Analista → Entregable → Gerencia → Resultado → Retroalimentación), perfil individual de 10 bloques con índice lateral, e información operativa (procesos, tableros, documentación). Azul = Gerencia, verde = Analista.
+
+**Arquitectura.** Es aditiva: `index.html` solo ganó un enlace en la barra lateral y el manejador `#ir=<rol>/<sub>` (14 enlaces profundos que abren el módulo del portal). El contenido sale del propio `index.html`: `perfiles/extraer.js` lo lee y genera `perfiles/datos.js`; `perfiles/app.js` lo pinta. No se copió ni se reescribió ningún texto.
+
+**Regenerar.** Si cambia un arreglo de contenido de `index.html`, ejecutar `node perfiles/extraer.js`. `node perfiles/extraer.js --revisar` falla si `datos.js` quedó desactualizado; la prueba lo exige.
+
+**Conservación.** También se muestran los 34 bloques de trabajo del Analista (Documentación). La prueba `perfiles-equipo.js` verifica que todas las actividades (36), bloques de trabajo (34), indicadores (36), RACI (14), glosario (18), procesos (9), pilares y tareas de rutina (22) aparecen en las páginas nuevas.
+
+**Textos «Por validar».** Son propuestas mías, marcadas en pantalla: «Existe para» (Gerente y Analista), la línea de margen/rentabilidad fuera del alcance del Gerente, el alcance B de calidad de datos del Analista, la medición de resultados de acciones y el criterio adicional de acciones medidas.
+
+**Hallazgos de la auditoría.** (1) «Gobernanza de datos» del Gerente menciona Data Layer, GTM, GA4 y UAT, que implementa TI. (2) `analystTasksData` tiene 36 actividades y `analystBlocks` 34. (3) El nombre del puesto alterna «Gerencia…» y «Gerente de E-commerce…». (4) El portal abre en un tablero, no en una portada comparativa.
+
+**Límites.** No sustituye al portal; no hay datos nuevos ni servicios nuevos.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

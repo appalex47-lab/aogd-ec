@@ -114,6 +114,7 @@
             <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
             <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
             <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
+            <a href="perfiles.html" class="ds-nav-item" id="enlace-perfiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles del equipo</span></a>
         </nav>
         <div class="ds-navgrp" id="nav-grp">GERENTE</div>
         <nav id="subnav-gerente" class="ds-nav" aria-label="Módulos del Gerente">
@@ -6336,7 +6337,19 @@
             selectEcosystemTool(0);
             renderHoy();
             if (new Date().getDay() >= 1 && new Date().getDay() <= 5) switchRoleView('hoy');
+            irDesdeHash();
         });
+        // Enlaces desde «Perfiles del equipo» (perfiles.html): index.html#ir=gerente/hub, analista/agenda, herramientas/trafico, hoy.
+        function irDesdeHash() {
+            const m = /^#ir=([a-z]+)(?:\/([a-z]+))?$/.exec(location.hash || ''); if (!m) return;
+            try {
+                if (m[1] === 'gerente') { switchRoleView('gerente'); if (m[2]) setManagerTab(m[2]); }
+                else if (m[1] === 'analista') { switchRoleView('analista'); if (m[2]) setAnalystTab(m[2]); }
+                else if (m[1] === 'herramientas') { switchRoleView('herramientas'); if (m[2]) setHerramienta(m[2]); }
+                else if (m[1] === 'hoy') switchRoleView('hoy');
+            } catch (e) { console.warn('No se pudo abrir el enlace', e); }
+        }
+        window.addEventListener('hashchange', irDesdeHash);
     </script>
 </body>
 </html>
