@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
     S.registros.forEach((r, i) => { r.usr = guardado[i]; });
     // (c) «mucha frecuencia, poca compra»: una fuente con 3 sesiones por usuario y 30 % del CR del total
     S.registros.forEach(r => { r.usr = Math.max(1, Math.round(r.ses / 1.2)); });
-    const A00 = analisis(), conAl = new Set(A00.alertasPorDim.Fuente.map(a => a.titulo)), f0 = A00.porFuente.filter(f => f.volumenOk && !conAl.has(f.fuente) && f.t.ses < 0.2 * A00.total.ses).sort((x, y) => y.t.ses - x.t.ses)[0].fuente;   // una fuente sin otra alerta (con alerta propia ya sale en la lista)
+    const A00 = analisis(), conAl = new Set(A00.alertasPorDim.Fuente.map(a => a.titulo)), f0 = A00.porFuente.filter(f => f.volumenOk && !conAl.has(f.fuente) && !/^\(direct\)/.test(f.fuente) && f.t.ses < 0.2 * A00.porFuente.reduce((s, x) => s + x.t.ses, 0)).sort((x, y) => y.t.ses - x.t.ses)[0].fuente;   // una fuente sin otra alerta (con alerta propia ya sale en la lista)
     const base = S.registros.map(r => ({ usr: r.usr, ped: r.ped, chk: r.chk, car: r.car }));
     S.registros.forEach(r => { if (r.s === f0) { r.usr = Math.max(1, Math.round(r.ses / 3)); r.ped = Math.round(r.ped * 0.3); r.chk = Math.max(r.ped, Math.round(r.chk * 0.5)); r.car = Math.max(r.chk, r.car); } });
     A = analisis(); const al = A.alertasPorDim.Fuente.find(a => a.frecuencia && a.titulo === f0);
