@@ -37,6 +37,7 @@
     </div>
     <section class="card"><h2>Cómo se complementan</h2><p class="mut s">Un ciclo: el Analista informa, la Gerencia decide y el Analista mide qué pasó.</p>${FLUJO}</section>
     <section class="card"><h2>Dónde profundizar</h2><div class="mini">
+      <a class="t" href="index.html#ir=hoy"><b>Hoy ↗</b><br><span class="s mut">El tablero del día: acciones para hoy, actividades del Analista y del Gerente, y si los datos están al día.</span></a>
       <a class="t" href="#gerente"><b>Gerente</b><br><span class="s mut">${G.pilares.length} pilares, ${G.pilares.reduce((s, p) => s + p.items.length, 0)} responsabilidades, límites de decisión.</span></a>
       <a class="t" href="#analista"><b>Analista</b><br><span class="s mut">${A.actividades.length} actividades en 5 áreas, con su entregable y su indicador.</span></a>
       <a class="t" href="#procesos"><b>Procesos y flujos</b><br><span class="s mut">${C.procesos.length} procesos y políticas, cadencias y escalamiento.</span></a>
