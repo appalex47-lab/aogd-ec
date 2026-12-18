@@ -1,7 +1,7 @@
 // Pruebas del Worker para productos por campaña: /lote|limpiar|cobertura|existentes|borrar/campanas y /calc/campanas-productos.
 // Uso (desde la raíz del repo): node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-campanas.mjs
 import { montar, probador } from './arnes-turso.mjs';
-const { llamar } = await montar(); const { ok, listo } = probador();
+const { llamar, db } = await montar(); const { ok, listo } = probador();
 const f = (fecha, campana, sku, vistas, carritos, compras, x = {}) => ({ fecha, canal: 'Web', campana, sku, producto: 'P' + sku, vistas, carritos, checkouts: carritos, compras, ingreso: compras * 100, ...x });
 const t0 = '2026-12-15T10:00:00.000Z';
 let s, j;
@@ -44,4 +44,20 @@ await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', 'av_mix
 [, j] = await llamar('POST', '/borrar/campanas', { a: '2026-12-01', z: '2026-12-31' }); [, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-31' }); ok('borrar vacía la tabla y la caché', j.filas.length === 0 && j.cobertura.desde === null, j);
 [s] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' }, { sesion: false }); ok('sin sesión = 401', s === 401);
 [s] = await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', 'x', 'S1', 1, 0, 0)] }, { sesion: false }); ok('cargar sin sesión = 401', s === 401);
+// Filas sin ID (sku «nombre:…»): cruce con Comercial por nombre exacto normalizado (sin acentos ni mayúsculas), fuera de la caché.
+await llamar('POST', '/borrar/campanas', { a: '2026-12-01', z: '2026-12-31' });
+await llamar('POST', '/lote/campanas', { t0, registros: [
+  f('2026-12-10', 'av_nom', 'nombre:producto ñandú 10mg', 90, 9, 2, { producto: 'Producto Ñandú  10MG' }), f('2026-12-10', 'av_nom', 'nombre:repetido', 80, 8, 1, { producto: 'Repetido 5MG' }),
+  f('2026-12-10', 'av_nom', 'nombre:no existe', 70, 7, 1, { producto: 'No existe 1MG' }), f('2026-12-10', 'av_nom', 'S9', 60, 6, 1, { producto: 'Con ID' })] });
+const ic = db.prepare('INSERT INTO comercial_registros (fecha, canal, sku, producto, categoria, unidades, venta, pedidos) VALUES (?,?,?,?,?,?,?,?)');
+ic.run('2026-12-10', 'Web', 'C1', 'PRODUCTO ÑANDÚ 10MG', 'x', 3, 300, 2); ic.run('2026-12-11', 'App', 'C1', 'PRODUCTO ÑANDÚ 10MG', 'x', 2, 200, 1);
+ic.run('2026-12-10', 'Web', 'R1', 'Repetido 5MG', 'x', 1, 50, 1); ic.run('2026-12-10', 'Web', 'R2', 'REPETIDO 5MG', 'x', 1, 60, 1); ic.run('2026-12-20', 'Web', 'C1', 'PRODUCTO ÑANDÚ 10MG', 'x', 9, 999, 1);
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' });
+const nm = Object.fromEntries(j.filas.filter(r => r.campana === 'av_nom').map(r => [r.sku, r]));
+ok('cruce por nombre: coincidencia exacta sin acentos ni mayúsculas, solo del periodo', nm['nombre:producto ñandú 10mg'].cruce === 'nombre' && nm['nombre:producto ñandú 10mg'].comercial.sku === 'C1' && nm['nombre:producto ñandú 10mg'].comercial.unidades === 5 && nm['nombre:producto ñandú 10mg'].comercial.venta === 500, nm);
+ok('cruce por nombre: un nombre con varios SKU es ambiguo y no suma', nm['nombre:repetido'].cruce === 'ambiguo' && nm['nombre:repetido'].coincidencias === 2 && !nm['nombre:repetido'].comercial, nm['nombre:repetido']);
+ok('cruce por nombre: sin coincidencia y las filas con ID no se tocan', nm['nombre:no existe'].cruce === 'sin' && nm.S9.cruce === undefined && nm.S9.comercial === undefined, [nm['nombre:no existe'], nm.S9]);
+ic.run('2026-12-12', 'Web', 'C1', 'PRODUCTO ÑANDÚ 10MG', 'x', 1, 100, 1);
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' });
+ok('cruce por nombre: sigue a Comercial aunque la caché de campañas no cambie', j.filas.find(r => r.sku === 'nombre:producto ñandú 10mg').comercial.venta === 600, j.filas.find(r => r.sku === 'nombre:producto ñandú 10mg'));
 process.exit(listo() ? 0 : 1);

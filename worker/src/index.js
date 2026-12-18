@@ -284,7 +284,7 @@ const CALC = {
     // Los 5 productos con más vistas de cada campaña en un rango (campañas de pago: las de GA4 que empiezan con «(» y los grupos sin pago se excluyen).
     async 'campanas-productos'(env, b) {
         const desde = fechaP(b.desde, 'desde'), hasta = fechaP(b.hasta, 'hasta'); if (hasta < desde) throw new Err(400, 'Rango de fechas inválido.');
-        return conCache(env, 'campanas', 'productos', { desde, hasta }, async () => {
+        const base = JSON.parse(await conCache(env, 'campanas', 'productos', { desde, hasta }, async () => {
             const [cob, f] = await sql(env, false, [
                 { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_ga4_campanas' },
                 { sql: `WITH g AS (SELECT campana, sku, substr(max(CASE WHEN producto <> '' THEN fecha || producto END), 11) AS producto, sum(vistas) AS vistas, sum(carritos) AS carritos, sum(checkouts) AS checkouts, sum(compras) AS compras,
@@ -293,7 +293,20 @@ const CALC = {
                         r AS (SELECT g.*, ROW_NUMBER() OVER (PARTITION BY campana ORDER BY vistas DESC, sku) AS rn, SUM(vistas) OVER (PARTITION BY campana) AS vistas_campana FROM g)
                         SELECT r.campana, sku, producto, vistas, carritos, checkouts, compras, vistas_campana, c.grupos FROM r LEFT JOIN c ON c.campana = r.campana WHERE rn <= 5 ORDER BY r.campana, rn LIMIT 4000`, args: [desde, hasta, desde, hasta] }]);
             return { cobertura: cob.filas[0], filas: f.filas };
-        });
+        }));
+        // Filas sin ID (sku «nombre:…»): se cruzan con Comercial por nombre exacto normalizado. Va fuera de la caché para que siga a los datos de Comercial.
+        const sinId = base.filas.filter(r => String(r.sku).startsWith('nombre:'));
+        if (sinId.length) {
+            const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const { filas: cm } = await uno(env, false, { sql: 'SELECT sku, producto, SUM(unidades) AS unidades, SUM(venta) AS venta FROM comercial_registros WHERE fecha >= ? AND fecha <= ? GROUP BY sku, producto LIMIT 50000', args: [desde, hasta] });
+            const por = new Map();
+            cm.forEach(r => { const k = norm(r.producto); if (!k) return; if (!por.has(k)) por.set(k, new Map()); const m = por.get(k), x = m.get(r.sku) || { sku: r.sku, unidades: 0, venta: 0 }; x.unidades += r.unidades || 0; x.venta += r.venta || 0; m.set(r.sku, x); });
+            sinId.forEach(r => {
+                const c = por.get(norm(r.producto || String(r.sku).slice(7)));
+                if (!c) r.cruce = 'sin'; else if (c.size > 1) { r.cruce = 'ambiguo'; r.coincidencias = c.size; } else { r.cruce = 'nombre'; r.comercial = [...c.values()][0]; }
+            });
+        }
+        return base;
     },
     async 'ga4-cobertura'(env) {
         return conCache(env, 'ga4', 'cobertura', {}, async () => {
