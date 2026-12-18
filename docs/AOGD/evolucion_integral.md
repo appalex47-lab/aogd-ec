@@ -270,6 +270,8 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Productos por campaña · filas sin ID del producto.** Si una fila no trae ID (vacío o `(not set)`) pero sí el nombre del producto, se guarda identificada por el nombre (`nombre:<nombre en minúsculas>`) en vez de omitirse; el brief de Tráfico muestra el nombre. Esas filas no se cruzan con ventas por ID. Las que no traen ni ID ni nombre se omiten y el aviso de la carga dice cuántas son y da ejemplos.
 
+**Tráfico · pares del mismo tipo.** En el perfil de las fuentes, la eficiencia (CR de la fuente ÷ CR promedio de sus pares) y los «pedidos de brecha» se calculan contra las otras fuentes de su mismo tipo (Pagado, Orgánico, Directo, Correo / CRM, Social, Referido), sin contar la propia fuente. Si no hay al menos un par con volumen y pedidos, se compara contra el total del canal. El perfil (Motor, Escalable, Fuga de tráfico, Marginal) usa esa eficiencia; el peso sigue midiéndose contra todo el tráfico.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
