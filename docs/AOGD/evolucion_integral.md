@@ -268,6 +268,8 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Tráfico · «Dos números, dos preguntas» (aclaración de lectura).** La brecha contra el promedio de las fuentes se muestra como «referencia, no es pérdida» y con el texto «pedidos de brecha». Solo una fuente con perfil Fuga de tráfico conserva «pedidos que no llegan». El cálculo no cambia: (CR promedio − CR de la fuente) × sesiones. Motivo: un orgánico casi siempre convierte menos que pago y directo, y la brecha no es una caída.
 
+**Productos por campaña · filas sin ID del producto.** Si una fila no trae ID (vacío o `(not set)`) pero sí el nombre del producto, se guarda identificada por el nombre (`nombre:<nombre en minúsculas>`) en vez de omitirse; el brief de Tráfico muestra el nombre. Esas filas no se cruzan con ventas por ID. Las que no traen ni ID ni nombre se omiten y el aviso de la carga dice cuántas son y da ejemplos.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

@@ -12,7 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612182156"></script>
+    <script src="demanda-turso.js?v=202612182237"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -1073,12 +1073,16 @@ function leerArchivoImport(ev) {
     rd.readAsArrayBuffer(f);
 }
 function procesarImport() {
-    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(); let omit = 0;
+    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(); let omit = 0; let omSku = 0, porNombre = 0; const omEj = new Set();
     const falt = e.campos.filter(([k, , o]) => o && mp[k] === undefined).map(c => c[1]); if (falt.length) adv.push(`Faltan columnas obligatorias: ${falt.join(', ')}.`);
     if (!falt.length) I.filas.forEach((r, i) => {
         if (!r || r.every(x => x === '' || x === null)) return; const f = normFecha(r[mp.fecha]); if (!f) { omit++; if (adv.length < 30) adv.push(`Fila ${i + 2}: fecha inválida. Omitida.`); return; }
         if (I.tipo === 'ga4' || I.tipo === 'campanas') {
-            const sku = String(r[mp.sku] ?? '').trim().slice(0, 60); if (!sku || /^\(not set\)$/i.test(sku)) { omit++; return; } const canalRaw = mp.canal !== undefined ? sinAc(r[mp.canal]) : 'web', canal = /app|android|ios/.test(canalRaw) ? 'App' : 'Web';
+            let sku = String(r[mp.sku] ?? '').trim().slice(0, 60);
+            if (I.tipo === 'campanas' && (!sku || /^\(not set\)$/i.test(sku)) && mp.producto !== undefined) {   // sin ID: se identifica por el nombre del producto (si lo trae)
+                const nom = String(r[mp.producto] ?? '').trim().replace(/\s+/g, ' '); if (nom && !/^\(not set\)$/i.test(nom)) { sku = 'nombre:' + nom.toLowerCase().slice(0, 52); porNombre++; }
+            }
+            if (!sku || /^\(not set\)$/i.test(sku)) { omit++; omSku++; if (omEj.size < 3) omEj.add(sku || '(vacío)'); return; } const canalRaw = mp.canal !== undefined ? sinAc(r[mp.canal]) : 'web', canal = /app|android|ios/.test(canalRaw) ? 'App' : 'Web';
             const g = k => mp[k] !== undefined ? (num(r[mp[k]]) ?? 0) : 0, camp = I.tipo === 'campanas' ? (String(r[mp.campana] ?? '').trim().slice(0, 200) || '(not set)') : null, grupo = I.tipo === 'campanas' && mp.grupo !== undefined ? String(r[mp.grupo] ?? '').trim().slice(0, 80) : '', k = I.tipo === 'campanas' ? `${f}|${canal}|${grupo}|${camp}|${sku}` : `${f}|${canal}|${sku}`, o = reg.get(k) || { fecha: f, canal, ...(camp !== null ? { grupo, campana: camp } : {}), sku, producto: '', vistas: 0, carritos: 0, checkouts: 0, compras: 0, ingreso: null };
             if (mp.producto !== undefined) o.producto = String(r[mp.producto] ?? '').trim().slice(0, 160) || o.producto; o.vistas += Math.round(g('vistas')); o.carritos += Math.round(g('carritos')); o.checkouts += Math.round(g('checkouts')); o.compras += Math.round(g('compras'));
             if (mp.ingreso !== undefined && num(r[mp.ingreso]) !== null) o.ingreso = (o.ingreso || 0) + num(r[mp.ingreso]); reg.set(k, o);
@@ -1095,6 +1099,8 @@ function procesarImport() {
             if (monto !== null) o.monto = (o.monto || 0) + monto;
             if (mp.producto !== undefined) o.producto = String(r[mp.producto] ?? '').trim().slice(0, 160) || o.producto; if (mp.categoria !== undefined) o.categoria = String(r[mp.categoria] ?? '').trim().slice(0, 80) || o.categoria; if (mp.sustancia !== undefined) o.sustancia = String(r[mp.sustancia] ?? '').trim().replace(/\s+/g, ' ').slice(0, 160) || o.sustancia || null; o.veces += veces; o.piezas += piezas; reg.set(k, o);
         } });
+    if (porNombre) adv.unshift(`${fmtN(porNombre)} filas no traen ID del producto y se guardaron identificadas por su nombre (el brief de Tráfico muestra el nombre). No se pueden cruzar con ventas por ID.`);
+    if (omSku) adv.unshift(`${fmtN(omSku)} filas se omitieron porque su «${(e.campos.find(x => x[0] === 'sku') || [0, 'ID del producto'])[1]}» está vacío o es (not set) y tampoco traen nombre del producto (ejemplos: ${[...omEj].join(', ')}). Si son casi todas, revisa que la columna elegida sea el ID del producto y no otra; también un export de Looker Studio se corta en un máximo de filas y las primeras pueden ser las que no traen producto.`);
     I.registros = [...reg.values()]; const fs = I.registros.map(r => r.fecha).sort();
     if (I.tipo === 'negados' && mp.sustancia === undefined) { const conocida = new Map((S.neg || []).filter(r => r.sustancia).map(r => [r.sku, r.sustancia])); if (conocida.size) { I.registros.forEach(r => { r.sustancia = conocida.get(r.sku) || null; }); adv.push(`El archivo no trae «Sustancia activa»: se conservó la sustancia de ${fmtN(I.registros.filter(r => r.sustancia).length)} de ${fmtN(I.registros.length)} filas que ya la tenían.`); } }
     if (I.tipo === 'negados' && mp.sustancia !== undefined) { const sin = I.registros.filter(r => !r.sustancia).length; if (sin) adv.push(`${fmtN(sin)} de ${fmtN(I.registros.length)} filas no traen sustancia activa y se verán como «Sin sustancia».`); }
