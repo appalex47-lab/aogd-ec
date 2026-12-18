@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612182242"></script>
+    <script src="demanda-turso.js?v=202612182334"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -1736,11 +1736,18 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         if (!elegida) return { estado: eq && !P.por.has(eq) ? 'equivSinDatos' : 'sinEquivalencia', candidatos: nombres.map(c => [c, similitudCamp(nombre, c)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12).map(c => c[0]), cob: P.cob, manual: !!eq };
         return { estado: 'ok', filas: P.por.get(elegida), campanaGA4: elegida, manual: !!eq && eq === elegida, hasta: P.cob.hasta < V.fin ? P.cob.hasta : V.fin, cob: P.cob };
     }
+    // Productos sin ID en el archivo de GA4: se cruzan con Comercial por nombre exacto (todo el sitio, mismo periodo). Es una referencia, no la venta de la campaña.
+    function cruceCom(q) {
+        if (q.cruce === 'nombre' && q.comercial) return ` Comercial (cruce por nombre, todo el sitio en el periodo): ${fmtN(q.comercial.unidades)} piezas, ${fmtM(q.comercial.venta)}.`;
+        if (q.cruce === 'ambiguo') return ' Comercial: el nombre coincide con varios productos, sin cruce.';
+        if (q.cruce === 'sin') return ' Sin coincidencia exacta de nombre en Comercial.';
+        return '';
+    }
     function lineaProductos(pr, V) {
         const f = pr.filas, vC = f[0].vistas_campana, v5 = f.reduce((t, q) => t + q.vistas, 0), c5 = f.reduce((t, q) => t + q.carritos, 0), ref = v5 > 0 ? c5 / v5 : null;
         const nom = q => (q.producto || q.sku).slice(0, 40), pct = q => vC > 0 ? ` (${(q.vistas / vC * 100).toFixed(0)} % de las vistas de la campaña)` : '';
         const gr = f[0].grupos ? `; grupo de canales de la sesión: ${f[0].grupos.split(',').join(', ')}` : '', L = [`Productos que más vistas traen de esta campaña (${fechaCorta(V.ini)} – ${fechaCorta(pr.hasta)}${pr.hasta < V.fin ? ', el archivo de productos llega hasta ahí' : ''}${gr}):`];
-        f.forEach(q => { const tasa = q.vistas > 0 ? q.carritos / q.vistas : null, flojo = ref !== null && tasa !== null && q.vistas >= 30 && tasa < ref * 0.5; L.push(`${nom(q)}: ${fmtN(q.vistas)} vistas${pct(q)}, ${fmtN(q.carritos)} carritos, ${fmtN(q.compras)} compras${flojo ? '. Agrega al carrito mucho menos que el resto: revisar que el anuncio prometa lo que la ficha cumple' : ''}.`); });
+        f.forEach(q => { const tasa = q.vistas > 0 ? q.carritos / q.vistas : null, flojo = ref !== null && tasa !== null && q.vistas >= 30 && tasa < ref * 0.5; L.push(`${nom(q)}: ${fmtN(q.vistas)} vistas${pct(q)}, ${fmtN(q.carritos)} carritos, ${fmtN(q.compras)} compras${flojo ? '. Agrega al carrito mucho menos que el resto: revisar que el anuncio prometa lo que la ficha cumple' : ''}.${cruceCom(q)}`); });
         return L;
     }
     function briefCampana(x, A, hoy) {

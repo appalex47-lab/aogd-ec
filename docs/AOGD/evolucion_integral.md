@@ -272,6 +272,8 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Tráfico · pares del mismo tipo.** En el perfil de las fuentes, la eficiencia (CR de la fuente ÷ CR promedio de sus pares) y los «pedidos de brecha» se calculan contra las otras fuentes de su mismo tipo (Pagado, Orgánico, Directo, Correo / CRM, Social, Referido), sin contar la propia fuente. Si no hay al menos un par con volumen y pedidos, se compara contra el total del canal. El perfil (Motor, Escalable, Fuga de tráfico, Marginal) usa esa eficiencia; el peso sigue midiéndose contra todo el tráfico.
 
+**Productos por campaña · cruce con Comercial por nombre.** Para los productos que entraron sin ID (se guardan como `nombre:<nombre>`), `/calc/campanas-productos` busca el nombre en Comercial: exacto después de quitar acentos, mayúsculas y espacios repetidos. Si coincide con un solo SKU de Comercial, el brief agrega las piezas y la venta de ese producto en el periodo (todo el sitio, no solo la campaña). Si el nombre coincide con varios SKU, no se suma nada y se dice; si no coincide, también se dice. Los productos con ID no se tocan. El cruce se calcula en cada consulta, fuera de la caché, para que siga a los datos de Comercial. Es una referencia por nombre, no una cifra de la campaña.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

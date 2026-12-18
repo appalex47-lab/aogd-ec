@@ -39,6 +39,10 @@ const { chromium } = require('playwright');
     // 4b. si el archivo trae el grupo de canales de la sesión, el brief lo nombra; si no, sale como antes
     const g1 = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao', { grupos: 'Paid Search,Paid Social' }) })); o.conGrupo = /grupo de canales de la sesión: Paid Search, Paid Social/.test(g1.texto);
     const g2 = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao') })); o.sinGrupo = /Productos que más vistas/.test(g2.texto) && !/grupo de canales de la sesión/.test(g2.texto);
+    // 4c. productos sin ID: el brief muestra el cruce con Comercial por nombre (referencia, no la venta de la campaña)
+    const cr = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao').map((q, k) => k === 0 ? { ...q, sku: 'nombre:x', cruce: 'nombre', comercial: { sku: 'C1', unidades: 1250, venta: 98765 } } : k === 1 ? { ...q, sku: 'nombre:y', cruce: 'ambiguo', coincidencias: 2 } : k === 2 ? { ...q, sku: 'nombre:z', cruce: 'sin' } : q) }));
+    o.cruceNombre = /Comercial \(cruce por nombre, todo el sitio en el periodo\): 1,250 piezas, \$98,765/.test(cr.texto) && /el nombre coincide con varios productos, sin cruce/.test(cr.texto) && /Sin coincidencia exacta de nombre en Comercial/.test(cr.texto) && (cr.texto.match(/Comercial/g) || []).length === 3;
+    o.sinCruce = !/Comercial/.test(g2.texto);
     // 5. nombre igual salvo mayúsculas y símbolos: se une solo
     const f = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao') })); o.exacta = /Productos que más vistas/.test(f.texto) && /tomados de la campaña/.test(f.panel);
     // 6. el archivo llega antes del corte: lo dice
