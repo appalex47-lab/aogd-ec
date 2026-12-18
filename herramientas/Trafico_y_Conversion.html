@@ -603,11 +603,11 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const peso = div(g.t.ses, uni.ses);
         const alto = peso >= 100 / uni.n, conv = efic >= 1.15 ? 'alta' : (efic >= 0.7 ? 'media' : 'baja');
         const [nombre, color, accion] = PERFILES[(alto ? 'alto' : 'bajo') + '-' + conv];
-        const gap = (uni.crU - g.cr) / 100 * g.t.ses;
-        let lectura = nombre === 'Fuga de tráfico' ? `Pesa ${fmtP(peso, 1)} de las sesiones pero convierte solo ${efic.toFixed(2)}× el promedio: ≈ ${fmtN(gap)} pedidos que no llegan frente al promedio.`
-            : nombre === 'Escalable' ? `Convierte ${efic.toFixed(1)}× el promedio pero pesa solo ${fmtP(peso, 1)} de las sesiones.`
-            : nombre === 'Motor' ? `Pesa ${fmtP(peso, 1)} de las sesiones y convierte ${efic.toFixed(1)}× el promedio.`
-            : `Pesa ${fmtP(peso, 1)} de las sesiones y convierte ${efic.toFixed(2)}× el promedio.`;
+        const gap = (uni.crU - g.cr) / 100 * g.t.ses, prom = uni.ref ? `el promedio de sus pares (${uni.ref})` : 'el promedio';
+        let lectura = nombre === 'Fuga de tráfico' ? `Pesa ${fmtP(peso, 1)} de las sesiones pero convierte solo ${efic.toFixed(2)}× ${prom}: ≈ ${fmtN(gap)} pedidos que no llegan frente a ese promedio.`
+            : nombre === 'Escalable' ? `Convierte ${efic.toFixed(1)}× ${prom} pero pesa solo ${fmtP(peso, 1)} de las sesiones.`
+            : nombre === 'Motor' ? `Pesa ${fmtP(peso, 1)} de las sesiones y convierte ${efic.toFixed(1)}× ${prom}.`
+            : `Pesa ${fmtP(peso, 1)} de las sesiones y convierte ${efic.toFixed(2)}× ${prom}.`;
         if (g.delta !== null && g.delta <= -S.config.umbral) lectura += ' Además viene cayendo contra su benchmark.';
         else if (g.delta !== null && g.delta >= S.config.umbral) lectura += ' Además viene mejorando contra su benchmark.';
         return { nombre, color, accion, lectura, efic, peso };
@@ -627,7 +627,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <summary class="cursor-pointer font-bold text-slate-800">ⓘ ¿Cómo se calcula el Perfil?</summary>
             <div class="mt-2 space-y-2">
                 <p><strong>Peso</strong> = % de las sesiones que trae el segmento. Es "alto" si pesa más que el segmento promedio de su lista (100% ÷ número de segmentos).</p>
-                <p><strong>Eficiencia</strong> = CR del segmento ÷ CR promedio de sus pares. 1.0 x = convierte lo que pesa. <em>Alta</em> ≥ 1.15 · <em>Media</em> 0.7 a 1.15 · <em>Baja</em> &lt; 0.7.</p>
+                <p><strong>Eficiencia</strong> = CR del segmento ÷ CR promedio de sus pares. En las fuentes, los pares son las otras fuentes del mismo tipo (Pagado, Orgánico, Directo…); si no tiene pares con volumen, se compara contra el total del canal. 1.0 x = convierte lo que pesa. <em>Alta</em> ≥ 1.15 · <em>Media</em> 0.7 a 1.15 · <em>Baja</em> &lt; 0.7.</p>
                 <p><strong>Tendencia</strong> = cómo va contra su propio benchmark de 28 días: ▲ Mejora, = Estable o ▼ Cae (más o menos el umbral de alertas).</p>
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-2">${Object.values(PERFILES).map(fila).join('')}</div>
                 <p class="text-slate-500">"Pedidos de brecha frente al promedio" (o "que no llegan", si la fuente es una Fuga de tráfico) compara contra sus pares: es un rasgo, no una caída. Los "pedidos perdidos" de las alertas comparan contra el ritmo normal del propio segmento (algo cambió). Si el segmento no llega al mínimo de sesiones, no se clasifica.</p>
@@ -1018,7 +1018,13 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         // Perfil: cada lista de pares es su propio universo (fuentes, campañas, tipos, intenciones, dispositivos)
         const uni = (lista, ses, crU) => ({ n: Math.max(1, lista.length), ses, crU });
         const uF = uni(porFuente, total.t.ses, total.cr), uC = uni(porCampana, totalC.t.ses, totalC.cr), uD = uni(sinSub, total.t.ses, total.cr);
-        porFuente.forEach(g => { g.perfil = perfilDe(g, uF); g.efic = g.perfil.efic; });
+        // Pares del mismo tipo (Pagado con Pagado, Orgánico con Orgánico…), sin contarse a sí misma. Sin al menos un par con volumen y pedidos se usa el total del canal.
+        porFuente.forEach(g => {
+            const tp = tipoFuente(g.fuente), pares = porFuente.filter(x => x !== g && x.volumenOk && tipoFuente(x.fuente) === tp);
+            const sP = pares.reduce((a, x) => a + x.t.ses, 0), pP = pares.reduce((a, x) => a + x.t.ped, 0);
+            g.uniRef = (pares.length && sP > 0 && pP > 0) ? { ...uF, crU: pP / sP * 100, ref: tp, nPares: pares.length } : { ...uF, ref: null };
+            g.perfil = perfilDe(g, g.uniRef); g.efic = g.perfil.efic;
+        });
         porCampana.forEach(g => { g.perfil = perfilDe(g, uC); });
         sinSub.forEach(g => { g.perfil = perfilDe(g, uD); });
         porDisp.forEach(g => { g.efic = (g.cr !== null && total.cr) ? g.cr / total.cr : null; });
@@ -1525,6 +1531,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         return `${peor ? `<div class="text-xs font-bold text-slate-800 break-words">${peor}</div>` : ''}${p >= 1 ? `<div class="text-xs font-bold text-rose-700 num-tabular whitespace-nowrap">≈ ${fmtN(p)} ped. menos</div>` : ''}`;
     };
     function detalleCompacto(g, uni, extra, tipoAccion, tituloAccion, sinBoton) {
+        uni = g.uniRef || uni;
         const dec = g.diag && g.diag.dec, pf = g.perfil;
         const pasos = dec ? dec.pasos.map(p => { const pr = deltaRel(p.act, p.base), c = p.contrib;
             return `<tr><td class="py-1 pr-2 text-slate-700">${p.paso.n}</td><td class="py-1 text-right num-tabular whitespace-nowrap">${fmtPaso(p.paso, p.act)}</td><td class="py-1 text-right num-tabular text-slate-500 whitespace-nowrap">${fmtPaso(p.paso, p.base)}</td>
@@ -1541,7 +1548,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <table class="w-full text-xs"><thead class="text-xs text-slate-500"><tr><th class="text-left font-semibold">Paso</th><th class="text-right font-semibold">Hoy</th><th class="text-right font-semibold">Normal</th><th class="text-right font-semibold">Δ</th><th class="text-right font-semibold">Pedidos</th></tr></thead><tbody>${pasos}</tbody></table></div>
             <div class="min-w-0 space-y-2"><div class="text-xs font-extrabold uppercase text-slate-500">Dos números, dos preguntas</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente a su propio normal:</span> ${p >= 1 ? `<strong class="text-rose-700">≈ ${fmtN(p)} pedidos menos</strong>${(g.delta !== null && g.delta > -S.config.umbral) ? ' <span class="text-slate-500">(dentro del margen de alerta)</span>' : ''}` : '<strong>sin pérdida</strong>'}</div>
-                <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares${pf && pf.nombre === 'Fuga de tráfico' ? '' : ' (referencia, no es pérdida)'}:</span> ${gap >= 1 ? (pf && pf.nombre === 'Fuga de tráfico' ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : `<strong>≈ ${fmtN(gap)} pedidos de brecha</strong> <span class="text-slate-500">si convirtiera como el promedio; no cayó, solo convierte distinto a sus pares</span>`) : '<strong>en línea o por encima</strong>'}</div>
+                <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares${uni.ref ? ' (' + uni.ref + ')' : ''}${pf && pf.nombre === 'Fuga de tráfico' ? '' : ' (referencia, no es pérdida)'}:</span> ${gap >= 1 ? (pf && pf.nombre === 'Fuga de tráfico' ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : `<strong>≈ ${fmtN(gap)} pedidos de brecha</strong> <span class="text-slate-500">si convirtiera como el promedio; no cayó, solo convierte distinto a sus pares</span>`) : '<strong>en línea o por encima</strong>'}</div>
                 ${sinBoton ? '' : `<div>${botonAccion(tipoAccion, tituloAccion, plano)}</div>`}</div></div>`;
     }
     // Las alertas y oportunidades de una fila viven dentro de su detalle (antes eran un panel aparte que repetía las mismas filas).
