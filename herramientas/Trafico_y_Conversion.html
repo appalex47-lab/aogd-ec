@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612181951"></script>
+    <script src="demanda-turso.js?v=202612182156"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -630,7 +630,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <p><strong>Eficiencia</strong> = CR del segmento ÷ CR promedio de sus pares. 1.0 x = convierte lo que pesa. <em>Alta</em> ≥ 1.15 · <em>Media</em> 0.7 a 1.15 · <em>Baja</em> &lt; 0.7.</p>
                 <p><strong>Tendencia</strong> = cómo va contra su propio benchmark de 28 días: ▲ Mejora, = Estable o ▼ Cae (más o menos el umbral de alertas).</p>
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-2">${Object.values(PERFILES).map(fila).join('')}</div>
-                <p class="text-slate-500">"Pedidos que no llegan frente al promedio" compara contra sus pares (es un rasgo, no una caída). Los "pedidos perdidos" de las alertas comparan contra el ritmo normal del propio segmento (algo cambió). Si el segmento no llega al mínimo de sesiones, no se clasifica.</p>
+                <p class="text-slate-500">"Pedidos de brecha frente al promedio" (o "que no llegan", si la fuente es una Fuga de tráfico) compara contra sus pares: es un rasgo, no una caída. Los "pedidos perdidos" de las alertas comparan contra el ritmo normal del propio segmento (algo cambió). Si el segmento no llega al mínimo de sesiones, no se clasifica.</p>
             </div></details>`;
     }
 
@@ -1541,7 +1541,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
                 <table class="w-full text-xs"><thead class="text-xs text-slate-500"><tr><th class="text-left font-semibold">Paso</th><th class="text-right font-semibold">Hoy</th><th class="text-right font-semibold">Normal</th><th class="text-right font-semibold">Δ</th><th class="text-right font-semibold">Pedidos</th></tr></thead><tbody>${pasos}</tbody></table></div>
             <div class="min-w-0 space-y-2"><div class="text-xs font-extrabold uppercase text-slate-500">Dos números, dos preguntas</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente a su propio normal:</span> ${p >= 1 ? `<strong class="text-rose-700">≈ ${fmtN(p)} pedidos menos</strong>${(g.delta !== null && g.delta > -S.config.umbral) ? ' <span class="text-slate-500">(dentro del margen de alerta)</span>' : ''}` : '<strong>sin pérdida</strong>'}</div>
-                <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares:</span> ${gap >= 1 ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : '<strong>en línea o por encima</strong>'}</div>
+                <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares${pf && pf.nombre === 'Fuga de tráfico' ? '' : ' (referencia, no es pérdida)'}:</span> ${gap >= 1 ? (pf && pf.nombre === 'Fuga de tráfico' ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : `<strong>≈ ${fmtN(gap)} pedidos de brecha</strong> <span class="text-slate-500">si convirtiera como el promedio; no cayó, solo convierte distinto a sus pares</span>`) : '<strong>en línea o por encima</strong>'}</div>
                 ${sinBoton ? '' : `<div>${botonAccion(tipoAccion, tituloAccion, plano)}</div>`}</div></div>`;
     }
     // Las alertas y oportunidades de una fila viven dentro de su detalle (antes eran un panel aparte que repetía las mismas filas).

@@ -266,6 +266,8 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Límites.** No hay datos nuevos ni servicios nuevos. Gerente y Analista aparecen dos veces en el menú: como roles con pestañas interactivas y como perfiles de lectura; se pueden fusionar más adelante.
 
+**Tráfico · «Dos números, dos preguntas» (aclaración de lectura).** La brecha contra el promedio de las fuentes se muestra como «referencia, no es pérdida» y con el texto «pedidos de brecha». Solo una fuente con perfil Fuga de tráfico conserva «pedidos que no llegan». El cálculo no cambia: (CR promedio − CR de la fuente) × sesiones. Motivo: un orgánico casi siempre convierte menos que pago y directo, y la brecha no es una caída.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
