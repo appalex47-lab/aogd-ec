@@ -36,6 +36,9 @@ const { chromium } = require('playwright');
     // 4. se recuerda al reabrir (sin volver a preguntar) y se puede quitar
     const e = await ver(async () => ({ cobertura: cob, filas: fila5(nombreGA4) })); o.recuerda = /Productos que más vistas/.test(e.texto) && !document.getElementById('brief-equiv');
     quitarEquivCamp(); o.quita = document.getElementById('brief-texto').textContent === base || /ninguna se llama igual/.test(document.getElementById('brief-prod').innerHTML);
+    // 4b. si el archivo trae el grupo de canales de la sesión, el brief lo nombra; si no, sale como antes
+    const g1 = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao', { grupos: 'Paid Search,Paid Social' }) })); o.conGrupo = /grupo de canales de la sesión: Paid Search, Paid Social/.test(g1.texto);
+    const g2 = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao') })); o.sinGrupo = /Productos que más vistas/.test(g2.texto) && !/grupo de canales de la sesión/.test(g2.texto);
     // 5. nombre igual salvo mayúsculas y símbolos: se une solo
     const f = await ver(async () => ({ cobertura: cob, filas: fila5('aw fesa ecom-dupi MAX feed ao') })); o.exacta = /Productos que más vistas/.test(f.texto) && /tomados de la campaña/.test(f.panel);
     // 6. el archivo llega antes del corte: lo dice

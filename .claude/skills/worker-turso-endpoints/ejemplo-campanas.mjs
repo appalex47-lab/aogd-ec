@@ -28,6 +28,19 @@ await llamar('POST', '/lote/campanas', { t0: t1, registros: [f('2026-12-10', 'av
 [, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-10', hasta: '2026-12-10' }); ok('después de limpiar solo queda lo nuevo (y la campaña de App)', j.filas.filter(r => r.campana === 'av_pmax').length === 1 && j.filas.some(r => r.campana === 'av_sem'), j.filas);
 for (const [n, b] of [['fecha inválida', { desde: 'ayer', hasta: '2026-12-14' }], ['rango al revés', { desde: '2026-12-14', hasta: '2026-12-01' }]]) { [s] = await llamar('POST', '/calc/campanas-productos', b); ok('rechaza ' + n + ' (400)', s === 400, s); }
 [, j] = await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', '', 'S1', 1, 0, 0), f('no', 'x', 'S1', 1, 0, 0), f('2026-12-10', 'x', '', 1, 0, 0)] }); ok('rechaza filas sin campaña, sin SKU o con fecha mala', j.escritas === 0 && j.rechazadas.length === 3, j);
+// Grupo de canales de la sesión (opcional): solo cuentan los grupos de pago; sin grupo se conserva como antes.
+await llamar('POST', '/borrar/campanas', { a: '2026-12-01', z: '2026-12-31' });
+await llamar('POST', '/lote/campanas', { t0, registros: [
+  f('2026-12-10', 'av_mix', 'S1', 100, 10, 2, { grupo: 'Paid Search' }), f('2026-12-10', 'av_mix', 'S2', 500, 20, 1, { grupo: 'Email' }), f('2026-12-10', 'av_mix', 'S3', 300, 9, 1, { grupo: 'Paid Social' }),
+  f('2026-12-10', 'news_dic', 'S1', 900, 9, 0, { grupo: 'Email' }), f('2026-12-10', 'av_viejo', 'S1', 80, 8, 1)] });
+[, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' });
+const mix = j.filas.filter(r => r.campana === 'av_mix');
+ok('con grupo: el producto de Email no entra a la campaña de pago', mix.length === 2 && !mix.some(r => r.sku === 'S2') && mix[0].vistas_campana === 400, mix);
+ok('con grupo: una campaña que solo viene de Email desaparece', !j.filas.some(r => r.campana === 'news_dic'), j.filas.map(r => r.campana));
+ok('con grupo: devuelve los grupos de pago de la campaña', mix[0].grupos.split(',').sort().join() === 'Paid Search,Paid Social', mix[0]);
+ok('sin grupo en el archivo: se conserva y no lista grupos', j.filas.some(r => r.campana === 'av_viejo' && !r.grupos), j.filas.filter(r => r.campana === 'av_viejo'));
+await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', 'av_mix', 'S1', 7, 1, 0, { grupo: 'Direct' })] });
+[, j] = await llamar('POST', '/cobertura/campanas', {}); ok('el grupo es parte de la llave: el mismo producto en dos grupos son dos filas', j.filas === 6, j);
 [, j] = await llamar('POST', '/borrar/campanas', { a: '2026-12-01', z: '2026-12-31' }); [, j] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-31' }); ok('borrar vacía la tabla y la caché', j.filas.length === 0 && j.cobertura.desde === null, j);
 [s] = await llamar('POST', '/calc/campanas-productos', { desde: '2026-12-01', hasta: '2026-12-14' }, { sesion: false }); ok('sin sesión = 401', s === 401);
 [s] = await llamar('POST', '/lote/campanas', { t0, registros: [f('2026-12-10', 'x', 'S1', 1, 0, 0)] }, { sesion: false }); ok('cargar sin sesión = 401', s === 401);

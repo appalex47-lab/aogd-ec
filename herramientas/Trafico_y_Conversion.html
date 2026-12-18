@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612171830"></script>
+    <script src="demanda-turso.js?v=202612181951"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -1732,7 +1732,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function lineaProductos(pr, V) {
         const f = pr.filas, vC = f[0].vistas_campana, v5 = f.reduce((t, q) => t + q.vistas, 0), c5 = f.reduce((t, q) => t + q.carritos, 0), ref = v5 > 0 ? c5 / v5 : null;
         const nom = q => (q.producto || q.sku).slice(0, 40), pct = q => vC > 0 ? ` (${(q.vistas / vC * 100).toFixed(0)} % de las vistas de la campaña)` : '';
-        const L = [`Productos que más vistas traen de esta campaña (${fechaCorta(V.ini)} – ${fechaCorta(pr.hasta)}${pr.hasta < V.fin ? ', el archivo de productos llega hasta ahí' : ''}):`];
+        const gr = f[0].grupos ? `; grupo de canales de la sesión: ${f[0].grupos.split(',').join(', ')}` : '', L = [`Productos que más vistas traen de esta campaña (${fechaCorta(V.ini)} – ${fechaCorta(pr.hasta)}${pr.hasta < V.fin ? ', el archivo de productos llega hasta ahí' : ''}${gr}):`];
         f.forEach(q => { const tasa = q.vistas > 0 ? q.carritos / q.vistas : null, flojo = ref !== null && tasa !== null && q.vistas >= 30 && tasa < ref * 0.5; L.push(`${nom(q)}: ${fmtN(q.vistas)} vistas${pct(q)}, ${fmtN(q.carritos)} carritos, ${fmtN(q.compras)} compras${flojo ? '. Agrega al carrito mucho menos que el resto: revisar que el anuncio prometa lo que la ficha cumple' : ''}.`); });
         return L;
     }

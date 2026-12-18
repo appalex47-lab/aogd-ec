@@ -1,4 +1,4 @@
-// Demanda · cargar el export de GA4 con campaña y producto (columnas del export de Looker, sin grupo de canales).
+// Demanda · cargar el export de GA4 con campaña y producto (columnas del export de Looker; el grupo de canales de la sesión es opcional).
 // Se guarda solo en Turso: sin conexión no escribe nada local y lo dice.
 const RAIZ = require('path').resolve(__dirname, '../../../..');
 const { chromium } = require('playwright');
@@ -34,6 +34,17 @@ const { chromium } = require('playwright');
     o.importa = llamadas.length === 1 && llamadas[0][0] === 'campanas' && llamadas[0][1].length === 2 && llamadas[0][1].every(q => q.fecha === '2026-10-29') && llamadas[0][4] === true;
     S.demo = true; abrirImport('campanas'); S.imp.cab = cab; S.imp.filas = filas; S.imp.mapa = {}; ESQ.campanas.campos.forEach(([k, , , al]) => { const j = S.imp.cab.findIndex(c => al.includes(sinAc(c))); if (j >= 0) S.imp.mapa[k] = j; }); procesarImport(); S.demo = false; TURSO.existentes = async () => []; S.imp.solo = false; document.getElementById('imp-confirmar').disabled = false; await confirmarImport();
     o.reemplaza = llamadas.length === 2 && llamadas[1][1].length === 4 && llamadas[1][2] === '2026-10-28' && llamadas[1][3] === '2026-10-29' && llamadas[1][4] === false;
+    o.avisoSinGrupo = /no trae el grupo de canales/.test(document.getElementById('imp-warn').textContent);
+    // con el grupo de canales de la sesión (opcional): se reconoce, entra en la llave y el aviso lo resume
+    S.demo = true; abrirImport('campanas');
+    const cab2 = ['Fecha', 'Plataforma', 'Grupo de canales predeterminados de la sesión', 'ID de artículo', 'Nombre del artículo', 'Campaña de la sesión', 'Artículos vistos', 'Artículos añadidos al carrito', 'Artículos con compra iniciada', 'Artículos comprados', 'Ingresos del artículo'];
+    const filas2 = [['28/10/2026', 'web', 'Paid Search', 34126, 'BEYFORTUS 100MG', 'av_pmax', 10, 4, 3, 2, '$100.00'], ['28/10/2026', 'web', 'Email', 34126, 'BEYFORTUS 100MG', 'av_pmax', 50, 5, 1, 1, '$10.00'], ['28/10/2026', 'web', 'Paid Search', 34126, 'BEYFORTUS 100MG', 'av_pmax', 5, 1, 1, 0, '$0.00'], ['28/10/2026', 'web', '', 33077, 'GARDASIL 9', 'av_pmax', 2, 0, 0, 0, '$0.00']];
+    S.imp.cab = cab2; S.imp.filas = filas2; S.imp.nombre = 'grupo.csv'; S.imp.mapa = {}; ESQ.campanas.campos.forEach(([k, , , al]) => { const j = S.imp.cab.findIndex(c => al.includes(sinAc(c))); if (j >= 0) S.imp.mapa[k] = j; }); procesarImport();
+    const R2 = S.imp.registros, ps = R2.filter(q => q.sku === '34126' && q.grupo === 'Paid Search'), em = R2.filter(q => q.sku === '34126' && q.grupo === 'Email');
+    o.grupoMapeado = S.imp.mapa.grupo === 2 && S.imp.mapa.canal === 1;
+    o.grupoSepara = R2.length === 3 && ps.length === 1 && ps[0].vistas === 15 && em.length === 1 && em[0].vistas === 50 && R2.some(q => q.sku === '33077' && q.grupo === '');
+    o.grupoAviso = /Grupos de canales en el archivo: .*Paid Search \(1\)/.test(document.getElementById('imp-warn').textContent) && !/no trae el grupo de canales/.test(document.getElementById('imp-warn').textContent);
+    o.grupoVista = /grupo/.test(document.getElementById('imp-tabla').textContent) && document.getElementById('imp-tabla').textContent.includes('Paid Search');
     return o;
   });
   Object.entries(r).forEach(([k, v]) => ok(k, v));

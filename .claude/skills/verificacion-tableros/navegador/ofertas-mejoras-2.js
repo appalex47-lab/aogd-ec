@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
   const lineas = [['Prod LENTO', 'LENTO', 'Cat L', 20], ['Prod DEJO', 'DEJO', 'Cat D', 20], ['Prod MUERTO', 'MUERTO', 'Cat M', 20], ['Prod NOSUBE', 'NOSUBE', 'Cat N', 30], ['Prod SUBE', 'SUBE', 'Cat S', 15]].map(l => `${l[0]}\t${l[1]}\t${l[2]}\t${l[3]}%\t${fd(des8)}`);
   const mesPrev = ymMas(des8.slice(0, 7), -1) + '-10';
   await pg.fill('textarea', 'Producto\tSKU\tCategoría\t% descuento\tFecha de oferta\n' + lineas.join('\n') + `\nProd SUBE\tSUBE\tCat S\t10%\t${fd(mesPrev)}`); await pg.click('button:has-text("Revisar")'); await pg.click('button:has-text("Guardar 6"):visible'); await pg.waitForTimeout(2500);
-  const est = await pg.evaluate(() => Object.fromEntries(ofertasMedidas().filter(x => x.of.desde === x.of.desde).map(x => [x.of.sku + (x.of.desde.endsWith('-10') ? '*' : ''), [x.m.estado, x.m.veredicto, !!x.m.baseAmpliada]])));
+  const est = await pg.evaluate(d8 => Object.fromEntries(ofertasMedidas().map(x => [x.of.sku + (x.of.desde !== d8 ? '*' : ''), [x.m.estado, x.m.veredicto, !!x.m.baseAmpliada]])), des8);
   console.log(JSON.stringify(est));
   ok('LENTO: base ampliada, subió', est.LENTO[0] === 'ok' && est.LENTO[2] === true && /Subió/.test(est.LENTO[1]) && /base 28 d/.test(est.LENTO[1]), est.LENTO);
   ok('SUBE: base normal, subió', est.SUBE[0] === 'ok' && !est.SUBE[2]);

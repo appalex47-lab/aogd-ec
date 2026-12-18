@@ -10,12 +10,12 @@ CREATE TABLE IF NOT EXISTS demanda_ga4_productos (
 CREATE INDEX IF NOT EXISTS ix_ga4_sku_fecha ON demanda_ga4_productos (sku, fecha);
 
 CREATE TABLE IF NOT EXISTS demanda_ga4_campanas (
-  fecha TEXT NOT NULL, canal TEXT NOT NULL DEFAULT 'Web', campana TEXT NOT NULL, sku TEXT NOT NULL,
+  fecha TEXT NOT NULL, canal TEXT NOT NULL DEFAULT 'Web', grupo TEXT NOT NULL DEFAULT '', campana TEXT NOT NULL, sku TEXT NOT NULL,
   producto TEXT NOT NULL DEFAULT '', vistas INTEGER NOT NULL DEFAULT 0,
   carritos INTEGER NOT NULL DEFAULT 0, checkouts INTEGER NOT NULL DEFAULT 0,
   compras INTEGER NOT NULL DEFAULT 0, ingreso REAL,
   actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  PRIMARY KEY (fecha, canal, campana, sku)
+  PRIMARY KEY (fecha, canal, grupo, campana, sku)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_ga4c_campana_fecha ON demanda_ga4_campanas (campana, fecha);
 

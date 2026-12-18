@@ -34,10 +34,15 @@ const { chromium } = require('playwright');
     S.registros.forEach((r, i) => { r.usr = guardado[i]; });
     // (c) «mucha frecuencia, poca compra»: una fuente con 3 sesiones por usuario y 30 % del CR del total
     S.registros.forEach(r => { r.usr = Math.max(1, Math.round(r.ses / 1.2)); });
-    const A00 = analisis(), conAl = new Set(A00.alertasPorDim.Fuente.map(a => a.titulo)), f0 = A00.porFuente.filter(f => f.volumenOk && !conAl.has(f.fuente) && !/^\(direct\)/.test(f.fuente) && f.t.ses < 0.2 * A00.porFuente.reduce((s, x) => s + x.t.ses, 0)).sort((x, y) => y.t.ses - x.t.ses)[0].fuente;   // una fuente sin otra alerta (con alerta propia ya sale en la lista)
+    const A00 = analisis(), conAl = new Set(A00.alertasPorDim.Fuente.map(a => a.titulo)), totSes = A00.porFuente.reduce((s, x) => s + x.t.ses, 0);
+    // candidatas: fuentes sin otra alerta (con alerta propia ya sale en la lista); se prueba cada una porque con pocos pedidos la caída del CR puede ser ruido y no alertar
+    const cands = A00.porFuente.filter(f => f.volumenOk && !conAl.has(f.fuente) && !/^\(direct\)/.test(f.fuente) && f.t.ses < 0.5 * totSes).sort((x, y) => y.t.ped - x.t.ped).map(f => f.fuente);
     const base = S.registros.map(r => ({ usr: r.usr, ped: r.ped, chk: r.chk, car: r.car }));
-    S.registros.forEach(r => { if (r.s === f0) { r.usr = Math.max(1, Math.round(r.ses / 3)); r.ped = Math.round(r.ped * 0.3); r.chk = Math.max(r.ped, Math.round(r.chk * 0.5)); r.car = Math.max(r.chk, r.car); } });
-    A = analisis(); const al = A.alertasPorDim.Fuente.find(a => a.frecuencia && a.titulo === f0);
+    let f0 = cands[0], al = null;
+    for (const c of cands) {
+      S.registros.forEach((r, i) => { r.usr = base[i].usr; r.ped = base[i].ped; r.chk = base[i].chk; r.car = base[i].car; if (r.s === c) { r.usr = Math.max(1, Math.round(r.ses / 3)); r.ped = Math.round(r.ses * 0.3 * A00.total.cr / 100); r.chk = Math.max(r.ped, Math.round(r.chk * 0.5)); r.car = Math.max(r.chk, r.car); } });
+      A = analisis(); al = A.alertasPorDim.Fuente.find(a => a.frecuencia && a.titulo === c); f0 = c; if (al) break;
+    }
     out.frec = !!al && al.sev === 'aviso' && /Mucha frecuencia, poca compra/.test(al.detalle) && /sesiones por usuario/.test(al.detalle);
     const veredAntes = veredictos(A); out.fueraVeredicto = !alertaDeVeredicto(A, 'conversion') || alertaDeVeredicto(A, 'conversion').titulo !== f0 || !alertaDeVeredicto(A, 'conversion').frecuencia;
     out.noEnVeredicto = !A.alertas.filter(a => a.sev !== 'aviso' && a.causa).some(a => a.frecuencia);

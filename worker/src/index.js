@@ -17,8 +17,9 @@ const TIPOS = {
         cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
 };
 // Productos por campaña (export de GA4 con la campaña de la sesión). Solo vive en Turso; ver docs/AOGD/evolucion_integral.md §4.16.
-TIPOS.campanas = { tabla: 'demanda_ga4_campanas', pk: ['fecha', 'canal', 'campana', 'sku'], req: ['campana', 'sku'], canal: true,
-    cols: { fecha: 'f', canal: 't', campana: 't', sku: 't', producto: 't', vistas: 'i', carritos: 'i', checkouts: 'i', compras: 'i', ingreso: 'n' } };
+// «grupo» es el grupo de canales predeterminados de la sesión (opcional: vacío si el archivo no lo trae).
+TIPOS.campanas = { tabla: 'demanda_ga4_campanas', pk: ['fecha', 'canal', 'grupo', 'campana', 'sku'], req: ['campana', 'sku'], canal: true,
+    cols: { fecha: 'f', canal: 't', grupo: 't', campana: 't', sku: 't', producto: 't', vistas: 'i', carritos: 'i', checkouts: 'i', compras: 'i', ingreso: 'n' } };
 // Réplica de Comercial y tráfico (opción A): mismas columnas que en Supabase; ver docs/turso_demanda_fase0.md §4.
 TIPOS.lineas = { tabla: 'comercial_lineas', pk: ['id'], req: ['id', 'sku', 'pedido_id'], canal: true,
     cols: { id: 'i', fecha: 'f', canal: 't', pedido_id: 't', cliente_id: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r' } };
@@ -106,6 +107,9 @@ function ventanas(b) {   // mismas reglas por defecto que las funciones de Supab
     return { corte, dias, ini: sumaDias(corte, -dias), pi, pf };   // actual: fecha > ini y <= corte; previa: entre pi y pf
 }
 const canalesP = v => { const c = Array.isArray(v) ? v.map(String).slice(0, 12) : []; if (!c.length) throw new Err(400, 'Parámetro inválido: canales'); return c; };
+// Grupos de canales que NO son de pago (GA4 en inglés y en español). Una fila con grupo vacío (archivo sin esa columna) se conserva.
+const GRUPO_SIN_PAGO = ['direct', 'directo', 'organic', 'organico', 'referral', 'referencia', 'email', 'correo', 'unassigned', 'sin asignar', 'sms', 'notific', 'push'];
+const SQL_PAGO = `(grupo = '' OR NOT (${GRUPO_SIN_PAGO.map(g => `lower(grupo) LIKE '%${g}%'`).join(' OR ')}))`;
 const CALC = {
     // Ventas agregadas por mes para el Calendario comercial: categoría por mes, canal por mes y los SKU de mayor venta por mes.
     async temporada(env, b) {
@@ -277,16 +281,17 @@ const CALC = {
                 args: [...A, ...P, ...A, ...P, ...A, ...P] })).filas;
         });
     },
-    // Los 5 productos con más vistas de cada campaña en un rango (campañas de pago: las de GA4 que empiezan con «(» se excluyen).
+    // Los 5 productos con más vistas de cada campaña en un rango (campañas de pago: las de GA4 que empiezan con «(» y los grupos sin pago se excluyen).
     async 'campanas-productos'(env, b) {
         const desde = fechaP(b.desde, 'desde'), hasta = fechaP(b.hasta, 'hasta'); if (hasta < desde) throw new Err(400, 'Rango de fechas inválido.');
         return conCache(env, 'campanas', 'productos', { desde, hasta }, async () => {
             const [cob, f] = await sql(env, false, [
                 { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_ga4_campanas' },
                 { sql: `WITH g AS (SELECT campana, sku, substr(max(CASE WHEN producto <> '' THEN fecha || producto END), 11) AS producto, sum(vistas) AS vistas, sum(carritos) AS carritos, sum(checkouts) AS checkouts, sum(compras) AS compras,
-                        count(DISTINCT fecha) AS dias FROM demanda_ga4_campanas WHERE fecha >= ? AND fecha <= ? AND campana NOT LIKE '(%' GROUP BY campana, sku),
+                        count(DISTINCT fecha) AS dias FROM demanda_ga4_campanas WHERE fecha >= ? AND fecha <= ? AND campana NOT LIKE '(%' AND ${SQL_PAGO} GROUP BY campana, sku),
+                        c AS (SELECT campana, group_concat(DISTINCT CASE WHEN grupo <> '' THEN grupo END) AS grupos FROM demanda_ga4_campanas WHERE fecha >= ? AND fecha <= ? AND campana NOT LIKE '(%' AND ${SQL_PAGO} GROUP BY campana),
                         r AS (SELECT g.*, ROW_NUMBER() OVER (PARTITION BY campana ORDER BY vistas DESC, sku) AS rn, SUM(vistas) OVER (PARTITION BY campana) AS vistas_campana FROM g)
-                        SELECT campana, sku, producto, vistas, carritos, checkouts, compras, vistas_campana FROM r WHERE rn <= 5 ORDER BY campana, rn LIMIT 4000`, args: [desde, hasta] }]);
+                        SELECT r.campana, sku, producto, vistas, carritos, checkouts, compras, vistas_campana, c.grupos FROM r LEFT JOIN c ON c.campana = r.campana WHERE rn <= 5 ORDER BY r.campana, rn LIMIT 4000`, args: [desde, hasta, desde, hasta] }]);
             return { cobertura: cob.filas[0], filas: f.filas };
         });
     },
