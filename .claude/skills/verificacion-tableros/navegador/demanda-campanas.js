@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     const o = {}; entrarDemo();
     const cab = ['Fecha', 'Plataforma', 'ID de artículo', 'Nombre del artículo', 'Campaña de la sesión', 'Artículos vistos', 'Artículos añadidos al carrito', 'Artículos con compra iniciada', 'Artículos comprados', 'Ingresos del artículo'];
     const filas = [['28/10/2026', 'iOS', 34126, 'BEYFORTUS 100MG', 'av_fesa_ecomm_do_pmax_feed_ao', 10, 4, 3, 2, '$336,800.00'], ['28/10/2026', 'Android', 34126, 'BEYFORTUS 100MG', 'av_fesa_ecomm_do_pmax_feed_ao', 5, 1, 1, 1, '$1,000.00'], ['28/10/2026', 'web', 34126, 'BEYFORTUS 100MG', 'av_fesa_ecomm_do_pmax_feed_ao', 7, 2, 1, 1, '$500.00'],
-      ['28/10/2026', 'web', 34126, 'BEYFORTUS 100MG', 'av_fesa_ecomm_do_pmax_feed_ao', 3, 0, 0, 0, '$0.00'], ['29/10/2026', 'web', 33077, 'GARDASIL 9', '(direct)', 1, 48, 30, 20, '$100.00'], ['29/10/2026', 'web', 33077, 'GARDASIL 9', '', 2, 0, 0, 0, '$0.00'], ['no es fecha', 'web', 1, 'X', 'c', 1, 1, 1, 1, '$1'], ['30/10/2026', 'web', '(not set)', 'Y', 'c', 1, 1, 1, 1, '$1']];
+      ['28/10/2026', 'web', 34126, 'BEYFORTUS 100MG', 'av_fesa_ecomm_do_pmax_feed_ao', 3, 0, 0, 0, '$0.00'], ['29/10/2026', 'web', 33077, 'GARDASIL 9', '(direct)', 1, 48, 30, 20, '$100.00'], ['29/10/2026', 'web', 33077, 'GARDASIL 9', '', 2, 0, 0, 0, '$0.00'], ['no es fecha', 'web', 1, 'X', 'c', 1, 1, 1, 1, '$1'], ['30/10/2026', 'web', '(not set)', '', 'c', 1, 1, 1, 1, '$1']];
     abrirImport('campanas'); o.titulo = /productos por campaña/i.test(document.getElementById('imp-titulo').textContent) && /grupo de canales/i.test(document.getElementById('imp-ayuda').textContent);
     S.imp.cab = cab; S.imp.filas = filas; S.imp.nombre = 'export.csv'; S.imp.mapa = {}; ESQ.campanas.campos.forEach(([k, , , al]) => { const j = S.imp.cab.findIndex(c => al.includes(sinAc(c))); if (j >= 0) S.imp.mapa[k] = j; });
     o.columnas = ['fecha', 'sku', 'producto', 'campana', 'vistas', 'carritos', 'canal', 'checkouts', 'compras', 'ingreso'].every(k => S.imp.mapa[k] !== undefined);
@@ -45,6 +45,11 @@ const { chromium } = require('playwright');
     o.grupoSepara = R2.length === 3 && ps.length === 1 && ps[0].vistas === 15 && em.length === 1 && em[0].vistas === 50 && R2.some(q => q.sku === '33077' && q.grupo === '');
     o.grupoAviso = /Grupos de canales en el archivo: .*Paid Search \(1\)/.test(document.getElementById('imp-warn').textContent) && !/no trae el grupo de canales/.test(document.getElementById('imp-warn').textContent);
     o.grupoVista = /grupo/.test(document.getElementById('imp-tabla').textContent) && document.getElementById('imp-tabla').textContent.includes('Paid Search');
+    // filas sin ID de producto: con nombre se identifican por el nombre; sin nombre se omiten y se explica
+    S.imp.filas = [['28/10/2026', 'web', 'Paid Search', '(not set)', 'Producto Sin ID 10MG', 'av_pmax', 10, 4, 3, 2, '$1.00'], ['28/10/2026', 'web', 'Paid Search', '', 'producto  sin id 10mg', 'av_pmax', 5, 1, 1, 0, '$1.00'], ['28/10/2026', 'web', 'Paid Search', '(not set)', '', 'av_pmax', 7, 1, 1, 0, '$1.00'], ['28/10/2026', 'web', 'Paid Search', '', '(not set)', 'av_pmax', 7, 1, 1, 0, '$1.00']]; procesarImport();
+    const W = document.getElementById('imp-warn').textContent, RN = S.imp.registros;
+    o.porNombre = RN.length === 1 && RN[0].sku === 'nombre:producto sin id 10mg' && /^producto +sin id 10mg$/i.test(RN[0].producto) && RN[0].vistas === 15 && /2 filas no traen ID del producto y se guardaron identificadas por su nombre/.test(W);
+    o.omitidasMotivo = /2 filas se omitieron porque su «ID del producto \(SKU\)» está vacío o es \(not set\) y tampoco traen nombre/.test(W);
     return o;
   });
   Object.entries(r).forEach(([k, v]) => ok(k, v));
