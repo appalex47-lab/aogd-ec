@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612182334"></script>
+    <script src="demanda-turso.js?v=202612212316"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -597,6 +597,31 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         'bajo-media': ['Complemento', 'slate', 'Mantener bajo observación.'],
         'bajo-baja': ['Marginal', 'amber', 'Pausar o ignorar, salvo razón estratégica.']
     };
+    // ---- Sesiones contra el mes pasado y el año pasado (los mismos días de la ventana, por día) ----
+    function mueveMes(iso, n) {   // mismo día del mes, ajustado al último día si no existe (31 → 30, 29 feb → 28)
+        const [y, m, d] = iso.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), ult = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+        return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, ult)).padStart(2, '0')}`;
+    }
+    const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((x, i) => i === 1 ? x - 1 : +x)) - Date.UTC(...a.split('-').map((x, i) => i === 1 ? x - 1 : +x))) / 864e5) + 1;
+    const COBERTURA_MIN = 0.9;   // el periodo comparado debe traer al menos 90 % de sus días; si no, «sin dato»
+    function sesionesComparadas(V) {
+        const okC = r => canalCoincide(r.c), U = S.config.umbral, sumaPor = rows => { const m = new Map(); rows.forEach(r => m.set(r.s, (m.get(r.s) || 0) + (r.ses || 0))); return m; };
+        const act = sumaPor(V.rows), diasAct = V.dias, totAct = [...act.values()].reduce((a, b) => a + b, 0), periodos = {};
+        [['mes', 'Mes pasado', -1], ['anio', 'Año pasado', -12]].forEach(([k, nombre, n]) => {
+            const ini = mueveMes(V.ini, n), fin = mueveMes(V.fin, n), rows = S.registros.filter(r => r.f >= ini && r.f <= fin && okC(r)), fechas = [...new Set(rows.map(r => r.f))];
+            const dias = fechas.length, esperados = diasEntre(ini, fin), cob = esperados > 0 ? dias / esperados : 0, evento = fechas.some(f => Seguimiento.eventoEn(f)), prev = sumaPor(rows);
+            const cmp = (ses, sesP) => {
+                if (cob < COBERTURA_MIN) return { estado: 'sinDato' };
+                const dia = ses / diasAct, diaP = sesP / dias;
+                if (sesP <= 0) return ses > 0 ? { estado: 'nueva', ses: sesP, dia: diaP } : { estado: 'sinDato' };
+                if (ses < S.config.minSesDia * diasAct || sesP < S.config.minSesDia * dias * 0.5) return { estado: 'poco', ses: sesP, dia: diaP };
+                const delta = (dia / diaP - 1) * 100;
+                return { estado: delta >= U ? 'gana' : delta <= -U ? 'pierde' : 'estable', ses: sesP, dia: diaP, delta, dSes: (dia - diaP) * diasAct };
+            };
+            periodos[k] = { nombre, ini, fin, dias, esperados, cob, evento, total: cmp(totAct, [...prev.values()].reduce((a, b) => a + b, 0)), porFuente: new Map([...new Set([...act.keys(), ...prev.keys()])].map(f => [f, cmp(act.get(f) || 0, prev.get(f) || 0)])) };
+        });
+        return { act: { ses: totAct, dias: diasAct, dia: totAct / diasAct }, ini: V.ini, fin: V.fin, periodos, de: f => ({ act: { ses: act.get(f) || 0, dia: (act.get(f) || 0) / diasAct }, mes: periodos.mes.porFuente.get(f), anio: periodos.anio.porFuente.get(f) }) };
+    }
     function perfilDe(g, uni) {
         const efic = (g.cr !== null && uni && uni.crU) ? g.cr / uni.crU : null;
         if (efic === null || !g.volumenOk) return { nombre: 'Poco volumen', color: 'slate', lectura: 'No llega al mínimo de sesiones para clasificarlo.', accion: '', efic };
@@ -1019,6 +1044,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const uni = (lista, ses, crU) => ({ n: Math.max(1, lista.length), ses, crU });
         const uF = uni(porFuente, total.t.ses, total.cr), uC = uni(porCampana, totalC.t.ses, totalC.cr), uD = uni(sinSub, total.t.ses, total.cr);
         // Pares del mismo tipo (Pagado con Pagado, Orgánico con Orgánico…), sin contarse a sí misma. Sin al menos un par con volumen y pedidos se usa el total del canal.
+        const sesComp = sesionesComparadas(V); porFuente.forEach(g => { g.sesComp = sesComp.de(g.fuente); });
         porFuente.forEach(g => {
             const tp = tipoFuente(g.fuente), pares = porFuente.filter(x => x !== g && x.volumenOk && tipoFuente(x.fuente) === tp);
             const sP = pares.reduce((a, x) => a + x.t.ses, 0), pP = pares.reduce((a, x) => a + x.t.ped, 0);
@@ -1111,7 +1137,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const perdTot = Math.max(0, pedBench - total.t.ped), tkTot = ticketDe(total, total), riesgoTot = (tkTot && perdTot >= 1) ? perdTot * tkTot.v : null;
         const sinEmbudo = total.t.car === 0 && total.t.chk === 0;
         const mezcla = efectoMezcla(V, total), pacing = pacingMes();
-        return { V, total, mezcla, pacing, pedBench, perdTot, tkTot, riesgoTot, sinEmbudo, matrizBrecha, alertasPorDim, oportunidadesPorDim, porFuente, porCampana, porTipo, porEtiqueta, totalC, mejorTipo, mejorCampana, revisarCampana, porDisp, pasos, pasosB, detPasos, fuga, alertas, bajaIntencion, pctBaja: div(sesBaja, total.t.ses) };
+        return { V, sesComp, total, mezcla, pacing, pedBench, perdTot, tkTot, riesgoTot, sinEmbudo, matrizBrecha, alertasPorDim, oportunidadesPorDim, porFuente, porCampana, porTipo, porEtiqueta, totalC, mejorTipo, mejorCampana, revisarCampana, porDisp, pasos, pasosB, detPasos, fuga, alertas, bajaIntencion, pctBaja: div(sesBaja, total.t.ses) };
     }
 
     // =====================================================================
@@ -1549,7 +1575,54 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <div class="min-w-0 space-y-2"><div class="text-xs font-extrabold uppercase text-slate-500">Dos números, dos preguntas</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente a su propio normal:</span> ${p >= 1 ? `<strong class="text-rose-700">≈ ${fmtN(p)} pedidos menos</strong>${(g.delta !== null && g.delta > -S.config.umbral) ? ' <span class="text-slate-500">(dentro del margen de alerta)</span>' : ''}` : '<strong>sin pérdida</strong>'}</div>
                 <div class="text-xs text-slate-700"><span class="text-slate-500">Frente al promedio de sus pares${uni.ref ? ' (' + uni.ref + ')' : ''}${pf && pf.nombre === 'Fuga de tráfico' ? '' : ' (referencia, no es pérdida)'}:</span> ${gap >= 1 ? (pf && pf.nombre === 'Fuga de tráfico' ? `<strong>≈ ${fmtN(gap)} pedidos que no llegan</strong>` : `<strong>≈ ${fmtN(gap)} pedidos de brecha</strong> <span class="text-slate-500">si convirtiera como el promedio; no cayó, solo convierte distinto a sus pares</span>`) : '<strong>en línea o por encima</strong>'}</div>
-                ${sinBoton ? '' : `<div>${botonAccion(tipoAccion, tituloAccion, plano)}</div>`}</div></div>`;
+                ${sinBoton ? '' : `<div>${botonAccion(tipoAccion, tituloAccion, plano)}</div>`}</div></div>` + bloqueSesiones(g);
+    }
+    // ---- Sesiones contra el mes pasado y el año pasado: chip, bloque del detalle de la fuente y resumen de arriba ----
+    function chipSes(c) {
+        if (!c || c.estado === 'sinDato') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold" title="El archivo no cubre ese periodo (menos de 90 % de sus días)">Sin dato</span>';
+        if (c.estado === 'poco') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold" title="Muy pocas sesiones en uno de los periodos para comparar">Poco volumen</span>';
+        if (c.estado === 'nueva') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Nueva: no tenía sesiones</span>';
+        const t = `${c.delta >= 0 ? '+' : '−'}${Math.abs(c.delta).toFixed(1)} %`;
+        if (c.estado === 'gana') return `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold num-tabular">▲ Gana ${t}</span>`;
+        if (c.estado === 'pierde') return `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold num-tabular">▼ Pierde ${t}</span>`;
+        return `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold num-tabular">= Estable ${t}</span>`;
+    }
+    function bloqueSesiones(g) {
+        const sc = g.sesComp, P = S._sesPer; if (!sc || !P) return '';
+        const fila = k => {
+            const c = sc[k], per = P[k], ok = c && c.ses !== undefined, rango = `${fechaCorta(per.ini)} – ${fechaCorta(per.fin)}`;
+            return `<tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">${per.nombre} <span class="text-slate-500 whitespace-nowrap">· ${rango}</span>${per.evento ? ' <span class="text-amber-700" title="Ese periodo incluye días de evento (Hot Sale, Buen Fin…) y puede distorsionar la comparación">· con evento</span>' : ''}</td>
+                <td class="py-1.5 text-right num-tabular">${ok ? fmtN(c.ses) : '—'}</td><td class="py-1.5 text-right num-tabular text-slate-500">${ok ? fmtN(c.dia) : '—'}</td>
+                <td class="py-1.5 text-right num-tabular font-bold ${ok && c.dSes !== undefined ? (c.dSes >= 0 ? 'text-emerald-700' : 'text-rose-700') : 'text-slate-400'}">${ok && c.dSes !== undefined ? (c.dSes >= 0 ? '+' : '−') + fmtN(Math.abs(c.dSes)) : '—'}</td><td class="py-1.5 text-right">${chipSes(c)}</td></tr>`;
+        };
+        const mes = sc.mes, anio = sc.anio, lee = [];
+        if (mes && (mes.estado === 'gana' || mes.estado === 'pierde') && anio && (anio.estado === 'gana' || anio.estado === 'pierde')) {
+            if (mes.estado === 'gana' && anio.estado === 'pierde') lee.push('Crece contra el mes pasado pero sigue por debajo del año pasado.');
+            else if (mes.estado === 'pierde' && anio.estado === 'gana') lee.push('Cae contra el mes pasado aunque está por encima del año pasado.');
+            else lee.push(mes.estado === 'gana' ? 'Gana sesiones contra el mes pasado y el año pasado.' : 'Pierde sesiones contra el mes pasado y el año pasado.');
+        } else if (mes && (mes.estado === 'gana' || mes.estado === 'pierde')) lee.push(`${mes.estado === 'gana' ? 'Gana' : 'Pierde'} sesiones contra el mes pasado; no hay dato comparable del año pasado.`);
+        else if (anio && (anio.estado === 'gana' || anio.estado === 'pierde')) lee.push(`${anio.estado === 'gana' ? 'Gana' : 'Pierde'} sesiones contra el año pasado; no hay dato comparable del mes pasado.`);
+        if (g.delta !== null && g.delta >= S.config.umbral && ((mes && mes.estado === 'pierde') || (anio && anio.estado === 'pierde'))) lee.push('Su CR mejora, así que lo que se pierde es tráfico, no conversión.');
+        return `<div class="px-4 pb-4 bg-slate-50/80" data-sesiones="${esc(g.fuente || '')}"><div class="text-xs font-extrabold uppercase text-slate-500 mb-1">Sesiones · mismos días de la ventana, por día</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-500"><tr><th class="text-left font-semibold">Periodo</th><th class="text-right font-semibold">Sesiones</th><th class="text-right font-semibold">Por día</th><th class="text-right font-semibold" title="Sesiones de diferencia contra los mismos días de este periodo">Diferencia</th><th class="text-right font-semibold">Lectura</th></tr></thead><tbody>
+            <tr><td class="py-1.5 pr-2 text-slate-700">Hoy <span class="text-slate-500 whitespace-nowrap">· ${fechaCorta(S._sesPer.ini)} – ${fechaCorta(S._sesPer.fin)}</span></td><td class="py-1.5 text-right num-tabular font-bold">${fmtN(sc.act.ses)}</td><td class="py-1.5 text-right num-tabular text-slate-500">${fmtN(sc.act.dia)}</td><td></td><td></td></tr>
+            ${fila('mes')}${fila('anio')}</tbody></table></div>${lee.length ? `<p class="mt-1.5 text-xs text-slate-700">${lee.join(' ')}</p>` : ''}</div>`;
+    }
+    function resumenSesiones(A) {
+        const SC = A.sesComp; if (!SC) return '';
+        const lin = (k, nombre) => {
+            const P = SC.periodos[k], t = P.total; if (!t || t.estado === 'sinDato') return `<div class="text-xs text-slate-500"><strong class="text-slate-700">${nombre}:</strong> sin dato (el archivo no cubre ${fechaCorta(P.ini)} – ${fechaCorta(P.fin)}).</div>`;
+            const fs = A.porFuente.map((g, i) => ({ g, i, c: g.sesComp && g.sesComp[k] })).filter(x => x.c && (x.c.estado === 'gana' || x.c.estado === 'pierde'));
+            const pierden = fs.filter(x => x.c.estado === 'pierde').sort((a, b) => a.c.dSes - b.c.dSes), ganan = fs.filter(x => x.c.estado === 'gana');
+            const top = pierden.slice(0, 3).map(x => `<button type="button" onclick="irAFuente(${x.i})" class="underline decoration-dotted font-bold text-rose-800 hover:text-rose-900 break-words text-left">${esc(x.g.fuente)}</button> <span class="num-tabular">(−${fmtN(Math.abs(x.c.dSes))})</span>`).join(', ');
+            const tot = t.delta === undefined ? '' : `Total del canal: ${chipSes(t)} `;
+            return `<div class="text-xs text-slate-700"><strong>${nombre}</strong> (${fechaCorta(P.ini)} – ${fechaCorta(P.fin)}${P.evento ? ', con días de evento' : ''}): ${tot}· <strong class="text-rose-700">${pierden.length}</strong> fuente${pierden.length === 1 ? '' : 's'} pierde${pierden.length === 1 ? '' : 'n'} · <strong class="text-emerald-700">${ganan.length}</strong> gana${ganan.length === 1 ? '' : 'n'}${top ? ` · las que más sesiones pierden: ${top}` : ''}</div>`;
+        };
+        return `<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5" data-resumen-sesiones="1"><h3 class="text-sm font-extrabold text-slate-900">Sesiones contra el mes pasado y el año pasado</h3>
+            <p class="text-xs text-slate-500">Mismos días de la ventana, comparados por día. Menos de ${S.config.umbral} % se considera estable. Clic en una fuente para abrir su detalle.</p>${lin('mes', 'Mes pasado')}${lin('anio', 'Año pasado')}</div>`;
+    }
+    function irAFuente(i) {
+        fijarDetalle('fuentes', i, true); const f = document.getElementById(`fila-fuentes-${i}`); if (f) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
     // Las alertas y oportunidades de una fila viven dentro de su detalle (antes eran un panel aparte que repetía las mismas filas).
     function alertasDe(arr, op, titulo) { return [...arr.filter(a => a.titulo === titulo), ...op.filter(a => a.titulo === titulo).map(a => Object.assign({}, a, { oportunidad: true }))]; }
@@ -1631,6 +1704,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         const grupos = [...agrupar(A.V.rows, r => grupoFuente(r.s))].map(([g, rows]) => ({ g, t: sumar(rows) })).sort((a, b) => b.t.ses - a.t.ses);
         const tarjetasG = grupos.map(x => `<div class="rounded-2xl bg-white border border-slate-200 p-3"><div class="text-xs font-bold uppercase text-slate-500">${x.g}</div><div class="text-lg font-extrabold num-tabular">${fmtN(x.t.ses)}</div><div class="text-xs text-slate-500">${fmtP(div(x.t.ses, A.total.t.ses), 1)} del tráfico · CR ${fmtP(crDe(x.t))}</div></div>`).join('');
         const alertasF = new Set(A.alertasPorDim.Fuente.filter(x => x.sev !== 'aviso').map(x => x.titulo)), enTablaF = new Set(A.porFuente.map(f => f.fuente));
+        S._sesPer = A.sesComp ? Object.assign({ ini: A.sesComp.ini, fin: A.sesComp.fin }, A.sesComp.periodos) : null;
         const tablaF = tablaCompacta({ id: 'fuentes', titulo: 'Perfil de las fuentes de tráfico', col1: 'Fuente / medio', items: A.porFuente, uni: { crU: A.total.cr }, tipoAccion: 'Fuente',
             nota: 'El Perfil combina cuánto pesa la fuente en el tráfico con su Eficiencia (CR de la fuente ÷ CR promedio de las fuentes) y dice qué hacer. Clic en una fila para ver su detalle y, si la tiene, su alerta con la causa raíz y qué revisar; la marca roja de la izquierda indica que tiene una alerta.',
             derecha: `${fmtP(A.pctBaja, 1)} de las sesiones vienen de fuentes que convierten menos de la mitad que el promedio`, derechaClase: A.pctBaja > 20 ? 'text-rose-700' : 'text-slate-600',
@@ -1639,6 +1713,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
             <p class="text-xs text-slate-500">${textoVentana(A.V)} · Canal: <strong>${ETIQ_CANAL[S.canal]}</strong></p>
             ${notaMezcla(A)}
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">${tarjetasG}</div>
+            ${resumenSesiones(A)}
             ${tablaF}
             ${alertasHuerfanas(A.alertasPorDim.Fuente, A.oportunidadesPorDim.Fuente, enTablaF, '')}`;
     }
