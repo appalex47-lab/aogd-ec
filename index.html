@@ -70,7 +70,7 @@
             body { background: #fff !important; }
             .workspace-panel { display: block !important; margin-bottom: 2rem !important; }
             .accordion-body { display: block !important; }
-            #view-gerente, #view-analista { display: block !important; }
+            #view-centro, #view-gerente, #view-analista { display: block !important; }
         }
 
 /* Contraste AA en textos secundarios y botones de acento */
@@ -80,7 +80,7 @@
 #view-analista .bg-teal-600:hover{background-color:#115e59!important}
     
 /* ===== Diseño visual del Gerente: mismo diseño que el Analista, con acento índigo; solo presentación ===== */
-#view-gerente,#view-analista{background:var(--ds-bg)}
+#view-centro,#view-gerente,#view-analista{background:var(--ds-bg)}.nav-hijo{padding-left:var(--ds-s-6)}.nav-grupo{justify-content:space-between}.nav-grupo .nav-chev{transition:transform .15s}.nav-grupo.is-open .nav-chev{transform:rotate(90deg)}.nav-pie-item{font-size:var(--ds-t-sm);color:var(--ds-mut)}#nav-pie{border-top:1px solid var(--ds-line);padding-top:var(--ds-s-2)}@media (max-width:820px){.nav-hijo{padding-left:inherit}#nav-pie{margin-top:0!important;border-top:0;padding-top:0}}
 #view-gerente [class*="text-[9px]"],#view-gerente [class*="text-[10px]"],#view-gerente [class*="text-[11px]"],#subnav-gerente [class*="text-[9px]"],#subnav-gerente [class*="text-[10px]"],#subnav-gerente [class*="text-[11px]"]{font-size:12px!important}
 #view-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
 /* Contraste AA, objetivos táctiles y texto secundario */
@@ -106,35 +106,32 @@
     <!-- ==================== MARCO DEL PORTAL: BARRA LATERAL (sistema de diseño) ==================== -->
     <div class="ds-app flex-1">
     <header id="app-nav" class="ds-side ds-root no-print">
-        <button type="button" onclick="switchRoleView('gerente'); setManagerTab('centro');" aria-label="Inicio FESA E-commerce" class="ds-brand"><span class="ds-brand-mark">AO</span><span>FESA · E-commerce</span></button>
-        <div class="ds-navgrp">ROL</div>
-        <nav class="ds-nav" id="role-nav" aria-label="Seleccionar vista de rol">
-            <button type="button" onclick="switchRoleView('gerente')" id="role-tab-gerente" class="ds-nav-item is-on" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Gerente</span></button>
-            <button type="button" onclick="switchRoleView('analista')" id="role-tab-analista" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg><span>Analista</span></button>
-            <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
+        <button type="button" onclick="switchRoleView('centro')" aria-label="Inicio FESA E-commerce" class="ds-brand"><span class="ds-brand-mark">AO</span><span>FESA · E-commerce</span></button>
+        <nav class="ds-nav" id="role-nav" aria-label="Menú principal">
+            <button type="button" onclick="switchRoleView('centro')" id="role-tab-centro" class="ds-nav-item is-on" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg><span>Centro de Dirección</span></button>
             <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
-            <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
-            <button type="button" onclick="switchRoleView('perfiles')" id="role-tab-perfiles" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles del equipo</span></button>
+            <button type="button" onclick="switchRoleView('perfiles')" id="role-tab-perfiles" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles</span></button>
+            <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
         </nav>
-        <div class="ds-navgrp" id="nav-grp">GERENTE</div>
-        <nav id="subnav-gerente" class="ds-nav" aria-label="Módulos del Gerente">
-            <button type="button" onclick="setManagerTab('centro')" id="mgr-tab-centro" class="mgr-tab-btn ds-nav-item is-on" aria-current="page"><span>Centro de Dirección</span></button>
-            <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="mgr-tab-btn ds-nav-item"><span>Estrategia y pilares</span></button>
-            <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="mgr-tab-btn ds-nav-item"><span>Hub, gobernanza y equipo</span></button>
-            <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="mgr-tab-btn ds-nav-item"><span>Operación, cadencia y crisis</span></button>
-            <button type="button" onclick="setManagerTab('procesos')" id="mgr-tab-procesos" class="mgr-tab-btn ds-nav-item"><span>Procesos y políticas</span><span class="ds-nav-count">9</span></button>
-            <button type="button" onclick="setManagerTab('kpis')" id="mgr-tab-kpis" class="mgr-tab-btn ds-nav-item"><span>KPIs, éxito y glosario</span></button>
-        </nav>
-        <nav id="subnav-analista" class="ds-nav hidden" aria-label="Módulos del Analista">
-            <button type="button" onclick="setAnalystTab('pilares')" id="an-tab-pilares" class="an-tab-btn ds-nav-item is-on" aria-current="page"><span>Enfoque y áreas de acción</span></button>
-            <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="an-tab-btn ds-nav-item"><span>Ecosistema de herramientas</span></button>
-            <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="an-tab-btn ds-nav-item"><span>Agenda y cadencias</span></button>
-            <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="an-tab-btn ds-nav-item"><span>Carga y capacidad</span></button>
-        </nav>
+        <div class="ds-navgrp" id="nav-grp" style="display:none"></div>
         <nav id="subnav-perfiles" class="ds-nav hidden" aria-label="Perfiles del equipo">
-            <button type="button" onclick="setPerfil('inicio')" id="perf-tab-inicio" class="perf-tab-btn ds-nav-item is-on" aria-current="page"><span>Inicio</span></button>
-            <button type="button" onclick="setPerfil('gerente')" id="perf-tab-gerente" class="perf-tab-btn ds-nav-item"><span>Gerente</span></button>
-            <button type="button" onclick="setPerfil('analista')" id="perf-tab-analista" class="perf-tab-btn ds-nav-item"><span>Analista</span></button>
+            <button type="button" onclick="abrirPerfil('gerente')" id="perf-grp-gerente" class="ds-nav-item nav-grupo"><span>Gerente</span><span class="nav-chev" aria-hidden="true">›</span></button>
+            <div id="nav-hijos-gerente" class="hidden">
+            <button type="button" onclick="setPerfil('gerente')" id="perf-tab-gerente" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
+            <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Estrategia y pilares</span></button>
+            <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Hub, gobernanza y equipo</span></button>
+            <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Operación, cadencia y crisis</span></button>
+            <button type="button" onclick="setManagerTab('procesos')" id="mgr-tab-procesos" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Procesos y políticas</span><span class="ds-nav-count">9</span></button>
+            <button type="button" onclick="setManagerTab('kpis')" id="mgr-tab-kpis" class="nav-hijo mgr-tab-btn ds-nav-item"><span>KPIs, éxito y glosario</span></button>
+            </div>
+            <button type="button" onclick="abrirPerfil('analista')" id="perf-grp-analista" class="ds-nav-item nav-grupo"><span>Analista</span><span class="nav-chev" aria-hidden="true">›</span></button>
+            <div id="nav-hijos-analista" class="hidden">
+            <button type="button" onclick="setPerfil('analista')" id="perf-tab-analista" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
+            <button type="button" onclick="setAnalystTab('pilares')" id="an-tab-pilares" class="nav-hijo an-tab-btn ds-nav-item"><span>Enfoque y áreas de acción</span></button>
+            <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="nav-hijo an-tab-btn ds-nav-item"><span>Ecosistema de herramientas</span></button>
+            <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="nav-hijo an-tab-btn ds-nav-item"><span>Agenda y cadencias</span></button>
+            <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="nav-hijo an-tab-btn ds-nav-item"><span>Carga y capacidad</span></button>
+            </div>
             <button type="button" onclick="setPerfil('procesos')" id="perf-tab-procesos" class="perf-tab-btn ds-nav-item"><span>Procesos y flujos</span></button>
             <button type="button" onclick="setPerfil('tableros')" id="perf-tab-tableros" class="perf-tab-btn ds-nav-item"><span>Tableros y herramientas</span></button>
             <button type="button" onclick="setPerfil('documentacion')" id="perf-tab-documentacion" class="perf-tab-btn ds-nav-item"><span>Documentación</span></button>
@@ -149,6 +146,9 @@
             <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn ds-nav-item"><span>Acciones</span></button>
             <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn ds-nav-item"><span>Guía de uso</span></button>
         </nav>
+        <nav class="ds-nav" id="nav-pie" aria-label="Ayuda" style="margin-top:auto">
+            <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item nav-pie-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
+        </nav>
     </header>
 
     <div class="min-w-0 flex flex-col">
@@ -158,15 +158,17 @@
         <!-- ========================================================================= -->
         <!-- VISTA 1: GERENTE DE E-COMMERCE Y CANALES DIGITALES                        -->
         <!-- ========================================================================= -->
-        <main id="view-gerente">
-
-            <!-- ==================== MÓDULO G1: ESTRATEGIA, BENTO HERO Y 4 PILARES ==================== -->
-            <!-- ==================== CENTRO DE DIRECCIÓN COMERCIAL (lee lo que ya publican las herramientas) ==================== -->
-            <section id="mgr-panel-centro" class="workspace-panel fade-in">
+        <!-- ==================== CENTRO DE DIRECCIÓN COMERCIAL: pantalla de inicio del portal (lee lo que ya publican las herramientas) ==================== -->
+        <main id="view-centro">
+            <section id="centro-panel" class="fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)" id="centro-raiz"></div>
             </section>
+        </main>
 
-            <section id="mgr-panel-estrategia" class="workspace-panel hidden fade-in">
+        <main id="view-gerente" class="hidden">
+
+            <!-- ==================== MÓDULO G1: ESTRATEGIA, BENTO HERO Y 4 PILARES ==================== -->
+            <section id="mgr-panel-estrategia" class="workspace-panel fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)">
 
                     <!-- Encabezado de la Gerencia -->
@@ -870,8 +872,8 @@
     <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
     <script>
         // ==================== ESTADO GLOBAL DEL WORKSPACE ====================
-        let activeRole = 'gerente';
-        let activeManagerTab = 'centro';
+        let activeRole = 'centro';
+        let activeManagerTab = 'estrategia';
         let activeAnalystTab = 'pilares';
         let allPilarsExpanded = false;
 
@@ -882,30 +884,45 @@
         let currentDocsFilter = 'all';
 
         // ==================== NAVEGACIÓN PRINCIPAL POR ROLES Y PESTAÑAS ====================
+        // Menú principal: Centro de Dirección (inicio), Hoy, Perfiles y Herramientas. Gerente y Analista viven dentro de Perfiles:
+        // siguen siendo vistas propias (view-gerente, view-analista), pero el menú las muestra como parte de Perfiles.
+        const MENU_DE = { centro: 'centro', hoy: 'hoy', perfiles: 'perfiles', gerente: 'perfiles', analista: 'perfiles', herramientas: 'herramientas' };
         function switchRoleView(role) {
             activeRole = role;
-            const subnav = { gerente: 'subnav-gerente', analista: 'subnav-analista', herramientas: 'subnav-herramientas', perfiles: 'subnav-perfiles', hoy: null };
-            const grupos = { gerente: 'GERENTE', analista: 'ANALISTA', herramientas: 'HERRAMIENTAS', perfiles: 'PERFILES', hoy: '' };
-            Object.keys(subnav).forEach(r => {
-                const active = r === role;
-                document.getElementById('view-' + r).classList.toggle('hidden', !active);
-                const sub = subnav[r] ? document.getElementById(subnav[r]) : null;
-                if (sub) sub.classList.toggle('hidden', !active);
-                const d = document.getElementById('role-tab-' + r);
-                if (d) { d.classList.toggle('is-on', active); if (active) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current'); }
+            const subnav = { perfiles: 'subnav-perfiles', gerente: 'subnav-perfiles', analista: 'subnav-perfiles', herramientas: 'subnav-herramientas' };
+            const grupos = { perfiles: 'PERFILES', gerente: 'PERFILES', analista: 'PERFILES', herramientas: 'HERRAMIENTAS' };
+            Object.keys(MENU_DE).forEach(r => { const v = document.getElementById('view-' + r); if (v) v.classList.toggle('hidden', r !== role); });
+            ['subnav-perfiles', 'subnav-herramientas'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', subnav[role] !== id); });
+            ['centro', 'hoy', 'perfiles', 'herramientas'].forEach(m => {
+                const d = document.getElementById('role-tab-' + m), on = MENU_DE[role] === m;
+                if (d) { d.classList.toggle('is-on', on); if (on) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current'); }
             });
             const g = document.getElementById('nav-grp'); if (g) { g.textContent = grupos[role] || ''; g.style.display = grupos[role] ? '' : 'none'; }
-            // Carga diferida de la herramienta activa (solo la primera vez que se abre)
+            // Carga diferida de la vista activa (solo la primera vez que se abre)
             if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);
-            if (role === 'perfiles') setPerfil(window.perfilActivo || 'inicio');
+            if (role === 'perfiles') setPerfil(window.perfilActivo || 'gerente');
+            if (role === 'gerente') { marcarPestana('perf-tab-btn', '-'); marcarPestana('mgr-tab-btn', 'mgr-tab-' + activeManagerTab); }
+            if (role === 'analista') { marcarPestana('perf-tab-btn', '-'); marcarPestana('an-tab-btn', 'an-tab-' + activeAnalystTab); }
+            if (role === 'perfiles') { marcarPestana('mgr-tab-btn', '-'); marcarPestana('an-tab-btn', '-'); }
             if (role === 'hoy') { renderHoy(); if (hoyAcc.estado === 'sin-cargar') hoyAccionesCargar(); }
-            if (role === 'gerente' && activeManagerTab === 'centro') centroAbrir();
+            if (role === 'centro') centroAbrir();
+            pintarNavPerfiles();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        // En Perfiles solo se despliega el grupo (Gerente o Analista) que está abierto.
+        function pintarNavPerfiles() {
+            const grupo = activeRole === 'gerente' ? 'gerente' : activeRole === 'analista' ? 'analista' : (activeRole === 'perfiles' && ['gerente', 'analista'].includes(window.perfilActivo)) ? window.perfilActivo : null;
+            ['gerente', 'analista'].forEach(k => {
+                const h = document.getElementById('nav-hijos-' + k), b = document.getElementById('perf-grp-' + k);
+                if (h) h.classList.toggle('hidden', grupo !== k); if (b) { b.setAttribute('aria-expanded', String(grupo === k)); b.classList.toggle('is-open', grupo === k); }
+            });
+        }
+        function abrirPerfil(k) { window.perfilActivo = k; switchRoleView('perfiles'); }
         // Perfiles del equipo: se pintan en esta misma página (perfiles/portal.js lee los arreglos de este archivo).
         function setPerfil(sec) {
             window.perfilActivo = sec; marcarPestana('perf-tab-btn', 'perf-tab-' + sec);
             if (window.perfilesNativo) window.perfilesNativo(sec);
+            if (typeof pintarNavPerfiles === 'function') pintarNavPerfiles();
             window.scrollTo({ top: 0 });
         }
         // Elemento activo de una barra de pestañas: clase de selección + aria-current
@@ -964,13 +981,13 @@
         window.addEventListener('resize', ajustarMarco);
 
         function setManagerTab(tabId) {
+            if (tabId === 'centro') { switchRoleView('centro'); return; }   // el Centro ya no es una pestaña del Gerente: es el inicio
             activeManagerTab = tabId;
             document.querySelectorAll('#view-gerente .workspace-panel').forEach(p => p.classList.add('hidden'));
             const panel = document.getElementById(`mgr-panel-${tabId}`);
             if (panel) panel.classList.remove('hidden');
 
             marcarPestana('mgr-tab-btn', `mgr-tab-${tabId}`);
-            if (tabId === 'centro') centroAbrir();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -6447,8 +6464,8 @@
             renderAnalystTasks();
             selectEcosystemTool(0);
             renderHoy();
-            // El portal abre en la portada de Perfiles del equipo; «Hoy» queda a un clic en la barra lateral.
-            switchRoleView('perfiles');
+            // El portal abre en el Centro de Dirección; «Hoy» es la segunda opción del menú.
+            switchRoleView('centro');
             irDesdeHash();
         });
         // Enlaces profundos del portal: #ir=gerente/hub, analista/agenda, herramientas/trafico, perfiles/gerente, hoy.
@@ -6458,7 +6475,8 @@
                 if (m[1] === 'gerente') { switchRoleView('gerente'); if (m[2]) setManagerTab(m[2]); }
                 else if (m[1] === 'analista') { switchRoleView('analista'); if (m[2]) setAnalystTab(m[2]); }
                 else if (m[1] === 'herramientas') { switchRoleView('herramientas'); if (m[2]) setHerramienta(m[2]); }
-                else if (m[1] === 'perfiles') { window.perfilActivo = m[2] || 'inicio'; switchRoleView('perfiles'); }
+                else if (m[1] === 'perfiles') { window.perfilActivo = m[2] || 'gerente'; switchRoleView('perfiles'); }
+                else if (m[1] === 'centro') switchRoleView('centro');
                 else if (m[1] === 'hoy') switchRoleView('hoy');
             } catch (e) { console.warn('No se pudo abrir el enlace', e); }
         }
