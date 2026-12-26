@@ -340,6 +340,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **CSV:** conserva las columnas anteriores y agrega productos en prioridad media, piezas por cubrir y tendencia.
 - No dice si hay una marca sustituta: sin existencias ni ventas de las otras marcas no se puede saber. Prueba: `demanda-sustancia.js`.
 
+### Demanda · Resumen, Canales propios y Alertas tempranas homologados
+
+- **Misma apertura:** las tres vistas empiezan con la misma frase de lectura (qué canales están fuera de rango, sobre qué fuente y el cierre contra el plan).
+- **Gráfica una sola vez:** la demanda diaria contra lo esperado vive en «Resumen»; «Canales propios» ya no la repite.
+- **Alertas sin duplicar:** el detalle y «Registrar acción» viven solo en «Alertas tempranas». «Resumen» muestra una línea por alerta con enlace a esa pestaña.
+- **Mismas etiquetas:** Real, Esperado, Variación, Umbral, Vs. plan, Valor vs. esperado y Estado, en tarjetas y tabla; «Cierre del mes: X % del plan» en la tarjeta. El piso de alerta se llama «Umbral mínimo de alerta (piso)».
+- No cambia ninguna fórmula. Prueba: `demanda-homologada.js`. Pendiente: sección de SEO.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
