@@ -321,6 +321,16 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Los ids se conservaron (`hoy-asesor`, `hoy-detalle`, `hoy-resumen`); ahora viven dentro de `#centro-raiz`.
 - Menú: el botón «Perfiles» vuelve a abrir el perfil de Gerente o Analista (no se queda en Procesos o Documentación), y las pestañas de trabajo (Estrategia, Hub, etc.) abren su vista aunque se pulsen desde Perfiles.
 
+### Demanda · negados: la prioridad dice qué hacer con Abasto
+
+- **Alta = pedir abasto:** el producto se repite (semanas negado ≥ el umbral de «frecuente») y las piezas por semana a cubrir llegan al mínimo.
+- **Media = avisar, sin reforzar inventario:** el problema ocurre (se repite o hay interés en alza) pero las piezas por cubrir no llegan al mínimo.
+- **Baja = sin refuerzo.**
+- El mínimo es «Piezas por semana mínimas para pedir abasto» (10 por omisión), en Configuración. Antes la prioridad sumaba puntos (constancia, monto, interés) y un producto de 3 piezas por semana podía quedar «Alta»; el puntaje se conserva solo para ordenar dentro de cada prioridad.
+- «Pedido por sucursal (CSV)» y el seguimiento de pedidos consideran solo la prioridad alta.
+- La pestaña «Alertas y acciones» pasa a «Acciones» y ya no repite las alertas: viven en «Alertas tempranas» (y en el Resumen), y desde cada una se registra una acción.
+- Prueba: `demanda-negados-prioridad.js`. Pendiente: revisión por sustancia activa, sección de SEO y homologar Resumen y Canales propios.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

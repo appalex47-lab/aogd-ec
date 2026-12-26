@@ -1,0 +1,42 @@
+// Demanda · negados: la prioridad dice qué hacer con Abasto. Alta = pedir (se repite y hay piezas por cubrir), Media = avisar sin reforzar, Baja = sin refuerzo.
+const RAIZ = require('path').resolve(__dirname, '../../../..');
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(), T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : (x ?? '')); };
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.route(/^https?:\/\/(?!file)/, r => r.abort());
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.tailwind = {}; });
+  await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => {
+    const o = {}; entrarDemo(); S.corte = S.corte || hoyISO(); S.ventasSem = {}; S.prod = [];
+    // un renglón por semana (las últimas), en la misma sucursal; piezas = pz
+    const prod = (sku, semanas, pz, suc) => { for (let w = SEMANAS - semanas; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc || 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: '' }); };
+    S.neg = [];
+    prod('ALTA1', 10, 20);            // se repite 10/12 y 20 pzs/sem
+    prod('MEDIA1', 10, 3);            // se repite pero solo 3 pzs/sem (el caso de las «3 piezas»)
+    prod('BAJA1', 2, 50);             // pocas semanas aunque sean muchas piezas
+    prod('LIMITE', 10, 10);           // justo en el mínimo (10)
+    prod('JUSTO-', 10, 9);            // un paso abajo
+    const L = serieNegados(), g = s => L.find(x => x.sku === s);
+    o.alta = g('ALTA1').pri === 'a' && g('ALTA1').aCubrir === 20;
+    o.tresPiezas = g('MEDIA1').pri === 'm' && g('MEDIA1').aCubrir === 3;
+    o.pocasSemanas = g('BAJA1').pri === 'b' && g('BAJA1').sem === 2;
+    o.limite = g('LIMITE').pri === 'a' && g('JUSTO-').pri === 'm';
+    o.razones = razonPri(g('ALTA1')).length === 3 && razonPri(g('ALTA1'))[1][1] === 1 && razonPri(g('MEDIA1'))[1][1] === 0 && /solo 3 pzs\/sem por cubrir/.test(razonCorta(g('MEDIA1'))) && /Se repite/.test(razonCorta(g('ALTA1')));
+    // el mínimo es configurable
+    semAb().pzMin = 3; const L2 = serieNegados(); o.config = L2.find(x => x.sku === 'MEDIA1').pri === 'a' && L2.find(x => x.sku === 'JUSTO-').pri === 'a'; semAb().pzMin = 10;
+    // orden: altas, medias, bajas
+    o.orden = L.map(x => 'amb'.indexOf(x.pri)).every((v, i, A) => !i || A[i - 1] <= v);
+    // pantalla
+    S.vista = 'negados'; S._negLista = null; renderTodo(); const t = document.getElementById('panel-negados').innerText;
+    o.grupos = /Prioridad alta · pedir abasto · 2 productos/.test(t) && /Prioridad media · avisar, sin reforzar · 2 productos/.test(t) && /Avisar a Abasto y Planeación, sin pedir refuerzo/i.test(t) && /Avisar a Abasto y Planeación: 2 productos/.test(t) && /sin reforzar inventario/.test(t);
+    o.pedidoSoloAlta = (() => { let csv = ''; const o0 = window.bajarCSV; window.bajarCSV = (n, f) => { csv = JSON.stringify(f); }; try { pedidoSucursalCSV(); } catch (e) { } window.bajarCSV = o0; return /ALTA1/.test(csv) && /LIMITE/.test(csv) && !/MEDIA1/.test(csv) && !/BAJA1/.test(csv); })();
+    // Acciones: ya no repite las alertas
+    S.vista = 'acciones'; renderTodo(); const ta = document.getElementById('panel-acciones').innerText;
+    o.accionesSinAlertas = /Compromisos de Demanda/.test(ta) && /«Alertas tempranas»/.test(ta) && !document.querySelector('#panel-acciones [data-alerta], #panel-acciones .tarjeta-alerta') && /Nueva acción/.test(ta);
+    o.nombreTab = [...document.querySelectorAll('#tabs-vista button')].map(x => x.textContent.trim()).includes('Acciones') && ![...document.querySelectorAll('#tabs-vista button')].some(x => /Alertas y acciones/.test(x.textContent));
+    return o;
+  });
+  Object.entries(r).forEach(([k, v]) => ok(k, v === true, v));
+  ok('sin errores de página', !errs.length, errs.join('|'));
+  await b.close(); process.exit(T.every(Boolean) ? 0 : 1);
+})();
