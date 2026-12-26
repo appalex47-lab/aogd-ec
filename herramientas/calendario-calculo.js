@@ -156,6 +156,22 @@
         return R;
     }
 
-    const API = { indices, productosTemporada, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+
+    /* Hallazgos para «Hoy»: salen de las alertas que el calendario ya calcula contra el plan. Sin plan cargado no se marcan picos como «sin plan»:
+       se dice que no se puede saber. Máximo 4 renglones y hasta 2 de contexto («vigilar»). */
+    function hallazgosHoy(alertas, nPlan, href) {
+        const A = Array.isArray(alertas) ? alertas : [], h = href || 'herramientas/Calendario.html#vista=', out = [];
+        const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b), mes = ym => MESES[+ym.slice(5, 7) - 1];
+        if (!(nPlan > 0)) return [{ tipo: 'vigilar', pri: 'vigilar', rol: ['g', 'a'], t: 'Calendario: sin plan cargado', x: 'Sin plan no se puede saber si los picos de venta están cubiertos.', por: [], href: h + 'plan' }];
+        const picos = A.filter(a => a.tipo === 'pico-sin-plan'), urg = picos.filter(a => a.urgente), calma = picos.filter(a => !a.urgente);
+        urg.slice(0, 2).forEach(a => out.push({ tipo: 'semana', pri: 'alta', rol: ['g', 'a'], t: `Pico sin plan: ${a.categoria} en ${mes(a.ym)}`, x: `${a.texto} Ya estamos dentro de las ${LEAD_SEMANAS} semanas de preparación (desde ${a.inicio.slice(8, 10)}/${a.inicio.slice(5, 7)}).`,
+            por: [['Mes', mes(a.ym), 'neutro'], ['Índice del mes', a.idx.toFixed(2) + '×', 'neutro'], ['Confianza', String(a.confianza || 'sin dato'), 'neutro']], causa: 'pico de venta próximo sin acción en el plan', href: h + 'mes' }));
+        const valle = A.find(a => a.tipo === 'plan-en-valle'); if (valle) out.push({ tipo: 'semana', pri: 'media', rol: ['g', 'a'], t: `Plan en el mes más flojo: ${valle.categoria}`, x: valle.texto, por: [['Mes', mes(valle.ym), 'neutro'], ['Índice del mes', valle.idx.toFixed(2) + '×', 'neutro']], causa: 'acción planeada en el mes más flojo', href: h + 'plan' });
+        const tras = A.find(a => a.tipo === 'traslape'); if (tras) out.push({ tipo: 'semana', pri: 'media', rol: ['g', 'a'], t: `Acciones del plan que se traslapan${tras.categoria ? ': ' + tras.categoria : ''}`, x: tras.texto, por: [], causa: 'dos acciones del mismo producto o categoría al mismo tiempo', href: h + 'plan' });
+        if (calma.length) out.push({ tipo: 'vigilar', pri: 'vigilar', rol: ['g', 'a'], t: `Calendario: ${pl(calma.length, 'pico próximo sin plan', 'picos próximos sin plan')}`, x: `Hay tiempo para prepararlos: ${calma.slice(0, 3).map(a => `${a.categoria} (${mes(a.ym)})`).join(', ')}${calma.length > 3 ? ' y más' : ''}. Es una referencia, no una urgencia.`, por: [], href: h + 'mes' });
+        return out;
+    }
+
+    const API = { hallazgosHoy, indices, productosTemporada, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

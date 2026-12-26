@@ -10,8 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612262014"></script>
-    <script src="calendario-calculo.js?v=202612262014"></script>
+    <script src="ofertas-calculo.js?v=202612262048"></script>
+    <script src="calendario-calculo.js?v=202612262048"></script>
+    <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -482,6 +483,18 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         if (NUBE.activo && !S.temp) cargarDatos();
     }
 
+    // ---- Resumen para «Hoy»: picos sin plan, plan en mes flojo y traslapes, con la misma metodología que las demás herramientas ----
+    const PUB = { t: null, ultima: '', en: 0, fallo: false };
+    async function publicarParaHoy() {
+        try {
+            if (PUB.fallo || !window.PublicarResumen || S.demo || !NUBE.activo || !NUBE.client || !S.temp || !S.ind || !S.ind.length) return;
+            const items = CC.hallazgosHoy(S.alertas, planActivo().length); const firma = JSON.stringify(items);
+            if (firma === PUB.ultima && Date.now() - PUB.en < 6 * 3600e3) return;
+            await window.PublicarResumen.publicar({ client: NUBE.client, tabla: 'calendario_estado', items, filtro: 'Próximos 12 meses contra el plan' });
+            PUB.ultima = firma; PUB.en = Date.now();
+        } catch (e) { PUB.fallo = true; console.warn('Calendario: no se pudo publicar el resumen para Hoy', e && e.message || e); }
+    }
+    (function () { const o = render; render = function () { const r = o.apply(this, arguments); clearTimeout(PUB.t); PUB.t = setTimeout(publicarParaHoy, 4000); return r; }; })();
     window.addEventListener('load', () => {
         const h = (location.hash.match(/vista=(\w+)/) || [])[1]; if (VISTAS.some(v => v[0] === h)) S.vista = h;
         cargarCachePlan(); render(); nubeArrancar();

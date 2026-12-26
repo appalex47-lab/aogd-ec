@@ -129,6 +129,42 @@
         return { hayDatos: true, ultima, atraso, ventana: n, faltan, total, alDia: atraso <= 1 && total === 0 };
     }
 
-    const API = { integridad, consolidar, topConResto, texto, DIAS_FIRME, lunesDe, foto, hayFoto, tendencia };
+
+    /* Hallazgos para «Hoy»: lo que falla, lo que revisar y lo que mejorar en Promociones, con la misma metodología que las demás herramientas.
+       Sale solo de C = consolidar(...); no calcula nada nuevo. Máximo 4 renglones y hasta 2 de contexto («vigilar»). Lo estimado va rotulado como estimado. */
+    function hallazgosHoy(C, href) {
+        const O = (C && C.ofertas) || {}, B = (C && C.banners) || {}, h = href || 'herramientas/Promociones.html#vista=', out = [];
+        const pesos = v => '$' + Math.round(v).toLocaleString('es-MX'), pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+        if (O.dejaron && O.dejaron.n > 0) {
+            const v = O.dejaron.venta > 0 ? O.dejaron.venta : 0, parcial = O.dejaron.conDato < O.dejaron.n;
+            out.push({ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: `${pl(O.dejaron.n, 'oferta lleva', 'ofertas llevan')} ${OC.CONST.DIAS_CERO} días o más sin una sola venta y antes vendía${O.dejaron.n === 1 ? '' : 'n'}`,
+                x: `Revisa que estén publicadas y con producto disponible.${v ? ` Venta que se deja de captar: ≈ ${pesos(v)} (estimado${parcial ? ', solo de las que tienen base de 28 días' : ''}).` : ''}`,
+                por: [['Ofertas sin ventas', String(O.dejaron.n), 'mal']].concat(v ? [['Venta que se deja de captar', '≈ ' + pesos(v), 'mal']] : []), causa: 'dejaron de vender con la oferta', href: h + 'ofertas', est: v ? { n: Math.round(v), u: 'pesos de venta que se dejan de captar (estimado)' } : null });
+        }
+        if (O.sinEfecto && O.sinEfecto.n > 0) {
+            const v = O.sinEfecto.regalado > 0 ? O.sinEfecto.regalado : 0;
+            out.push({ tipo: 'semana', pri: 'media', rol: ['g', 'a'], t: `${pl(O.sinEfecto.n, 'oferta con descuento alto y sin efecto', 'ofertas con descuento alto y sin efecto')}`,
+                x: `Descuento de ${OC.CONST.DESC_ALTO} % o más que no subió las ventas. Revisa si el descuento se justifica.${v ? ` Descuento sin efecto: ≈ ${pesos(v)} (estimado).` : ''}`,
+                por: [['Ofertas', String(O.sinEfecto.n), 'mal']].concat(v ? [['Descuento sin efecto', '≈ ' + pesos(v), 'mal']] : []), causa: 'descuento alto sin efecto en las ventas', href: h + 'ofertas', est: v ? { n: Math.round(v), u: 'pesos de descuento sin efecto (estimado)' } : null });
+        }
+        if (B.noFuncionaron > 0) {
+            const v = B.perdida < 0 ? -B.perdida : 0;
+            out.push({ tipo: 'semana', pri: 'media', rol: ['g', 'a'], t: `${pl(B.noFuncionaron, 'banner no funcionó', 'banners no funcionaron')}`,
+                x: `Vendió menos de lo esperado en sus fechas${v ? ` (≈ ${pesos(v)} menos)` : ''}. Es una comparación antes y después, no una causa probada.`,
+                por: [['Banners', String(B.noFuncionaron), 'mal']].concat(v ? [['Contra lo esperado', '−' + pesos(v), 'mal']] : []), causa: 'vendió menos de lo esperado', href: h + 'resultados', est: v ? { n: Math.round(v), u: 'pesos menos que lo esperado' } : null });
+        }
+        const sube = O.subieron || 0, func = B.funcionaron || 0;
+        if (sube + func > 0) out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Repetir lo que funcionó: ${[sube ? pl(sube, 'oferta', 'ofertas') : '', func ? pl(func, 'banner', 'banners') : ''].filter(Boolean).join(' y ')}`,
+            x: 'Vendieron más que en sus días previos. Revisa qué tenían en común (categoría, descuento o espacio) antes de repetirlo.', por: (sube ? [['Ofertas que subieron', String(sube), 'bien']] : []).concat(func ? [['Banners que funcionaron', String(func), 'bien']] : []), href: h + 'resumen' });
+        if ((O.medidas > 0 || B.medidas > 0) && (O.preliminar || B.preliminar)) {
+            const d = O.preliminar ? O.diasMediana : B.diasMediana;
+            out.push({ tipo: 'vigilar', pri: 'vigilar', rol: ['g', 'a'], t: 'Promociones: lectura preliminar', x: `La mediana lleva ${Math.round(d)} día${Math.round(d) === 1 ? '' : 's'} en oferta; la lectura se vuelve firme desde ${DIAS_FIRME}. Es una referencia, no una conclusión.`, por: [['Días (mediana)', String(Math.round(d)), 'neutro']], href: h + 'resumen' });
+        }
+        const sinBase = (O.sinBase || 0), sinMedir = (B.sinMedir || 0);
+        if (sinBase + sinMedir > 0) out.push({ tipo: 'vigilar', pri: 'vigilar', rol: ['g', 'a'], t: 'Promociones: sin base para medirse', x: `${sinBase ? pl(sinBase, 'oferta', 'ofertas') + ' sin base suficiente' : ''}${sinBase && sinMedir ? ' y ' : ''}${sinMedir ? pl(sinMedir, 'banner', 'banners') + ' sin medir' : ''}: no se puede saber si funcionaron.`, por: [], href: h + 'resumen' });
+        return out;
+    }
+
+    const API = { hallazgosHoy, integridad, consolidar, topConResto, texto, DIAS_FIRME, lunesDe, foto, hayFoto, tendencia };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ResumenCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5991,7 +5991,9 @@
         function hoyGuardarNombre(v) { hoyNombre = String(v || '').trim(); hoyLS('aogd_hoy_nombre', hoyNombre); renderHoy(); }
         function hoyVerTodas(v) { hoyTodasAcc = !!v; renderHoy(); }
         // ---- Acciones (solo lectura, misma conexión y misma clave compartida que el tablero de Acciones) ----
-        const HOY_ORIGENES = { rd: ['Revisión Diaria', 'tablero_estado'], tc: ['Tráfico y Conversión', 'trafico_estado'], co: ['Comercial', 'comercial_estado'], de: ['Demanda', 'demanda_estado'] };
+        const HOY_ORIGENES = { rd: ['Revisión Diaria', 'tablero_estado'], tc: ['Tráfico y Conversión', 'trafico_estado'], co: ['Comercial', 'comercial_estado'], de: ['Demanda', 'demanda_estado'], pr: ['Promociones', 'promociones_estado'], ca: ['Calendario', 'calendario_estado'] };
+        // Las acciones de Promociones y Calendario se registran en Comercial (no tienen un registro propio); sus tablas solo guardan el resumen.
+        const HOY_ORIGEN_ACCION = { pr: 'co', ca: 'co' }, HOY_ORIGENES_NUEVOS = ['pr', 'ca'];
         const hoyNormEst = e => e === 'Completada' ? 'Completada' : (e === 'En curso' || e === 'En proceso') ? 'En curso' : 'Pendiente';
         function hoyNormalizar(o, a) { const rd = o === 'rd'; return { origen: HOY_ORIGENES[o][0], id: a.id, titulo: (rd ? a.accion : a.titulo) || '(sin título)', responsable: a.responsable || '', estatus: hoyNormEst(a.estatus), comp: a.fechaCompromiso || '', cancelada: o === 'co' && a.etapa === 'Cancelada', resultado: a.resultado || '' }; }
         async function hoyAccionesCargar() {
@@ -6006,7 +6008,7 @@
                 const { data: ok, error: errAut } = await hoyAcc.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;
                 if (!ok) { hoyAcc.estado = 'clave'; hoyAcc.error = ''; renderHoy(); return; }
                 const lista = [], res = {};
-                await Promise.all(Object.entries(HOY_ORIGENES).map(async ([o, v]) => { const { data, error } = await hoyAcc.client.from(v[1]).select('acciones,config,version').eq('id', 'principal').maybeSingle(); if (error) throw error; (Array.isArray(data && data.acciones) ? data.acciones : []).forEach(a => lista.push(hoyNormalizar(o, a))); if (data && data.config && data.config.resumenHoy && Array.isArray(data.config.resumenHoy.items)) res[o] = data.config.resumenHoy; if (o === 'rd' && data && data.config && data.config.pacingCanal && Array.isArray(data.config.pacingCanal.canales)) hoyAcc.pac = data.config.pacingCanal; }));
+                await Promise.all(Object.entries(HOY_ORIGENES).map(async ([o, v]) => { const { data, error } = await hoyAcc.client.from(v[1]).select('acciones,config,version').eq('id', 'principal').maybeSingle(); if (error) { if (HOY_ORIGENES_NUEVOS.includes(o)) return; throw error; } (Array.isArray(data && data.acciones) ? data.acciones : []).forEach(a => lista.push(hoyNormalizar(o, a))); if (data && data.config && data.config.resumenHoy && Array.isArray(data.config.resumenHoy.items)) res[o] = data.config.resumenHoy; if (o === 'rd' && data && data.config && data.config.pacingCanal && Array.isArray(data.config.pacingCanal.canales)) hoyAcc.pac = data.config.pacingCanal; }));
                 const ult = {}; await Promise.all([['venta', 'comercial_dia'], ['trafico', 'trafico_registros'], ['negados', 'demanda_negados'], ['busquedas', 'demanda_busquedas']].map(async ([k, t]) => { try { const { data } = await hoyAcc.client.from(t).select('fecha').order('fecha', { ascending: false }).limit(1); if (data && data[0] && data[0].fecha) ult[k] = String(data[0].fecha).slice(0, 10); } catch (e) { /* sin fecha: no se muestra el aviso */ } }));
                 hoyAcc.ult = ult; hoyAcc.lista = lista; hoyAcc.res = res; hoyAcc.estado = 'ok'; hoyAcc.error = '';
             } catch (e) { hoyAcc.estado = 'error'; hoyAcc.error = 'No se pudieron cargar las acciones. Revisa tu conexión.'; }
@@ -6075,7 +6077,7 @@
         const HOY_ARCH_ORIGEN = { 'Tablero_de_Control_-_Revision_Diaria.html': 'rd', 'Trafico_y_Conversion.html': 'tc', 'Comercial.html': 'co', 'Demanda.html': 'de' };
         function hoyOrigenDeBloques(ids) { for (const id of (ids || [])) for (const [, h] of (HOY_TAREA_HERR[id] || [])) { const a = (h.split('/').pop() || '').split('#')[0]; if (HOY_ARCH_ORIGEN[a]) return HOY_ARCH_ORIGEN[a]; } return 'rd'; }
         function hoyRegistrar(titulo, detalle, ref, o) {
-            const q = new URLSearchParams({ nueva: '1', titulo: String(titulo || '').slice(0, 160), detalle: String(detalle || '').slice(0, 400), resp: hoyNombre || '', ref: String(ref || '').slice(0, 80), o: o || 'rd' });
+            const q = new URLSearchParams({ nueva: '1', titulo: String(titulo || '').slice(0, 160), detalle: String(detalle || '').slice(0, 400), resp: hoyNombre || '', ref: String(ref || '').slice(0, 80), o: HOY_ORIGEN_ACCION[o] || o || 'rd' });
             return `<a href="herramientas/Acciones.html#${q.toString()}" target="_blank" rel="noopener" class="ds-btn ds-btn-sm ds-link-ext hoy-reg" aria-label="Registrar acción: ${hoyE(titulo)}">Registrar acción</a>`;
         }
         function hoyEnlacesBloques(ids) {
