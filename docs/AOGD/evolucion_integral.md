@@ -276,6 +276,13 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 **Tráfico · sesiones contra el mes pasado y el año pasado (Paso 1).** Cada fuente / medio compara sus sesiones por día contra los mismos días de la ventana un mes atrás y un año atrás (mes a la fecha 1–17 dic → 1–17 nov y 1–17 dic del año anterior; el mismo día del mes, ajustado al último día si no existe). Usa el historial ya cargado: si el periodo comparado trae menos de 90 % de sus días, dice «Sin dato». Menos del umbral de alertas (5 %) es «Estable»; con muy pocas sesiones, «Poco volumen»; sin sesiones en el periodo anterior, «Nueva». Si el periodo comparado incluye días de evento (Hot Sale, Buen Fin…) se avisa. El detalle de cada fuente trae el bloque «Sesiones» y arriba de la tabla hay un resumen (cuántas fuentes pierden y ganan, y las que más sesiones pierden, con enlace a su detalle). Es una referencia de tráfico: no genera alertas ni acciones por sí sola.
 
+### Hoy · «Tu parte de hoy» (analista y asesor)
+
+- Nuevo bloque arriba de Hoy (`hoyPanelAsesor`, `hoyParte`): pendientes de antes (acciones vencidas primero, luego las que vencen hoy o en 2 días), máximo 3 hallazgos en «Necesita tu atención» (más «otros N»), va bien, no se puede saber, una decisión con lo que se gana y se pierde, y borradores para copiar. Botón «Copiar» con el parte en texto plano.
+- Se arma solo con lo que Hoy ya recibe (resúmenes de cada herramienta, acciones y fechas de los datos): sin servicios nuevos ni cifras nuevas. Dueño, fecha y frase de «Lo que haría yo» son una propuesta por regla (decidir hoy: Gerente, para hoy; esta semana: Analista, mañana si es prioridad alta o el viernes); se confirman al «Registrar acción».
+- La decisión y su recomendación son una regla (prioridad alta: actuar hoy; si no, esperar con fecha), no un análisis. Los borradores no se envían.
+- El detalle anterior («Lo más importante esta semana») queda plegado debajo; no se quitó nada. Prueba: `hoy-asesor.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
