@@ -348,6 +348,12 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Mismas etiquetas:** Real, Esperado, Variación, Umbral, Vs. plan, Valor vs. esperado y Estado, en tarjetas y tabla; «Cierre del mes: X % del plan» en la tarjeta. El piso de alerta se llama «Umbral mínimo de alerta (piso)».
 - No cambia ninguna fórmula. Prueba: `demanda-homologada.js`. Pendiente: sección de SEO.
 
+### Demanda · negados: el mínimo para pedir abasto, a la vista
+
+- El «mínimo para pedir abasto» (10 pzs/sem por omisión) ahora se edita en la misma pantalla de negados, junto a la lista, y dice cuántos productos que se repiten pasan a prioridad alta con ese valor.
+- Si ningún producto llega a prioridad alta, la pantalla lo avisa, explica por qué (cuántos se repiten y cuántas piezas por semana juntan como máximo) y deja probar otros mínimos (5, 3, 2, 1) con un clic, mostrando cuántos productos pasarían.
+- No cambia la regla: alta = se repite y las piezas por semana a cubrir (en sucursales con negado constante) llegan al mínimo. Solo hace visible el umbral para ajustarlo con los datos reales.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
