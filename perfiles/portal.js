@@ -165,6 +165,8 @@
     }
 
     const NATIVAS = { inicio, gerente: perfilGerente, analista: perfilAnalista, procesos, tableros, documentacion };
+    // Catálogo de tableros: se pinta en el panel «Todos los tableros» de Tableros y herramientas (se arma con los paneles del propio portal)
+    window.tablerosCatalogo = function () { leerTableros(); return tableros(); };
     window.perfilesNativo = function (sec) {
         const c = document.getElementById('perfiles-contenido'); if (!c || !NATIVAS[sec]) return false;
         if (!TABLEROS.length) leerTableros();

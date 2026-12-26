@@ -300,6 +300,19 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Los enlaces viejos siguen funcionando: `#ir=gerente/…`, `#ir=analista/…`; `gerente/centro` abre el Centro. Perfiles abre en Gerente → Perfil y alcance.
 - Se conservan los ids y funciones de las vistas (`view-gerente`, `view-analista`, `setManagerTab`, `setAnalystTab`). Prueba: `menu-principal.js`; actualizadas `centro-direccion.js` y `perfiles-equipo.js`.
 
+### Menú: «Tableros y herramientas» y sección «Consulta»
+
+- El cuarto elemento del menú pasa de «Herramientas» a «Tableros y herramientas». Abre el catálogo «Todos los tableros» (las 8 tarjetas con su descripción y su uso en el catálogo del Analista), y debajo siguen los tableros uno por uno.
+- Perfiles queda solo con Gerente y Analista. «Procesos y flujos» y «Documentación» salen de Perfiles y viven en una sección «Consulta» al pie del menú, junto al Glosario.
+- `#ir=perfiles/tableros` y `#ir=perfiles/procesos|documentacion` siguen funcionando (el primero abre el catálogo).
+- `Migrar_Demanda_a_Turso.html` es una utilidad de un solo uso y no es un tablero: no entra al catálogo.
+
+### Acciones: eliminar una acción
+
+- En el cuadro de edición de una acción hay un botón «Eliminar». Pide confirmación en el mismo cuadro («Sí, eliminar» / «No, conservar») y avisa que no se puede deshacer; si la acción solo ya no aplica, se sugiere «Cancelada».
+- Se quita de la lista de su herramienta (Revisión Diaria, Tráfico, Comercial o Demanda) con el mismo control de versión que el resto de los cambios: si otra persona guardó antes, se recarga y se avisa; si ya no existe, lo dice.
+- Prueba: `acciones-eliminar.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
