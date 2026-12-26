@@ -331,6 +331,15 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - La pestaña «Alertas y acciones» pasa a «Acciones» y ya no repite las alertas: viven en «Alertas tempranas» (y en el Resumen), y desde cada una se registra una acción.
 - Prueba: `demanda-negados-prioridad.js`. Pendiente: revisión por sustancia activa, sección de SEO y homologar Resumen y Canales propios.
 
+### Demanda · negados por sustancia activa
+
+- **Una sola sustancia:** las variantes de escritura (acentos, mayúsculas, espacios de más, combinaciones «A + B» o «B/A») se cuentan juntas. Se muestra el nombre que más se repite en el archivo.
+- **Pedir y avisar:** cada sustancia indica cuántos de sus productos son prioridad alta (pedir abasto, con las piezas por semana a cubrir) y cuántos son media (avisar, sin reforzar), con una línea de lectura.
+- **Orden y tendencia:** se ordena por el monto negado por semana (promedio de las últimas 4), igual que la vista por producto, y muestra si las piezas suben o bajan contra las 4 semanas previas (con menos de 8 semanas no se calcula).
+- **Detalle:** cada producto muestra sus piezas por cubrir y abre su ficha de Abasto.
+- **CSV:** conserva las columnas anteriores y agrega productos en prioridad media, piezas por cubrir y tendencia.
+- No dice si hay una marca sustituta: sin existencias ni ventas de las otras marcas no se puede saber. Prueba: `demanda-sustancia.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
