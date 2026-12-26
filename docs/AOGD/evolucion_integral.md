@@ -282,6 +282,7 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Se arma solo con lo que Hoy ya recibe (resúmenes de cada herramienta, acciones y fechas de los datos): sin servicios nuevos ni cifras nuevas. Dueño, fecha y frase de «Lo que haría yo» son una propuesta por regla (decidir hoy: Gerente, para hoy; esta semana: Analista, mañana si es prioridad alta o el viernes); se confirman al «Registrar acción».
 - La decisión y su recomendación son una regla (prioridad alta: actuar hoy; si no, esperar con fecha), no un análisis. Los borradores no se envían.
 - El detalle anterior («Lo más importante esta semana») queda plegado debajo; no se quitó nada. Prueba: `hoy-asesor.js`.
+- «Solo vigilar» (referencia, no es pérdida): las herramientas lo publican en su resumen con `tipo: 'vigilar'` (Tráfico: brecha de una fuente contra sus pares del mismo tipo, desde ≈ 10 pedidos, máximo 2, sin Fuga de tráfico). Hoy lo muestra solo en el parte; no cuenta como riesgo, pendiente ni «Decidir hoy», y el Centro lo ignora. Pruebas: `solo-vigilar.js`, `hoy-asesor.js`.
 
 ## 5. Indicadores y fórmulas revisadas
 

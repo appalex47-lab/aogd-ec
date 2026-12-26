@@ -71,7 +71,7 @@
             const stale = !!viejo(k);
             frescura.push({ o: k, nombre: nombres[k] || k, viejo: stale, actualizado: (r && r.actualizado) || '' });
             if (stale) return;   // un resumen de un mes anterior no se mezcla con lo vigente
-            ((r && r.items) || []).filter(it => !rol || (it.rol || ['g', 'a']).includes(rol)).forEach(it => out.push(Object.assign(armar(k, it, hoy), { nombre: nombres[k] || k })));
+            ((r && r.items) || []).filter(it => it.tipo !== 'vigilar').filter(it => !rol || (it.rol || ['g', 'a']).includes(rol)).forEach(it => out.push(Object.assign(armar(k, it, hoy), { nombre: nombres[k] || k })));
         });
         // Dentro de cada nivel: primero el de mayor impacto en pesos calculado por la herramienta; los que solo traen una cifra estimada
         // en otra unidad (pedidos, piezas) van después y los que no traen cifra al final. No se comparan unidades distintas entre sí.

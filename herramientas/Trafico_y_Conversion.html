@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612262002"></script>
+    <script src="demanda-turso.js?v=202612262014"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -2983,6 +2983,10 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
         });
         C.filter(x => x.gr === 'e').slice(0, 1).forEach(x => out.push({ tipo: 'oportunidad', pri: 'impulsar', rol: ['g'], t: `Escalar la campaña «${x.g.campana}» (${x.g.fuente})`, x: 'Convierte arriba de su normal. Revisar inventario con Abasto antes de empujar.', por: [['Eficiencia', x.g.efic !== null ? x.g.efic.toFixed(2) + '×' : '—', 'bien'], ['Conversión vs. su normal', x.g.delta !== null ? pc(x.g.delta) : '—', 'bien'], ['Racha', x.sube >= 2 ? `${x.sube} sem. subiendo` : 'sin racha', x.sube >= 2 ? 'bien' : 'neutro']], causa: 'convierte arriba de su normal', href: href + 'campanas' }));
         A.porDisp.filter(d => !d.subtotal && d.diag && d.diag.peor && d.diag.perdidosCR > 0).sort((p, q) => q.diag.perdidosCR - p.diag.perdidosCR).slice(0, 1).forEach(d => out.push({ tipo: 'semana', pri: d.diag.perdidosCR >= 10 ? 'alta' : 'media', rol: ['g', 'a'], t: `Escalar a TI: ${d.dispositivo}, ${d.diag.peor.paso.n}`, x: `La etapa baja ${Math.abs(d.diag.peor.delta).toFixed(0)} % contra su normal (≈ ${Math.round(d.diag.perdidosCR)} pedidos). Evidencia: dispositivo, etapa y fecha.`, por: [['Etapa', `${d.diag.peor.paso.n} (${pc(d.diag.peor.delta)})`, 'mal'], ['Pedidos que no llegan', '≈ ' + Math.round(d.diag.perdidosCR), 'mal'], ['Alcance', 'un solo dispositivo', 'neutro']], causa: `se pierde en ${d.diag.peor.paso.n}`, href: href + 'funnel', est: { n: Math.round(d.diag.perdidosCR), u: 'pedidos que no llegan' } }));
+        // «Solo vigilar»: brecha contra los pares del mismo tipo. Es una referencia, no una pérdida: no entra a riesgos ni a atención.
+        A.porFuente.filter(g => g.volumenOk && g.cr !== null && g.uniRef && g.uniRef.ref && g.uniRef.crU && !(g.perfil && g.perfil.nombre === 'Fuga de tráfico'))
+            .map(g => ({ g, gap: (g.uniRef.crU - g.cr) / 100 * g.t.ses })).filter(z => z.gap >= 10).sort((p, q) => q.gap - p.gap).slice(0, 2)
+            .forEach(z => out.push({ tipo: 'vigilar', pri: 'vigilar', rol: ['g', 'a'], t: `${z.g.fuente}: brecha contra sus pares`, x: `Convierte ${z.g.cr.toFixed(2)} % contra ${z.g.uniRef.crU.toFixed(2)} % del promedio de sus pares (${z.g.uniRef.ref}). Es una referencia, no es pérdida: no hay una caída contra su propio normal que explicar.`, por: [['Brecha contra pares', '≈ ' + fmtN(z.gap) + ' pedidos', 'neutro']], href: href + 'fuentes' }));
         return out;
     }
 
@@ -2991,7 +2995,7 @@ const canalCoincide = (c) => S.canal === 'Total' || (S.canal === 'App' ? esApp(c
     function publicarResumenHoy() {
         try {
             if (!(NUBE.activo && !S.demo && S.canal === 'Total' && S.ventana === 7) || !(S.registros.length > 0 && S.corte)) return;
-            const prev = S.config.resumenHoy; const hoyIsoPub = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, conDesde = (items, prev) => items.map(it => { const q = prev && Array.isArray(prev.items) ? prev.items.find(z => z.t === it.t) : null; return Object.assign({}, it, { desde: (q && q.desde) || hoyIsoPub() }); }); const items = conDesde(resumenHoyItems().slice(0, 6), prev), igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
+            const prev = S.config.resumenHoy; const hoyIsoPub = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, conDesde = (items, prev) => items.map(it => { const q = prev && Array.isArray(prev.items) ? prev.items.find(z => z.t === it.t) : null; return Object.assign({}, it, { desde: (q && q.desde) || hoyIsoPub() }); }); const items = conDesde(((T) => T.filter(i => i.tipo !== 'vigilar').slice(0, 6).concat(T.filter(i => i.tipo === 'vigilar').slice(0, 2)))(resumenHoyItems()), prev), igual = prev && JSON.stringify(prev.items) === JSON.stringify(items), viejo = !prev || !prev.actualizado || (Date.now() - Date.parse(prev.actualizado)) > 6 * 3600e3;
             if (igual && !viejo) return;
             S.config.resumenHoy = { actualizado: new Date().toISOString(), filtro: 'Últimos 7 días · Consolidado', items }; persistirEstado();
         } catch (e) { console.error(e); }
