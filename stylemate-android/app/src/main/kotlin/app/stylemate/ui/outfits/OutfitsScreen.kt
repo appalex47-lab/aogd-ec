@@ -57,19 +57,7 @@ class OutfitsViewModel @Inject constructor(
     data class MannequinData(val pieces: List<app.stylemate.core.model.engine.Piece>, val thumbs: Map<String, String>, val cutouts: Set<String>)
     var mannequin by mutableStateOf<MannequinData?>(null)
         private set
-    fun showMannequin(o: SavedOutfit) = viewModelScope.launch {
-        val ids = o.items.filter { it.available }.map { it.itemId }.toSet()
-        val gs = wardrobe.allActiveGarments().filter { it.id in ids }
-        val accs = accessories.allActive().filter { it.id in ids }
-        val order = o.items.map { it.itemId }
-        val pieces = (gs.map { app.stylemate.core.model.engine.PieceFactory.fromGarment(it, catalog) } + accs.map(app.stylemate.core.model.engine.PieceFactory::fromAccessory))
-            .sortedBy { order.indexOf(it.id) }
-        val thumbs = buildMap {
-            gs.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
-            accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
-        }
-        mannequin = MannequinData(pieces, thumbs, gs.filter { it.catalogPhoto != null }.map { it.id }.toSet() + accs.filter { it.catalogPhoto != null }.map { it.id })
-    }
+    fun showMannequin(o: SavedOutfit) = viewModelScope.launch { mannequin = loadMannequinData(o, wardrobe, accessories, catalog) }
     fun closeMannequin() { mannequin = null }
 
     val ratings: StateFlow<Map<String, FeedbackType>> = feedback.observeByOutfit().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -79,6 +67,26 @@ class OutfitsViewModel @Inject constructor(
     fun favorite(o: SavedOutfit) = viewModelScope.launch { repo.setFavorite(o.id, !o.isFavorite) }
     fun worn(o: SavedOutfit) = viewModelScope.launch { repo.markWorn(o.id, System.currentTimeMillis()) }
     fun delete(o: SavedOutfit) = viewModelScope.launch { repo.delete(o.id) }
+}
+
+/** Reúne lo que necesita el diálogo del flat lay para un outfit guardado: solo con las prendas que siguen disponibles. */
+suspend fun loadMannequinData(
+    o: SavedOutfit,
+    wardrobe: app.stylemate.core.data.repo.WardrobeRepository,
+    accessories: app.stylemate.core.data.repo.AccessoryRepository,
+    catalog: app.stylemate.core.model.SubcategoryCatalog,
+): OutfitsViewModel.MannequinData {
+    val ids = o.items.filter { it.available }.map { it.itemId }.toSet()
+    val gs = wardrobe.allActiveGarments().filter { it.id in ids }
+    val accs = accessories.allActive().filter { it.id in ids }
+    val order = o.items.map { it.itemId }
+    val pieces = (gs.map { app.stylemate.core.model.engine.PieceFactory.fromGarment(it, catalog) } + accs.map(app.stylemate.core.model.engine.PieceFactory::fromAccessory))
+        .sortedBy { order.indexOf(it.id) }
+    val thumbs = buildMap {
+        gs.forEach { g -> g.thumbnail?.let { put(g.id, wardrobe.absolutePath(it.relativePath)) } }
+        accs.forEach { a -> a.thumbnail?.let { put(a.id, accessories.absolutePath(it.relativePath)) } }
+    }
+    return OutfitsViewModel.MannequinData(pieces, thumbs, gs.filter { it.catalogPhoto != null }.map { it.id }.toSet() + accs.filter { it.catalogPhoto != null }.map { it.id })
 }
 
 @OptIn(ExperimentalLayoutApi::class)

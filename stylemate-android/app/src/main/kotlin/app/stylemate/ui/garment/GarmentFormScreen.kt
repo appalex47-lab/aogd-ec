@@ -109,6 +109,7 @@ class GarmentFormViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val vision: app.stylemate.ai.GarmentVision,
     private val settings: app.stylemate.di.SettingsStore,
+    private val colorAnalysis: app.stylemate.core.data.repo.ColorAnalysisRepository,
 ) : ViewModel() {
     private val editId: String? = savedState["id"]
     private val garmentId: String = editId ?: UUID.randomUUID().toString()
@@ -214,6 +215,8 @@ class GarmentFormViewModel @Inject constructor(
             runCatching {
                 val garment = GarmentEditor.apply(s.base, s.form, garmentId, System.currentTimeMillis())
                 repo.save(garment, s.newPhoto, s.processedPhoto)
+                // Medición cromática de la foto (local): se guarda aparte; no toca lo que la persona eligió en el formulario.
+                s.suggestion?.let { runCatching { colorAnalysis.saveGarment(garment.id, it.toDetection(), garment.updatedAt) } }
             }.onSuccess {
                 if (editId == null) drafts.clear()
                 _state.update { it.copy(saving = false, saved = true) }

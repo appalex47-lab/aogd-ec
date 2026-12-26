@@ -25,12 +25,19 @@ data class BackupSummary(val photos: Int, val bytes: Long)
 class BackupManager(private val context: Context, private val db: AppDatabase) {
     private val photosRoot = File(context.filesDir, "photos")
 
-    suspend fun export(target: Uri): BackupSummary = withContext(Dispatchers.IO) {
+    /**
+     * [includePersonalColor] (D1): el perfil cromático personal **derivado** se excluye por defecto del respaldo; solo se incluye si la persona
+     * lo autoriza expresamente al exportar. Nunca hay fotografías, miniaturas ni datos de imagen del rostro (no existen en disco).
+     */
+    suspend fun export(target: Uri, includePersonalColor: Boolean = false): BackupSummary = withContext(Dispatchers.IO) {
         // Vuelca el WAL al archivo principal para copiar una base coherente.
         db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
-        val dbFile = context.getDatabasePath(AppDatabase.FILE_NAME)
+        val liveDb = context.getDatabasePath(AppDatabase.FILE_NAME)
         var count = 0
         var bytes = 0L
+        val scrubbed = if (includePersonalColor) null else scrubbedCopy(liveDb)
+        val dbFile = scrubbed ?: liveDb
+        try {
         val out = context.contentResolver.openOutputStream(target, "w") ?: throw BackupException("No se pudo abrir el destino.")
         ZipOutputStream(out.buffered()).use { zip ->
             val photoFiles = photosRoot.walkTopDown().filter { it.isFile && !it.name.endsWith(".part") }.toList()
@@ -38,7 +45,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             zip.write(
                 JSONObject()
                     .put("format", FORMAT).put("dbVersion", DB_VERSION).put("createdAt", System.currentTimeMillis())
-                    .put("photos", photoFiles.size).toString().toByteArray()
+                    .put("photos", photoFiles.size).put("includesPersonalColor", includePersonalColor).toString().toByteArray()
             )
             zip.closeEntry()
             zip.putNextEntry(ZipEntry(DB_ENTRY)); dbFile.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
@@ -48,7 +55,34 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
                 count++; bytes += f.length()
             }
         }
+        } finally { scrubbed?.let { wipe(it) } }
         BackupSummary(count, bytes)
+    }
+
+    /**
+     * Copia temporal de la base SIN el perfil cromático: borra las filas y hace VACUUM (para que no queden restos en páginas libres) y la
+     * deja en modo DELETE (un solo archivo). El original no se toca. La copia se elimina siempre al terminar ([wipe]).
+     */
+    private fun scrubbedCopy(live: File): File {
+        val tmp = File(context.cacheDir, "export_scrub.db")
+        wipe(tmp)
+        try {
+            live.copyTo(tmp, overwrite = true)
+            android.database.sqlite.SQLiteDatabase.openDatabase(tmp.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use { c ->
+                c.rawQuery("PRAGMA journal_mode=DELETE", null).use { it.moveToFirst() }
+                c.execSQL("DELETE FROM personal_color_profile")
+                c.execSQL("VACUUM")
+            }
+        } catch (e: Exception) { wipe(tmp); throw BackupException("No se pudo preparar el respaldo.", e) }
+        return tmp
+    }
+
+    /** Sobrescribe con ceros y borra el archivo temporal (y sus auxiliares). */
+    private fun wipe(f: File) {
+        listOf("", "-wal", "-shm", "-journal").forEach { sfx ->
+            val x = File(f.path + sfx)
+            if (x.exists()) { runCatching { java.io.RandomAccessFile(x, "rw").use { r -> val z = ByteArray(8192); var left = r.length(); r.seek(0); while (left > 0) { val n = minOf(left, z.size.toLong()).toInt(); r.write(z, 0, n); left -= n } } }; x.delete() }
+        }
     }
 
     /** Valida y deja el respaldo listo para aplicarse al reiniciar. No toca los datos actuales. */
@@ -99,7 +133,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
 
     companion object {
         const val FORMAT = "stylemate-backup-1"
-        const val DB_VERSION = 3
+        const val DB_VERSION = 5
         private const val MANIFEST = "manifest.json"
         private const val DB_ENTRY = "stylemate.db"
         private const val PHOTOS = "photos"

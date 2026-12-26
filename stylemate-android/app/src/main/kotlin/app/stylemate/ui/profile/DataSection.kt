@@ -45,6 +45,8 @@ data class DataUiState(
     /** Hay un respaldo validado que se aplicará al reabrir la app. */
     val restorePending: Boolean = false,
     val demoCount: Int = 0,
+    /** D1: el perfil de color derivado NO viaja en el respaldo salvo autorización expresa en cada exportación. */
+    val includePersonalColor: Boolean = false,
 )
 
 @HiltViewModel
@@ -74,8 +76,12 @@ class DataViewModel @Inject constructor(
 
     fun suggestedName(): String = "StyleMate-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".stylemate"
 
+    fun setIncludePersonalColor(v: Boolean) = _state.update { it.copy(includePersonalColor = v) }
+
     fun export(target: Uri) = run("Creando respaldo…") {
-        val s = backups.export(target)
+        val include = _state.value.includePersonalColor
+        val s = backups.export(target, includePersonalColor = include)
+        _state.update { it.copy(includePersonalColor = false) }   // la autorización vale para una sola exportación
         _state.update { it.copy(message = "Respaldo guardado: ${s.photos} fotos.", isError = false) }
     }
 
@@ -124,6 +130,10 @@ fun DataSection(onOpenReview: () -> Unit = {}, vm: DataViewModel = hiltViewModel
 
     SectionTitle("Mis datos")
     Text("Un respaldo guarda tus prendas y fotos en un archivo que tú eliges dónde conservar. Es la única copia fuera del teléfono.", style = MaterialTheme.typography.bodyMedium)
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.material3.Switch(checked = s.includePersonalColor, onCheckedChange = vm::setIncludePersonalColor, enabled = !s.busy)
+        Text("Incluir mi perfil de color personal en este respaldo (apagado por defecto; nunca incluye fotos)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+    }
     OutlinedButton({ exporter.launch(vm.suggestedName()) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Crear respaldo") }
     OutlinedButton({ importer.launch(arrayOf("*/*")) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Restaurar desde un respaldo") }
     OutlinedButton(vm::check, enabled = !s.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Revisar integridad de mis datos") }

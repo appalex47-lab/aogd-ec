@@ -64,6 +64,15 @@ internal object SchemaTriggers {
         END
     """.trimIndent()
 
+    /** El análisis cromático sigue el ciclo de vida del artículo: sin huérfanos y se borra con él. */
+    private fun colorAnalysisCascade(owner: String, type: String) = """
+        CREATE TRIGGER IF NOT EXISTS trg_${owner}_delete_color_analysis
+        AFTER DELETE ON $owner
+        BEGIN
+          DELETE FROM item_color_analysis WHERE item_type = '$type' AND item_id = OLD.id;
+        END
+    """.trimIndent()
+
     val all: List<String> = listOf(
         itemCheck("garment", GARMENT_CATEGORIES, "INSERT"),
         itemCheck("garment", GARMENT_CATEGORIES, "UPDATE"),
@@ -75,5 +84,8 @@ internal object SchemaTriggers {
         photoCheck,
         cascade("garment", "GARMENT"),
         cascade("accessory", "ACCESSORY"),
+        orphanCheck("item_color_analysis"),
+        colorAnalysisCascade("garment", "GARMENT"),
+        colorAnalysisCascade("accessory", "ACCESSORY"),
     )
 }

@@ -54,6 +54,7 @@ object Routes {
     const val REVIEW = "review"
     const val BATCH = "batch"
     const val TRENDS = "trends"
+    const val PERSONAL_COLOR = "personalColor"
     const val EDIT_PHOTO = "editPhoto?processed={processed}&base={base}"
 
     fun newGarment(photo: Uri, processed: Uri? = null) = "newGarment?photo=${Uri.encode(photo.toString())}&processed=${processed?.let { Uri.encode(it.toString()) }.orEmpty()}"
@@ -91,8 +92,10 @@ private fun AppNavigation() {
                 onOpenReview = { nav.navigate(Routes.REVIEW) },
                 onOpenBatch = { nav.navigate(Routes.BATCH) },
                 onOpenTrends = { nav.navigate(Routes.TRENDS) },
+                onOpenPersonalColor = { nav.navigate(Routes.PERSONAL_COLOR) },
             )
         }
+        composable(Routes.PERSONAL_COLOR) { app.stylemate.ui.personalcolor.PersonalColorScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.TRENDS) { app.stylemate.ui.trends.TrendsScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.BATCH) { app.stylemate.ui.batch.BatchScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.REVIEW) { app.stylemate.ui.review.ReviewScreen(onBack = { nav.popBackStack() }) }

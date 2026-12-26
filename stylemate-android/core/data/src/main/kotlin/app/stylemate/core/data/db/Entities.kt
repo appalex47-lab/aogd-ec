@@ -245,3 +245,54 @@ data class StylistReviewEntity(
     @ColumnInfo(name = "rules_version") val rulesVersion: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
+
+/**
+ * Resultado MEDIDO de la detección cromática (C1) de una prenda o accesorio. Es independiente de los atributos
+ * que ve y corrige la persona (`primary_rgb`, `item_attribute`): una nueva detección actualiza esta fila, nunca
+ * un atributo confirmado (I-03). Guarda lo que las columnas existentes no pueden: proporciones, secundarios de
+ * accesorios, confianza y calidad. `secondary` es `rgb:share;rgb:share`.
+ */
+@Entity(tableName = "item_color_analysis", primaryKeys = ["item_type", "item_id"])
+data class ItemColorAnalysisEntity(
+    @ColumnInfo(name = "item_type") val itemType: String,
+    @ColumnInfo(name = "item_id") val itemId: String,
+    @ColumnInfo(name = "primary_rgb") val primaryRgb: Int,
+    @ColumnInfo(name = "primary_share") val primaryShare: Double,
+    val secondary: String,
+    val confidence: Double,
+    val quality: Double,
+    val multicolor: Boolean,
+    @ColumnInfo(name = "analyzer_version") val analyzerVersion: Int,
+    @ColumnInfo(name = "analyzed_at") val analyzedAt: Long,
+)
+
+/**
+ * C3.3 — Perfil cromático personal **derivado** (una sola fila, id = "self"). Contiene únicamente valores calculados: enums codificados,
+ * índices y confianzas numéricos, datos que la persona declaró y la versión del algoritmo. **Nunca** guarda fotografía, miniatura,
+ * píxeles ni estadísticas por región. La paleta no se guarda: se regenera de los valores efectivos. Cada atributo
+ * (`subtone`…`sub_season`) es `VALOR|PROCEDENCIA|CONFIANZA|DETECTADO` (ver `PersonalColorCodec`).
+ */
+@Entity(tableName = "personal_color_profile")
+data class PersonalColorProfileEntity(
+    @PrimaryKey val id: String,
+    val subtone: String,
+    val depth: String,
+    val intensity: String,
+    val contrast: String,
+    val season: String,
+    @ColumnInfo(name = "sub_season") val subSeason: String,
+    val declared: String,
+    val confidence: Double,
+    @ColumnInfo(name = "algorithm_version") val algorithmVersion: String,
+    val provisional: Boolean,
+    @ColumnInfo(name = "analyzed_at") val analyzedAt: Long,
+    @ColumnInfo(name = "palette_scope") val paletteScope: String?,
+    @ColumnInfo(name = "eff_warmth") val effWarmth: Double?,
+    @ColumnInfo(name = "eff_warmth_conf") val effWarmthConf: Double,
+    @ColumnInfo(name = "eff_depth") val effDepth: Double?,
+    @ColumnInfo(name = "eff_depth_conf") val effDepthConf: Double,
+    @ColumnInfo(name = "eff_intensity") val effIntensity: Double?,
+    @ColumnInfo(name = "eff_intensity_conf") val effIntensityConf: Double,
+    @ColumnInfo(name = "eff_contrast") val effContrast: Double?,
+    @ColumnInfo(name = "eff_contrast_conf") val effContrastConf: Double,
+)

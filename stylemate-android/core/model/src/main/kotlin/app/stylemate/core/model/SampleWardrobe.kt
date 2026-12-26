@@ -83,6 +83,21 @@ object SampleWardrobe {
         A(10, AccessoryCategory.CAP, "Gorra azul marino", 0x1F2D4D, 1),
         A(11, AccessoryCategory.JEWELRY, "Collar dorado", 0xD4AF37, 3),
         A(12, AccessoryCategory.HAT, "Sombrero de paja", 0xD9C08A, 2),
+        // Más variedad para probar el flat lay (hasta 6 accesorios por outfit)
+        A(13, AccessoryCategory.WATCH, "Reloj dorado de vestir", 0xC9A646, 5),
+        A(14, AccessoryCategory.GLASSES, "Lentes aviador dorados", 0xB8923A, 2),
+        A(15, AccessoryCategory.GLASSES, "Lentes de armazón café", 0x5A3A22, 3),
+        A(16, AccessoryCategory.BELT, "Cinturón trenzado beige", 0xC8B28A, 2),
+        A(17, AccessoryCategory.BAG, "Bolsa cruzada azul marino", 0x1F2D4D, 2),
+        A(18, AccessoryCategory.CAP, "Gorra negra", 0x151515, 1),
+        A(19, AccessoryCategory.CAP, "Gorra beige", 0xCDBA94, 1),
+        A(20, AccessoryCategory.HAT, "Sombrero fedora gris", 0x6E6E6E, 3),
+        A(21, AccessoryCategory.SCARF, "Bufanda gris a cuadros", 0x8A8F96, 3),
+        A(22, AccessoryCategory.SCARF, "Pañuelo azul", 0x2E5AA8, 3),
+        A(23, AccessoryCategory.JEWELRY, "Pulsera de cuero café", 0x7A4E2D, 2),
+        A(24, AccessoryCategory.JEWELRY, "Anillo plateado", 0xC0C0C0, 3),
+        A(25, AccessoryCategory.JEWELRY, "Aretes dorados", 0xD4AF37, 4),
+        A(26, AccessoryCategory.JEWELRY, "Collar plateado", 0xC0C0C0, 3),
     )
 
     fun garments(now: Long): List<Garment> = garmentSpecs.map { g ->

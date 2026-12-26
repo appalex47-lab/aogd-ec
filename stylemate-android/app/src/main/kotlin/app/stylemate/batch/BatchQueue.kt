@@ -54,6 +54,7 @@ class BatchQueue @Inject constructor(
     private val processor: PhotoProcessor,
     private val wardrobe: WardrobeRepository,
     private val accessories: app.stylemate.core.data.repo.AccessoryRepository,
+    private val colorAnalysis: app.stylemate.core.data.repo.ColorAnalysisRepository,
     private val photos: PhotoStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
@@ -125,22 +126,19 @@ class BatchQueue @Inject constructor(
                 val found = app.stylemate.core.data.photo.GarmentColorDetector.detect(context, cutout ?: item.source, isCutout = cutout != null)
                 val cat = item.accessory
                 if (cat != null) {
-                    val a = Accessory(
-                        id = UUID.randomUUID().toString(), category = cat, createdAt = now, updatedAt = now,
-                        primaryColor = found?.takeIf { it.primaryConfidence >= 0.5f }?.primaryRgb,
-                    )
+                    val blank = Accessory(id = UUID.randomUUID().toString(), category = cat, createdAt = now, updatedAt = now)
+                    val a = if (found != null) app.stylemate.core.model.color.ColorDetectionRules.apply(blank, found, now) else blank
                     accessories.save(a, item.source, cutout)
+                    found?.let { runCatching { colorAnalysis.saveAccessory(a.id, it.toDetection(), now) } }
                     _items.update { l -> l.filterNot { it.id == item.id } }
                     item.result?.restoreBase?.let(photos::discardStaged)
                     ok++
                     continue
                 }
-                val g = Garment(
-                    id = UUID.randomUUID().toString(), category = item.category!!, createdAt = now, updatedAt = now,
-                    primaryColor = found?.takeIf { it.primaryConfidence >= 0.5f }?.let { app.stylemate.core.model.Attr.ai(it.primaryRgb, it.primaryConfidence) } ?: app.stylemate.core.model.Attr.unknown(),
-                    pattern = found?.takeIf { it.pattern != null && it.patternConfidence >= 0.55f }?.let { app.stylemate.core.model.Attr.ai(it.pattern!!, it.patternConfidence) } ?: app.stylemate.core.model.Attr.unknown(),
-                )
+                val blank = Garment(id = UUID.randomUUID().toString(), category = item.category!!, createdAt = now, updatedAt = now)
+                val g = if (found != null) app.stylemate.core.model.color.ColorDetectionRules.apply(blank, found, now) else blank
                 wardrobe.save(g, item.source, if (item.useCutout) item.result?.processed else null)
+                found?.let { runCatching { colorAnalysis.saveGarment(g.id, it.toDetection(), now) } }
                 _items.update { l -> l.filterNot { it.id == item.id } }
                 item.result?.restoreBase?.let(photos::discardStaged)
                 ok++

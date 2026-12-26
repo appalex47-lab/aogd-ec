@@ -87,6 +87,12 @@ interface ItemMetaDao {
 
     @Query("DELETE FROM item_photo WHERE item_type = :type AND item_id = :id")
     suspend fun deletePhotos(type: String, id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertColorAnalysis(row: ItemColorAnalysisEntity)
+    @Query("SELECT * FROM item_color_analysis WHERE item_type = :type AND item_id = :id")
+    suspend fun colorAnalysis(type: String, id: String): ItemColorAnalysisEntity?
+    @Query("SELECT * FROM item_color_analysis WHERE item_type = :type")
+    suspend fun colorAnalyses(type: String): List<ItemColorAnalysisEntity>
 }
 
 @Dao
@@ -140,4 +146,14 @@ interface ReviewDao {
     @Query("SELECT * FROM stylist_review ORDER BY created_at DESC") fun observeAll(): Flow<List<StylistReviewEntity>>
     @Query("DELETE FROM stylist_review WHERE id = :id") suspend fun delete(id: String)
     @Query("DELETE FROM stylist_review") suspend fun deleteAll()
+}
+
+/** C3.3 — perfil cromático personal derivado. */
+@Dao
+interface PersonalColorDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: PersonalColorProfileEntity)
+    @Query("SELECT * FROM personal_color_profile WHERE id = :id") suspend fun get(id: String): PersonalColorProfileEntity?
+    @Query("SELECT * FROM personal_color_profile WHERE id = :id") fun observe(id: String): Flow<PersonalColorProfileEntity?>
+    @Query("DELETE FROM personal_color_profile") suspend fun deleteAll()
+    @Query("SELECT COUNT(*) FROM personal_color_profile") suspend fun count(): Int
 }

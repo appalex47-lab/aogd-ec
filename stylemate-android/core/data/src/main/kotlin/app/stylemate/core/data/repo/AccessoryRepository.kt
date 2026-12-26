@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.room.withTransaction
 import app.stylemate.core.data.db.AccessoryEntity
 import app.stylemate.core.data.db.AppDatabase
+import app.stylemate.core.data.db.ItemAttributeEntity
 import app.stylemate.core.data.db.ItemPhotoEntity
 import app.stylemate.core.data.storage.PhotoStore
 import app.stylemate.core.data.storage.StoredFile
@@ -12,6 +13,7 @@ import app.stylemate.core.model.AccessoryCategory
 import app.stylemate.core.model.Availability
 import app.stylemate.core.model.ItemPhoto
 import app.stylemate.core.model.PhotoKind
+import app.stylemate.core.model.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -42,11 +44,15 @@ class AccessoryRepository(private val db: AppDatabase, private val photoStore: P
 
     suspend fun get(id: String): Accessory? {
         val e = dao.get(id) ?: return null
+        val colorRow = meta.attributes(ACCESSORY, id).firstOrNull { it.attribute == "primary_color" }
         val photos = meta.photos(ACCESSORY, id).map {
             ItemPhoto(it.id, PhotoKind.valueOf(it.kind), it.relativePath, it.width, it.height, it.isPrimary)
         }
         return Accessory(
             id = e.id, category = AccessoryCategory.valueOf(e.category), name = e.name, primaryColor = e.primaryRgb,
+            // Sin fila de procedencia (registros anteriores a C1): un color existente lo capturó la persona.
+            colorSource = if (e.primaryRgb != null && colorRow?.source == Source.AI.name) Source.AI else if (e.primaryRgb != null) Source.USER else Source.UNKNOWN,
+            colorConfidence = colorRow?.takeIf { e.primaryRgb != null && it.source == Source.AI.name }?.confidence?.toFloat(),
             formality = e.formality, availability = e.availability.toEnumOrNull<Availability>() ?: Availability.AVAILABLE,
             isFavorite = e.isFavorite, notes = e.notes, timesWorn = e.timesWorn, lastWornAt = e.lastWornAt,
             photos = photos, deletedAt = e.deletedAt, createdAt = e.createdAt, updatedAt = e.updatedAt,
@@ -67,6 +73,11 @@ class AccessoryRepository(private val db: AppDatabase, private val photoStore: P
                     a.availability.name, a.isFavorite, a.notes, a.timesWorn, a.lastWornAt, a.deletedAt, a.createdAt, a.updatedAt,
                 )
                 if (dao.get(a.id) == null) dao.insert(e) else dao.update(e)
+                meta.upsertAttributes(listOf(ItemAttributeEntity(
+                    id = "${a.id}:primary_color", itemType = ACCESSORY, itemId = a.id, attribute = "primary_color",
+                    source = a.colorSource.name, confidence = a.colorConfidence?.toDouble() ?: if (a.colorSource == Source.AI) 0.0 else null,
+                    confirmedAt = if (a.colorSource == Source.USER) a.updatedAt else null,
+                )))
                 if (stored != null) {
                     replaced = meta.photos(ACCESSORY, a.id).map { it.relativePath }
                     meta.deletePhotos(ACCESSORY, a.id)

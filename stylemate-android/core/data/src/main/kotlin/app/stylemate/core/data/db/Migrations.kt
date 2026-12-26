@@ -24,4 +24,25 @@ internal object Migrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_stylist_review_created_at` ON `stylist_review` (`created_at`)")
         }
     }
+
+    /**
+     * v3 → v4 (Color Intelligence C1): resultado medido de la detección cromática. Solo CREA una tabla nueva y
+     * vacía: no toca ninguna fila existente, de modo que prendas y accesorios sin análisis siguen legibles.
+     * Sentencias de `schemas/…/4.json`.
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_color_analysis` (`item_type` TEXT NOT NULL, `item_id` TEXT NOT NULL, `primary_rgb` INTEGER NOT NULL, `primary_share` REAL NOT NULL, `secondary` TEXT NOT NULL, `confidence` REAL NOT NULL, `quality` REAL NOT NULL, `multicolor` INTEGER NOT NULL, `analyzer_version` INTEGER NOT NULL, `analyzed_at` INTEGER NOT NULL, PRIMARY KEY(`item_type`, `item_id`))")
+        }
+    }
+
+    /**
+     * v4 → v5 (C3.3, análisis de color personal): solo CREA una tabla nueva y vacía; no toca ninguna fila existente.
+     * Sentencia de `schemas/…/5.json`.
+     */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `personal_color_profile` (`id` TEXT NOT NULL, `subtone` TEXT NOT NULL, `depth` TEXT NOT NULL, `intensity` TEXT NOT NULL, `contrast` TEXT NOT NULL, `season` TEXT NOT NULL, `sub_season` TEXT NOT NULL, `declared` TEXT NOT NULL, `confidence` REAL NOT NULL, `algorithm_version` TEXT NOT NULL, `provisional` INTEGER NOT NULL, `analyzed_at` INTEGER NOT NULL, `palette_scope` TEXT, `eff_warmth` REAL, `eff_warmth_conf` REAL NOT NULL, `eff_depth` REAL, `eff_depth_conf` REAL NOT NULL, `eff_intensity` REAL, `eff_intensity_conf` REAL NOT NULL, `eff_contrast` REAL, `eff_contrast_conf` REAL NOT NULL, PRIMARY KEY(`id`))")
+        }
+    }
 }

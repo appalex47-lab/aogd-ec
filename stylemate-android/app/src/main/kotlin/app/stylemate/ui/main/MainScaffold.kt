@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -77,12 +78,33 @@ data class HomeWeather(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    wardrobe: WardrobeRepository, profiles: ProfileRepository,
+    private val wardrobe: WardrobeRepository, profiles: ProfileRepository,
+    outfitRepo: app.stylemate.core.data.repo.OutfitRepository,
+    private val accessories: app.stylemate.core.data.repo.AccessoryRepository,
+    private val catalog: app.stylemate.core.model.SubcategoryCatalog,
     private val weatherService: app.stylemate.core.data.weather.WeatherService,
     private val settings: app.stylemate.di.SettingsStore,
 ) : ViewModel() {
     val garmentCount: StateFlow<Int> = wardrobe.observeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val name: StateFlow<String?> = profiles.observeProfile().map { it?.displayName }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Outfits guardados, para el destacado y los últimos (PRD §13.2). `null` mientras carga. */
+    private val saved: StateFlow<List<app.stylemate.core.data.repo.SavedOutfit>?> =
+        outfitRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    data class HomeOutfitsUi(val featured: app.stylemate.core.data.repo.SavedOutfit?, val recent: List<app.stylemate.core.data.repo.SavedOutfit>, val total: Int)
+    val outfits: StateFlow<HomeOutfitsUi?> = saved.map { list ->
+        list?.let { l ->
+            val cands = l.map { app.stylemate.core.model.engine.HomeOutfits.Candidate(it.id, it.isFavorite, it.total, it.createdAt, it.items.size, it.items.count { i -> i.available }) }
+            val f = app.stylemate.core.model.engine.HomeOutfits.featured(cands)
+            val byId = l.associateBy { it.id }
+            HomeOutfitsUi(f?.let { byId[it.id] }, app.stylemate.core.model.engine.HomeOutfits.recent(cands, f?.id).mapNotNull { byId[it.id] }, l.size)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    var flatLay by androidx.compose.runtime.mutableStateOf<app.stylemate.ui.outfits.OutfitsViewModel.MannequinData?>(null)
+        private set
+    fun showFlatLay(o: app.stylemate.core.data.repo.SavedOutfit) { viewModelScope.launch { flatLay = app.stylemate.ui.outfits.loadMannequinData(o, wardrobe, accessories, catalog) } }
+    fun closeFlatLay() { flatLay = null }
 
     private val _weather = kotlinx.coroutines.flow.MutableStateFlow(HomeWeather())
     val weather: StateFlow<HomeWeather> = _weather
@@ -139,6 +161,7 @@ fun MainScaffold(
     onOpenReview: () -> Unit,
     onOpenBatch: () -> Unit,
     onOpenTrends: () -> Unit,
+    onOpenPersonalColor: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(Tab.HOME.ordinal) }
     Scaffold(
@@ -157,7 +180,7 @@ fun MainScaffold(
     ) { padding ->
         val modifier = Modifier.padding(padding).fillMaxSize()
         when (Tab.entries[tab]) {
-            Tab.HOME -> HomeScreen(onGoToWardrobe = { tab = Tab.WARDROBE.ordinal }, onGoToCreate = { tab = Tab.CREATE.ordinal }, modifier = modifier)
+            Tab.HOME -> HomeScreen(onGoToWardrobe = { tab = Tab.WARDROBE.ordinal }, onGoToCreate = { tab = Tab.CREATE.ordinal }, onGoToOutfits = { tab = Tab.OUTFITS.ordinal }, modifier = modifier)
             Tab.WARDROBE -> {
                 var showAccessories by rememberSaveable { mutableStateOf(false) }
                 Column(modifier) {
@@ -171,31 +194,82 @@ fun MainScaffold(
             }
             Tab.CREATE -> CreateScreen(modifier)
             Tab.OUTFITS -> OutfitsScreen(modifier)
-            Tab.PROFILE -> ProfileScreen(modifier, onOpenReview = onOpenReview, onOpenTrends = onOpenTrends)
+            Tab.PROFILE -> ProfileScreen(modifier, onOpenReview = onOpenReview, onOpenTrends = onOpenTrends, onOpenPersonalColor = onOpenPersonalColor)
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun HomeScreen(onGoToWardrobe: () -> Unit, onGoToCreate: () -> Unit, modifier: Modifier, vm: HomeViewModel = hiltViewModel()) {
+private fun HomeScreen(onGoToWardrobe: () -> Unit, onGoToCreate: () -> Unit, onGoToOutfits: () -> Unit, modifier: Modifier, vm: HomeViewModel = hiltViewModel()) {
     val count by vm.garmentCount.collectAsStateWithLifecycle()
     val name by vm.name.collectAsStateWithLifecycle()
+    val outfits by vm.outfits.collectAsStateWithLifecycle()
+    val now = remember { java.time.LocalDateTime.now() }
+    val greeting = remember(now.hour) { app.stylemate.core.model.engine.HomeOutfits.greeting(now.hour) }
+    val dateText = remember(now.toLocalDate()) {
+        java.time.format.DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", java.util.Locale("es", "MX")).format(now)
+            .replaceFirstChar { it.uppercase() }
+    }
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (name != null) "Hola, $name" else "Hola", style = MaterialTheme.typography.displaySmall)
+        Text(if (name != null) "$greeting, $name" else greeting, style = MaterialTheme.typography.displaySmall)
+        Text(dateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         WeatherCard(vm, count > 0, onGoToCreate)
         Spacer(Modifier.height(4.dp))
         if (count == 0) {
             Text("Tu armario está vacío", style = MaterialTheme.typography.titleLarge)
             Text("Empieza fotografiando tu primera prenda. Se guarda solo en tu teléfono.", style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = onGoToWardrobe) { Text("Agregar mi primera prenda") }
         } else {
-            Text("Tienes $count ${if (count == 1) "prenda registrada" else "prendas registradas"}", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Entra a Crear para recibir propuestas con tus prendas. Entre más completo esté tu armario, mejores serán.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            // Recomendación destacada: el mejor outfit que ya guardaste (favoritos primero). Es una selección local, no se calcula con el clima de hoy.
+            val o = outfits
+            val featured = o?.featured
+            androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (o == null) {
+                        Text("Buscando tus outfits…", style = MaterialTheme.typography.bodyMedium)
+                    } else if (featured == null) {
+                        Text("Crea tu primer outfit", style = MaterialTheme.typography.titleMedium)
+                        Text("Te propongo combinaciones con tus prendas. Guarda las que te gusten y aquí aparecerá tu favorito.", style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = onGoToCreate) { Text("Crear outfit") }
+                    } else {
+                        val occasion = runCatching { app.stylemate.core.model.engine.Occasion.valueOf(featured.occasion).labelEs }.getOrDefault(featured.occasion)
+                        Text("Tu outfit destacado", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text("$occasion · ${app.stylemate.ui.outfits.qualityLabel(featured.quality)}${if (featured.isFavorite) " ★" else ""}", style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            featured.items.forEach { app.stylemate.ui.outfits.PieceThumb(it.thumbnailPath, null, it.label) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.showFlatLay(featured) }) { Text("Ver outfit") }
+                            androidx.compose.material3.OutlinedButton(onClick = onGoToCreate) { Text("Crear otro") }
+                        }
+                    }
+                }
+            }
+            if (o != null && o.featured != null) Button(onClick = onGoToCreate, modifier = Modifier.fillMaxWidth()) { Text("Crear outfit") }
+            if (o != null && o.recent.isNotEmpty()) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Últimos guardados", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = onGoToOutfits) { Text("Ver todos (${o.total})") }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    o.recent.forEach { r ->
+                        androidx.compose.material3.Card(onClick = { vm.showFlatLay(r) }) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    r.items.take(3).forEach { app.stylemate.ui.outfits.PieceThumb(it.thumbnailPath, null, it.label, dimmed = !it.available) }
+                                }
+                                Text(runCatching { app.stylemate.core.model.engine.Occasion.valueOf(r.occasion).labelEs }.getOrDefault(r.occasion), style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Tienes $count ${if (count == 1) "prenda registrada" else "prendas registradas"}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            androidx.compose.material3.OutlinedButton(onClick = onGoToWardrobe) { Text("Ver mi armario") }
         }
-        Button(onClick = onGoToWardrobe) { Text(if (count == 0) "Agregar mi primera prenda" else "Ver mi armario") }
     }
+    vm.flatLay?.let { m -> app.stylemate.ui.outfits.MannequinDialog(m.pieces, m.thumbs, m.cutouts, onClose = vm::closeFlatLay) }
 }
 
 @Composable

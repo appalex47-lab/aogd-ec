@@ -75,7 +75,7 @@ private object CroppedCache {
 
 /** Decodifica una imagen (reducida si es enorme) y, si trae transparencia, la limpia y la recorta a lo que realmente se ve. Todo fuera del hilo principal. */
 @Composable
-private fun rememberCropped(path: String?, cutout: Boolean): androidx.compose.ui.graphics.ImageBitmap? {
+internal fun rememberCropped(path: String?, cutout: Boolean): androidx.compose.ui.graphics.ImageBitmap? {
     val key = path?.let { "$it|${File(it).lastModified()}|$cutout" }
     val state = produceState(key?.let { CroppedCache.get(it) }, key) {
         value = if (path == null || key == null) null else CroppedCache.get(key) ?: withContext(Dispatchers.IO) {
@@ -526,10 +526,13 @@ class FigureViewModel @Inject constructor(private val settings: SettingsStore) :
     fun set(spec: FigureSpec) { viewModelScope.launch { settings.setFigure(FigureCodec.encode(spec)) } }
 }
 
+private const val SHOW_MANNEQUIN_MODES = false
+
 @Composable
 fun MannequinDialog(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: Set<String>, onClose: () -> Unit, vm: FigureViewModel = hiltViewModel()) {
     val figure by vm.figure.collectAsStateWithLifecycle()
-    var show3d by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var savedMode by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
+    val mode = if (SHOW_MANNEQUIN_MODES) savedMode else 0   // 0 = flat lay, 1 = maniquí con prendas, 2 = maniquí 3D (prueba)
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onClose,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -542,13 +545,16 @@ fun MannequinDialog(pieces: List<Piece>, thumbs: Map<String, String>, cutouts: S
                         Icon(Icons.Filled.Close, contentDescription = "Cerrar", modifier = Modifier.size(24.dp))
                     }
                 }
-                if (show3d) {
-                    Mannequin3DPane(figure.body, figure.build, { vm.set(figure.copy(body = it)) }, { vm.set(figure.copy(build = it)) }, Modifier.weight(1f).fillMaxWidth())
-                } else {
-                    MannequinView(pieces, thumbs, cutouts, figure, vm::set, Modifier.weight(1f).fillMaxWidth())
+                when (mode) {
+                    0 -> FlatLayView(pieces, thumbs, cutouts, Modifier.weight(1f).fillMaxWidth())
+                    1 -> MannequinView(pieces, thumbs, cutouts, figure, vm::set, Modifier.weight(1f).fillMaxWidth())
+                    else -> Mannequin3DPane(figure.body, figure.build, { vm.set(figure.copy(body = it)) }, { vm.set(figure.copy(build = it)) }, Modifier.weight(1f).fillMaxWidth())
                 }
-                androidx.compose.material3.TextButton(onClick = { show3d = !show3d }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(if (show3d) "Volver al maniquí con prendas" else "Maniquí 3D (prueba)") }
-                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { Text("Cerrar") }
+                // Maniquí 2D y 3D ocultos por ahora (se desarrollarán después); el código se conserva. Para volver a mostrarlos: SHOW_MANNEQUIN_MODES = true.
+                if (SHOW_MANNEQUIN_MODES) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                    listOf("Flat lay", "Maniquí", "3D (prueba)").forEachIndexed { i, l -> FilterChip(selected = mode == i, onClick = { savedMode = i }, label = { Text(l) }) }
+                }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)) { Text("Cerrar") }
             }
         }
     }

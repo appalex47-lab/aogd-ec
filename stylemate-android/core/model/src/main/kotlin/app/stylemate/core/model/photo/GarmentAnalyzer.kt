@@ -4,6 +4,8 @@ import app.stylemate.core.model.Lab
 import app.stylemate.core.model.ColorLab
 import app.stylemate.core.model.NamedColors
 import app.stylemate.core.model.Pattern
+import app.stylemate.core.model.color.ColorDetection
+import app.stylemate.core.model.color.ColorShare
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -12,17 +14,42 @@ import kotlin.math.sqrt
  * Es una sugerencia (Attr.AI con confianza): la persona siempre puede corregirla.
  */
 data class GarmentAnalysis(
-    /** RGB (sin alfa) del color nombrado más cercano al dominante. */
+    /**
+     * Color de COMPATIBILIDAD: el color nombrado más cercano al medido (contrato anterior a C1). Es lo que se propone
+     * como atributo de la prenda y lo que consumen la interfaz y el generador de outfits, que siempre recibieron
+     * colores de la paleta. NO es la medición: para eso está [measuredRgb].
+     */
     val primaryRgb: Int,
     val primaryName: String,
     val primaryConfidence: Float,
-    /** Otros colores nombrados con presencia relevante (≥ 15 % de la prenda). */
+    /** Otros colores de compatibilidad (nombrados, distintos entre sí y del primario) con ≥ 15 % de la prenda. */
     val secondaryRgb: List<Int>,
     val pattern: Pattern?,
     val patternConfidence: Float,
-)
+    /** Proporción aproximada (0..1) del color dominante y de cada secundario MEDIDO, en el mismo orden que [measuredSecondaryRgb]. */
+    val primaryShare: Double = 1.0,
+    val secondaryShares: List<Double> = emptyList(),
+    /** Calidad de la foto para este análisis 0..1. */
+    val quality: Float = 1f,
+    /** Dos o más colores con peso real: la prenda no es de un solo color. */
+    val multicolor: Boolean = false,
+    /** RGB MEDIDO (sin redondear a ningún color nombrado) del color dominante. Es la información cromática de C1. */
+    val measuredRgb: Int = primaryRgb,
+    /** RGB MEDIDOS de los secundarios (≥ 15 %), de mayor a menor. */
+    val measuredSecondaryRgb: List<Int> = secondaryRgb,
+) {
+    /** Vista de dominio con la MEDICIÓN y sus proporciones, lista para guardar y para los cálculos de las fases siguientes. */
+    fun toDetection() = ColorDetection(
+        primary = ColorShare(measuredRgb, primaryShare),
+        secondary = measuredSecondaryRgb.mapIndexed { i, rgb -> ColorShare(rgb, secondaryShares.getOrElse(i) { 0.0 }) },
+        confidence = primaryConfidence, quality = quality, multicolor = multicolor,
+        analyzerVersion = GarmentAnalyzer.VERSION,
+    )
+}
 
 object GarmentAnalyzer {
+    /** Sube cuando cambia el método: permite saber qué registros se midieron con una versión anterior. */
+    const val VERSION = 3
     private const val K = 5
     private const val MERGE_DE = 14.0
     private const val MIN_PIXELS = 150
@@ -55,50 +82,136 @@ object GarmentAnalyzer {
 
         // Submuestreo para acotar el costo.
         val step = (idx.size / 6000).coerceAtLeast(1)
-        val sample = idx.filterIndexed { n, _ -> n % step == 0 }
-        val labs = sample.map { ColorLab.rgbToLab(px.argb[it] and 0xFFFFFF) }
+        val sample0 = idx.filterIndexed { n, _ -> n % step == 0 }
+        val labs0 = sample0.map { ColorLab.rgbToLab(px.argb[it] and 0xFFFFFF) }
+
+        // Reflejos: brillos casi blancos y sin color en una prenda que no es clara no son el color de la prenda.
+        val medianL = labs0.map { it.l }.sorted()[labs0.size / 2]
+        // Solo si son pocos (≤ 12 %): una zona blanca grande es parte de la prenda (estampado), no un reflejo.
+        fun glareLike(l: Lab) = l.l > 94.0 && l.chroma < 8.0
+        val glareOn = medianL < 80.0 && labs0.count { glareLike(it) } <= labs0.size * 0.12
+        fun isGlare(l: Lab) = glareOn && glareLike(l)
+        val keep = labs0.indices.filter { !isGlare(labs0[it]) }
+        val useGlareFilter = keep.size >= MIN_PIXELS / 3
+        val sample = if (useGlareFilter) keep.map { sample0[it] } else sample0
+        val labs = if (useGlareFilter) keep.map { labs0[it] } else labs0
         val centers = kmeans(labs)
 
-        // Se agrupan centros casi iguales (sombras del mismo color) y se nombra cada grupo.
-        val groupOf = IntArray(centers.size) { -1 }
-        val groups = mutableListOf<MutableList<Int>>()
-        for (c in centers.indices) {
-            val g = groups.indexOfFirst { gr -> ColorLab.deltaE76(centers[gr[0]], centers[c]) < MERGE_DE }
-            if (g >= 0) { groups[g] += c; groupOf[c] = g } else { groups += mutableListOf(c); groupOf[c] = groups.lastIndex }
-        }
-
-        // Asigna cada píxel (completo) a su grupo.
-        val pixelGroup = IntArray(px.width * px.height) { -1 }
-        val counts = IntArray(groups.size)
+        // Cada píxel (completo) se asigna al centro más cercano y se acumula su RGB real.
+        val pixelCenter = IntArray(px.width * px.height) { -1 }
+        val cCount = IntArray(centers.size)
+        val cR = DoubleArray(centers.size); val cG = DoubleArray(centers.size); val cB = DoubleArray(centers.size)
+        var counted = 0
         for (i in idx) {
-            val lab = ColorLab.rgbToLab(px.argb[i] and 0xFFFFFF)
+            val rgb = px.argb[i] and 0xFFFFFF
+            val lab = ColorLab.rgbToLab(rgb)
+            if (useGlareFilter && isGlare(lab)) continue
             var best = 0; var bd = Double.MAX_VALUE
             for (c in centers.indices) { val d = ColorLab.deltaE76(lab, centers[c]); if (d < bd) { bd = d; best = c } }
-            pixelGroup[i] = groupOf[best]; counts[groupOf[best]]++
+            pixelCenter[i] = best; cCount[best]++; counted++
+            cR[best] += (rgb shr 16) and 0xFF; cG[best] += (rgb shr 8) and 0xFF; cB[best] += rgb and 0xFF
         }
-        val total = idx.size.toDouble()
-        val order = groups.indices.sortedByDescending { counts[it] }
+        if (counted < MIN_PIXELS) return null
+
+        // Grupos: centros casi iguales se unen; luego, tonos del MISMO color en sombra o a la luz.
+        class Group(val members: MutableList<Int>) {
+            var count = 0; var r = 0.0; var g = 0.0; var b = 0.0
+            var baseCount = 0 // el mayor miembro define el color "real" del grupo (el de la zona sin sombra)
+            var baseRgb = 0
+        }
+        fun rgbOf(c: Int): Int = ((cR[c] / cCount[c]).toInt().coerceIn(0, 255) shl 16) or ((cG[c] / cCount[c]).toInt().coerceIn(0, 255) shl 8) or (cB[c] / cCount[c]).toInt().coerceIn(0, 255)
+        val groups = mutableListOf<Group>()
+        for (c in centers.indices.filter { cCount[it] > 0 }.sortedByDescending { cCount[it] }) {
+            val lab = ColorLab.rgbToLab(rgbOf(c))
+            val g = groups.firstOrNull { gr ->
+                val base = ColorLab.rgbToLab(gr.baseRgb)
+                ColorLab.deltaE76(base, lab) < MERGE_DE || sameColorOtherShade(base, lab)
+            }
+            val grp = g ?: Group(mutableListOf()).also { groups += it }
+            grp.members += c; grp.count += cCount[c]
+            if (cCount[c] > grp.baseCount) { grp.baseCount = cCount[c]; grp.baseRgb = rgbOf(c) }
+        }
+        val total = counted.toDouble()
+        val order = groups.indices.sortedByDescending { groups[it].count }
         val main = order[0]
-        val mainShare = counts[main] / total
-        val mainLab = weightedMean(groups[main].map { centers[it] })
+        val mainShare = groups[main].count / total
+        // Color representativo de cada grupo: la mitad más luminosa de sus píxeles. Así una sombra suave en la foto no
+        // vuelve "gris" a una prenda blanca ni "más oscura" a una de color: se mide el color de la zona iluminada.
+        val groupOfCenter0 = IntArray(centers.size) { -1 }
+        groups.forEachIndexed { gi, gr -> gr.members.forEach { groupOfCenter0[it] = gi } }
+        val litRgb = IntArray(groups.size) { groups[it].baseRgb }
+        run {
+            val lum = Array(groups.size) { ArrayList<Long>() }
+            for (i in idx) {
+                val c = pixelCenter[i]; if (c < 0) continue
+                val rgb = px.argb[i] and 0xFFFFFF
+                // Se ordena por luminosidad L* escalada; el RGB viaja en los 24 bits bajos.
+                lum[groupOfCenter0[c]] += (Math.round(ColorLab.rgbToLab(rgb).l * 100.0) shl 24) or rgb.toLong()
+            }
+            for (g in groups.indices) {
+                val l = lum[g]; if (l.isEmpty()) continue
+                l.sort()
+                val upper = l.subList(l.size / 2, l.size)
+                var r = 0L; var gg = 0L; var b = 0L
+                for (v in upper) { val rgb = (v and 0xFFFFFF).toInt(); r += (rgb shr 16) and 0xFF; gg += (rgb shr 8) and 0xFF; b += rgb and 0xFF }
+                val n = upper.size
+                litRgb[g] = ((r / n).toInt() shl 16) or ((gg / n).toInt() shl 8) or (b / n).toInt()
+            }
+        }
+        val primaryRgb = litRgb[main]
+        val mainLab = ColorLab.rgbToLab(primaryRgb)
         val named = nearestNamed(mainLab)
         val dE = ColorLab.deltaE76(mainLab, ColorLab.rgbToLab(named))
         val dEFactor = (1.0 - ((dE - 10.0) / 25.0)).coerceIn(0.55, 1.0)
-        val primaryConf = (0.35 + 0.65 * mainShare).coerceIn(0.0, 1.0) * dEFactor
+        val quality = photoQuality(sample0.size, labs0, glareFraction = 1.0 - sample.size.toDouble() / sample0.size)
+        val primaryConf = ((0.35 + 0.65 * mainShare).coerceIn(0.0, 1.0) * dEFactor * (0.75 + 0.25 * quality)).coerceIn(0.0, 1.0)
 
-        val secondary = order.drop(1).filter { counts[it] / total >= 0.15 }
-        val secNames = secondary.map { nearestNamed(weightedMean(groups[it].map { c -> centers[c] })) }
-            .filter { it != named }.distinct()
+        val secondary = order.drop(1).filter { groups[it].count / total >= 0.15 }
+        val secMeasured = secondary.map { litRgb[it] }
+        // Compatibilidad: colores nombrados distintos entre sí y del primario (el contrato que existía antes de C1).
+        val secCompat = secMeasured.map { nearestNamed(ColorLab.rgbToLab(it)) }.filter { it != named }.distinct()
+        val secShare = secondary.map { groups[it].count / total }
+
+        // Se asigna cada píxel a su grupo para el detector de estampados.
+        val pixelGroup = IntArray(px.width * px.height) { -1 }
+        val groupOfCenter = IntArray(centers.size) { -1 }
+        groups.forEachIndexed { gi, gr -> gr.members.forEach { groupOfCenter[it] = gi } }
+        for (i in idx) if (pixelCenter[i] >= 0) pixelGroup[i] = groupOfCenter[pixelCenter[i]]
+        val counts = IntArray(groups.size) { groups[it].count }
 
         val (pattern, pconf) = detectPattern(px, pixelGroup, main, order.getOrNull(1)?.takeIf { counts[it] / total >= 0.05 }, mainShare, counts, total)
-        return GarmentAnalysis(named, NamedColors.nameOf(named) ?: NamedColors.nearestName(named), primaryConf.toFloat(), secNames, pattern, pconf)
+        val multicolor = secondary.isNotEmpty() && (pattern != Pattern.SOLID)
+        return GarmentAnalysis(
+            named, NamedColors.nameOf(named) ?: NamedColors.nearestName(named), primaryConf.toFloat(), secCompat, pattern, pconf,
+            primaryShare = mainShare, secondaryShares = secShare, quality = quality, multicolor = multicolor,
+            measuredRgb = primaryRgb, measuredSecondaryRgb = secMeasured,
+        )
+    }
+
+    /**
+     * Mismo color visto en sombra o a la luz: ambos con color claro, matiz casi igual y croma parecido. Los
+     * neutros nunca se unen por esta vía (negro, gris y blanco son colores distintos de una prenda).
+     */
+    private fun sameColorOtherShade(a: Lab, b: Lab): Boolean {
+        if (a.chroma < 18.0 || b.chroma < 18.0) return false
+        val dh = abs(a.hue - b.hue).let { if (it > 180) 360 - it else it }
+        val ratio = minOf(a.chroma, b.chroma) / maxOf(a.chroma, b.chroma)
+        return dh <= 12.0 && ratio >= 0.55 && abs(a.l - b.l) <= 45.0
+    }
+
+    /** Calidad 0..1: pocos píxeles, imagen sin contraste o muchos brillos quemados la bajan. */
+    private fun photoQuality(sampleSize: Int, labs: List<Lab>, glareFraction: Double): Float {
+        val size = (sampleSize / 3000.0).coerceIn(0.3, 1.0)
+        val ls = labs.map { it.l }
+        val spread = (ls.max() - ls.min()).let { if (it < 4.0) 0.7 else 1.0 }
+        val glare = (1.0 - glareFraction * 2.0).coerceIn(0.5, 1.0)
+        return (size * spread * glare).toFloat().coerceIn(0f, 1f)
     }
 
     private val EDGE = listOf(2 to 0, -2 to 0, 0 to 2, 0 to -2)
 
     private fun nearestNamed(lab: Lab): Int = NamedColors.all.minBy { ColorLab.deltaE76(lab, ColorLab.rgbToLab(it.rgb)) }.rgb
 
-    private fun weightedMean(l: List<Lab>) = Lab(l.map { it.l }.average(), l.map { it.a }.average(), l.map { it.b }.average())
 
     private fun kmeans(data: List<Lab>): List<Lab> {
         // Inicio determinista: el más lejano sucesivamente.

@@ -150,8 +150,29 @@ object SampleArt {
                 c.drawLine(s * 0.47f, s / 2, s * 0.53f, s / 2, Paint(edge).apply { strokeWidth = 12f })
             }
             AccessoryCategory.JEWELRY -> {
-                c.drawArc(s * 0.15f, s * 0.1f, s * 0.85f, s * 0.8f, 20f, 140f, false, Paint(edge).apply { color = col; strokeWidth = 10f })
-                c.drawCircle(s / 2, s * 0.72f, s * 0.07f, fill); c.drawCircle(s / 2, s * 0.72f, s * 0.07f, edge)
+                val n = a.name.orEmpty().lowercase()
+                when {
+                    "pulsera" in n -> {
+                        c.drawCircle(s / 2, s / 2, s * 0.3f, Paint(edge).apply { color = col; strokeWidth = 46f })
+                        c.drawCircle(s / 2, s * 0.2f, s * 0.05f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(215, 215, 220) })
+                    }
+                    "anillo" in n -> {
+                        c.drawCircle(s / 2, s * 0.58f, s * 0.26f, Paint(edge).apply { color = col; strokeWidth = 24f })
+                        val gem = Path().apply { moveTo(s / 2, s * 0.14f); lineTo(s * 0.6f, s * 0.26f); lineTo(s / 2, s * 0.36f); lineTo(s * 0.4f, s * 0.26f); close() }
+                        c.drawPath(gem, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(90, 170, 210) })
+                    }
+                    "arete" in n -> {
+                        for (x in listOf(0.34f, 0.66f)) {
+                            c.drawCircle(s * x, s * 0.3f, s * 0.07f, fill)
+                            c.drawLine(s * x, s * 0.37f, s * x, s * 0.6f, Paint(edge).apply { color = col; strokeWidth = 8f })
+                            c.drawCircle(s * x, s * 0.7f, s * 0.09f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(236, 236, 240) })
+                        }
+                    }
+                    else -> {
+                        c.drawArc(s * 0.15f, s * 0.1f, s * 0.85f, s * 0.8f, 20f, 140f, false, Paint(edge).apply { color = col; strokeWidth = 10f })
+                        c.drawCircle(s / 2, s * 0.72f, s * 0.07f, fill); c.drawCircle(s / 2, s * 0.72f, s * 0.07f, edge)
+                    }
+                }
             }
             AccessoryCategory.SCARF -> {
                 val p = Path().apply { moveTo(s * 0.12f, s * 0.3f); cubicTo(s * 0.4f, s * 0.1f, s * 0.6f, s * 0.5f, s * 0.88f, s * 0.3f); lineTo(s * 0.88f, s * 0.46f); cubicTo(s * 0.6f, s * 0.66f, s * 0.4f, s * 0.26f, s * 0.12f, s * 0.46f); close() }

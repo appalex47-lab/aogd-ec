@@ -9,6 +9,12 @@ data class Accessory(
     val category: AccessoryCategory,
     val name: String? = null,
     val primaryColor: Int? = null,
+    /**
+     * Procedencia del color (I-03). Sin fila guardada: un color existente es del usuario (así se capturaba antes
+     * de C1) y sin color es UNKNOWN. AI = sugerido por el análisis local de la foto, aún sin confirmar.
+     */
+    val colorSource: Source = if (primaryColor != null) Source.USER else Source.UNKNOWN,
+    val colorConfidence: Float? = null,
     val formality: Int? = null,
     val availability: Availability = Availability.AVAILABLE,
     val isFavorite: Boolean = false,
@@ -47,7 +53,11 @@ data class AccessoryForm(
         val category = requireNotNull(category) { "La categoría es obligatoria" }
         val start = base ?: Accessory(id = id, category = category, createdAt = now, updatedAt = now)
         return start.copy(
-            category = category, name = name.trim().ifEmpty { null }, primaryColor = primaryColor, formality = formality,
+            category = category, name = name.trim().ifEmpty { null }, primaryColor = primaryColor,
+            // Cambiar o quitar el color es decisión de la persona (I-03); si no lo tocó, conserva su procedencia.
+            colorSource = if (primaryColor == start.primaryColor) start.colorSource else if (primaryColor == null) Source.UNKNOWN else Source.USER,
+            colorConfidence = if (primaryColor == start.primaryColor) start.colorConfidence else null,
+            formality = formality,
             notes = notes.trim().ifEmpty { null }, availability = availability, isFavorite = isFavorite, updatedAt = now,
         )
     }
