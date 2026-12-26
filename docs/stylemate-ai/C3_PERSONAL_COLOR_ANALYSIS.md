@@ -1,6 +1,6 @@
 # C3 — Personal Color Analysis (análisis de color personal)
 
-**Estado: C3.3 aprobada por el usuario; C3.4 — Interfaz del flujo completo ejecutada y entregada para revisión (ver §18).** C3.5 NO ha empezado y solo comienzan con aprobación expresa. Todo lo que aquí se afirma como medido se midió; los umbrales son **provisionales y sin calibrar**.
+**Estado: C3.4 aprobada por el usuario; C3.5 — Validación y cierre ejecutada hasta donde es posible sin dispositivo, entregada para revisión (ver §19).** C3 NO se declara cerrado: la validación en dispositivo y con fotografías reales está pendiente y solo comienzan con aprobación expresa. Todo lo que aquí se afirma como medido se midió; los umbrales son **provisionales y sin calibrar**.
 
 Convención de estados: **Validado** (ejecutado y comprobado) · **Parcial** · **Pendiente** · **No ejecutable aquí**.
 
@@ -407,3 +407,34 @@ Alcance ejecutado: guardar, leer y borrar el perfil cromático **derivado**; mig
 
 ### Limitaciones / no ejecutable aquí
 Recorrido visual, cámara real, `FaceDetector`, rendimiento, memoria, `FLAG_SECURE` efectivo en «recientes», rotación de pantalla y ausencia de archivos tras cancelar **no se han ejecutado en dispositivo**. No hay pruebas de UI (sin infraestructura en `app`). Accesibilidad (TalkBack) sin revisar. El ajuste manual es por botones (no arrastre).
+
+---
+
+## 19. C3.5 — Validación y cierre (hasta donde es posible sin dispositivo)
+
+**Estado: parcial.** Validado en JVM; **pendiente en dispositivo y con fotografías reales**. C3 no se da por cerrado hasta completar la lista de §19.3.
+
+### 19.1 Regresión completa (ejecutada)
+`:core:model:test` 558 / 0 · `:core:data:testDebugUnitTest` (Robolectric offline) 36 / 0 · `:app:assembleDebug` OK (28,266,374 B, +59 B sobre la línea base 28,266,315 B de antes de C3) · `:core:data:compileDebugAndroidTestKotlin` OK. md5 de los 5 archivos congelados de C1/C2 sin cambios. Sin cambios en Gradle/`.toml`, sin permisos ni dependencias nuevas, el generador no referencia C3.
+
+### 19.2 Sensibilidad medida en rostros SINTÉTICOS (`PersonalColorSensitivityTest`)
+4 perfiles (primavera, verano, otoño, invierno) × 9 variaciones (exposición 0.8–1.2; dominante de color ±6 en a* y b*) = 36 casos. Tabla completa en `core/model/build/c3_sensitivity.txt` (se regenera al correr la prueba).
+- **Estación igual a la de referencia: 25/36.** En los 11 restantes el resultado pasó a **«indeterminada»**; **ningún caso cambió a otra estación** (0 cambios con confianza alta y calidad no bloqueada).
+- Casos que pasaron a indeterminada: primavera con exposición 0.8; verano e invierno con las 4 variaciones de dominante; otoño con exposición 1.1 y 1.2.
+- **Hallazgo a revisar:** la confianza global no refleja esa inestabilidad (se mantiene en 0.64–0.74 aunque la estación pase a indeterminada). El motor no fuerza una estación (comportamiento deseado), pero la cifra de confianza por sí sola no avisa de la fragilidad. No se cambió nada: sería recalibrar umbrales sin datos reales.
+- Ningún caso alcanzó confianza «alta» (siempre ≤ 0.74, nivel provisional): coherente con D5.
+- **Alcance de esta medición:** colores conocidos por construcción, sin piel real, sin iluminación real, sin balance de blancos de cámara. **No es una medida de precisión.**
+
+### 19.3 Pendiente / no ejecutable aquí (lista de verificación en dispositivo)
+1. Instalar sobre una versión con base v4 y comprobar que abre y migra a v5.
+2. Recorrido completo: perfil → color personal → cámara frontal/trasera → galería → marco → confirmar → rasgos → resultado → guardar → reabrir.
+3. Permiso de cámara concedido/denegado; alternativa de galería.
+4. `FaceDetector`: con rostro, sin rostro, varios rostros, rostro de perfil; ajuste manual con botones.
+5. Foto de galería grande y con rotación EXIF.
+6. `FLAG_SECURE`: la captura de pantalla debe bloquearse y la miniatura en «recientes» salir en blanco; al salir del flujo vuelven a permitirse.
+7. Pasar a segundo plano durante el marco: la foto se descarta; rotar pantalla; matar la app.
+8. Tras cancelar/confirmar/guardar: no queda ningún archivo de imagen (revisar `cache/`, `files/`, MediaStore) ni en el respaldo.
+9. Exportar respaldo con el interruptor apagado (sin perfil) y encendido (con perfil, sin fotos); restaurar ambos; borrar el perfil y revisar que no quede rastro.
+10. Memoria y tiempo de análisis en un teléfono modesto; TalkBack; tamaños de fuente grandes; modo oscuro.
+11. **Calibración:** fotografías reales etiquetadas por una persona experta (con consentimiento) para decidir si los umbrales dejan de ser provisionales. Sin ese conjunto, `provisional = true` se mantiene (D5).
+12. Revisar con una persona que no sea quien programó la redacción de los textos y el aviso «provisional».
