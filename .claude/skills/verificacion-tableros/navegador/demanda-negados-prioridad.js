@@ -30,6 +30,12 @@ const { chromium } = require('playwright');
     S.vista = 'negados'; S._negLista = null; renderTodo(); const t = document.getElementById('panel-negados').innerText;
     o.grupos = /Prioridad alta · pedir abasto · 2 productos/.test(t) && /Prioridad media · avisar, sin reforzar · 2 productos/.test(t) && /Avisar a Abasto y Planeación, sin pedir refuerzo/i.test(t) && /Avisar a Abasto y Planeación: 2 productos/.test(t) && /sin reforzar inventario/.test(t);
     o.pedidoSoloAlta = (() => { let csv = ''; const o0 = window.bajarCSV; window.bajarCSV = (n, f) => { csv = JSON.stringify(f); }; try { pedidoSucursalCSV(); } catch (e) { } window.bajarCSV = o0; return /ALTA1/.test(csv) && /LIMITE/.test(csv) && !/MEDIA1/.test(csv) && !/BAJA1/.test(csv); })();
+    // Mínimo visible en la pantalla de negados: con un mínimo alto avisa por qué no hay prioridad alta y deja probar otros mínimos
+    semAb().pzMin = 50; S.vista = 'negados'; S.negVista = 'producto'; renderTodo(); const tn = document.getElementById('panel-negados').innerText;
+    o.avisoSinAlta = /Hoy ningún producto llega a prioridad alta/.test(tn) && /20 pzs\/sem por cubrir/.test(tn) && !!document.getElementById('pzmin-neg') && [...document.querySelectorAll('#panel-negados button')].some(x => /^5 pzs\/sem → \d+ producto/.test(x.textContent.trim()));
+    const b5 = [...document.querySelectorAll('#panel-negados button')].find(x => /^5 pzs\/sem/.test(x.textContent.trim())); b5.click();
+    o.fijaMinimo = semAb().pzMin === 5 && serieNegados().filter(x => x.pri === 'a').length >= 2 && !/Hoy ningún producto llega/.test(document.getElementById('panel-negados').innerText) && document.getElementById('pzmin-neg').value === '5';
+    semAb().pzMin = 10; fijarPzMin(10); o.vuelve = semAb().pzMin === 10;
     // Acciones: ya no repite las alertas
     S.vista = 'acciones'; renderTodo(); const ta = document.getElementById('panel-acciones').innerText;
     o.accionesSinAlertas = /Compromisos de Demanda/.test(ta) && /«Alertas tempranas»/.test(ta) && !document.querySelector('#panel-acciones [data-alerta], #panel-acciones .tarjeta-alerta') && /Nueva acción/.test(ta);
