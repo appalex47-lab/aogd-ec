@@ -25,9 +25,12 @@ TIPOS.lineas = { tabla: 'comercial_lineas', pk: ['id'], req: ['id', 'sku', 'pedi
     cols: { id: 'i', fecha: 'f', canal: 't', pedido_id: 't', cliente_id: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r' } };
 TIPOS.registros = { tabla: 'comercial_registros', pk: ['fecha', 'canal', 'sku'], req: ['sku'], canal: true,
     cols: { fecha: 'f', canal: 't', sku: 't', producto: 't', categoria: 't', unidades: 'r', venta: 'r', pedidos: 'i' } };
+// Search Console por semana (lunes), consulta y página. Ver worker/schema.sql.
+TIPOS.seo = { tabla: 'demanda_seo', pk: ['fecha', 'consulta', 'pagina'], req: ['consulta'], canal: false,
+    cols: { fecha: 'f', consulta: 't', pagina: 't', clics: 'i', impresiones: 'i', pos_imp: 'r' } };
 TIPOS.fuentes = { tabla: 'trafico_fuentes_dia', pk: ['fecha', 'canal', 'fuente'], req: ['fuente'], canal: true,
     cols: { fecha: 'f', canal: 't', fuente: 't', sesiones: 'i', pedidos: 'i' } };
-const SUMAS = { campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
+const SUMAS = { seo: ['clics', 'impresiones'], campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
 const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
 
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
@@ -269,6 +272,26 @@ const CALC = {
                        CASE WHEN a1 + a2 + a3 + a4 >= 3 THEN 'alta' WHEN a1 + a2 + a3 + a4 = 2 THEN 'media' ELSE 'baja' END AS prioridad
                 FROM c ORDER BY a1 + a2 + a3 + a4 DESC, dm DESC, sku LIMIT 3000`,
                 args: [JSON.stringify(canales)] })).filas;
+        });
+    },
+    // Search Console: una fila por consulta con su página principal, en la ventana actual, la previa y la del año anterior (364 días atrás: mismo día de la semana).
+    // Los totales salen de TODAS las filas (no del top). La posición es el promedio ponderado por impresiones.
+    async 'seo-oportunidades'(env, b) {
+        const w = ventanas(b), top = entero(b.top ?? 3000, 1, 5000, 'top'), ya = { ini: sumaDias(w.ini, -364), fin: sumaDias(w.corte, -364) };
+        return conCache(env, 'seo', 'oportunidades', { ...w, top }, async () => {
+            // Las fechas ya pasaron por fechaP/sumaDias: son ISO válidas, así que se escriben directo en el SQL.
+            const en = (c, a, z) => `COALESCE(SUM(CASE WHEN fecha > '${a}' AND fecha <= '${z}' THEN ${c} ELSE 0 END), 0)`, pr = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN '${w.pi}' AND '${w.pf}' THEN ${c} ELSE 0 END), 0)`;
+            const act = c => en(c, w.ini, w.corte), yaS = c => en(c, ya.ini, ya.fin);
+            const donde = `(fecha > '${w.ini}' AND fecha <= '${w.corte}') OR (fecha BETWEEN '${w.pi}' AND '${w.pf}') OR (fecha > '${ya.ini}' AND fecha <= '${ya.fin}')`;
+            const [tot, filas, cob] = await sql(env, false, [
+                { sql: `SELECT ${act('clics')} AS clics_act, ${act('impresiones')} AS impr_act, ${act('pos_imp')} AS posimp_act, ${pr('clics')} AS clics_prev, ${pr('impresiones')} AS impr_prev, ${pr('pos_imp')} AS posimp_prev,
+                        ${yaS('clics')} AS clics_ya, ${yaS('impresiones')} AS impr_ya, ${yaS('pos_imp')} AS posimp_ya, COUNT(DISTINCT CASE WHEN fecha > '${w.ini}' AND fecha <= '${w.corte}' THEN fecha END) AS semanas_act FROM demanda_seo WHERE ${donde}` },
+                { sql: `WITH g AS (SELECT consulta, pagina, ${act('clics')} ca, ${act('impresiones')} ia, ${act('pos_imp')} pa, ${pr('clics')} cp, ${pr('impresiones')} ip, ${pr('pos_imp')} pp, ${yaS('clics')} cy, ${yaS('impresiones')} iy
+                        FROM demanda_seo WHERE ${donde} GROUP BY consulta, pagina)
+                        SELECT consulta, substr(max(printf('%012d', ia + ip) || pagina), 13) AS pagina, COUNT(*) AS paginas, SUM(ca) AS clics_act, SUM(ia) AS impr_act, SUM(pa) AS posimp_act, SUM(cp) AS clics_prev, SUM(ip) AS impr_prev, SUM(pp) AS posimp_prev, SUM(cy) AS clics_ya, SUM(iy) AS impr_ya
+                        FROM g GROUP BY consulta ORDER BY SUM(ia) DESC, consulta LIMIT ${top}` },
+                { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
+            return { ventana: { corte: w.corte, ini: w.ini, prev_ini: w.pi, prev_fin: w.pf, ya_ini: ya.ini, ya_fin: ya.fin }, total: tot.filas[0], filas: filas.filas, cobertura: cob.filas[0] };
         });
     },
     async fuentes(env, b) {

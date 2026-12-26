@@ -1,0 +1,38 @@
+// Pruebas del Worker para Search Console: /lote|limpiar|cobertura|existentes|borrar/seo y /calc/seo-oportunidades.
+// Uso (desde la raíz del repo): node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-seo.mjs
+import { montar, probador } from './arnes-turso.mjs';
+const { llamar } = await montar(); const { ok, listo } = probador();
+const f = (fecha, consulta, pagina, clics, impresiones, pos) => ({ fecha, consulta, pagina, clics, impresiones, pos_imp: pos * impresiones });
+const t0 = '2026-12-15T10:00:00.000Z', corte = '2026-12-13';   // domingo; semanas (lunes): act 2026-11-23..12-07 + 11-16… ver abajo
+let s, j;
+[s, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('sin datos: totales en cero y lista vacía', s === 200 && j.filas.length === 0 && j.total.impr_act === 0 && j.cobertura.desde === null, [s, j]);
+// Ventana actual: lunes 2026-11-23, 11-30, 12-07 y 11-16? (fecha > corte-28 = 11-15): 11-16, 11-23, 11-30, 12-07. Previa: 10-19..11-09 (entre 10-19 y 11-15 => 10-19,10-26,11-02,11-09). Año anterior: 364 días atrás.
+const reg = [
+  f('2026-12-07', 'protector solar', '/p/solar', 30, 1000, 6), f('2026-11-30', 'protector solar', '/p/solar', 20, 1000, 6), f('2026-11-30', 'protector solar', '/p/otra', 1, 100, 12),
+  f('2026-11-02', 'protector solar', '/p/solar', 10, 1500, 7),
+  f('2025-12-08', 'protector solar', '/p/solar', 8, 900, 5),
+  f('2026-12-07', 'metformina', '/p/met', 2, 500, 14), f('2026-12-07', 'fuera de rango', '/x', 9, 9, 3), f('2026-08-03', 'muy viejo', '/x', 5, 50, 4)];
+[s, j] = await llamar('POST', '/lote/seo', { t0, registros: reg }); ok('carga el lote', s === 200 && j.escritas === 8 && j.rechazadas.length === 0, [s, j]);
+[s, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 });
+const sol = j.filas.find(r => r.consulta === 'protector solar');
+ok('ordena por impresiones de la ventana actual', j.filas[0].consulta === 'protector solar' && j.filas[1].consulta === 'metformina', j.filas.map(r => r.consulta));
+ok('suma páginas y toma la principal', sol.clics_act === 51 && sol.impr_act === 2100 && sol.paginas === 2 && sol.pagina === '/p/solar', sol);
+ok('previa y año anterior', sol.clics_prev === 10 && sol.impr_prev === 1500 && sol.clics_ya === 8 && sol.impr_ya === 900, sol);
+ok('posición ponderada por impresiones', Math.abs(sol.posimp_act / sol.impr_act - (6 * 2000 + 12 * 100) / 2100) < 1e-9, sol);
+ok('no trae consultas fuera de las tres ventanas', !j.filas.some(r => r.consulta === 'muy viejo'), j.filas.map(r => r.consulta));
+ok('totales de todas las filas', j.total.impr_act === 2609 && j.total.clics_act === 62 && j.total.impr_prev === 1500 && j.total.semanas_act === 2, j.total);
+ok('cobertura', j.cobertura.desde === '2025-12-08' && j.cobertura.hasta === '2026-12-07' && j.cobertura.filas === 8, j.cobertura);
+[, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28, top: 1 }); ok('top limita las filas pero no los totales', j.filas.length === 1 && j.total.impr_act === 2609, j);
+await llamar('POST', '/lote/seo', { t0, registros: [f('2026-12-07', 'protector solar', '/p/solar', 90, 1000, 6)] });
+[, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('recargar la misma semana reemplaza y no duplica (también la caché)', j.filas.find(r => r.consulta === 'protector solar').clics_act === 111, j.filas[0]);
+[, j] = await llamar('POST', '/existentes/seo', { dias: ['2026-12-07', '2026-12-14'] }); ok('existentes: solo la semana con datos', j.dias.join() === '2026-12-07', j);
+[, j] = await llamar('POST', '/cobertura/seo', {}); ok('cobertura por mes', j.filas === 8 && j.meses['2026-12'] && j.meses['2026-12'].n >= 1, j);
+const t1 = '2026-12-16T10:00:00.000Z';
+await llamar('POST', '/lote/seo', { t0: t1, registros: [f('2026-12-07', 'metformina', '/p/met', 3, 600, 13)] });
+[, j] = await llamar('POST', '/limpiar/seo', { a: '2026-12-07', z: '2026-12-07', t0: t1 }); ok('limpiar borra lo viejo del rango y deja lo recién cargado', j.borradas >= 2, j);
+[, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('después de limpiar solo queda lo nuevo de esa semana', j.filas.find(r => r.consulta === 'metformina').impr_act === 600 && j.filas.find(r => r.consulta === 'protector solar').impr_act === 1100, j.filas);
+for (const [n, b] of [['fecha inválida', { corte: 'ayer', dias: 28 }], ['días fuera de rango', { corte, dias: 0 }], ['top inválido', { corte, dias: 28, top: 99999 }]]) { [s] = await llamar('POST', '/calc/seo-oportunidades', b); ok('rechaza ' + n, s === 400, s); }
+[, j] = await llamar('POST', '/lote/seo', { t0, registros: [f('2026-12-07', '', '/x', 1, 1, 1), f('no', 'x', '/x', 1, 1, 1)] }); ok('rechaza filas sin consulta o con fecha inválida', j.escritas === 0 && j.rechazadas.length === 2, j);
+[, j] = await llamar('POST', '/borrar/seo', { a: '2025-01-01', z: '2026-12-31' }); ok('borrar por rango', j.borradas >= 5, j);
+[, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('después de borrar no queda nada (también la caché)', j.filas.length === 0, j);
+listo();
