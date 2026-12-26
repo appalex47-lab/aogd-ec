@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
       hoyAcc.res = {
         tc: { actualizado: iso(0), items: [it('Directo cae 14.8 %', 'decidir', 'alta', { por: [['Producto → Carrito', '−9 pp', 'mal']], causa: 'Fuga en Producto → Carrito' }), it('Taboola sin pedidos', 'semana', 'media'), it('Google CPC mejora', 'oportunidad', 'impulsar')] },
         rd: { actualizado: iso(0), items: [it('Ritmo bajo el plan', 'semana', 'alta'), it('Cierre proyectado justo', 'semana', 'media'), it('Meta de app', 'semana', 'media')] },
-        co: { actualizado: iso(0), items: [] }
+        co: { actualizado: iso(0), items: [it('Google Orgánico: brecha contra sus pares', 'vigilar', 'vigilar', { por: [['Brecha contra pares', '≈ 108 pedidos', 'neutro']], href: 'herramientas/Trafico_y_Conversion.html#vista=fuentes' })] }
       };
       renderHoy();
       const P = hoyParte(), t = tx('hoy-asesor');
@@ -35,6 +35,9 @@ const { chromium } = require('playwright');
       o.reglaDueno = P.atencion[0].dueno === 'Gerente' && P.atencion[0].fecha === f(0) && P.atencion[1].dueno === 'Analista' && P.atencion[1].fecha === f(1);
       o.causa = /Atender la causa que muestra la herramienta: Fuga en Producto → Carrito/.test(t) && /el resumen no trae la causa/.test(t) && /vigilar: Producto → Carrito −9 pp/.test(t);
       o.vaBien = /Va bien/.test(t) && /Google CPC mejora/.test(t) && !P.atencion.some(i => /Google CPC/.test(i.t));
+      o.vigilar = P.vigilar.length === 1 && /Solo vigilar/.test(t) && /referencia, no es pérdida/.test(t) && /Brecha contra pares ≈ 108 pedidos/.test(t) && /SOLO VIGILAR/.test(hoyParteTexto(P));
+      o.vigilarNoCuenta = !P.atencion.concat(P.otros, P.bien).some(i => /Orgánico/.test(i.t)) && hoyResumenItems().every(x => x.it.tipo !== 'vigilar') && document.querySelectorAll('#hoy-asesor a.hoy-reg').length === 3 && !/Google Orgánico/.test(tx('hoy-resumen'));
+      o.sinVigilarNoHayBloque = (() => { const g = hoyAcc.res.co.items; hoyAcc.res.co.items = []; renderHoy(); const r = !/Solo vigilar/.test(tx('hoy-asesor')); hoyAcc.res.co.items = g; renderHoy(); return r; })();
       o.noSePuedeSaber = /No se puede saber/.test(t) && /Demanda: aún no publica su resumen/.test(t);
       o.decision = !!P.dec && P.dec.recomienda === 'a' && /Decisión para ti/.test(t) && /Recomiendo actuar hoy/.test(t) && /Gano:.*Pierdo:/s.test(t);
       o.registrar = document.querySelectorAll('#hoy-asesor a.hoy-reg').length === 3 && [...document.querySelectorAll('#hoy-asesor a.hoy-reg')].every(a => /^herramientas\/Acciones\.html#/.test(a.getAttribute('href')) && /propuesta/i.test(decodeURIComponent(a.getAttribute('href'))));

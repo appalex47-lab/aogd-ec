@@ -6165,9 +6165,9 @@
             const f = (hoyAcc.ult || {})[HOY_ORIGEN_FUENTE[o]]; if (!f) return false;
             const h = new Date(); return f.slice(0, 7) < `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`;
         }
-        function hoyResumenItems() {
+        function hoyResumenItems(conVigilar) {   // «vigilar» es contexto del parte: no cuenta como riesgo ni como pendiente
             const out = [];
-            Object.entries(hoyAcc.res || {}).forEach(([o, r]) => (r.items || []).forEach(it => out.push({ o, nombre: HOY_ORIGENES[o][0], it, act: r.actualizado, filtro: r.filtro || '', viejo: hoyEsViejo(o), hasta: (hoyAcc.ult || {})[HOY_ORIGEN_FUENTE[o]] || '' })));
+            Object.entries(hoyAcc.res || {}).forEach(([o, r]) => (r.items || []).filter(it => conVigilar || it.tipo !== 'vigilar').forEach(it => out.push({ o, nombre: HOY_ORIGENES[o][0], it, act: r.actualizado, filtro: r.filtro || '', viejo: hoyEsViejo(o), hasta: (hoyAcc.ult || {})[HOY_ORIGEN_FUENTE[o]] || '' })));
             return out.filter(x => hoyRol === 'ambos' || (x.it.rol || ['g', 'a']).includes(HOY_RES_ROL[hoyRol]));
         }
         function hoyFrescura(act) {
@@ -6238,6 +6238,7 @@
             const cand = L.filter(x => x.it.tipo !== 'oportunidad' && x.it.pri !== 'impulsar').map((x, i) => ({ x, i })).sort(orden).map(p => prop(p.x));
             const bien = L.filter(x => x.it.tipo === 'oportunidad' || x.it.pri === 'impulsar').map(prop);
             const atencion = cand.slice(0, 3), otros = cand.slice(3);
+            const vigilar = hoyResumenItems(true).filter(x => x.it.tipo === 'vigilar' && !x.viejo).map(prop);
             const D = hoyDatos(), faltan = [];
             D.atras.forEach(([k, n]) => faltan.push(`${n}: los datos llegan al ${hoyCorta(D.u[k])}`));
             Object.keys(HOY_ORIGENES).filter(o => !(hoyAcc.res || {})[o]).forEach(o => faltan.push(`${HOY_ORIGENES[o][0]}: aún no publica su resumen`));
@@ -6246,7 +6247,7 @@
             const sf = ab.filter(a => !a.comp).length; if (sf) faltan.push(`${sf} acción(es) abierta(s) sin fecha de compromiso`);
             const prim = atencion.find(i => i.tipo === 'decidir') || null;
             const dec = prim ? { t: prim.t, nombre: prim.nombre, mas: atencion.filter(i => i.tipo === 'decidir').length - 1, recomienda: prim.pri === 'alta' ? 'a' : 'b', revisar: hoyISO(hoyViernes(d)) } : null;
-            return { dIso, dia, venc, hoyV, pronto, atencion, otros, bien: bien.slice(0, 3), nBien: bien.length, faltan, dec };
+            return { dIso, dia, venc, hoyV, pronto, atencion, otros, bien: bien.slice(0, 3), nBien: bien.length, vigilar: vigilar.slice(0, 3), nVigilar: vigilar.length, faltan, dec };
         }
         function hoyBorrador(i, dIso) {
             return `Asunto: ${i.nombre}: ${i.t}\n\nHola, en ${i.nombre} vemos esto: ${i.t}. ${i.x}\n${i.causa ? `Causa que muestra el tablero: ${i.causa}.\n` : ''}¿Me confirmas qué se sabe y para cuándo lo revisan? Propongo revisarlo el ${hoyCorta(i.fecha)}.\n\nGracias.`;
@@ -6260,6 +6261,7 @@
             P.atencion.forEach(i => { L.push(`- ${i.nombre}: ${i.t}. ${i.x}`); if (i.causa) L.push(`  Causa: ${i.causa}`); L.push(`  Lo que haría yo: ${i.accion} Dueño propuesto: ${i.dueno}. Fecha propuesta: ${hoyCorta(i.fecha)}.${i.vigilar ? ' Vigilar: ' + i.vigilar + '.' : ''}`); });
             if (P.otros.length) L.push(`- Otros ${P.otros.length} hallazgo(s) menores: ${P.otros.map(i => i.t).join('; ')}`);
             if (P.bien.length) { L.push('', 'VA BIEN'); P.bien.forEach(i => L.push(`- ${i.nombre}: ${i.t}`)); }
+            if (P.vigilar.length) { L.push('', 'SOLO VIGILAR (referencia, no es pérdida)'); P.vigilar.forEach(i => L.push(`- ${i.nombre}: ${i.t}. ${i.x}`)); }
             if (P.faltan.length) { L.push('', 'NO SE PUEDE SABER'); P.faltan.forEach(f => L.push('- ' + f)); }
             if (P.dec) L.push('', 'DECISIÓN PARA TI', `- ${P.dec.t} (${P.dec.nombre}). Recomendación: ${P.dec.recomienda === 'a' ? 'actuar hoy' : 'esperar y revisar el ' + hoyCorta(P.dec.revisar)}. Decides tú.`);
             return L.join('\n');
@@ -6287,6 +6289,7 @@
             const item = i => `<div class="ds-stack" style="gap:var(--ds-s-1);padding:var(--ds-s-2) 0"><div class="ds-row" style="justify-content:space-between;align-items:flex-start"><div class="ds-t-strong">${hoyE(i.nombre)}: ${hoyE(i.t)}</div><div>${nivel[i.pri] || ''} <span class="ds-pill is-plain">${i.tipo === 'decidir' ? 'Decidir hoy' : 'Esta semana'}</span></div></div><div>${hoyE(i.x)}</div>${hoyPorQue({ por: i.por, causa: i.causa })}<div><b>Lo que haría yo:</b> ${hoyE(i.accion)} <span class="ds-mut">Dueño propuesto: ${hoyE(i.dueno)} · para el ${hoyCorta(i.fecha)}${i.vigilar ? ' · vigilar: ' + hoyE(i.vigilar) : ''}.</span></div><div class="ds-row">${hoyRegistrar(i.t, `${i.x}${i.causa ? ' · ' + i.causa : ''} · Propuesta: ${i.accion} Para el ${hoyCorta(i.fecha)}.`, i.nombre, i.o)}<a class="ds-link ds-link-go" href="${hoyE(i.href)}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(i.t)}">Abrir</a></div></div>`;
             const aten = P.atencion.length ? P.atencion.map(item).join('') + (P.otros.length ? `<details class="ds-disclosure is-flat"><summary>Otros ${P.otros.length} hallazgo${P.otros.length === 1 ? '' : 's'} menor${P.otros.length === 1 ? '' : 'es'}</summary><div class="ds-disclosure-b"><ul class="ds-list">${P.otros.map(i => `<li>${hoyE(i.nombre)}: ${hoyE(i.t)}</li>`).join('')}</ul></div></details>` : '') : '<p class="ds-mut" style="margin:0">Nada urgente en los resúmenes guardados. Gestión por excepción: no hay nada que decidir ahora.</p>';
             const bien = P.bien.length ? `<ul class="ds-list">${P.bien.map(i => `<li>${hoyE(i.nombre)}: ${hoyE(i.t)}</li>`).join('')}</ul>${P.nBien > P.bien.length ? `<p class="ds-mut" style="margin:0">y ${P.nBien - P.bien.length} más en el detalle.</p>` : ''}` : '';
+            const vig = P.vigilar.length ? `<ul class="ds-list">${P.vigilar.map(i => `<li><b>${hoyE(i.t)}</b> <span class="ds-mut">${hoyE(i.nombre)}</span><div>${hoyE(i.x)}</div>${hoyPorQue({ por: i.por })}<a class="ds-link ds-link-go" href="${hoyE(i.href)}" target="_blank" rel="noopener" aria-label="Abrir ${hoyE(i.t)}">Abrir</a></li>`).join('')}</ul>${P.nVigilar > P.vigilar.length ? `<p class="ds-mut" style="margin:0">y ${P.nVigilar - P.vigilar.length} más.</p>` : ''}` : '';
             const falt = P.faltan.length ? `<ul class="ds-list">${P.faltan.map(f => `<li>${hoyE(f)}</li>`).join('')}</ul>` : '';
             let dec = '';
             if (P.dec) {
@@ -6295,7 +6298,7 @@
             }
             const borr = P.atencion.length ? P.atencion.map((i, n) => { const k = 'b' + n; hoyTextos[k] = hoyBorrador(i, P.dIso); return `<details class="ds-disclosure is-flat"><summary>${hoyE(i.nombre)}: ${hoyE(i.t)}</summary><div class="ds-disclosure-b"><textarea class="ds-input" rows="7" readonly aria-label="Borrador sobre ${hoyE(i.t)}" style="width:100%">${hoyE(hoyTextos[k])}</textarea><div style="margin-top:var(--ds-s-2)"><button type="button" class="ds-btn ds-btn-sm" onclick="hoyCopiar('${k}', this)">Copiar</button> <span class="ds-mut">No se envía nada: lo copias y lo mandas tú.</span></div></div></details>`; }).join('') : '';
             const encab = `<div class="ds-card-b"><div class="ds-t-strong">${P.dia ? hoyE(P.dia.n + ': ' + P.dia.tema) : 'Hoy no hay actividades programadas'}</div>${P.dia ? `<div class="ds-mut">Entregable del Analista: ${hoyE(P.dia.entregable)}</div>` : ''}</div>`;
-            return `<section id="hoy-asesor" class="ds-card">${cab(encab, '<button type="button" class="ds-btn ds-btn-sm" onclick="hoyCopiar(\'parte\', this)">Copiar</button>')}${sec(`Pendientes de antes · ${P.venc.length} vencida${P.venc.length === 1 ? '' : 's'}`, pend)}${sec(`Necesita tu atención · ${P.atencion.length}${P.otros.length ? ' de ' + (P.atencion.length + P.otros.length) : ''}`, aten)}${bien ? sec('Va bien', bien) : ''}${falt ? sec('No se puede saber', falt) : ''}${dec ? sec('Decisión para ti', dec) : ''}${borr ? sec('Borradores', borr) : ''}<div class="ds-card-f">Armado con reglas sobre lo que ya publican las herramientas; no es un análisis nuevo. Dueño y fecha son una propuesta.</div></section>`;
+            return `<section id="hoy-asesor" class="ds-card">${cab(encab, '<button type="button" class="ds-btn ds-btn-sm" onclick="hoyCopiar(\'parte\', this)">Copiar</button>')}${sec(`Pendientes de antes · ${P.venc.length} vencida${P.venc.length === 1 ? '' : 's'}`, pend)}${sec(`Necesita tu atención · ${P.atencion.length}${P.otros.length ? ' de ' + (P.atencion.length + P.otros.length) : ''}`, aten)}${bien ? sec('Va bien', bien) : ''}${vig ? sec('Solo vigilar · referencia, no es pérdida', vig) : ''}${falt ? sec('No se puede saber', falt) : ''}${dec ? sec('Decisión para ti', dec) : ''}${borr ? sec('Borradores', borr) : ''}<div class="ds-card-f">Armado con reglas sobre lo que ya publican las herramientas; no es un análisis nuevo. Dueño y fecha son una propuesta.</div></section>`;
         }
         function hoyEnvolverDetalle(panel) {
             if (hoyAcc.estado !== 'ok') return panel;
