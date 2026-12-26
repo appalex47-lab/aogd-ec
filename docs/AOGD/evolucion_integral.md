@@ -284,6 +284,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - El detalle anterior («Lo más importante esta semana») queda plegado debajo; no se quitó nada. Prueba: `hoy-asesor.js`.
 - «Solo vigilar» (referencia, no es pérdida): las herramientas lo publican en su resumen con `tipo: 'vigilar'` (Tráfico: brecha de una fuente contra sus pares del mismo tipo, desde ≈ 10 pedidos, máximo 2, sin Fuga de tráfico). Hoy lo muestra solo en el parte; no cuenta como riesgo, pendiente ni «Decidir hoy», y el Centro lo ignora. Pruebas: `solo-vigilar.js`, `hoy-asesor.js`.
 
+### Promociones y Calendario publican su resumen para Hoy
+
+- Misma metodología que Revisión Diaria, Tráfico, Comercial y Demanda: lo que falla (decidir hoy), lo que hay que revisar (esta semana), lo que se puede mejorar (oportunidad) y lo que solo se vigila. Máximo 4 renglones y 2 de contexto por herramienta.
+- Promociones (`RC.hallazgosHoy`, en `resumen-calculo.js`): ofertas que llevan 7 días o más sin una sola venta y antes vendían (decidir, alta); descuento alto sin efecto (media); banners que no funcionaron (media); lo que funcionó (oportunidad); lectura preliminar y sin base (vigilar). Lo estimado va rotulado como estimado, nunca como observado.
+- Calendario (`CC.hallazgosHoy`, en `calendario-calculo.js`): pico sin plan dentro de las 3 semanas de preparación (alta); plan en el mes más flojo y acciones traslapadas (media); picos con tiempo (vigilar). Sin plan cargado no se marcan picos como «sin plan»: se dice que no se puede saber. Las exclusivas quedan fuera de esta primera versión.
+- Se publican al abrir cada herramienta con la nube conectada (`publicar-resumen.js`), en las tablas `promociones_estado` y `calendario_estado` (`docs/supabase_resumen_promociones_calendario.sql`, mismo formato y reglas de acceso que `comercial_estado`). Hoy no se rompe si la tabla aún no existe. Sus acciones se registran en Comercial.
+- Pruebas: `calculo-hallazgos-hoy.js` y la ampliación de `hoy-asesor.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

@@ -47,6 +47,15 @@ const { chromium } = require('playwright');
       o.arriba = document.getElementById('hoy-asesor').compareDocumentPosition(document.getElementById('hoy-detalle')) & Node.DOCUMENT_POSITION_FOLLOWING;
       o.detallePlegado = !document.getElementById('hoy-detalle').open && !!document.querySelector('#hoy-detalle #hoy-resumen');
       o.sinNaN = !/NaN|undefined|Infinity/.test(tx('hoy-board'));
+      // Promociones y Calendario: faltan hasta que publican; sus acciones se registran en Comercial
+      o.nuevasFaltan = /Promociones: aún no publica su resumen/.test(tx('hoy-asesor')) && /Calendario: aún no publica su resumen/.test(tx('hoy-asesor'));
+      hoyAcc.res.pr = { actualizado: iso(0), items: [it('2 ofertas llevan 7 días sin ventas', 'decidir', 'alta', { href: 'herramientas/Promociones.html#vista=ofertas' })] };
+      hoyAcc.res.ca = { actualizado: iso(0), items: [it('Calendario: sin plan cargado', 'vigilar', 'vigilar', { href: 'herramientas/Calendario.html#vista=plan' })] };
+      renderHoy();
+      const rg = [...document.querySelectorAll('#hoy-asesor a.hoy-reg')].find(a => /7\+d|7 d/.test(decodeURIComponent(a.getAttribute('href'))));
+      o.registraEnComercial = !!rg && /[#&]o=co(&|$)/.test(rg.getAttribute('href')) && /Promociones/.test(tx('hoy-asesor')) && !/Promociones: aún no publica/.test(tx('hoy-asesor'));
+      o.nuevasVigilar = /Calendario: sin plan cargado/.test(tx('hoy-asesor')) && !/Calendario: aún no publica/.test(tx('hoy-asesor')) && hoyParte().atencion.every(i => i.t !== 'Calendario: sin plan cargado');
+      delete hoyAcc.res.pr; delete hoyAcc.res.ca;
       // Excepción: sin acciones y sin hallazgos
       hoyAcc.lista = []; hoyAcc.res = { rd: { actualizado: iso(0), items: [] }, tc: { actualizado: iso(0), items: [] }, co: { actualizado: iso(0), items: [] }, de: { actualizado: iso(0), items: [] } }; renderHoy();
       o.excepcion = /Nada urgente/.test(tx('hoy-asesor')) && /Sin acciones vencidas/.test(tx('hoy-asesor')) && !/Decisión para ti/.test(tx('hoy-asesor')) && !/Borradores/.test(tx('hoy-asesor'));

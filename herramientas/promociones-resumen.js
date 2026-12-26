@@ -180,4 +180,23 @@
             ${verO || B.medidas ? `<h2 class="text-sm font-extrabold pt-1">Por qué</h2>${descomp}${repartoHtml}${ban}` : ''}
             ${tend}${cal}${metodo}</section>`;
     };
+    // ---- Resumen para «Hoy»: lo que falla, lo que revisar y lo que mejorar, publicado con la misma metodología que las demás herramientas ----
+    const PUB = { t: null, ultima: '', en: 0, fallo: false };
+    function hallazgosParaHoy() {
+        if (S.demo || !S.datos.listo || !NUBE.activo || !NUBE.client) return null;
+        const hayOf = S.ofertas.length > 0; if (hayOf && S.ventas.estado !== 'ok') return null;
+        const med = hayOf ? ofertasMedidas() : [], pr = S.promos.filter(p => p.desde <= hoyISO()).map(p => ({ p, r: resultado(p) }));
+        if (!med.length && !pr.length) return null;
+        return RC.hallazgosHoy(RC.consolidar(med, pr, { incluirPoca: false }));
+    }
+    async function publicarParaHoy() {
+        try {
+            if (PUB.fallo || !window.PublicarResumen) return;
+            const items = hallazgosParaHoy(); if (!items) return;
+            const firma = JSON.stringify(items); if (firma === PUB.ultima && Date.now() - PUB.en < 6 * 3600e3) return;
+            await window.PublicarResumen.publicar({ client: NUBE.client, tabla: 'promociones_estado', items, filtro: 'Ofertas de producto y banners · lectura estándar' });
+            PUB.ultima = firma; PUB.en = Date.now();
+        } catch (e) { PUB.fallo = true; console.warn('Promociones: no se pudo publicar el resumen para Hoy', e && e.message || e); }
+    }
+    (function () { const o = render; render = function () { const r = o.apply(this, arguments); clearTimeout(PUB.t); PUB.t = setTimeout(publicarParaHoy, 4000); return r; }; })();
 })();
