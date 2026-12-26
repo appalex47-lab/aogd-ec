@@ -12,7 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612262323"></script>
+    <script src="demanda-turso.js?v=202612262341"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -584,7 +584,8 @@ function idxLarga(f, n) { const d = Math.floor((Date.parse(S.corte + 'T12:00:00'
 function ajustarSemanas() { SEMANAS = S.rango ? Math.max(4, Math.min(26, Math.ceil(S.ventana / 7))) : 12; }
 // Los umbrales de constancia están pensados para 12 semanas; con otro número de semanas se escalan en proporción.
 const semEf = () => { const k = SEMANAS / 12, a = semAb(); return { min: Math.max(1, Math.round(a.semMin * k)), alta: Math.max(1, Math.round(a.semAlta * k)), med: Math.max(1, Math.round(5 * k)) }; };
-const semAb = () => (S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 10 }, S.config.abasto || {}));
+// v2: el mínimo para pedir abasto bajó de 10 a 1 pz/sem (con volúmenes chicos por producto, 10 dejaba fuera casi todo). Quien aún tiene el 10 guardado se pasa a 1 una sola vez; cualquier otro valor se respeta.
+const semAb = () => { const a = S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 1 }, S.config.abasto || {}); if (a.v !== 2) { if (a.pzMin === 10) a.pzMin = 1; a.v = 2; } return a; };
 function idxSemana(f) { const d = Math.floor((Date.parse(S.corte + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); if (d < 0 || d >= 7 * SEMANAS) return -1; return SEMANAS - 1 - Math.floor(d / 7); }
 const inicioSemana = i => addDias(S.corte, -(7 * (SEMANAS - i)) + 1);
 const prom4 = a => a.slice(-4).reduce((x, y) => x + y, 0) / 4;
@@ -604,14 +605,14 @@ function serieNegados() {
         o.pzTot = o.pz.reduce((x, y) => x + y, 0); o.moTot = o.mo.reduce((x, y) => x + y, 0);
         const v = S.ventasSem && S.ventasSem[o.sku]; o.ven = v || null; const vt = v ? v.reduce((x, y) => x + y, 0) : null; o.dna = vt !== null && o.pzTot + vt > 0 ? o.pzTot / (o.pzTot + vt) * 100 : null;
         o.ga = S.ga4 && S.ga4[o.sku] ? S.ga4[o.sku] : null; o.alza = alza.has(o.sku);
-        o.sucl = [...o.sucs.values()].map(su => ({ suc: su.suc, sem: su.pz.filter(x => x > 0).length, pzSem: Math.round(prom4(su.pz)), moSem: prom4(su.mo) })).sort((a, b) => b.sem - a.sem || b.pzSem - a.pzSem);
-        o.aCubrir = o.sucl.filter(su => su.sem >= semEf().min).reduce((x, su) => x + su.pzSem, 0);
+        o.sucl = [...o.sucs.values()].map(su => ({ suc: su.suc, sem: su.pz.filter(x => x > 0).length, pzSem: Math.round(prom4(su.pz)), pzE: prom4(su.pz), moSem: prom4(su.mo) })).sort((a, b) => b.sem - a.sem || b.pzSem - a.pzSem);
+        o.aCubrirE = o.sucl.filter(su => su.sem >= semEf().min).reduce((x, su) => x + su.pzE, 0); o.aCubrir = Math.round(o.aCubrirE);   // la comparación usa el valor sin redondear: 0.4 pzs/sem no se muestra como «0» y luego cuenta como algo
     });
     const mos = lista.map(o => o.moSem).sort((a, b) => a - b), p75 = mos.length ? mos[Math.floor(mos.length * 0.75)] : 0;
     lista.forEach(o => { const gaUp = o.ga && o.ga.vis && o.ga.vis.length >= 8 && prom4(o.ga.vis) > o.ga.vis.slice(-8, -4).reduce((x, y) => x + y, 0) / 4 * 1.1;
         const pc = o.sem >= semEf().alta ? 2 : o.sem >= semEf().med ? 1 : 0, pm = o.moSem >= p75 && o.moSem > 0 ? 1 : 0, pi = o.alza || gaUp ? 1 : 0, pts = pc + pm + pi;
         // Alta = pedir abasto (se repite y hay piezas por cubrir); media = avisar, sin reforzar inventario; baja = sin refuerzo. El puntaje solo ordena.
-        const cubre = o.aCubrir >= semAb().pzMin, repite = pc >= 1;
+        const cubre = o.aCubrirE >= semAb().pzMin, repite = pc >= 1;
         o.pri = repite && cubre ? 'a' : (repite || pi) ? 'm' : 'b'; o.pts = pts; o.ptsDet = { c: pc, m: pm, i: pi, p: cubre ? 1 : 0 }; o.interes = !!(o.alza || gaUp); });
     const orden = { a: 0, m: 1, b: 2 };
     return lista.sort((a, b) => orden[a.pri] - orden[b.pri] || b.moSem - a.moSem || b.pzSem - a.pzSem);
@@ -637,6 +638,7 @@ function diagnosticoNeg(o) {
     let tipo, que, hacer, resp = [];
     if (nCons === 0) { tipo = 'ocasional'; que = `Se niega pocas veces (${o.sem} de ${SEMANAS} semanas) y sin constancia en ninguna sucursal.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite.']]; }
     else if (reciente) { tipo = 'reciente'; que = `Empezó hace pocas semanas (desde la semana del ${fechaCorta(inicioSemana(o.primera))}) y ya suma ${f(o.pzTot)} piezas.${crit}`; hacer = '<b>Confirmar con Abasto la fecha de reposición</b> antes de pedir más.'; resp = [['Abasto', 'Confirmar fecha de reposición.'], ['Analista', 'Validar la semana siguiente.']]; }
+    else if (o.pri !== 'a' && nCons >= 1) { const nomC = nCons <= 2 ? cons.map(su => su.suc).join(' y ') : nCons + ' sucursales'; tipo = nCons <= 2 && nAll >= 3 ? 'local' : 'general'; que = `Se niega ${o.sem} de ${SEMANAS} semanas y con constancia en ${esc(nomC)}, pero hoy casi no hay piezas por cubrir allí (${f(o.aCubrir)} pzs/sem; mínimo ${semAb().pzMin}).${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b>, sin reforzar inventario todavía. Vigilar las próximas semanas.'; resp = [['Abasto / Planeación', 'Aviso: sin pedir refuerzo todavía.'], ['Analista', 'Vigilar si las piezas por cubrir llegan al mínimo.']]; }
     else if (nCons <= 2 && nAll >= 3) { const nom = cons.map(su => su.suc).join(' y '); tipo = 'local'; que = `Se niega sobre todo en <b>${esc(nom)}</b> (${o.sem} de ${SEMANAS} semanas), no en el resto: es un problema local.${crit}`; hacer = `<b>Pedir un traspaso</b> desde sucursales con stock o revisar el surtido de ${esc(nom)} con Abasto. Cubrir ${f(o.aCubrir)} pzs/sem.`; resp = [['Abasto / Planeación', `Traspaso o surtido para ${nom}: ${f(o.aCubrir)} pzs/sem.`], ['Analista', 'Registrar la acción y validar la semana siguiente.']]; }
     else { tipo = 'general'; que = `Se niega <b>${o.sem} de ${SEMANAS} semanas en ${nCons} de ${nAll} sucursales</b>: es un problema general de abasto, no de una tienda.${ventaBaja ? ' La venta baja mientras el negado crece: <b>no falta demanda, falta producto</b>.' : ''}${crit}`;
         hacer = `<b>Subir el pedido a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en las sucursales donde se niega con constancia.${o.interes ? ' Avisar a MKT Digital que no promocione el producto hasta reponer.' : ''}`;
@@ -646,7 +648,7 @@ function diagnosticoNeg(o) {
 }
 function razonPri(o) {
     const d = o.ptsDet || { c: 0, m: 0, i: 0, p: 0 };
-    return [['Se repite: ' + o.sem + ' de ' + SEMANAS + ' semanas (mínimo ' + semEf().med + ')', d.c], ['Piezas por semana a cubrir: ' + fmtN(o.aCubrir) + ' (mínimo ' + semAb().pzMin + ')', d.p], [o.alza ? 'Producto en alza' : 'Interés en alza', d.i]];
+    return [['Se repite: ' + o.sem + ' de ' + SEMANAS + ' semanas (mínimo ' + semEf().med + ')', d.c], ['Piezas por semana a cubrir en sucursales con negado constante: ' + fmtN(o.aCubrir) + ' (mínimo ' + semAb().pzMin + ')', d.p], [o.alza ? 'Producto en alza' : 'Interés en alza', d.i]];
 }
 function razonCorta(o) {
     const d = o.ptsDet || { c: 0, i: 0 }, cub = fmtN(o.aCubrir) + ' pzs/sem por cubrir';
@@ -765,8 +767,8 @@ const grupoAbierto = g => (S.negGrp && S.negGrp[g] !== undefined) ? S.negGrp[g] 
 // Mínimo para pedir abasto, visible junto a la lista: dice cuántos productos pasan con él y, si ninguno pasa, qué pasaría con otros mínimos.
 function fijarPzMin(v) { v = Math.round(Number(v)); if (!(v >= 1 && v <= 100000)) { toast('Escribe un número de 1 a 100,000.'); renderNegados(); return; } semAb().pzMin = v; persistirEstado(); renderTodo(); }
 function controlMinimoNeg(L) {
-    const m = semAb().pzMin, rep = L.filter(o => o.sem >= semEf().med), nAlta = L.filter(o => o.pri === 'a').length, cuenta = v => rep.filter(o => o.aCubrir >= v).length;
-    const sinSuc = rep.filter(o => o.aCubrir === 0).length, maxC = Math.max(0, ...rep.map(o => o.aCubrir));
+    const m = semAb().pzMin, rep = L.filter(o => o.sem >= semEf().med), nAlta = L.filter(o => o.pri === 'a').length, cuenta = v => rep.filter(o => o.aCubrirE >= v).length;
+    const sinSuc = rep.filter(o => o.aCubrirE === 0).length, maxC = Math.max(0, ...rep.map(o => o.aCubrir));
     const alt = [...new Set([5, 3, 2, 1].filter(v => v < m))].map(v => ({ v, n: cuenta(v) })).filter(a => a.n > 0), btn = a => `<button type="button" onclick="fijarPzMin(${a.v})" class="px-2 py-0.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">${a.v} pzs/sem → ${a.n} producto${a.n === 1 ? '' : 's'}</button>`;
     const aviso = !nAlta && rep.length ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"><b>Hoy ningún producto llega a prioridad alta.</b> ${rep.length} producto${rep.length === 1 ? ' se repite' : 's se repiten'} (${semEf().med} o más de ${SEMANAS} semanas), pero ${maxC > 0 ? `juntan como máximo ${fmtN(maxC)} pzs/sem por cubrir en sucursales con ${semEf().min} o más semanas` : `ninguno tiene una sucursal con ${semEf().min} o más semanas negado`}, y el mínimo para pedir es ${m}. ${alt.length ? `Con otro mínimo serían: <span class="inline-flex flex-wrap gap-1.5 align-middle">${alt.map(btn).join('')}</span>` : ''}${sinSuc ? ` ${sinSuc} de ellos no tienen ninguna sucursal con negado constante: se ajusta en ⚙ Configuración, «Semanas mínimas para reforzar una sucursal».` : ''}</div>` : '';
     return `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="pzmin-neg" class="font-bold text-slate-700">Mínimo para pedir abasto</label><input id="pzmin-neg" type="number" min="1" max="100000" step="1" value="${m}" onchange="fijarPzMin(this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pzs por semana a cubrir · con este mínimo, ${nAlta} de ${rep.length} producto${rep.length === 1 ? '' : 's'} que se repite${rep.length === 1 ? '' : 'n'} pasa${nAlta === 1 ? '' : 'n'} a prioridad alta.</span></div>${aviso}`;
@@ -1370,7 +1372,7 @@ const IG_HOOKS = {
     guardarAjustes(o) { CANALES.forEach(c => { if (o['piso_' + c] > 0) cfg().piso[c] = o['piso_' + c]; }); if (o.k > 0) cfg().k = o.k; if (o.minBase >= 1 && o.minBase <= 4) cfg().minBase = o.minBase; const rc = recCfg(), antes = JSON.stringify(rc); if (o.rec_riesgo > 1) rc.riesgo = o.rec_riesgo; if (o.rec_perdido > rc.riesgo) rc.perdido = o.rec_perdido; if (o.rec_inactivo > rc.perdido) rc.inactivo = o.rec_inactivo; if (o.rec_minBase >= 10) rc.minBase = o.rec_minBase; if (o.rec_caida >= 1) rc.caida = o.rec_caida; if (JSON.stringify(rc) !== antes) { S.recKey = ''; S.rec = null; }
     { const pc = prioCfg(), antesP = JSON.stringify(pc); if (o.prio_pctNo >= 1 && o.prio_pctNo <= 100) pc.pctNo = o.prio_pctNo; if (o.prio_tend >= 1 && o.prio_tend <= 1000) pc.tend = o.prio_tend; if (o.prio_tendMin >= 0) pc.tendMin = o.prio_tendMin; if (o.prio_cons >= 10 && o.prio_cons <= 100) pc.cons = o.prio_cons; if (o.prio_vol >= 50 && o.prio_vol <= 99) pc.vol = o.prio_vol; if (JSON.stringify(pc) !== antesP) { S.prio = null; S.prioKey = ''; } }
     if (o.semMin >= 1 && o.semMin <= 12) semAb().semMin = o.semMin; if (o.semAlta >= 1 && o.semAlta <= 12) semAb().semAlta = o.semAlta; if (o.pzMin >= 1 && o.pzMin <= 100000) semAb().pzMin = Math.round(o.pzMin); persistirEstado(); renderTodo(); toast('✅ Ajustes guardados.'); },
-    restablecer() { S.config.rec = { riesgo: 1.5, perdido: 2, inactivo: 4, minBase: 50, caida: 8 }; S.recKey = ''; S.rec = null; S.config.piso = { ...CFG_DEF.piso }; S.config.k = CFG_DEF.k; S.config.minBase = CFG_DEF.minBase; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 10 }; S.config.prio = { ...PRIO_DEF }; S.prio = null; S.prioKey = ''; persistirEstado(); renderTodo(); },
+    restablecer() { S.config.rec = { riesgo: 1.5, perdido: 2, inactivo: 4, minBase: 50, caida: 8 }; S.recKey = ''; S.rec = null; S.config.piso = { ...CFG_DEF.piso }; S.config.k = CFG_DEF.k; S.config.minBase = CFG_DEF.minBase; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 1 }; S.config.prio = { ...PRIO_DEF }; S.prio = null; S.prioKey = ''; persistirEstado(); renderTodo(); },
     descargarCSV(n, f) { bajarCSV(n, f); }, recalcular() { cargarDatos(true); }
 };
 function igRepintar() { IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS); if (S.vista === 'config') pintarConfig(); }

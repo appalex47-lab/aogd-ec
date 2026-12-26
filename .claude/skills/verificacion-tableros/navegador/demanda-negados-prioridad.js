@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
     const o = {}; entrarDemo(); S.corte = S.corte || hoyISO(); S.ventasSem = {}; S.prod = [];
+    semAb().pzMin = 10;   // estos casos prueban un mínimo de 10; el valor por omisión (1) se prueba al final
     // un renglón por semana (las últimas), en la misma sucursal; piezas = pz
     const prod = (sku, semanas, pz, suc) => { for (let w = SEMANAS - semanas; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc || 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: '' }); };
     S.neg = [];
@@ -36,6 +37,16 @@ const { chromium } = require('playwright');
     const b5 = [...document.querySelectorAll('#panel-negados button')].find(x => /^5 pzs\/sem/.test(x.textContent.trim())); b5.click();
     o.fijaMinimo = semAb().pzMin === 5 && serieNegados().filter(x => x.pri === 'a').length >= 2 && !/Hoy ningún producto llega/.test(document.getElementById('panel-negados').innerText) && document.getElementById('pzmin-neg').value === '5';
     semAb().pzMin = 10; fijarPzMin(10); o.vuelve = semAb().pzMin === 10;
+    // Regla por omisión (1 pz/sem): lo que dice «Qué hacer» y la prioridad coinciden, y el mínimo de 10 guardado antes se migra una sola vez
+    S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 10 }; o.migra = semAb().pzMin === 1 && semAb().v === 2; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 3, v: 2 }; o.respeta = semAb().pzMin === 3; S.config.abasto = {}; o.defecto = semAb().pzMin === 1;
+    S.neg = []; prod('LENZ', 10, 2, 'Sur'); prod('DISP', 7, 1, 'A'); for (let w = SEMANAS - 6; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: 'FINO', producto: 'P FINO', categoria: 'C', sucursal: 'S' + w, piezas: 30, veces: 1, monto: 100, sustancia: '' });   // se repite 6 semanas, pero cada sucursal solo 1
+    prod('RARO', 3, 40, 'Z');
+    const L3 = serieNegados(), q = s => L3.find(x => x.sku === s);
+    o.alta2pz = q('LENZ').pri === 'a' && q('LENZ').aCubrir === 2 && /Subir el pedido/.test(diagnosticoNeg(q('LENZ')).hacer);
+    o.constanteSinPiezas = q('DISP').pri === 'a';
+    o.sinConstancia = q('FINO').pri === 'm' && q('FINO').sem === 6 && q('FINO').aCubrirE === 0 && /No reforzar/.test(diagnosticoNeg(q('FINO')).hacer);
+    o.pocasSemanas2 = q('RARO').pri === 'b';
+    semAb().pzMin = 5; const L4 = serieNegados(); const lz = L4.find(x => x.sku === 'LENZ'); o.coherente = lz.pri === 'm' && !/Subir el pedido/.test(diagnosticoNeg(lz).hacer) && /Avisar a Abasto/.test(diagnosticoNeg(lz).hacer) && /sin reforzar/.test(diagnosticoNeg(lz).hacer); semAb().pzMin = 1;
     // Acciones: ya no repite las alertas
     S.vista = 'acciones'; renderTodo(); const ta = document.getElementById('panel-acciones').innerText;
     o.accionesSinAlertas = /Compromisos de Demanda/.test(ta) && /«Alertas tempranas»/.test(ta) && !document.querySelector('#panel-acciones [data-alerta], #panel-acciones .tarjeta-alerta') && /Nueva acción/.test(ta);

@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.tailwind = {}; });
   await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
-    const o = {}; entrarDemo(); S.ventasSem = {}; S.prod = []; S.neg = [];
+    const o = {}; entrarDemo(); S.ventasSem = {}; S.prod = []; S.neg = []; semAb().pzMin = 10;   // estos casos suponen un mínimo de 10
     const prod = (sku, sus, semanas, pz, desde) => { for (let w = (desde ?? SEMANAS - semanas); w < (desde ?? SEMANAS - semanas) + semanas; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'P ' + sku, categoria: 'C', sucursal: 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: sus }); };
     prod('A1', 'Ácido acetilsalicílico', 10, 20); prod('A2', 'ACIDO ACETILSALICILICO ', 10, 3); prod('A3', 'Ácido  Acetilsalicílico', 10, 3);   // misma sustancia escrita de tres formas
     prod('P1', 'Paracetamol + Cafeína', 10, 5); prod('P2', 'cafeina/paracetamol', 10, 5);                                                  // misma combinación en otro orden
