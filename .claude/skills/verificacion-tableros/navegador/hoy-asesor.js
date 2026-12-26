@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
       const o = {}, tx = id => (document.getElementById(id) || { innerText: '' }).innerText, iso = n => new Date(Date.now() - n * 864e5).toISOString(), dia = n => hoyISO(new Date(Date.now() - n * 864e5));
       // Un lunes fijo para que el día tenga agenda
       hoyFecha = new Date(2026, 11, 28); hoyRol = 'ambos'; hoyAcc.estado = 'sin-cargar'; renderHoy();
-      o.sinCargar = /Armar mi parte/.test(tx('hoy-asesor'));
+      o.sinCargar = /Cargar el resumen/.test(tx('centro-estado')) && !document.getElementById('hoy-asesor') && /Centro de Dirección/.test(tx('hoy-puente'));
       const f = n => hoyISO(new Date(2026, 11, 28 + n));
       hoyAcc.estado = 'ok'; hoyAcc.pac = { corte: f(-1) }; hoyAcc.ult = { venta: f(-1), trafico: f(-1), negados: f(-1), busquedas: f(-1) };
       hoyAcc.lista = [
@@ -27,9 +27,10 @@ const { chromium } = require('playwright');
       };
       renderHoy();
       const P = hoyParte(), t = tx('hoy-asesor');
-      o.encabezado = P.dia && /Lunes/.test(P.dia.n) && /Lunes/.test(t);
-      o.vencidasPrimero = P.venc.length === 2 && P.venc[0].a.titulo === 'Validar evento de carrito' && P.venc[0].dias === 3 && /vencida hace 3 días/.test(t) && !/Ya hecha/.test(t);
-      o.porVencer = P.pronto.length === 1 && /Cargar historial/.test(t);
+      o.encabezado = P.dia && /Lunes/.test(P.dia.n) && /Lunes/.test(tx('hoy-board')) && !!document.querySelector('#centro-raiz #hoy-asesor') && !document.querySelector('#hoy-board #hoy-asesor') && !/Directo cae 14\.8/.test(tx('hoy-board')) && !document.getElementById('hoy-detalle').closest('#hoy-board');
+      o.seccionesCentro = ['Decisiones para hoy · 1', 'Para atender esta semana · 4', 'Seguimiento y lo que va bien'].every(x => t.includes(x)) && !/Pendientes de antes|Necesita tu atención/.test(t) && /Hay 1 decisión para hoy y 4 asuntos de la semana/.test(tx('hoy-puente'));
+      const ac = tx('hoy-acciones'); o.vencidasPrimero = P.venc.length === 2 && P.venc[0].a.titulo === 'Validar evento de carrito' && P.venc[0].dias === 3 && /Vencidas \(2\)/.test(ac) && ac.indexOf('Validar evento de carrito') >= 0 && !/Ya hecha/.test(ac);
+      o.porVencer = P.pronto.length === 1 && !/Cargar historial/.test(ac) && /1 acción\(es\) vence\(n\) en los próximos 7 días/.test(ac) && !/Taboola|Ritmo bajo/.test(ac);
       o.max3 = P.atencion.length === 3 && P.otros.length === 2 && /Otros 2 hallazgos menores/.test(t);
       o.ordenImpacto = P.atencion[0].t === 'Directo cae 14.8 %' && P.atencion[1].t === 'Ritmo bajo el plan' && P.atencion[1].pri === 'alta';
       o.reglaDueno = P.atencion[0].dueno === 'Gerente' && P.atencion[0].fecha === f(0) && P.atencion[1].dueno === 'Analista' && P.atencion[1].fecha === f(1);
@@ -58,7 +59,7 @@ const { chromium } = require('playwright');
       delete hoyAcc.res.pr; delete hoyAcc.res.ca;
       // Excepción: sin acciones y sin hallazgos
       hoyAcc.lista = []; hoyAcc.res = { rd: { actualizado: iso(0), items: [] }, tc: { actualizado: iso(0), items: [] }, co: { actualizado: iso(0), items: [] }, de: { actualizado: iso(0), items: [] } }; renderHoy();
-      o.excepcion = /Nada urgente/.test(tx('hoy-asesor')) && /Sin acciones vencidas/.test(tx('hoy-asesor')) && !/Decisión para ti/.test(tx('hoy-asesor')) && !/Borradores/.test(tx('hoy-asesor'));
+      o.excepcion = /Ninguna decisión para hoy/.test(tx('hoy-asesor')) && /Nada que atender esta semana/.test(tx('hoy-asesor')) && /No hay acciones vencidas ni que venzan hoy/.test(tx('hoy-acciones')) && !/Decisión para ti/.test(tx('hoy-asesor')) && !/Borradores/.test(tx('hoy-asesor'));
       // Escapa HTML
       hoyAcc.res.tc.items = [it('<img src=x onerror=alert(1)>', 'decidir', 'alta')]; renderHoy(); o.escapa = !document.querySelector('#hoy-asesor img');
       return o;

@@ -313,6 +313,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Se quita de la lista de su herramienta (Revisión Diaria, Tráfico, Comercial o Demanda) con el mismo control de versión que el resto de los cambios: si otra persona guardó antes, se recarga y se avisa; si ya no existe, lo dice.
 - Prueba: `acciones-eliminar.js`.
 
+### Hoy solo ejecuta; el Centro de Dirección decide
+
+- **Hoy** queda con lo que se hace hoy: cifras del día (actividades hechas, acciones que vencen hoy, vencidas, próximas 7 días), las actividades del Analista y del Gerente, y las acciones programadas que vencen hoy o ya vencieron. Un aviso de una línea lleva al Centro.
+- Las alertas detectadas automáticamente ya no aparecen junto a las acciones programadas. «Tu parte de hoy» (con borradores) y el detalle «Lo más importante esta semana» se mudaron al **Centro de Dirección**, que ahora los separa en «Decisiones para hoy», «Para atender esta semana» y «Seguimiento y lo que va bien» (incluye «solo vigilar»). Las acciones vencidas o por vencer no se repiten ahí: están en Hoy.
+- Si de una alerta se decide actuar, se registra la acción (igual que antes) y aparece en Hoy el día de su compromiso.
+- Los ids se conservaron (`hoy-asesor`, `hoy-detalle`, `hoy-resumen`); ahora viven dentro de `#centro-raiz`.
+- Menú: el botón «Perfiles» vuelve a abrir el perfil de Gerente o Analista (no se queda en Procesos o Documentación), y las pestañas de trabajo (Estrategia, Hub, etc.) abren su vista aunque se pulsen desde Perfiles.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
