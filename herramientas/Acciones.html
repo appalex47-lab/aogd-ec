@@ -91,8 +91,12 @@
                 <div><label class="text-xs font-bold text-slate-600">Métrica esperada</label><input id="ed-metrica" maxlength="120" placeholder="Ej. CR de Android" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></div>
             </div>
             <p id="ed-error" class="text-xs font-semibold text-rose-600"></p>
-            <div class="flex justify-end gap-2.5"><button type="button" onclick="cerrarEditar()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">Cancelar</button>
-                <button type="submit" id="ed-guardar" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Guardar</button></div>
+            <div id="ed-confirmar" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">
+                <p class="font-bold">¿Eliminar esta acción?</p><p class="mt-0.5">Se borra de la nube para todas las personas y no se puede deshacer. Si solo ya no aplica, mejor cámbiala a «Cancelada».</p>
+                <div class="mt-2 flex gap-2"><button type="button" id="ed-eliminar-si" onclick="eliminarAccion()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Sí, eliminar</button><button type="button" onclick="confirmarEliminar(false)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700">No, conservar</button></div>
+            </div>
+            <div class="flex justify-between items-center gap-2.5"><button type="button" id="ed-eliminar" onclick="confirmarEliminar(true)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-sm font-semibold text-rose-700 hover:bg-rose-50">Eliminar</button><div class="flex gap-2.5"><button type="button" onclick="cerrarEditar()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">Cancelar</button>
+                <button type="submit" id="ed-guardar" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Guardar</button></div></div>
         </form>
     </div>
 
@@ -293,7 +297,7 @@
         const a = S.acciones.find(x => x.origen === origen && x.id === id); if (!a) return; S.editando = { origen, id };
         document.getElementById('ed-origen').textContent = ORIGENES[origen].n; document.getElementById('ed-titulo').textContent = a.titulo; document.getElementById('ed-contexto').textContent = a.contexto;
         document.getElementById('ed-resp').value = a.responsable; document.getElementById('ed-fecha').value = a.fechaCompromiso; document.getElementById('ed-estatus').value = a.estatus; document.getElementById('ed-resultado').value = a.resultado; document.getElementById('ed-impacto').value = a.impacto ?? ''; document.getElementById('ed-logrado').value = a.logrado ?? ''; document.getElementById('ed-metrica').value = a.metrica;
-        document.getElementById('ed-error').textContent = ''; const m = document.getElementById('modal-editar'); m.classList.remove('hidden'); m.classList.add('flex');
+        document.getElementById('ed-error').textContent = ''; confirmarEliminar(false); const m = document.getElementById('modal-editar'); m.classList.remove('hidden'); m.classList.add('flex');
     }
     // Cambio de estatus con un toque. Al completar se abre la edición para capturar el resultado observado.
     async function cambiarEstatusRapido(origen, id, nuevo) {
@@ -352,6 +356,24 @@
             cerrarEditar(); reconstruir(); render(); toast('✅ Acción actualizada en ' + ORIGENES[origen].n + '.');
         } catch (err) { console.error(err); document.getElementById('ed-error').textContent = err.message === 'conflicto' ? 'Otra persona guardó cambios antes que tú. Se recargó la versión más reciente; repite tu cambio.' : 'No se pudo guardar. Revisa tu conexión.'; }
         finally { btn.disabled = false; btn.textContent = 'Guardar'; }
+    }
+    // Eliminar una acción: pide confirmación en el mismo cuadro y la quita de la lista de su herramienta, con control de versión
+    function confirmarEliminar(mostrar) { document.getElementById('ed-confirmar').classList.toggle('hidden', !mostrar); document.getElementById('ed-eliminar').classList.toggle('hidden', !!mostrar); }
+    async function quitarEnOrigen(origen, id) {
+        const t = ORIGENES[origen].tabla, base = S.raw[origen] || [];
+        if (!base.some(x => x.id === id)) throw new Error('no existe');
+        const copia = JSON.parse(JSON.stringify(base)).filter(x => x.id !== id);
+        const { data, error } = await NUBE.client.from(t).update({ acciones: copia, version: S.version[origen] + 1, actualizado_en: new Date().toISOString() }).eq('id', 'principal').eq('version', S.version[origen]).select('version');
+        if (error) throw error;
+        if (!data || !data.length) { await cargarOrigen(origen); reconstruir(); render(); throw new Error('conflicto'); }
+        S.raw[origen] = copia; S.version[origen] = data[0].version;
+    }
+    async function eliminarAccion() {
+        const { origen, id } = S.editando || {}; if (!origen) return;
+        const btn = document.getElementById('ed-eliminar-si'); btn.disabled = true; btn.textContent = 'Eliminando…';
+        try { await quitarEnOrigen(origen, id); cerrarEditar(); reconstruir(); render(); toast('Acción eliminada de ' + ORIGENES[origen].n + '.'); }
+        catch (err) { console.error(err); confirmarEliminar(false); document.getElementById('ed-error').textContent = err.message === 'conflicto' ? 'Otra persona guardó cambios antes que tú. Se recargó la versión más reciente; revisa y vuelve a intentarlo.' : err.message === 'no existe' ? 'Esa acción ya no existe: otra persona la eliminó.' : 'No se pudo eliminar. Revisa tu conexión e inténtalo de nuevo.'; }
+        finally { btn.disabled = false; btn.textContent = 'Sí, eliminar'; }
     }
     // Actualiza solo la lista de acciones de esa herramienta, con control de versión para no pisar a otra persona
     async function cambiarEnOrigen(origen, id, fn) {

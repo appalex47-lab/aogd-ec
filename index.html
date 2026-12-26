@@ -80,7 +80,7 @@
 #view-analista .bg-teal-600:hover{background-color:#115e59!important}
     
 /* ===== Diseño visual del Gerente: mismo diseño que el Analista, con acento índigo; solo presentación ===== */
-#view-centro,#view-gerente,#view-analista{background:var(--ds-bg)}.nav-hijo{padding-left:var(--ds-s-6)}.nav-grupo{justify-content:space-between}.nav-grupo .nav-chev{transition:transform .15s}.nav-grupo.is-open .nav-chev{transform:rotate(90deg)}.nav-pie-item{font-size:var(--ds-t-sm);color:var(--ds-mut)}#nav-pie{border-top:1px solid var(--ds-line);padding-top:var(--ds-s-2)}@media (max-width:820px){.nav-hijo{padding-left:inherit}#nav-pie{margin-top:0!important;border-top:0;padding-top:0}}
+#view-centro,#view-gerente,#view-analista{background:var(--ds-bg)}.nav-hijo{padding-left:var(--ds-s-6)}.nav-grupo{justify-content:space-between}.nav-grupo .nav-chev{transition:transform .15s}.nav-grupo.is-open .nav-chev{transform:rotate(90deg)}.nav-pie-item{font-size:var(--ds-t-sm);color:var(--ds-mut)}#nav-pie{border-top:1px solid var(--ds-line);padding-top:var(--ds-s-2)}#nav-consulta-grp{margin-top:0}@media (max-width:820px){.nav-hijo{padding-left:inherit}#nav-pie{margin-top:0!important;border-top:0;padding-top:0}#nav-consulta-grp{display:none}}
 #view-gerente [class*="text-[9px]"],#view-gerente [class*="text-[10px]"],#view-gerente [class*="text-[11px]"],#subnav-gerente [class*="text-[9px]"],#subnav-gerente [class*="text-[10px]"],#subnav-gerente [class*="text-[11px]"]{font-size:12px!important}
 #view-gerente :focus-visible{outline:3px solid #4f46e5!important;outline-offset:2px}
 /* Contraste AA, objetivos táctiles y texto secundario */
@@ -111,13 +111,13 @@
             <button type="button" onclick="switchRoleView('centro')" id="role-tab-centro" class="ds-nav-item is-on" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg><span>Centro de Dirección</span></button>
             <button type="button" onclick="switchRoleView('hoy')" id="role-tab-hoy" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
             <button type="button" onclick="switchRoleView('perfiles')" id="role-tab-perfiles" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 14.2c3 .2 5.5 2 5.5 5.8"/></svg><span>Perfiles</span></button>
-            <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Herramientas</span></button>
+            <button type="button" onclick="switchRoleView('herramientas')" id="role-tab-herramientas" class="ds-nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Tableros y herramientas</span></button>
         </nav>
         <div class="ds-navgrp" id="nav-grp" style="display:none"></div>
         <nav id="subnav-perfiles" class="ds-nav hidden" aria-label="Perfiles del equipo">
             <button type="button" onclick="abrirPerfil('gerente')" id="perf-grp-gerente" class="ds-nav-item nav-grupo"><span>Gerente</span><span class="nav-chev" aria-hidden="true">›</span></button>
             <div id="nav-hijos-gerente" class="hidden">
-            <button type="button" onclick="setPerfil('gerente')" id="perf-tab-gerente" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
+            <button type="button" onclick="abrirPerfil('gerente')" id="perf-tab-gerente" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
             <button type="button" onclick="setManagerTab('estrategia')" id="mgr-tab-estrategia" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Estrategia y pilares</span></button>
             <button type="button" onclick="setManagerTab('hub')" id="mgr-tab-hub" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Hub, gobernanza y equipo</span></button>
             <button type="button" onclick="setManagerTab('operacion')" id="mgr-tab-operacion" class="nav-hijo mgr-tab-btn ds-nav-item"><span>Operación, cadencia y crisis</span></button>
@@ -126,18 +126,16 @@
             </div>
             <button type="button" onclick="abrirPerfil('analista')" id="perf-grp-analista" class="ds-nav-item nav-grupo"><span>Analista</span><span class="nav-chev" aria-hidden="true">›</span></button>
             <div id="nav-hijos-analista" class="hidden">
-            <button type="button" onclick="setPerfil('analista')" id="perf-tab-analista" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
+            <button type="button" onclick="abrirPerfil('analista')" id="perf-tab-analista" class="nav-hijo perf-tab-btn ds-nav-item"><span>Perfil y alcance</span></button>
             <button type="button" onclick="setAnalystTab('pilares')" id="an-tab-pilares" class="nav-hijo an-tab-btn ds-nav-item"><span>Enfoque y áreas de acción</span></button>
             <button type="button" onclick="setAnalystTab('ecosistema')" id="an-tab-ecosistema" class="nav-hijo an-tab-btn ds-nav-item"><span>Ecosistema de herramientas</span></button>
             <button type="button" onclick="setAnalystTab('agenda')" id="an-tab-agenda" class="nav-hijo an-tab-btn ds-nav-item"><span>Agenda y cadencias</span></button>
             <button type="button" onclick="setAnalystTab('carga')" id="an-tab-carga" class="nav-hijo an-tab-btn ds-nav-item"><span>Carga y capacidad</span></button>
             </div>
-            <button type="button" onclick="setPerfil('procesos')" id="perf-tab-procesos" class="perf-tab-btn ds-nav-item"><span>Procesos y flujos</span></button>
-            <button type="button" onclick="setPerfil('tableros')" id="perf-tab-tableros" class="perf-tab-btn ds-nav-item"><span>Tableros y herramientas</span></button>
-            <button type="button" onclick="setPerfil('documentacion')" id="perf-tab-documentacion" class="perf-tab-btn ds-nav-item"><span>Documentación</span></button>
         </nav>
-        <nav id="subnav-herramientas" class="ds-nav hidden" aria-label="Herramientas">
-            <button type="button" onclick="setHerramienta('tablero')" id="tool-tab-tablero" class="tool-tab-btn ds-nav-item is-on" aria-current="page"><span>Salud del negocio · Revisión Diaria</span></button>
+        <nav id="subnav-herramientas" class="ds-nav hidden" aria-label="Tableros y herramientas">
+            <button type="button" onclick="setHerramienta('catalogo')" id="tool-tab-catalogo" class="tool-tab-btn ds-nav-item is-on" aria-current="page"><span>Todos los tableros</span></button>
+            <button type="button" onclick="setHerramienta('tablero')" id="tool-tab-tablero" class="tool-tab-btn ds-nav-item"><span>Salud del negocio · Revisión Diaria</span></button>
             <button type="button" onclick="setHerramienta('trafico')" id="tool-tab-trafico" class="tool-tab-btn ds-nav-item"><span>Tráfico y Conversión</span></button>
             <button type="button" onclick="setHerramienta('comercial')" id="tool-tab-comercial" class="tool-tab-btn ds-nav-item"><span>Comercial</span></button>
             <button type="button" onclick="setHerramienta('demanda')" id="tool-tab-demanda" class="tool-tab-btn ds-nav-item"><span>Demanda</span></button>
@@ -146,7 +144,10 @@
             <button type="button" onclick="setHerramienta('acciones')" id="tool-tab-acciones" class="tool-tab-btn ds-nav-item"><span>Acciones</span></button>
             <button type="button" onclick="setHerramienta('guia')" id="tool-tab-guia" class="tool-tab-btn ds-nav-item"><span>Guía de uso</span></button>
         </nav>
-        <nav class="ds-nav" id="nav-pie" aria-label="Ayuda" style="margin-top:auto">
+        <nav class="ds-nav" id="nav-pie" aria-label="Consulta" style="margin-top:auto">
+            <div class="ds-navgrp" id="nav-consulta-grp">CONSULTA</div>
+            <button type="button" onclick="abrirPerfil('procesos')" id="perf-tab-procesos" class="perf-tab-btn ds-nav-item"><span>Procesos y flujos</span></button>
+            <button type="button" onclick="abrirPerfil('documentacion')" id="perf-tab-documentacion" class="perf-tab-btn ds-nav-item"><span>Documentación</span></button>
             <button type="button" onclick="openGlossaryDrawer()" aria-label="Abrir Glosario" class="ds-nav-item nav-pie-item" id="btn-glosario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M20 17v4H6.5A2.5 2.5 0 0 1 4 18.5"/></svg><span>Glosario</span></button>
         </nav>
     </header>
@@ -695,7 +696,11 @@
         </main>
 
         <main id="view-herramientas" class="hidden">
-            <section id="tool-panel-tablero" class="tool-panel fade-in">
+            <section id="tool-panel-catalogo" class="tool-panel fade-in">
+                <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-8)" id="tool-catalogo"></div>
+            </section>
+
+            <section id="tool-panel-tablero" class="tool-panel hidden fade-in">
                 <div class="ds-root ds-body ds-stack" style="padding-bottom:var(--ds-s-4)">
                     <div class="ds-row" style="justify-content:space-between;align-items:flex-start">
                         <div style="min-width:0;max-width:78ch">
@@ -889,17 +894,18 @@
         const MENU_DE = { centro: 'centro', hoy: 'hoy', perfiles: 'perfiles', gerente: 'perfiles', analista: 'perfiles', herramientas: 'herramientas' };
         function switchRoleView(role) {
             activeRole = role;
+            const consulta = role === 'perfiles' && ['procesos', 'documentacion'].includes(window.perfilActivo);   // Procesos y Documentación son consulta, no perfiles
             const subnav = { perfiles: 'subnav-perfiles', gerente: 'subnav-perfiles', analista: 'subnav-perfiles', herramientas: 'subnav-herramientas' };
-            const grupos = { perfiles: 'PERFILES', gerente: 'PERFILES', analista: 'PERFILES', herramientas: 'HERRAMIENTAS' };
+            const grupos = { perfiles: 'PERFILES', gerente: 'PERFILES', analista: 'PERFILES', herramientas: 'TABLEROS Y HERRAMIENTAS' };
             Object.keys(MENU_DE).forEach(r => { const v = document.getElementById('view-' + r); if (v) v.classList.toggle('hidden', r !== role); });
-            ['subnav-perfiles', 'subnav-herramientas'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', subnav[role] !== id); });
+            ['subnav-perfiles', 'subnav-herramientas'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', (consulta ? null : subnav[role]) !== id); });
             ['centro', 'hoy', 'perfiles', 'herramientas'].forEach(m => {
-                const d = document.getElementById('role-tab-' + m), on = MENU_DE[role] === m;
+                const d = document.getElementById('role-tab-' + m), on = MENU_DE[role] === m && !(consulta && m === 'perfiles');
                 if (d) { d.classList.toggle('is-on', on); if (on) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current'); }
             });
-            const g = document.getElementById('nav-grp'); if (g) { g.textContent = grupos[role] || ''; g.style.display = grupos[role] ? '' : 'none'; }
+            const gr = consulta ? '' : grupos[role], g = document.getElementById('nav-grp'); if (g) { g.textContent = gr || ''; g.style.display = gr ? '' : 'none'; }
             // Carga diferida de la vista activa (solo la primera vez que se abre)
-            if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'tablero', true);
+            if (role === 'herramientas') setHerramienta(window.herramientaActiva || 'catalogo', true);
             if (role === 'perfiles') setPerfil(window.perfilActivo || 'gerente');
             if (role === 'gerente') { marcarPestana('perf-tab-btn', '-'); marcarPestana('mgr-tab-btn', 'mgr-tab-' + activeManagerTab); }
             if (role === 'analista') { marcarPestana('perf-tab-btn', '-'); marcarPestana('an-tab-btn', 'an-tab-' + activeAnalystTab); }
@@ -920,6 +926,7 @@
         function abrirPerfil(k) { window.perfilActivo = k; switchRoleView('perfiles'); }
         // Perfiles del equipo: se pintan en esta misma página (perfiles/portal.js lee los arreglos de este archivo).
         function setPerfil(sec) {
+            if (sec === 'tableros') { window.herramientaActiva = 'catalogo'; switchRoleView('herramientas'); return; }   // el catálogo de tableros vive en Tableros y herramientas
             window.perfilActivo = sec; marcarPestana('perf-tab-btn', 'perf-tab-' + sec);
             if (window.perfilesNativo) window.perfilesNativo(sec);
             if (typeof pintarNavPerfiles === 'function') pintarNavPerfiles();
@@ -932,7 +939,8 @@
 
         function setHerramienta(id, sinScroll) {
             window.herramientaActiva = id;
-            ['tablero', 'trafico', 'comercial', 'demanda', 'promociones', 'calendario', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
+            if (id === 'catalogo' && window.tablerosCatalogo) document.getElementById('tool-catalogo').innerHTML = window.tablerosCatalogo();
+            ['catalogo', 'tablero', 'trafico', 'comercial', 'demanda', 'promociones', 'calendario', 'acciones', 'guia'].forEach(t => document.getElementById('tool-panel-' + t).classList.toggle('hidden', t !== id));
             marcarPestana('tool-tab-btn', 'tool-tab-' + id);
             const fr = document.getElementById(id + '-frame');
             if (fr && !fr.getAttribute('src')) { marcoCargando(id); fr.setAttribute('src', fr.dataset.src); }
@@ -6474,7 +6482,8 @@
             try {
                 if (m[1] === 'gerente') { switchRoleView('gerente'); if (m[2]) setManagerTab(m[2]); }
                 else if (m[1] === 'analista') { switchRoleView('analista'); if (m[2]) setAnalystTab(m[2]); }
-                else if (m[1] === 'herramientas') { switchRoleView('herramientas'); if (m[2]) setHerramienta(m[2]); }
+                else if (m[1] === 'herramientas') { switchRoleView('herramientas'); setHerramienta(m[2] || 'catalogo'); }
+                else if (m[1] === 'perfiles' && m[2] === 'tableros') { window.herramientaActiva = 'catalogo'; switchRoleView('herramientas'); }
                 else if (m[1] === 'perfiles') { window.perfilActivo = m[2] || 'gerente'; switchRoleView('perfiles'); }
                 else if (m[1] === 'centro') switchRoleView('centro');
                 else if (m[1] === 'hoy') switchRoleView('hoy');
