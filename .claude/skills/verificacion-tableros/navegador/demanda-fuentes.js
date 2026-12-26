@@ -19,9 +19,9 @@ const { chromium } = require('playwright');
   });
   Object.entries(r).forEach(([k, v]) => ok(k, v));
   // render real en la demo
-  await p.evaluate(() => { entrarDemo(); S.fuentes = [['google / organic', 'Web', 42000, 40500], ['google / cpc', 'Web', 21000, 26500], ['(direct) / (none)', 'Web', 18500, 18200], ['email / crm', 'Web', 6200, 7100], ['app / push', 'App', 5200, 3900]].map(([fuente, canal, act, prev]) => ({ fuente, canal, act, prev })); cambiarVista('resumen'); renderTodo(); });
+  await p.evaluate(() => { entrarDemo(); S.fuentes = [['google / organic', 'Web', 42000, 40500], ['google / cpc', 'Web', 21000, 26500], ['(direct) / (none)', 'Web', 18500, 18200], ['email / crm', 'Web', 6200, 7100], ['app / push', 'App', 5200, 3900]].map(([fuente, canal, act, prev]) => ({ fuente, canal, act, prev })); cambiarVista('alertas'); renderTodo(); });   // las alertas completas (con su bloque de fuentes) viven en «Alertas tempranas»
   await p.waitForTimeout(300);
-  const d = await p.evaluate(() => ({ n: document.querySelectorAll('#panel-resumen [data-fuentes="1"]').length, t: (document.querySelector('#panel-resumen [data-fuentes="1"]') || {}).textContent || '', href: (document.querySelector('#panel-resumen [data-fuentes="1"] a') || { getAttribute: () => '' }).getAttribute('href'), res: document.querySelector('#panel-resumen').textContent }));
+  const d = await p.evaluate(() => ({ n: document.querySelectorAll('#panel-alertas [data-fuentes="1"]').length, t: (document.querySelector('#panel-alertas [data-fuentes="1"]') || {}).textContent || '', href: (document.querySelector('#panel-alertas [data-fuentes="1"] a') || { getAttribute: () => '' }).getAttribute('href'), res: document.querySelector('#panel-alertas').textContent }));
   ok('bloque en alerta', d.n >= 1 && /google \/ cpc/.test(d.t) && /86 %/.test(d.t), d.t.slice(0, 200));
   ok('enlace a Tráfico', /Trafico_y_Conversion\.html#vista=fuentes&canal=(Web|App)/.test(d.href), d.href);
   ok('aviso de resumen', /sobre todo google \/ cpc/.test(d.res));
