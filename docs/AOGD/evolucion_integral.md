@@ -354,6 +354,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Si ningún producto llega a prioridad alta, la pantalla lo avisa, explica por qué (cuántos se repiten y cuántas piezas por semana juntan como máximo) y deja probar otros mínimos (5, 3, 2, 1) con un clic, mostrando cuántos productos pasarían.
 - No cambia la regla: alta = se repite y las piezas por semana a cubrir (en sucursales con negado constante) llegan al mínimo. Solo hace visible el umbral para ajustarlo con los datos reales.
 
+### Demanda · negados: regla de «pedir abasto» corregida con datos reales
+
+- **Qué fallaba:** el mínimo de 10 pzs/sem (puesto sin ver datos) dejaba en prioridad media a productos que «Qué hacer» ya mandaba a «Subir el pedido a Abasto y Planeación» (por ejemplo, 2 pzs/sem por cubrir en 6 sucursales). Con volúmenes por producto de 1 a 20 pzs/sem y venta negada de miles de pesos por semana, 10 era demasiado.
+- **Regla vigente:** Alta = el producto se repite (5 o más de 12 semanas) y en las sucursales donde se niega con constancia (6 o más de 12 semanas) hay al menos el mínimo de piezas por semana por cubrir. El mínimo por omisión es **1 pz/sem** (se edita en la pantalla de negados y en Configuración). La comparación usa las piezas sin redondear.
+- Si el producto se repite pero ninguna sucursal tiene negado constante, o no llega al mínimo, es **Media**: avisar a Abasto y Planeación, sin reforzar.
+- «Qué hacer» ahora coincide con la prioridad: ya no dice «Subir el pedido» en un producto de prioridad media.
+- Quien tenía guardado el mínimo anterior (10) pasa a 1 una sola vez; cualquier otro valor se respeta.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
