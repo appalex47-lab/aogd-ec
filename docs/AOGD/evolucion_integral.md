@@ -292,6 +292,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Se publican al abrir cada herramienta con la nube conectada (`publicar-resumen.js`), en las tablas `promociones_estado` y `calendario_estado` (`docs/supabase_resumen_promociones_calendario.sql`, mismo formato y reglas de acceso que `comercial_estado`). Hoy no se rompe si la tabla aún no existe. Sus acciones se registran en Comercial.
 - Pruebas: `calculo-hallazgos-hoy.js` y la ampliación de `hoy-asesor.js`.
 
+### Menú del portal: Centro de Dirección como inicio
+
+- Menú principal: 1 Centro de Dirección (pantalla de inicio; el logo también lleva ahí), 2 Hoy, 3 Perfiles, 4 Herramientas. El Glosario queda hasta abajo, aparte, y abre el mismo panel de siempre.
+- Gerente y Analista pasan a vivir dentro de Perfiles: cada uno se despliega con «Perfil y alcance» (la página de perfil) y las pestañas de su espacio de trabajo. Solo se despliega el grupo abierto.
+- «Inicio» de Perfiles ya no está en el menú (el menú lateral cumple ese papel). La vista general sigue existiendo y se abre desde las páginas de perfil («Volver a la vista general») y con `#ir=perfiles/inicio`.
+- Los enlaces viejos siguen funcionando: `#ir=gerente/…`, `#ir=analista/…`; `gerente/centro` abre el Centro. Perfiles abre en Gerente → Perfil y alcance.
+- Se conservan los ids y funciones de las vistas (`view-gerente`, `view-analista`, `setManagerTab`, `setAnalystTab`). Prueba: `menu-principal.js`; actualizadas `centro-direccion.js` y `perfiles-equipo.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

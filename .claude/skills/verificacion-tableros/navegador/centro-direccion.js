@@ -8,8 +8,8 @@ const { chromium } = require('playwright');
     await ctx.route(/^https?:\/\/(?!file)/, r => r.request().url().includes('tailwindcss') ? r.fulfill({ contentType: 'text/javascript', body: 'window.tailwind = {};' }) : r.abort());
     const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + RAIZ + '/index.html'); await pg.waitForTimeout(700);
-    const sinNube = await pg.evaluate(() => ({ activo: document.getElementById('mgr-panel-centro') && !document.getElementById('mgr-panel-centro').classList.contains('hidden'), est: (document.getElementById('centro-estado') || {}).innerText || '', tab: document.getElementById('mgr-tab-centro').getAttribute('aria-current') }));
-    if (w === 1280) ok('es la vista inicial del Gerente y, sin nube, dice por qué no hay lectura', sinNube.activo && sinNube.tab === 'page' && /Sin conexión|clave|Cargar|Cargando/i.test(sinNube.est), sinNube);
+    const sinNube = await pg.evaluate(() => ({ activo: document.getElementById('view-centro') && !document.getElementById('view-centro').classList.contains('hidden'), est: (document.getElementById('centro-estado') || {}).innerText || '', tab: document.getElementById('role-tab-centro').getAttribute('aria-current') }));
+    if (w === 1280) ok('es la pantalla de inicio del portal y, sin nube, dice por qué no hay lectura', sinNube.activo && sinNube.tab === 'page' && /Sin conexión|clave|Cargar|Cargando/i.test(sinNube.est), sinNube);
     // Con datos simulados (no se escribe nada)
     const r = await pg.evaluate(() => {
       const hace5 = hoyISO(new Date(Date.now() - 5 * 864e5)), hoy = hoyISO(new Date()), ayer = hoyISO(new Date(Date.now() - 864e5)), futuro = hoyISO(new Date(Date.now() + 5 * 864e5));
