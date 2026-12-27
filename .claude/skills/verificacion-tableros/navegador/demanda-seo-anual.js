@@ -13,12 +13,15 @@ const { chromium } = require('playwright');
     o.vistaActualIntacta = /Evolución del año/.test(t) && /Optimizar ya/.test(t);
     el.querySelectorAll('button[aria-pressed]')[1].click(); await esp(250); t = el.innerText;
     o.secciones = ['Cayendo', 'CTR bajo para su posición', 'Escalar a posición 1–3'].every(x => new RegExp(x).test(t)) && /Dónde está el dinero/.test(t);
-    o.resumen = el.querySelectorAll('table').length >= 4 && el.querySelectorAll('a[href^="#seo-sec-"]').length === 3;
+    o.resumen = el.querySelectorAll('table').length >= 6 && el.querySelectorAll('a[href^="#seo-sec-"]').length === 6;
     o.pantallaAnio = !/Evolución del año/.test(t) && !/Optimizar ya/.test(t);
     o.cayendo = /paracetamol 500 mg/.test(t) && /Perdió posición/.test(t) && /Cae la demanda/.test(t);
     o.ctr = /Revisar título y descripción de la página/.test(t) && /Estimado/.test(t);
     o.techo = /Techo estimado/.test(t) && /Si llega a la posición 3/.test(t);
     o.unaVez = (() => { const nombres = [...el.querySelectorAll('section[id^="seo-sec-"] tbody tr td:first-child')].map(x => x.innerText.trim()); return nombres.length > 0 && new Set(nombres).size === nombres.length; })();
+    guardarMarcaSEO('acme'); await esp(250); t = el.innerText;
+    o.nuevas = ['Subir a primera página', 'Defender', 'Demanda emergente', 'Por tema'].every(x => new RegExp(x).test(t)) && /vitamina c efervescente/.test(t) && /Marca/.test(t) && /suplemento de colágeno/.test(t) && /Confirma que la página responde|Crear o reforzar una página/.test(t);
+    o.tema = /vitamina/.test(document.querySelector('#seo-sec-temas').innerText) && /Lectura/.test(document.querySelector('#seo-sec-temas').innerText);
     o.honesto = /Cómo se leen las cifras/.test(t) && /una sola vez/.test(t);
     o.sinRotos = !/NaN|undefined|Infinity/.test(el.innerHTML);
     // acción prellenada

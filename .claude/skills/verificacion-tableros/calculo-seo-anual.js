@@ -15,7 +15,7 @@ const marcaBaja = fila('acme sucursal', 100, 80000, 6);                         
 // La curva sale de todas las consultas sin marca de cada posición (incluidas las de prueba), no solo de las «base».
 const D = { mes_fin: '2026-11', recientes: 2, previos: 3, filas: [marcaFila, ...base, caePos, caeDem, caeChico, ctrBajo, escalar, caeYCtr, marcaBaja], total: { consultas: 40, clics: 400000, impr: 2e6, posimp: 1e7, meses: 11 } };
 const R = A.analizar(D, { marca: ['ACME'] }), S = R.segmentos, ids = k => S[k].filas.map(f => f.consulta);
-t('hay datos y las tres secciones', R.hayDatos && A.ORDEN.join() === 'cae,ctr,top3');
+t('hay datos y las tres secciones', R.hayDatos && A.ORDEN.join() === 'cae,ctr,top3,p1,def,nue');
 t('la curva no incluye marca y baja al alejarse', Math.abs(R.curva.esp[1] - 0.30) < 1e-9 && R.curva.esp.slice(1, 9).every((v, i, a) => !i || a[i - 1] >= v), R.curva.esp.slice(1, 9));
 t('con pocas impresiones en una posición hereda la anterior', R.curva.obs[8] === true && R.curva.obs[15] === false && R.curva.esp[15] === R.curva.esp[14], [R.curva.obs[15], R.curva.esp[15]]);
 t('cayendo: 30 % o más y mínimo 30 clics por mes antes', ids('cae').includes('cae pos') && ids('cae').includes('cae demanda') && !ids('cae').includes('cae chico'), ids('cae'));
@@ -33,4 +33,30 @@ t('escalar: tendencia de la demanda y «poco clic»', (() => { const x = A.anali
 t('menos meses de los necesarios: no hay caídas y lo dice', (() => { const x = A.analizar({ ...D, total: { ...D.total, meses: 4 } }, { marca: ['acme'] }); return x.segmentos.cae.n === 0 && /al menos 5 meses/.test(x.sinBase) && x.segmentos.ctr.n >= 1; })());
 t('sin datos o sin filas no hay error', A.analizar(null).hayDatos === false && A.analizar({ filas: [], total: null }).hayDatos === false);
 t('cuánto cubre la lista de los clics totales', R.cubre > 0 && R.cubre <= 1.5, R.cubre);
+
+// ---- Entrega 2: subir a primera página, defender, demanda emergente y por tema ----
+const p1 = fila('sube a primera', 200, 40000, 14), p1chico = fila('sube chico', 20, 12000, 15), p1poco = fila('sube poco volumen', 20, 4000, 14);
+const defE = fila('defiende', 6000, 150000, 2.5, [800, 20000, 2.5], [1200, 30000, 2.5]);                // CTR 4 % contra 15 % de la curva en posición 2–3
+const defMarca = fila('acme tienda', 9000, 30000, 1.1, [1400, 5000, 1.1], [2100, 7500, 1.1]);               // marca: no entra a las otras, sí a «defender»
+const defChico = fila('defiende poco', 500, 5000, 2);                                                       // menos de 2 mil clics
+const nueva = fila('tema nuevo', 90, 12000, 9, [90, 12000, 9], [0, 0, 0]);                                 // sin impresiones antes
+const nuevaChica = fila('tema nuevo chico', 10, 2000, 9, [10, 2000, 9], [0, 0, 0]);                         // pocas impresiones
+const D2 = { ...D, filas: [...D.filas, p1, p1chico, p1poco, defE, defMarca, defChico, nueva, nuevaChica] }, R2 = A.analizar(D2, { marca: ['acme'] }), S2 = R2.segmentos, id2 = k => S2[k].filas.map(f => f.consulta);
+t('primera página: posición 11–20 con 10 mil impresiones y techo mínimo', id2('p1').includes('sube a primera') && !id2('p1').includes('sube poco volumen'), id2('p1'));
+t('primera página: el techo es llegar a la posición 10', Math.abs(S2.p1.filas.find(f => f.consulta === 'sube a primera').techo1 - 40000 * (R2.curva.esp[10] - 200 / 40000)) < 1e-6);
+t('defender: arriba de la posición 3.5 y 2 mil clics o más', id2('def').includes('defiende') && !id2('def').includes('defiende poco'), id2('def'));
+t('defender incluye las consultas de marca y sin ellas la marca no pasa a otras secciones', id2('def').includes('acme tienda') && S2.def.filas.find(f => f.consulta === 'acme tienda').marca === true && ![...id2('cae'), ...id2('ctr'), ...id2('top3'), ...id2('p1'), ...id2('nue')].includes('acme tienda'));
+t('defender: ordena por clics y estima lo que se pierde por CTR bajo', S2.def.filas[0].c >= S2.def.filas[S2.def.filas.length - 1].c && S2.def.filas.find(f => f.consulta === 'defiende').perdidos > 0 && S2.def.recuperarDef > 0);
+t('emergente: sin impresiones antes y con volumen reciente', id2('nue').join() === 'tema nuevo' && S2.nue.filas[0].imPrev === 0, id2('nue'));
+t('las seis secciones no repiten consultas', (() => { const t6 = A.ORDEN.flatMap(k => id2(k)); return new Set(t6).size === t6.length; })());
+t('sin base suficiente no hay emergentes', A.analizar({ ...D2, total: { ...D2.total, meses: 4 } }, { marca: ['acme'] }).segmentos.nue.n === 0);
+// Por tema
+const tf = (c, i, rec, prev) => fila(c, i * 0.01, i, 6, rec, prev);
+const temaFilas = ['lunar 1', 'lunar 2', 'lunar 3', 'lunar 4', 'lunar 5'].map((c, k) => ({ ...fila(c + ' dosis', 400, 8000, 6, [20, 1600, 6.2], [180, 2400, 6]), consulta: c.replace(' ', 'x') + ' pastilla extra' }));
+const D3 = { ...D, filas: [...D.filas, ...temaFilas.map((f, k) => ({ ...f, consulta: 'lunarix ' + (k + 1) }))] }, R3 = A.analizar(D3, { marca: ['acme'] }), T3 = R3.temas.find(x => x.tema === 'lunarix');
+t('tema: agrupa por la palabra clave principal', T3 && T3.n === 5 && Math.abs(T3.c - 2000) < 1e-9, R3.temas.map(x => [x.tema, x.n]));
+t('tema: clics por mes antes y ahora, cambio y causa (cae la demanda con posición estable)', T3 && Math.abs(T3.cmPrev - 5 * 60) < 1e-9 && Math.abs(T3.cmRec - 5 * 10) < 1e-9 && T3.causa === 'demanda' && Math.abs(T3.var - (50 / 300 - 1)) < 1e-9, T3);
+t('tema: no incluye consultas de marca ni temas chicos', !R3.temas.some(x => /acme/.test(x.tema)) && R3.temas.every(x => x.n >= 5 && x.c >= 1000));
+t('temas ordenados por el cambio más grande en clics por mes', R3.temas.every((x, i, a) => !i || Math.abs(a[i - 1].dMes) >= Math.abs(x.dMes)));
+t('una palabra con plural cuenta como un solo tema', (() => { const x = A.analizar({ ...D, filas: [...D.filas, ...['zorro negro', 'zorros blancos', 'zorro rojo', 'zorros azules', 'zorro verde'].map((c, k) => ({ ...fila(c, 300, 6000, 7), consulta: 'zorros ' + k + ' ' + c.split(' ')[1] }))] }, { marca: ['acme'] }); const z = x.temas.find(y => /^zorro/.test(y.tema)); return z && z.n === 5; })());
 console.log(`${ok} bien, ${mal} fallas`); process.exit(mal ? 1 : 0);
