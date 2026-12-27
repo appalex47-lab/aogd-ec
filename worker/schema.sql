@@ -119,3 +119,13 @@ CREATE TABLE IF NOT EXISTS resumen_foto (
   semana TEXT PRIMARY KEY, datos TEXT NOT NULL,
   actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- Search Console (export de Looker Studio): una fila por semana (lunes), consulta y página. `pos_imp` = Σ(posición × impresiones) para poder
+-- promediar la posición ponderada por impresiones al sumar semanas. Se guarda solo en Turso.
+CREATE TABLE IF NOT EXISTS demanda_seo (
+  fecha TEXT NOT NULL, consulta TEXT NOT NULL, pagina TEXT NOT NULL DEFAULT '',
+  clics INTEGER NOT NULL DEFAULT 0, impresiones INTEGER NOT NULL DEFAULT 0, pos_imp REAL NOT NULL DEFAULT 0,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (fecha, consulta, pagina)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_seo_consulta_fecha ON demanda_seo (consulta, fecha);

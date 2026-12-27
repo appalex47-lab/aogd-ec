@@ -12,7 +12,8 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612262341"></script>
+    <script src="demanda-turso.js?v=202612262352"></script>
+    <script src="demanda-seo.js?v=202612262352"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -58,6 +59,8 @@
                             <button type="button" onclick="descargarMachote('ga4'); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🧾 Machote de GA4 por producto</button>
                             <button type="button" onclick="descargarMachote('busquedas'); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🧾 Machote de búsquedas</button>
                             <button type="button" onclick="descargarMachote('negados'); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🧾 Machote de negados</button>
+                            <button type="button" onclick="abrirImport('seo'); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🔍 Cargar Search Console (SEO)</button>
+                            <button type="button" onclick="descargarMachote('seo'); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">🧾 Machote de Search Console</button>
                             <button type="button" onclick="exportarAlertas(); this.closest('details').removeAttribute('open')" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">📥 Exportar alertas (CSV)</button>
                             <a href="Acciones.html" target="_blank" rel="noopener" class="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">✅ Ver todas las acciones ↗</a>
                         </div>
@@ -79,6 +82,7 @@
         </div>
         <section id="panel-resumen" class="panel-vista hidden space-y-4"></section>
         <section id="panel-canales" class="panel-vista hidden space-y-4"></section>
+        <section id="panel-seo" class="panel-vista hidden space-y-4"></section>
         <section id="panel-alertas" class="panel-vista hidden space-y-4"></section>
         <section id="panel-gente" class="panel-vista hidden space-y-4"></section>
         <section id="panel-productos" class="panel-vista hidden space-y-4"></section>
@@ -155,7 +159,7 @@
 // =====================================================================
 const CANALES = ['Web', 'App', 'WhatsApp', 'Llamadas'];
 const UNI = { Web: 'sesiones', App: 'sesiones', WhatsApp: 'mensajes', Llamadas: 'llamadas' };
-const VISTAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
+const VISTAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'seo', n: 'SEO' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
     { id: 'busquedas', n: 'Búsquedas' }, { id: 'negados', n: 'Negados' }, { id: 'acciones', n: 'Acciones' }, { id: 'config', n: '⚙ Configuración' }];
 const CACHE_KEY = 'demanda_cache_v1';
 const CFG_DEF = { piso: { Web: 10, App: 10, WhatsApp: 10, Llamadas: 10 }, k: 1.5, minBase: 2, ventana: 7 };
@@ -409,6 +413,61 @@ function renderAlertas(A) {
 }
 function cambiarPisoGlobal(v) { CANALES.forEach(c => cfg().piso[c] = Number(v)); persistirEstado(); renderTodo(); }
 
+// ---- SEO con Search Console (solo vive en Turso; el cálculo está en demanda-seo.js) ----
+const seoCfg = () => { const c = S.config.seo = Object.assign({ marca: [], minImp: 50, minClics: 5, crece: 30 }, S.config.seo || {}); if (!Array.isArray(c.marca)) c.marca = []; return c; };
+function guardarMarcaSEO(v) { seoCfg().marca = String(v || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 30); persistirEstado(); renderTodo(); }
+function seoDemo() {   // cifras de ejemplo con la misma forma que devuelve el Worker
+    const corte = addDias(lunesDe(S.corte || hoyISO()), -1), f = (consulta, pagina, ca, ia, pos, cp, ip, posP, cy, iy) => ({ consulta, pagina, paginas: 1, clics_act: ca, impr_act: ia, posimp_act: pos * ia, clics_prev: cp, impr_prev: ip, posimp_prev: posP * ip, clics_ya: cy, impr_ya: iy });
+    const filas = [f('farmacia en línea', '/', 6000, 20800, 1.3, 6100, 21000, 1.3, 5200, 19000), f('pañal etapa 3', '/panales-etapa-3', 1200, 24000, 4.1, 1500, 28000, 4, 1000, 21000), f('protector solar spf 50', '/protector-solar-spf-50', 150, 12400, 6.2, 100, 10000, 6.5, 80, 8000),
+        f('metformina 850 mg', '/metformina-850', 60, 9800, 13.8, 58, 9700, 13.5, 50, 9000), f('crema para rozaduras bebé', '', 8, 3600, 27, 3, 2550, 29, 2, 1800), f('vitamina d3 2000 ui', '/vitamina-d3', 1, 560, 34, 1, 540, 34, 1, 500),
+        f('paracetamol 500 mg', '/paracetamol-500', 210, 8800, 8.4, 290, 8900, 6.1, 200, 8000), f('termómetro digital', '/termometro-digital', 180, 6400, 9.1, 170, 6200, 9.4, 120, 5000), f('ibuprofeno 400', '/ibuprofeno-400', 330, 11000, 5.3, 320, 10800, 5.4, 280, 10000), f('pañales recién nacido', '/panales-recien-nacido', 410, 9500, 3.2, 400, 9400, 3.3, 380, 9100),
+        f('vitaminas para niños', '/vitaminas-ninos', 540, 12000, 4.2, 520, 11800, 4.3, 480, 11000), f('jarabe para la tos', '/jarabe-tos', 390, 11000, 5.1, 380, 10700, 5.1, 350, 10000), f('crema hidratante', '/crema-hidratante', 270, 10500, 6.3, 260, 10300, 6.2, 240, 9800),
+        f('alcohol en gel', '/alcohol-gel', 190, 10000, 7.2, 200, 10200, 7.1, 190, 9900), f('gotas para los ojos', '/gotas-ojos', 160, 10200, 8.1, 150, 10000, 8, 140, 9700), f('mascarillas', '/mascarillas', 120, 9800, 9.3, 125, 9900, 9.3, 120, 9600), f('suero oral', '/suero-oral', 95, 9500, 10.2, 90, 9300, 10.3, 90, 9000)];
+    const sum = k => filas.reduce((x, y) => x + y[k], 0);
+    return { ventana: { corte, ini: addDias(corte, -28), prev_ini: addDias(corte, -55), prev_fin: addDias(corte, -28), ya_ini: addDias(corte, -392), ya_fin: addDias(corte, -364) }, top: 3000,
+        total: { clics_act: sum('clics_act'), impr_act: sum('impr_act'), posimp_act: sum('posimp_act'), clics_prev: sum('clics_prev'), impr_prev: sum('impr_prev'), posimp_prev: sum('posimp_prev'), clics_ya: sum('clics_ya'), impr_ya: sum('impr_ya'), posimp_ya: filas.reduce((x, y) => x + y.impr_ya * 8, 0), semanas_act: 4 },
+        filas, cobertura: { desde: addDias(corte, -392), hasta: addDias(corte, -6), filas: 0 } };
+}
+async function cargarSEO(forzar) {
+    if (S.demo) { S.seo = { estado: 'ok', datos: seoDemo() }; if (S.vista === 'seo') renderTodo(); return; }
+    if (!turOk()) { S.seo = { estado: 'sinconexion' }; if (S.vista === 'seo') renderTodo(); return; }
+    if (S.seo && S.seo.estado !== 'error' && !forzar) return;
+    S.seo = { estado: 'cargando' }; if (S.vista === 'seo') renderTodo();
+    try {
+        const cob = await TURSO.cobertura('seo'); if (!cob || !cob.hasta) { S.seo = { estado: 'vacio' }; }
+        else { const d = await TURSO.leer('seo-oportunidades', { corte: addDias(cob.hasta, 6), dias: 28, top: 3000 }); if (!d) throw new Error('sin respuesta'); d.top = 3000; S.seo = { estado: 'ok', datos: d }; }
+    } catch (e) { console.error(e); S.seo = { estado: 'error' }; }
+    if (S.vista === 'seo') renderTodo();
+}
+const SEO_COL = { ya: 'bg-rose-100 text-rose-700 border-rose-200', emergente: 'bg-violet-100 text-violet-700 border-violet-200', vigilar: 'bg-amber-100 text-amber-800 border-amber-300', despues: 'bg-sky-100 text-sky-700 border-sky-200', defender: 'bg-emerald-100 text-emerald-700 border-emerald-200', no: 'bg-slate-100 text-slate-600 border-slate-200' };
+const SEO_DESC = { ya: 'Hay demanda, están en la posición 4–20 y pierden clics frente a lo normal para su posición.', emergente: 'La demanda sube y están lejos (posición mayor a 20): ninguna página las cubre bien.', vigilar: 'Perdieron clics y posición contra las 4 semanas previas.', despues: 'Hay oportunidad, pero chica.', defender: 'Posición 1–3 o consultas de marca: que no caigan.', no: 'Poca demanda o muy lejos sin crecer: no vale la pena el esfuerzo hoy.' };
+function seoToggleGrupo(g) { S.seoVer = S.seoVer || {}; S.seoVer[g] = !S.seoVer[g]; renderSEO(); }
+function renderSEO() {
+    const el = document.getElementById('panel-seo'), E = S.seo || { estado: 'cargando' };
+    const msg = (t, c) => `<div class="rounded-2xl border ${c || 'border-slate-200 bg-white'} p-5 text-sm text-slate-700">${t}</div>`;
+    if (E.estado === 'cargando') { el.innerHTML = msg('Cargando Search Console…'); return; }
+    if (E.estado === 'sinconexion') { el.innerHTML = msg('<b>SEO necesita conexión a la nube.</b> Los datos de Search Console se guardan solo en Turso: abre la herramienta desde un dispositivo autorizado.', 'border-amber-200 bg-amber-50'); return; }
+    if (E.estado === 'error') { el.innerHTML = msg('<b>No se pudo leer Search Console.</b> Los datos cargados no se tocaron. <button type="button" onclick="cargarSEO(true)" class="font-bold text-blue-700 hover:underline">Reintentar</button>', 'border-rose-200 bg-rose-50'); return; }
+    if (E.estado === 'vacio') { el.innerHTML = msg('<b>Aún no hay datos de Search Console.</b> Carga el export de Looker Studio con una fila por fecha, consulta y página (clics, impresiones y posición). Con eso esta pestaña muestra qué consultas conviene optimizar y cuáles no. <div class="mt-3 flex flex-wrap gap-2"><button type="button" onclick="abrirImport(\'seo\')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Cargar Search Console</button><button type="button" onclick="descargarMachote(\'seo\')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">Descargar machote</button></div>', 'border-amber-200 bg-amber-50'); return; }
+    const A = DemandaSEO.analizar(E.datos, seoCfg()), K = A.kpi, pc = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + ' %', pp = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp', pos = v => v === null ? '—' : v.toFixed(1);
+    const kpi = (t, v, s) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${t}</div><div class="mt-0.5 text-2xl font-extrabold text-slate-900 num-tabular">${v}</div><div class="text-xs text-slate-500 mt-0.5">${s}</div></div>`;
+    const sem = Math.round(A.sem), ctr = v => v === null ? '—' : (v * 100).toFixed(1) + ' %';
+    const conA = A.cuenta.ya || A.cuenta.emergente || A.cuenta.vigilar, banner = A.hayDatos ? `<div class="rounded-2xl border ${conA ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} px-4 py-3"><div class="text-sm font-extrabold ${conA ? 'text-amber-900' : 'text-emerald-900'}">Qué está pasando con el SEO</div><p class="text-xs mt-0.5 ${conA ? 'text-amber-900' : 'text-emerald-900'}">${esc(A.lectura)}</p></div>` : msg('No hay datos de Search Console en las últimas ' + sem + ' semanas. Última semana cargada: ' + esc((E.datos.cobertura || {}).hasta || '—') + '.', 'border-amber-200 bg-amber-50');
+    const kpis = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${kpi('Clics', fmtN(Math.round(K.act.clics)), `${pc(K.var.clics)} vs ${sem} sem. previas · ${pc(K.var.climasYa)} vs año anterior`)}${kpi('Impresiones', fmtN(Math.round(K.act.impr)), `${pc(K.var.impr)} vs previas · ${pc(K.var.imprYa)} vs año anterior`)}${kpi('CTR', ctr(K.act.ctr), `${pp(K.var.ctr)} vs previas · Σ clics ÷ Σ impresiones`)}${kpi('Posición promedio', pos(K.act.pos), `${K.var.pos === null ? '—' : (K.var.pos > 0 ? 'bajó ' : 'subió ') + Math.abs(K.var.pos).toFixed(1)} vs previas · ponderada por impresiones`)}</div>`;
+    const marca = `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="seo-marca" class="font-bold text-slate-700">Palabras de marca</label><input id="seo-marca" type="text" value="${esc(seoCfg().marca.join(', '))}" placeholder="por ejemplo: nombre de la empresa" onchange="guardarMarcaSEO(this.value)" class="w-64 max-w-full rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>Separadas por coma. Esas consultas pasan a «Defender» y no entran al CTR esperado. Los mínimos de demanda están en ⚙ Configuración.</span></div>`;
+    const via = u => { try { const x = new URL(u, 'https://x.invalid'); return x.pathname + (x.search || ''); } catch (e) { return u; } };
+    const fila = f => `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 max-w-xs"><div class="font-bold text-slate-900 break-words">${esc(f.consulta)}</div><div class="text-xs font-normal text-slate-500 break-all">${f.pagina ? esc(via(f.pagina)) + (f.paginas > 1 ? ` · +${f.paginas - 1} página${f.paginas > 2 ? 's' : ''}` : '') : 'sin página identificada'}</div></td>
+        <td class="px-2 py-2 text-right">${fmtN(Math.round(f.impr))}</td><td class="px-2 py-2 text-right ${f.nueva ? 'text-violet-700 font-bold' : f.tImpr !== null && f.tImpr < -0.1 ? 'text-rose-700' : f.tImpr !== null && f.tImpr > 0.1 ? 'text-emerald-700' : 'text-slate-500'}">${f.nueva ? 'nueva' : f.tImpr === null ? '—' : Math.abs(f.tImpr) < 0.1 ? 'estable' : pc(f.tImpr)}</td>
+        <td class="px-2 py-2 text-right">${pos(f.pos)}${f.dPos !== null && Math.abs(f.dPos) >= 1 ? `<div class="text-xs ${f.dPos > 0 ? 'text-rose-700' : 'text-emerald-700'}">${f.dPos > 0 ? 'bajó' : 'subió'} ${Math.abs(f.dPos).toFixed(1)}</div>` : ''}</td>
+        <td class="px-2 py-2 text-right">${ctr(f.ctr)}<div class="text-xs text-slate-500">esperado ${ctr(f.ctrEsp)}</div></td><td class="px-2 py-2 text-right font-bold">${f.perdidos >= 1 ? '≈ ' + fmtN(Math.round(f.perdidos)) : '—'}</td>
+        <td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${SEO_COL[f.grupo]}">${DemandaSEO.GRUPOS[f.grupo]}</span><div class="mt-1 text-xs text-slate-600">${esc(f.por)}</div>${f.grupo === 'ya' || f.grupo === 'despues' ? `<div class="mt-1 flex flex-wrap gap-1">${f.razones.map(([t, ok]) => `<span class="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-xs">${esc(t)} → <b class="${ok ? 'text-emerald-700' : 'text-slate-500'}">${ok ? 'sí' : 'no'}</b></span>`).join('')}</div>` : ''}</td></tr>`;
+    const grupos = DemandaSEO.ORDEN.filter(g => A.cuenta[g]).map(g => { const L = A.filas.filter(f => f.grupo === g), ver = (S.seoVer || {})[g], mostrar = ver ? L : L.slice(0, 15);
+        return `<tbody><tr class="bg-slate-50"><td colspan="7" class="px-3 py-2"><span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${SEO_COL[g]}">${DemandaSEO.GRUPOS[g]} · ${L.length}</span> <span class="text-xs text-slate-600">${SEO_DESC[g]}</span>${g === 'ya' && A.perdidosYa >= 1 ? ` <span class="text-xs font-bold text-slate-700">≈ ${fmtN(Math.round(A.perdidosYa))} clics/sem por recuperar (estimado)</span>` : ''}</td></tr>${mostrar.map(fila).join('')}${L.length > 15 ? `<tr><td colspan="7" class="px-3 py-1.5"><button type="button" onclick="seoToggleGrupo('${g}')" class="text-xs font-bold text-blue-700 hover:underline">${ver ? 'Ver solo las primeras 15' : `Ver las ${L.length}`}</button></td></tr>` : ''}</tbody>`; }).join('');
+    const tabla = A.filas.length ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Oportunidades: qué optimizar y qué no</h3><p class="text-xs text-slate-500">Una fila por consulta, con su página principal. Datos por semana: últimas ${sem} semanas (hasta el ${fechaCorta(A.ventana.corte)}) contra las ${sem} previas. Dentro de cada grupo se ordena por clics que se pierden (en «Optimizar ya») o por impresiones.${A.cortada ? ' Se muestran las 3,000 consultas con más impresiones.' : ''}</p></div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Consulta · página</th><th class="px-2 py-2 text-right">Impresiones/sem</th><th class="px-2 py-2 text-right">Tendencia</th><th class="px-2 py-2 text-right">Posición</th><th class="px-2 py-2 text-right">CTR</th><th class="px-2 py-2 text-right">Clics perdidos/sem (estimado)</th><th class="px-2 py-2">Prioridad y por qué</th></tr></thead>${grupos}</table></div></div>` : '';
+    const limites = `<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600"><b class="text-slate-700">Cómo leerlo y sus límites.</b> El CTR esperado de cada posición sale de tus propios datos (consultas que no son de marca), no de tablas externas; los clics perdidos son una <b>estimación</b>: impresiones por semana × (CTR esperado − CTR real). Search Console cubre solo Web y Google, no incluye las consultas anonimizadas y los datos de los últimos días pueden cambiar. El cruce con productos, negados y búsquedas del sitio llega en la siguiente entrega.</div>`;
+    el.innerHTML = `${banner}${kpis}${marca}${tabla}${limites}`;
+}
 // ---- Productos en alza (Comercial) ----
 function listaProductos() { return (S.prod || []).map(r => ({ ...r, d: r.uPrev > 0 ? (r.uAct / r.uPrev - 1) * 100 : null, dv: r.vAct - r.vPrev })).filter(r => r.uAct + r.uPrev >= 10); }
 function calcAlza() { return listaProductos().filter(r => r.dv > 0 && (r.d === null || r.d >= 20)).sort((a, b) => b.dv - a.dv); }
@@ -1060,6 +1119,7 @@ function exportarAlertas() { const A = analisis(), f = [['Canal', 'Ventana', 'Co
 function descargarMachote(tipo) {
     const b = S.corte || hoyISO();
     if (tipo === 'ga4') bajarCSV('Machote_GA4_por_producto.csv', [['Fecha', 'Plataforma', 'ID_producto', 'Nombre_producto', 'Vistas', 'Agregados_al_carrito', 'Pagos_iniciados', 'Compras', 'Ingresos'], [b, 'Web', 'HUM-001', 'Humalog KwikPen 3 ml', 420, 55, 30, 21, 21756], [b, 'App', 'HUM-001', 'Humalog KwikPen 3 ml', 130, 18, 10, 7, 7252], [b, 'Web', 'ELI-060', 'Eliquis 5 mg 60 tab', 210, 28, 15, 11, 7150]]);
+    else if (tipo === 'seo') bajarCSV('Machote_SearchConsole.csv', [['Fecha', 'Consulta', 'Pagina', 'Clics', 'Impresiones', 'CTR', 'Posicion'], [b, 'protector solar spf 50', 'https://www.ejemplo.com/protector-solar-spf-50', 38, 1210, '3.14%', 6.2], [b, 'pañal etapa 3', 'https://www.ejemplo.com/panales-etapa-3', 120, 2400, '5.00%', 4.1], [b, 'metformina 850 mg', 'https://www.ejemplo.com/metformina-850', 6, 980, '0.61%', 13.8]]);
     else if (tipo === 'busquedas') bajarCSV('Machote_Busquedas.csv', [['Fecha', 'Canal', 'Termino', 'Veces', 'Resultados'], [b, 'Web', 'protector solar', 120, 38], [b, 'Web', 'pañal etapa 3', 85, 12], [b, 'App', 'vitamina d', 40, 0]]);
     else bajarCSV('Machote_Negados.csv', [['Fecha', 'Sucursal', 'SKU', 'Producto', 'Categoria', 'Sustancia_activa', 'Veces', 'Piezas', 'Monto'], [b, 'Sucursal Centro', 'MED-014', 'Analgésico 500 mg 20 tab', 'Medicamentos', 'PARACETAMOL', 6, 14, 840], [b, 'Sucursal Norte', 'BEB-003', 'Pañal etapa 3 mega 80 pzas', 'Bebé y maternidad', '', 3, 5, 1800]]);
     toast('🧾 Machote descargado.');
@@ -1081,6 +1141,9 @@ const ESQ = {
     negados: { tabla: 'demanda_negados', titulo: 'Cargar negados por sucursal', ayuda: 'Un CSV o Excel con una fila por producto, sucursal y día: fecha, sucursal, SKU, producto, veces negado, piezas y monto negado. Opcional: la sustancia activa (columna «Sustancia activa») para ver cuánto se niega por sustancia; si el archivo no la trae, se conserva la que ya tenía cada SKU. Si no trae el monto pero sí el precio unitario, el monto es piezas × precio; si no trae ninguno, el tablero lo estima con el precio promedio del producto en Comercial y lo marca como estimado.',
         campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sucursal', 'Sucursal', false, ['sucursal', 'tienda', 'branch', 'store', 'cedis']], ['sku', 'SKU', true, ['sku', 'codigo', 'articulo', 'material', 'clave', 'upc', 'ean']], ['producto', 'Producto', false, ['producto', 'descripcion', 'nombre']], ['categoria', 'Categoría', false, ['categoria', 'familia', 'departamento', 'clase']], ['sustancia', 'Sustancia activa', false, ['sustanciaactiva', 'sustanciasactivas', 'sustancia', 'principioactivo', 'principiosactivos', 'molecula']], ['veces', 'Veces negado', false, ['veces', 'negados', 'cantidad', 'count', 'frecuencia']], ['piezas', 'Piezas', false, ['piezas', 'unidades', 'qty', 'cantidadsolicitada']], ['monto', 'Monto negado ($)', false, ['monto', 'montonegado', 'importe', 'ventaperdida', 'ventanegada', 'valornegado', 'total']], ['precio', 'Precio unitario ($)', false, ['precio', 'preciounitario', 'pu', 'precioventa']]] }
 };
+ESQ.seo = { tabla: 'demanda_seo', titulo: 'Cargar Search Console (SEO)', ayuda: 'El export de Looker Studio con una fila por fecha, consulta y página: fecha, consulta (query), página (URL), clics, impresiones y posición. El CTR no hace falta: se calcula con los clics y las impresiones. Se guarda por semana y se ignoran las filas con menos de 3 impresiones en la semana. Cada archivo reemplaza solo las semanas que trae; si lo cargas por partes, marca «Solo agregar días nuevos». Solo cubre Web y Google, y se guarda solo en la nube (Turso).',
+    campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['consulta', 'Consulta', true, ['consulta', 'consultas', 'query', 'queries', 'topqueries', 'consultasprincipales', 'palabraclave', 'keyword', 'searchquery']], ['pagina', 'Página (URL)', false, ['pagina', 'paginas', 'url', 'page', 'landingpage', 'paginadedestino', 'paginaprincipal', 'toppages', 'paginasprincipales']],
+        ['clics', 'Clics', true, ['clics', 'clic', 'clicks', 'click', 'urlclicks']], ['impresiones', 'Impresiones', true, ['impresiones', 'impresion', 'impressions', 'impression', 'urlimpressions']], ['posicion', 'Posición promedio', true, ['posicion', 'posicionpromedio', 'posicionmedia', 'posiciondepromedio', 'position', 'averageposition', 'avgposition', 'avgpos']]] };
 ESQ.campanas.campos = ESQ.ga4.campos.slice(0, 3).concat([['campana', 'Campaña de la sesión', true, ['campanadelasesion', 'campana', 'campaign', 'sessioncampaign', 'campananame', 'campanadelatrafico']], ['grupo', 'Grupo de canales de la sesión', false, ['grupodecanalespredeterminadosdelasesion', 'grupodecanalesdeadquisiciondelasesion', 'grupodecanalesdelasesion', 'grupodecanalespredeterminados', 'grupodecanalesdeadquisicion', 'sessiondefaultchannelgroup', 'sessiondefaultchannelgrouping', 'defaultchannelgroup', 'defaultchannelgrouping']]], ESQ.ga4.campos.slice(3));
 function normFecha(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -1090,6 +1153,9 @@ function normFecha(v) {
     return null;
 }
 const num = v => { if (v === '' || v === null || v === undefined) return null; const n = Number(String(v).replace(/[$,\s]/g, '')); return isNaN(n) ? null : n; };
+// Números del export de Looker Studio: en español la coma puede ser decimal («8,3») o de miles («1,234»).
+const numLat = (v, dec) => { if (v === '' || v === null || v === undefined) return null; if (typeof v === 'number') return isFinite(v) ? v : null; let t = String(v).replace(/[%\s$]/g, ''); if (dec && /^\d+,\d+$/.test(t)) t = t.replace(',', '.'); else t = t.replace(/,/g, ''); const n = Number(t); return isNaN(n) ? null : n; };
+const lunesDe = f => addDias(f, -((new Date(f + 'T00:00:00Z').getUTCDay() + 6) % 7));
 function abrirImport(tipo) {
     S.imp = { tipo, filas: null, cab: [], mapa: {} }; const e = ESQ[tipo];
     document.getElementById('imp-titulo').textContent = e.titulo; document.getElementById('imp-sub').textContent = 'Los datos se procesan en tu navegador y se guardan en la nube.'; document.getElementById('imp-ayuda').textContent = e.ayuda;
@@ -1110,7 +1176,7 @@ function leerArchivoImport(ev) {
     rd.readAsArrayBuffer(f);
 }
 function procesarImport() {
-    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(); let omit = 0; let omSku = 0, porNombre = 0; const omEj = new Set();
+    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(); let omit = 0; let omSku = 0, porNombre = 0, rawMin = null, rawMax = null; const omEj = new Set();
     const falt = e.campos.filter(([k, , o]) => o && mp[k] === undefined).map(c => c[1]); if (falt.length) adv.push(`Faltan columnas obligatorias: ${falt.join(', ')}.`);
     if (!falt.length) I.filas.forEach((r, i) => {
         if (!r || r.every(x => x === '' || x === null)) return; const f = normFecha(r[mp.fecha]); if (!f) { omit++; if (adv.length < 30) adv.push(`Fila ${i + 2}: fecha inválida. Omitida.`); return; }
@@ -1123,6 +1189,12 @@ function procesarImport() {
             const g = k => mp[k] !== undefined ? (num(r[mp[k]]) ?? 0) : 0, camp = I.tipo === 'campanas' ? (String(r[mp.campana] ?? '').trim().slice(0, 200) || '(not set)') : null, grupo = I.tipo === 'campanas' && mp.grupo !== undefined ? String(r[mp.grupo] ?? '').trim().slice(0, 80) : '', k = I.tipo === 'campanas' ? `${f}|${canal}|${grupo}|${camp}|${sku}` : `${f}|${canal}|${sku}`, o = reg.get(k) || { fecha: f, canal, ...(camp !== null ? { grupo, campana: camp } : {}), sku, producto: '', vistas: 0, carritos: 0, checkouts: 0, compras: 0, ingreso: null };
             if (mp.producto !== undefined) o.producto = String(r[mp.producto] ?? '').trim().slice(0, 160) || o.producto; o.vistas += Math.round(g('vistas')); o.carritos += Math.round(g('carritos')); o.checkouts += Math.round(g('checkouts')); o.compras += Math.round(g('compras'));
             if (mp.ingreso !== undefined && num(r[mp.ingreso]) !== null) o.ingreso = (o.ingreso || 0) + num(r[mp.ingreso]); reg.set(k, o);
+        } else if (I.tipo === 'seo') {
+            const q = String(r[mp.consulta] ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 200); if (!q) { omit++; return; }
+            const cl = Math.max(0, Math.round(numLat(r[mp.clics]) ?? 0)), im = Math.max(0, Math.round(numLat(r[mp.impresiones]) ?? 0)), ps = numLat(r[mp.posicion], true); if (!im) { omit++; return; } if (ps === null || ps <= 0) { omit++; return; }
+            if (rawMin === null || f < rawMin) rawMin = f; if (rawMax === null || f > rawMax) rawMax = f;
+            const pg = mp.pagina !== undefined ? String(r[mp.pagina] ?? '').trim().replace(/#.*$/, '').slice(0, 300) : '', sem = lunesDe(f), k = `${sem}|${q}|${pg}`, o = reg.get(k) || { fecha: sem, consulta: q, pagina: pg, clics: 0, impresiones: 0, pos_imp: 0 };
+            o.clics += cl; o.impresiones += im; o.pos_imp += ps * im; reg.set(k, o);
         } else if (I.tipo === 'busquedas') {
             const t = String(r[mp.termino] ?? '').trim().toLowerCase().slice(0, 120); if (!t) { omit++; return; } const canalRaw = mp.canal !== undefined ? sinAc(r[mp.canal]) : 'web', canal = /app|android|ios/.test(canalRaw) ? 'App' : 'Web';
             const veces = mp.veces !== undefined ? (num(r[mp.veces]) ?? 1) : 1; let sr = 0;
@@ -1138,7 +1210,14 @@ function procesarImport() {
         } });
     if (porNombre) adv.unshift(`${fmtN(porNombre)} filas no traen ID del producto y se guardaron identificadas por su nombre (el brief de Tráfico muestra el nombre). No se pueden cruzar con ventas por ID.`);
     if (omSku) adv.unshift(`${fmtN(omSku)} filas se omitieron porque su «${(e.campos.find(x => x[0] === 'sku') || [0, 'ID del producto'])[1]}» está vacío o es (not set) y tampoco traen nombre del producto (ejemplos: ${[...omEj].join(', ')}). Si son casi todas, revisa que la columna elegida sea el ID del producto y no otra; también un export de Looker Studio se corta en un máximo de filas y las primeras pueden ser las que no traen producto.`);
-    I.registros = [...reg.values()]; const fs = I.registros.map(r => r.fecha).sort();
+    I.registros = [...reg.values()];
+    if (I.tipo === 'seo' && rawMin) {   // se guarda por semana (lunes a domingo): una semana incompleta pisaría a la completa y falsearía las comparaciones
+        const dow = f => (new Date(f + 'T00:00:00Z').getUTCDay() + 6) % 7, ini = dow(rawMin) !== 0 ? lunesDe(rawMin) : null, fin = dow(rawMax) !== 6 ? lunesDe(rawMax) : null;
+        if (ini || fin) { const n0 = I.registros.length; I.registros = I.registros.filter(x => x.fecha !== ini && x.fecha !== fin); const q = n0 - I.registros.length; adv.push(`${fmtN(q)} filas pertenecen a semanas incompletas (el archivo va del ${rawMin} al ${rawMax}, y la semana va de lunes a domingo) y no se guardaron. Vuelve a cargar esas semanas cuando estén completas.`); } }
+    if (I.tipo === 'seo') { const antes = I.registros.length; I.registros = I.registros.filter(r => r.impresiones >= 3); I.registros.forEach(r => { r.posicion = Math.round(r.pos_imp / r.impresiones * 10) / 10; }); const poca = antes - I.registros.length; if (poca) adv.push(`${fmtN(poca)} combinaciones de semana, consulta y página tienen menos de 3 impresiones y no se guardan (no mueven ninguna decisión).`);
+        if (mp.pagina === undefined) adv.push('El archivo no trae la página (URL): se podrá priorizar por consulta, pero no ver qué página la atiende.'); const ss = [...new Set(I.registros.map(r => r.fecha))]; if (ss.length) adv.push(`Se guardan ${fmtN(I.registros.length)} filas semanales (${fmtN(ss.length)} semanas; la fecha guardada es el lunes de cada semana).`);
+        if (I.filas.length >= 90000) adv.push('El archivo trae muchísimas filas; si Looker Studio lo cortó, faltarán las últimas. Revisa que la fecha final sea la que esperas.'); }
+    const fs = I.registros.map(r => r.fecha).sort();
     if (I.tipo === 'negados' && mp.sustancia === undefined) { const conocida = new Map((S.neg || []).filter(r => r.sustancia).map(r => [r.sku, r.sustancia])); if (conocida.size) { I.registros.forEach(r => { r.sustancia = conocida.get(r.sku) || null; }); adv.push(`El archivo no trae «Sustancia activa»: se conservó la sustancia de ${fmtN(I.registros.filter(r => r.sustancia).length)} de ${fmtN(I.registros.length)} filas que ya la tenían.`); } }
     if (I.tipo === 'negados' && mp.sustancia !== undefined) { const sin = I.registros.filter(r => !r.sustancia).length; if (sin) adv.push(`${fmtN(sin)} de ${fmtN(I.registros.length)} filas no traen sustancia activa y se verán como «Sin sustancia».`); }
     if ((I.tipo === 'ga4' || I.tipo === 'campanas') && I.registros.length) {
@@ -1152,7 +1231,7 @@ function procesarImport() {
     document.getElementById('imp-validos').textContent = fmtN(I.registros.length); document.getElementById('imp-adv').textContent = fmtN(adv.length); document.getElementById('imp-omit').textContent = fmtN(omit);
     document.getElementById('imp-mapa').innerHTML = e.campos.map(([k, n, o]) => `<label class="block min-w-0"><span class="text-xs font-bold uppercase text-slate-500">${n}${o ? ' *' : ''}</span><select onchange="remapearImport('${k}', this.value)" class="mt-0.5 w-full rounded-lg border ${o && mp[k] === undefined ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'} px-2 py-1 text-xs"><option value="">— ninguna —</option>${I.cab.map((c, i) => `<option value="${i}" ${mp[k] === i ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`).join('');
     const w = document.getElementById('imp-warn'); w.classList.toggle('hidden', !adv.length); w.innerHTML = adv.slice(0, 30).map(a => `<div>• ${esc(a)}</div>`).join('');
-    const cols = I.tipo === 'campanas' ? ['fecha', 'canal', ...(mp.grupo !== undefined ? ['grupo'] : []), 'campana', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'ga4' ? ['fecha', 'canal', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'busquedas' ? ['fecha', 'canal', 'termino', 'veces', 'sin_resultado'] : ['fecha', 'sucursal', 'sku', 'producto', 'categoria', 'sustancia', 'veces', 'piezas', 'monto'];
+    const cols = I.tipo === 'campanas' ? ['fecha', 'canal', ...(mp.grupo !== undefined ? ['grupo'] : []), 'campana', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'ga4' ? ['fecha', 'canal', 'sku', 'producto', 'vistas', 'carritos', 'compras'] : I.tipo === 'seo' ? ['fecha', 'consulta', 'pagina', 'clics', 'impresiones', 'posicion'] : I.tipo === 'busquedas' ? ['fecha', 'canal', 'termino', 'veces', 'sin_resultado'] : ['fecha', 'sucursal', 'sku', 'producto', 'categoria', 'sustancia', 'veces', 'piezas', 'monto'];
     document.getElementById('imp-tabla').innerHTML = `<table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0"><tr>${cols.map(c => `<th class="px-3 py-2">${c}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${I.registros.slice(0, 8).map(r => `<tr>${cols.map(c => `<td class="px-3 py-1.5">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     document.getElementById('imp-confirmar').disabled = !I.registros.length;
     pintarPlanImport();
@@ -1160,10 +1239,11 @@ function procesarImport() {
 function remapearImport(k, v) { S.imp.mapa[k] = v === '' ? undefined : Number(v); procesarImport(); }
 
 // ---- Datos cargados: cobertura por fuente, «qué va a pasar» al cargar y borrado con control ----
-const FUENTES_DATOS = { negados: ['📦', 'Negados'], ga4: ['📈', 'GA4 por producto'], campanas: ['🎯', 'Productos por campaña'], busquedas: ['🔎', 'Búsquedas'] };
+const FUENTES_DATOS = { seo: ['🔍', 'Search Console'], negados: ['📦', 'Negados'], ga4: ['📈', 'GA4 por producto'], campanas: ['🎯', 'Productos por campaña'], busquedas: ['🔎', 'Búsquedas'] };
 const COB = {};   // caché de cobertura por fuente
 const nubeOk = () => NUBE.activo && !S.demo;
-const filasLocales = t => t === 'negados' ? S.neg : t === 'busquedas' ? S.busq : t === 'campanas' ? [] : (S.ga4Rows || []);
+const enTurso = t => t === 'campanas' || t === 'seo';   // tipos que solo viven en Turso (sin copia en Supabase ni en el navegador)
+const filasLocales = t => t === 'negados' ? S.neg : t === 'busquedas' ? S.busq : enTurso(t) ? [] : (S.ga4Rows || []);
 const turOk = () => !S.demo && TURSO.disponible();   // productos por campaña solo viven en Turso
 const finMesISO = k => { const [y, m] = k.split('-').map(Number); return `${k}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; };
 function mesesDe(desde, hasta) { const out = []; let [y, m] = desde.slice(0, 7).split('-').map(Number); const fin = hasta.slice(0, 7); for (;;) { const k = `${y}-${String(m).padStart(2, '0')}`; out.push(k); if (k >= fin) break; m++; if (m > 12) { m = 1; y++; } } return out; }
@@ -1182,10 +1262,10 @@ async function coberturaNube(t) {
     return { estado: 'ok', desde: a, hasta: z, filas: Object.values(meses).reduce((x, m) => x + m.n, 0), dias: null, meses };
 }
 function pedirCobertura(t, forzar) {
-    if (t === 'campanas') {
+    if (enTurso(t)) {
         if (!turOk()) { COB[t] = { estado: 'ok', filas: 0, dias: 0, meses: {}, sinConexion: true }; return COB[t]; }
         if (forzar) delete COB[t];
-        if (!COB[t]) { COB[t] = { estado: 'cargando', meses: {} }; TURSO.cobertura('campanas').then(c => { COB[t] = Object.assign({ estado: 'ok', dias: null }, c); pintarPanelDatos(); }).catch(e => { console.error(e); COB[t] = { estado: 'error', meses: {} }; pintarPanelDatos(); }); }
+        if (!COB[t]) { COB[t] = { estado: 'cargando', meses: {} }; TURSO.cobertura(t).then(c => { COB[t] = Object.assign({ estado: 'ok', dias: null }, c); pintarPanelDatos(); }).catch(e => { console.error(e); COB[t] = { estado: 'error', meses: {} }; pintarPanelDatos(); }); }
         return COB[t];
     }
     if (!nubeOk()) { COB[t] = coberturaLocal(t); return COB[t]; }
@@ -1212,13 +1292,13 @@ function tarjetaDatos(t) {
         : `<div class="mt-3 flex flex-wrap gap-1.5"><button type="button" onclick="abrirImport('${t}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">＋ Agregar más datos</button><button type="button" onclick="abrirBorrar('${t}')" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">🗑 Borrar…</button></div>`}</div>`;
 }
 function pintarPanelDatos() {
-    const v = S.vista, tipos = v === 'negados' ? ['negados'] : v === 'busquedas' ? ['busquedas'] : v === 'productos' ? ['ga4', 'campanas'] : v === 'config' ? ['negados', 'ga4', 'campanas', 'busquedas'] : null; if (!tipos) return;
+    const v = S.vista, tipos = v === 'negados' ? ['negados'] : v === 'busquedas' ? ['busquedas'] : v === 'productos' ? ['ga4', 'campanas'] : v === 'seo' ? ['seo'] : v === 'config' ? ['negados', 'ga4', 'campanas', 'busquedas', 'seo'] : null; if (!tipos) return;
     const host = document.getElementById('panel-' + v); if (!host) return; let d = host.querySelector(':scope > #datos-cargados'); if (!d) { d = document.createElement('div'); d.id = 'datos-cargados'; d.setAttribute('data-pdf-ocultar', 'true'); host.prepend(d); }
     d.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Datos cargados</h3><p class="text-xs text-slate-500">Cargar otro mes no borra lo anterior: cada archivo solo reemplaza las fechas que trae.</p></div><div class="mt-2 grid grid-cols-1 ${tipos.length > 2 ? 'md:grid-cols-4' : tipos.length > 1 ? 'md:grid-cols-2' : 'md:grid-cols-1 max-w-xl'} gap-3">${tipos.map(tarjetaDatos).join('')}</div></div>`;
 }
 // Qué va a pasar al cargar un archivo
 async function diasExistentes(t, dias, canales) {
-    const out = new Set(); if (t === 'campanas') { (await TURSO.existentes('campanas', dias, canales)).forEach(d => out.add(d)); return out; }
+    const out = new Set(); if (enTurso(t)) { (await TURSO.existentes(t, dias, canales)).forEach(d => out.add(d)); return out; }
     if (!nubeOk()) { const R = filasLocales(t), ds = new Set(dias); R.forEach(r => { if (ds.has(r.fecha) && (t === 'negados' || canales.includes(r.canal))) out.add(r.fecha); }); return out; }
     const tabla = ESQ[t].tabla;
     for (let i = 0; i < dias.length; i += 12) await Promise.all(dias.slice(i, i + 12).map(async d => { let q = NUBE.client.from(tabla).select('fecha', { count: 'exact', head: true }).eq('fecha', d); if (t !== 'negados') q = q.in('canal', canales); const r = await q; if (r.error) throw r.error; if (r.count) out.add(d); }));
@@ -1260,22 +1340,22 @@ function renderBorrar() {
 async function calcularBorrado() {
     const B = S.bor; if (!B) return; const r = rangoBorrar(), el = document.getElementById('bor-resumen'); B.n = null; validarBorrar();
     if (!r) { el.textContent = 'Elige un mes o un rango de fechas válido.'; return; } el.textContent = 'Contando lo que se borraría…';
-    try { let n; if (B.tipo === 'campanas') { if (!turOk()) throw new Error('sin conexión'); n = (await TURSO.contar('campanas', r[0], r[1])).n; } else if (nubeOk()) { const q = await NUBE.client.from(ESQ[B.tipo].tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', r[0]).lte('fecha', r[1]); if (q.error) throw q.error; n = q.count || 0; } else n = filasLocales(B.tipo).filter(x => x.fecha >= r[0] && x.fecha <= r[1]).length;
+    try { let n; if (enTurso(B.tipo)) { if (!turOk()) throw new Error('sin conexión'); n = (await TURSO.contar(B.tipo, r[0], r[1])).n; } else if (nubeOk()) { const q = await NUBE.client.from(ESQ[B.tipo].tabla).select('fecha', { count: 'exact', head: true }).gte('fecha', r[0]).lte('fecha', r[1]); if (q.error) throw q.error; n = q.count || 0; } else n = filasLocales(B.tipo).filter(x => x.fecha >= r[0] && x.fecha <= r[1]).length;
         if (S.bor !== B) return; B.n = n; B.rango = r; el.innerHTML = n ? `Se borrarán <b>${fmtN(n)} filas</b> de <b>${FUENTES_DATOS[B.tipo][1]}</b>${B.modo === 'todo' ? ' (todo lo cargado)' : ` (${fechaCorta(r[0])}/${r[0].slice(0, 4)} a ${fechaCorta(r[1])}/${r[1].slice(0, 4)})`}. No se borra ninguna otra fuente.` : 'No hay datos cargados en ese periodo: no hay nada que borrar.'; } catch (e) { console.error(e); if (S.bor === B) el.textContent = 'No se pudo contar lo que se borraría.'; }
     validarBorrar();
 }
 function validarBorrar() { const B = S.bor, b = document.getElementById('bor-confirmar'); if (!B || !b) return; const ok = B.n > 0 && B.texto.trim().toUpperCase() === 'BORRAR'; b.disabled = !ok; b.textContent = B.n > 0 ? `Borrar ${fmtN(B.n)} filas` : 'Borrar'; }
 async function respaldoDatos(t, a, z) {
-    let filas; if (t === 'campanas') filas = await TURSO.filas('campanas', a, z); else if (nubeOk()) { filas = []; for (let p = 0; ; p++) { const r = await NUBE.client.from(ESQ[t].tabla).select('*').gte('fecha', a).lte('fecha', z).order('fecha').range(p * 1000, p * 1000 + 999); if (r.error) throw r.error; filas.push(...r.data); if (r.data.length < 1000) break; } } else filas = filasLocales(t).filter(x => x.fecha >= a && x.fecha <= z);
+    let filas; if (enTurso(t)) filas = await TURSO.filas(t, a, z); else if (nubeOk()) { filas = []; for (let p = 0; ; p++) { const r = await NUBE.client.from(ESQ[t].tabla).select('*').gte('fecha', a).lte('fecha', z).order('fecha').range(p * 1000, p * 1000 + 999); if (r.error) throw r.error; filas.push(...r.data); if (r.data.length < 1000) break; } } else filas = filasLocales(t).filter(x => x.fecha >= a && x.fecha <= z);
     if (!filas.length) return; const cab = Object.keys(filas[0]).filter(k => k !== 'id' && k !== 'created_at'); bajarCSV(`Respaldo_${FUENTES_DATOS[t][1].replace(/\s+/g, '_')}_${a === '1900-01-01' ? 'todo' : a + '_a_' + z}.csv`, [cab, ...filas.map(f => cab.map(k => f[k]))]);
 }
 async function confirmarBorrar() {
     const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…';
     try {
         if (B.resp) await respaldoDatos(t, a, z);
-        if (t === 'campanas') await TURSO.borrar('campanas', a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
+        if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
-        if (t === 'campanas') { /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
+        if (enTurso(t)) { if (t === 'seo') S.seo = null; /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
         if (t === 'ga4') { if (nubeOk()) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); }
         renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
@@ -1288,6 +1368,11 @@ async function confirmarImport() {
     const I = Object.assign({}, I0, { registros: regs }); btn.disabled = true; btn.textContent = 'Importando…';
     try {
         const e = ESQ[I.tipo], fs = I.registros.map(r => r.fecha).sort(), a = fs[0], z = fs[fs.length - 1];
+        if (I.tipo === 'seo') {   // solo vive en Turso
+            if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
+            const rech = await TURSO.importar('seo', I.registros, a, z, !!I0.solo); S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas', rech);
+            delete COB.seo; S.seo = null; const n = I.registros.length; cerrarImport(); S.vista = 'seo'; renderTodo(); cargarSEO(true); toast(`✅ ${fmtN(n)} filas de Search Console guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
+        }
         if (I.tipo === 'campanas') {   // solo vive en Turso: se escribe por el Worker y se espera la respuesta
             if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
             const rech = await TURSO.importar('campanas', I.registros, a, z, !!I0.solo); S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas', rech);
@@ -1358,6 +1443,7 @@ function construirIntegridad() {
     M.ajustes = [...CANALES.map(c => ({ k: 'piso_' + c, etiqueta: `Piso de alerta · ${c}`, desc: 'Variación mínima que dispara alerta; el canal usa el mayor entre este piso y su ruido normal', valor: pis[c], unidad: '%' })),
         { k: 'rec_riesgo', etiqueta: 'Cliente “en riesgo” desde', desc: 'Veces su ciclo sin comprar', valor: recCfg().riesgo, unidad: '× ciclo' }, { k: 'rec_perdido', etiqueta: 'Cliente “perdido” desde', desc: 'Veces su ciclo sin comprar', valor: recCfg().perdido, unidad: '× ciclo' }, { k: 'rec_inactivo', etiqueta: 'Cliente “inactivo” desde', desc: 'Sale de la base recurrente', valor: recCfg().inactivo, unidad: '× ciclo' },
         { k: 'rec_minBase', etiqueta: 'Mínimo de clientes recurrentes para analizar una categoría', desc: 'Categorías con menos clientes no se muestran', valor: recCfg().minBase, unidad: 'clientes' }, { k: 'rec_caida', etiqueta: 'Caída de clientes al día que cuenta como alerta', desc: 'Contra su normal, sostenida varias semanas', valor: recCfg().caida, unidad: '%' },
+        { k: 'seo_minImp', etiqueta: 'SEO · demanda mínima de una consulta', desc: 'Impresiones por semana desde las que una consulta cuenta como «con demanda»', valor: seoCfg().minImp, unidad: 'impr/sem' }, { k: 'seo_minClics', etiqueta: 'SEO · clics por recuperar para optimizar ya', desc: 'Clics por semana (estimados) que se pierden frente al CTR normal de su posición', valor: seoCfg().minClics, unidad: 'clics/sem' }, { k: 'seo_crece', etiqueta: 'SEO · crecimiento que cuenta como emergente', desc: 'Aumento de impresiones contra las 4 semanas previas', valor: seoCfg().crece, unidad: '%' },
         { k: 'semMin', etiqueta: 'Semanas mínimas para reforzar una sucursal', desc: 'Una sucursal se refuerza si se niega en al menos estas semanas de las últimas 12', valor: semAb().semMin, unidad: 'de 12' }, { k: 'semAlta', etiqueta: 'Semanas para considerar la demanda constante', desc: 'Con estas semanas negado o más, el producto cuenta como constante (ordena dentro de su prioridad)', valor: semAb().semAlta, unidad: 'de 12' }, { k: 'pzMin', etiqueta: 'Piezas por semana mínimas para pedir abasto', desc: 'Si el producto se repite y las piezas por semana a cubrir llegan a este mínimo, la prioridad es alta (pedir abasto); si no llegan, es media (avisar, sin reforzar inventario)', valor: semAb().pzMin, unidad: 'pzs/sem' },
         { k: 'prio_pctNo', etiqueta: 'Prioridad de demanda · % no atendida', desc: 'Si más de este porcentaje de lo pedido de un producto se niega, suma un punto', valor: prioCfg().pctNo, unidad: '%' }, { k: 'prio_tend', etiqueta: 'Prioridad de demanda · crecimiento', desc: 'Si la demanda crece este porcentaje o más contra el periodo anterior, suma un punto', valor: prioCfg().tend, unidad: '%' }, { k: 'prio_tendMin', etiqueta: 'Prioridad de demanda · piezas mínimas para la tendencia', desc: 'Con menos piezas la tendencia es ruido y no suma', valor: prioCfg().tendMin, unidad: 'piezas' }, { k: 'prio_cons', etiqueta: 'Prioridad de demanda · constancia', desc: 'Porcentaje de las semanas del periodo con demanda para sumar un punto', valor: prioCfg().cons, unidad: '%' }, { k: 'prio_vol', etiqueta: 'Prioridad de demanda · volumen', desc: 'El producto suma un punto si su valor de demanda supera a este porcentaje de los productos', valor: prioCfg().vol, unidad: 'percentil' },
         { k: 'k', etiqueta: 'Sensibilidad al ruido', desc: 'Veces el ruido normal del canal que debe superar la variación para alertar (1.5 es el equilibrio)', valor: cfg().k, unidad: '×' }, { k: 'minBase', etiqueta: 'Semanas mínimas de base', desc: 'Mínimo de mismos días de la semana (de 4) para calcular el esperado', valor: cfg().minBase, unidad: 'de 4' }];
@@ -1369,10 +1455,10 @@ const IG_HOOKS = {
     reconocidos: () => IGC().rec,
     reconocer(id) { IGC().rec[id] = { f: hoyISO() }; persistirEstado(); igRepintar(); }, quitarReconocido(id) { delete IGC().rec[id]; persistirEstado(); igRepintar(); },
     crearAccion(p) { abrirAccion(JSON.stringify(p)); },
-    guardarAjustes(o) { CANALES.forEach(c => { if (o['piso_' + c] > 0) cfg().piso[c] = o['piso_' + c]; }); if (o.k > 0) cfg().k = o.k; if (o.minBase >= 1 && o.minBase <= 4) cfg().minBase = o.minBase; const rc = recCfg(), antes = JSON.stringify(rc); if (o.rec_riesgo > 1) rc.riesgo = o.rec_riesgo; if (o.rec_perdido > rc.riesgo) rc.perdido = o.rec_perdido; if (o.rec_inactivo > rc.perdido) rc.inactivo = o.rec_inactivo; if (o.rec_minBase >= 10) rc.minBase = o.rec_minBase; if (o.rec_caida >= 1) rc.caida = o.rec_caida; if (JSON.stringify(rc) !== antes) { S.recKey = ''; S.rec = null; }
+    guardarAjustes(o) { if (o.seo_minImp >= 1 && o.seo_minImp <= 1e6) seoCfg().minImp = Math.round(o.seo_minImp); if (o.seo_minClics >= 1 && o.seo_minClics <= 1e6) seoCfg().minClics = Math.round(o.seo_minClics); if (o.seo_crece >= 1 && o.seo_crece <= 1000) seoCfg().crece = Math.round(o.seo_crece); CANALES.forEach(c => { if (o['piso_' + c] > 0) cfg().piso[c] = o['piso_' + c]; }); if (o.k > 0) cfg().k = o.k; if (o.minBase >= 1 && o.minBase <= 4) cfg().minBase = o.minBase; const rc = recCfg(), antes = JSON.stringify(rc); if (o.rec_riesgo > 1) rc.riesgo = o.rec_riesgo; if (o.rec_perdido > rc.riesgo) rc.perdido = o.rec_perdido; if (o.rec_inactivo > rc.perdido) rc.inactivo = o.rec_inactivo; if (o.rec_minBase >= 10) rc.minBase = o.rec_minBase; if (o.rec_caida >= 1) rc.caida = o.rec_caida; if (JSON.stringify(rc) !== antes) { S.recKey = ''; S.rec = null; }
     { const pc = prioCfg(), antesP = JSON.stringify(pc); if (o.prio_pctNo >= 1 && o.prio_pctNo <= 100) pc.pctNo = o.prio_pctNo; if (o.prio_tend >= 1 && o.prio_tend <= 1000) pc.tend = o.prio_tend; if (o.prio_tendMin >= 0) pc.tendMin = o.prio_tendMin; if (o.prio_cons >= 10 && o.prio_cons <= 100) pc.cons = o.prio_cons; if (o.prio_vol >= 50 && o.prio_vol <= 99) pc.vol = o.prio_vol; if (JSON.stringify(pc) !== antesP) { S.prio = null; S.prioKey = ''; } }
     if (o.semMin >= 1 && o.semMin <= 12) semAb().semMin = o.semMin; if (o.semAlta >= 1 && o.semAlta <= 12) semAb().semAlta = o.semAlta; if (o.pzMin >= 1 && o.pzMin <= 100000) semAb().pzMin = Math.round(o.pzMin); persistirEstado(); renderTodo(); toast('✅ Ajustes guardados.'); },
-    restablecer() { S.config.rec = { riesgo: 1.5, perdido: 2, inactivo: 4, minBase: 50, caida: 8 }; S.recKey = ''; S.rec = null; S.config.piso = { ...CFG_DEF.piso }; S.config.k = CFG_DEF.k; S.config.minBase = CFG_DEF.minBase; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 1 }; S.config.prio = { ...PRIO_DEF }; S.prio = null; S.prioKey = ''; persistirEstado(); renderTodo(); },
+    restablecer() { S.config.rec = { riesgo: 1.5, perdido: 2, inactivo: 4, minBase: 50, caida: 8 }; S.recKey = ''; S.rec = null; S.config.piso = { ...CFG_DEF.piso }; S.config.k = CFG_DEF.k; S.config.minBase = CFG_DEF.minBase; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 1 }; delete S.config.seo; S.config.prio = { ...PRIO_DEF }; S.prio = null; S.prioKey = ''; persistirEstado(); renderTodo(); },
     descargarCSV(n, f) { bajarCSV(n, f); }, recalcular() { cargarDatos(true); }
 };
 function igRepintar() { IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS); if (S.vista === 'config') pintarConfig(); }
@@ -1434,7 +1520,7 @@ function renderTodo() {
     if (!hay) { if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); } return; }
     if (!S.corte) S.corte = corteDefault();
     const A = analisis(); A_ULTIMO = A;
-    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
+    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'seo') renderSEO(); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
     else if (S.vista === 'busquedas') renderBusquedas(); else if (S.vista === 'negados') renderNegados(); else if (S.vista === 'acciones') renderAcciones(A); else if (S.vista === 'config') { IG.modelo = construirIntegridad(); pintarConfig(); }
     document.getElementById('panel-' + S.vista).classList.remove('hidden');
     if (S.vista === 'resumen' || S.vista === 'canales') dibujarGrafica();   // con el panel ya visible, para que el gráfico mida bien
@@ -1442,7 +1528,7 @@ function renderTodo() {
     IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS);
 }
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
-function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); }
+function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo') { renderTodo(); cargarSEO(); } }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
 function reiniciarDerivados() { S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {

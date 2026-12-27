@@ -362,6 +362,15 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - «Qué hacer» ahora coincide con la prioridad: ya no dice «Subir el pedido» en un producto de prioridad media.
 - Quien tenía guardado el mínimo anterior (10) pasa a 1 una sola vez; cualquier otro valor se respeta.
 
+### Demanda · pestaña SEO con Search Console (entrega 1)
+
+- **Datos:** export de Looker Studio con una fila por fecha, consulta y página (clics, impresiones, posición; el CTR no hace falta). Se guarda **por semana** (lunes a domingo) en Turso (`demanda_seo`), ignorando filas con menos de 3 impresiones por semana. Las semanas incompletas en los bordes del archivo no se guardan (pisarían a la semana completa). Cada archivo reemplaza solo las semanas que trae. Solo Web y Google; no hay copia en Supabase.
+- **Cálculo** (`herramientas/demanda-seo.js`, endpoint `/calc/seo-oportunidades`): KPIs con pesos reales (CTR = Σ clics ÷ Σ impresiones; posición ponderada por impresiones) contra las 4 semanas previas y el año anterior (364 días). CTR esperado por posición = el que muestran tus propios datos (consultas que no son de marca), quitando el aporte de la consulta evaluada; clics perdidos = impresiones por semana × (CTR esperado − CTR real), **estimado**.
+- **Prioridad por consulta, con razones:** Optimizar ya (demanda, posición 4–20 y clics perdidos sobre el mínimo), Demanda emergente (sube y está lejos de la posición 20), Vigilar (pierde clics y posición), Optimizar después, Defender (posición 1–3 o marca) y No optimizar. Mínimos editables en Configuración (50 impresiones/sem, 5 clics/sem, +30 %); lista de palabras de marca en la pestaña.
+- **Producción:** tabla `demanda_seo` creada en Turso y Worker desplegado con `keep_bindings`.
+- **Pendiente (entrega 2):** cruce con productos (Comercial/GA4), candado de Abasto con negados, contraste con búsquedas del sitio y alerta temprana de caída de clics.
+- Pruebas: `calculo-seo.js`, `ejemplo-seo.mjs` (Worker con SQLite) y `demanda-seo.js` (navegador).
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
