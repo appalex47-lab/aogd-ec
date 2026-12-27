@@ -29,6 +29,14 @@ CREATE TABLE IF NOT EXISTS demanda_negados (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_neg_sku_fecha ON demanda_negados (sku, fecha);
 
+-- Id de cliente de los negados (opcional): solo el código irreversible calculado en el navegador, nunca el Id. No se exporta ni entra en respaldos.
+CREATE TABLE IF NOT EXISTS demanda_negados_cli (
+  fecha TEXT NOT NULL, sucursal TEXT NOT NULL DEFAULT '', sku TEXT NOT NULL, cliente TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (fecha, sucursal, sku, cliente)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_negcli_sku_fecha ON demanda_negados_cli (sku, fecha);
+
 CREATE TABLE IF NOT EXISTS demanda_busquedas (
   fecha TEXT NOT NULL, canal TEXT NOT NULL DEFAULT 'Web', termino TEXT NOT NULL,
   veces INTEGER NOT NULL DEFAULT 0, sin_resultado INTEGER NOT NULL DEFAULT 0,
