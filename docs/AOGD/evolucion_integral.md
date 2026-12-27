@@ -440,6 +440,12 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - «Copiar resumen para la junta» arma un texto plano (qué hay, por responsable, qué está vencido) sin emojis.
 - No pide ningún dato nuevo: usa lo ya cargado y avisa qué falta (Search Console, GA4, negados, búsquedas) y qué parte deja de calcularse. La pestaña de inicio por omisión sigue siendo «Resumen».
 
+### Negados: surtido mínimo
+- Un producto que se niega varias semanas en las mismas sucursales (las que ya cuentan con patrón: 3 semanas seguidas o 6 de 12) y sigue negándose, pero con pocas piezas (por debajo del mínimo para pedir y del dinero material), ya no cae en «Vigilar»: pasa a **«Avisar: surtido mínimo»** (prioridad media).
+- No es un pedido: el texto dice «tener al menos N piezas en [sucursales]», con N = piezas por semana de esa sucursal redondeadas hacia arriba y nunca menos de 1. Va en «Qué hacer esta semana», en el diagnóstico y en la razón corta.
+- En «Esta semana» aparece como una línea de Abasto («N productos con surtido mínimo») que lleva a Negados; no pasa por el Mapa de oportunidades. Estos productos tampoco se proponen para «Capitalizar ya» porque siguen negándose.
+- Pendiente (si la fuente lo permite): una columna opcional de clientes distintos, nunca nombres ni teléfonos.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
