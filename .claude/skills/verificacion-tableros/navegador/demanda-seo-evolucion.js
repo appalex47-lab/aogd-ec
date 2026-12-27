@@ -36,6 +36,14 @@ const { chromium } = require('playwright');
     // error del Worker: aviso con reintento y el resto de la pestaña sigue
     TURSO.leer = async n => n === 'seo-serie' ? null : null; S.seoEvo = null; renderSEO(); await esp(200); t = el.innerText;
     o.error = /No se pudo leer la evolución del año/.test(t) && /Reintentar/.test(t) && /Optimizar ya/.test(t);
+    // «Cómo estamos»: resumen corto con cifras, visible arriba y copiable
+    const caida = ['2026-08', '2026-09', '2026-10', '2026-11'].map((m, k) => fila(m, [90000, 88000, 81848, 68235][k], [8e6, 8e6, 8444541, 6254492][k], [7, 6.9, 6.9, 6.5][k], { consultas: [50000, 50000, 51430, 45030][k], ult: m + '-01', i_t1: 0 }));
+    TURSO.leer = async () => ({ desde: '2026-08-01', hasta: '2026-11-01', marca: [], meses: caida }); seoCfg().marca = []; S.seoEvo = null; renderSEO(); await esp(250); t = el.innerText;
+    o.comoEstamos = /Cómo estamos/.test(t) && /Noviembre cayó contra octubre: clics −17 % \(81,848 → 68,235\), impresiones −26 %/.test(t) && /no peor ranking/.test(t) && /Atención/.test(t);
+    o.arribaDeGraficas = el.innerHTML.indexOf('Cómo estamos') < el.innerHTML.indexOf('Evolución del año');
+    o.corto = (el.innerHTML.match(/<li>/g) || []).length <= 12 && S._seoLectura.secciones.every(x => x[1].length <= 2);
+    let copiado = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async x => { copiado = x; } }, configurable: true }); copiarLecturaSEO(); await esp(50);
+    o.copia = /^Cómo estamos en SEO/.test(copiado || '') && /Atención:\n- Noviembre cayó/.test(copiado || '');
     // sin datos de ejemplo cargados todavía
     TURSO.leer = async () => ({ desde: null, hasta: null, marca: [], meses: [] }); S.seoEvo = null; renderSEO(); await esp(200); o.vacio = !/Evolución del año/.test(el.innerText) && /Oportunidades/.test(el.innerText);
     return o;

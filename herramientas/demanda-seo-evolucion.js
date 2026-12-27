@@ -15,7 +15,8 @@
 
     // Ordena la serie por mes, rellena los meses sin datos (faltante) y calcula las métricas de cada mes y su contra-parte del año anterior.
     //  - parcial: el último mes cargado no está completo (con cargas diarias o semanales, la última fecha queda lejos del fin de mes).
-    function preparar(datos) {
+    function preparar(datos, o) {
+        const hoy = o && o.hoy;
         if (!datos || !Array.isArray(datos.meses) || !datos.meses.length) return { meses: [], hayDatos: false, parcial: false, mensual: false, marca: [] };
         const raw = new Map(datos.meses.map(r => [r.mes, r])), a = mesIdx(datos.meses[0].mes), z = mesIdx(datos.meses[datos.meses.length - 1].mes);
         const mensual = datos.meses.every(r => !r.ult || /-01$/.test(r.ult));   // export mensual: todas las fechas guardadas son día 1
@@ -24,7 +25,9 @@
             const mes = idxMes(i), r = raw.get(mes);
             if (!r) { m.push({ mes, faltante: true }); continue; }
             const finMes = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7), 0)).toISOString().slice(0, 10);
-            const parcial = i === z && !mensual && !!r.ult && Math.round((Date.parse(finMes) - Date.parse(r.ult)) / 864e5) > 6;
+            // Con cargas diarias o semanales se ve en la última fecha; con un export mensual (todo en día 1) no hay forma de saberlo, así que el último mes
+            // se toma como incompleto mientras la fecha de hoy esté antes de su último día.
+            const parcial = i === z && (mensual ? (!!hoy && hoy < finMes) : (!!r.ult && Math.round((Date.parse(finMes) - Date.parse(r.ult)) / 864e5) > 6));
             const t = {}; TRAMOS.forEach(([k]) => { t[k] = { impr: r['i_' + k] || 0, clics: r['c_' + k] || 0, q: r['q_' + k] || 0 }; });
             const aprox = r.clics_marca > 0 || r.impr_marca > 0;
             m.push({ mes, faltante: false, parcial, clics: r.clics, impr: r.impr, ctr: div(r.clics, r.impr), pos: div(r.posimp, r.impr), consultas: r.consultas,
@@ -104,6 +107,28 @@
     const graficaMarca = S => apiladas(S, [{ nombre: 'No marca', color: COL.noMarca, get: x => x.clicsNoMarca }, { nombre: 'Marca', color: COL.marca, get: x => x.clicsMarca }], { aria: 'Clics por mes: de marca y no de marca', fmtTip: (v, k, x) => `${num(v)} (${x.clics > 0 ? pct(v / x.clics, 0) : '—'})` });
     const graficaTramos = S => apiladas(S, TRAMOS.map(([k, n], j) => ({ nombre: 'posición ' + n, color: COL.tramos[j], get: x => x.tramos[k].impr, k })), { porcentaje: true, aria: 'Parte de las impresiones por tramo de posición, mes a mes', fmtTip: (v, k, x) => `${num(v)} impr. · ${num(x.tramos[k.k].q)} consultas (${x.impr > 0 ? pct(v / x.impr, 0) : '—'})` });
 
+    // Lectura corta y específica del año, solo con lo que muestran las gráficas (nada inventado). Máximo 2 renglones por tema.
+    function lectura(P, o) {
+        o = o || {}; const u = (o.umbral || 15) / 100, ok = P.meses.filter(x => !x.faltante && !x.parcial); if (ok.length < 2) return null;
+        const R = ok[ok.length - 1], Q = ok[ok.length - 2], F = ok[0], parc = P.meses.find(x => x.parcial), m = x => { const n = MESES_L[+x.mes.slice(5, 7) - 1]; return n[0].toUpperCase() + n.slice(1); };
+        const v = (a, b) => b > 0 ? a / b - 1 : null, sg = x => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + ' %', pp = x => pct(x, 0);
+        const dC = v(R.clics, Q.clics), dI = v(R.impr, Q.impr), dQ = v(R.consultas, Q.consultas), sh3 = x => x.impr > 0 ? x.tramos.t1.impr / x.impr : null;
+        const atencion = [], bien = [], vigilar = [], nose = [], hacer = [];
+        if ((dC !== null && dC <= -u) || (dI !== null && dI <= -u)) atencion.push(`${m(R)} cayó contra ${m(Q).toLowerCase()}: clics ${sg(dC)} (${num(Q.clics)} → ${num(R.clics)}), impresiones ${sg(dI)}${dQ !== null ? `, consultas con impresiones ${sg(dQ)}` : ''}. ` + (R.pos <= Q.pos + 0.2 ? `La posición no empeoró (${pos(Q.pos)} → ${pos(R.pos)}): se ve menos volumen de búsquedas, no peor ranking.` : `La posición también empeoró (${pos(Q.pos)} → ${pos(R.pos)}).`));
+        else if (R.pos - Q.pos >= 0.5) atencion.push(`La posición empeoró en ${m(R).toLowerCase()}: ${pos(Q.pos)} → ${pos(R.pos)}.`);
+        if (dC !== null && dC >= u) bien.push(`Clics ${sg(dC)} en ${m(R).toLowerCase()} contra ${m(Q).toLowerCase()} (${num(Q.clics)} → ${num(R.clics)}).`);
+        if (ok.length >= 4 && F.pos - R.pos >= 0.3) bien.push(`Posición ${pos(F.pos)} (${etq(F.mes)}) → ${pos(R.pos)} (${etq(R.mes)}).`);
+        if (ok.length >= 4 && sh3(R) !== null && sh3(F) !== null && sh3(R) - sh3(F) >= 0.03) bien.push(`Impresiones en posiciones 1–3: ${pp(sh3(F))} → ${pp(sh3(R))}.`);
+        if (ok.length >= 4 && F.pos - R.pos >= 0.3 && F.ctr > 0 && Math.abs(R.ctr / F.ctr - 1) <= 0.1) vigilar.push(`La posición mejoró pero el CTR sigue en ${pct(R.ctr, 2)}: subir de lugar no está trayendo más clics por sí solo.`);
+        if (parc) nose.push(`${m(parc)} está incompleto${o.hoy ? ` (hoy es ${o.hoy.slice(8)}/${o.hoy.slice(5, 7)})` : ''}: no se compara ni entra en las cifras grandes.`);
+        if (!R.ya) nose.push(`Contra el año anterior: la serie empieza en ${etq(F.mes, true)}; falta cargar el historial.`);
+        if (!P.marca.length) nose.push('Marca contra no marca: faltan tus palabras de marca.');
+        if (o.ya > 0) hacer.push(`Optimizar ya: ${num(o.ya)} ${o.ya === 1 ? 'consulta pierde' : 'consultas pierden'} clics por su CTR (tabla de abajo).`);
+        if (o.abasto > 0) hacer.push(`Primero Abasto: ${num(o.abasto)} ${o.abasto === 1 ? 'consulta con demanda cuyo producto se niega' : 'consultas con demanda cuyo producto se niega'}.`);
+        const cab = `${ok.length} meses (${etq(F.mes, true)} a ${etq(R.mes, true)}) · último mes completo: ${etqL(R.mes)}: ${num(R.clics)} clics, ${num(R.impr)} impresiones, CTR ${pct(R.ctr, 2)}, posición ${pos(R.pos)}.`;
+        const sec = [['Atención', atencion], ['Va bien', bien.slice(0, 2)], ['Vigilar', vigilar.slice(0, 1)], ['No se puede saber', nose.slice(0, 2)], ['Qué mirar primero', hacer.slice(0, 2)]].filter(x => x[1].length);
+        return { cab, secciones: sec, estado: atencion.length ? 'atencion' : 'bien', texto: ['Cómo estamos en SEO', cab].concat(sec.map(([t, l]) => t + ':\n' + l.map(x => '- ' + x).join('\n'))).join('\n\n') };
+    }
     // Serie de ejemplo para el modo demostración (24 meses, con estacionalidad y crecimiento).
     function demo(hasta) {
         const fin = mesIdx(hasta || '2026-11'), meses = [];
@@ -112,5 +137,5 @@
             TRAMOS.forEach(([t], j) => { r['i_' + t] = Math.round(impr * sh[j]); r['c_' + t] = Math.round(clics * [0.5, 0.35, 0.12, 0.03][j]); r['q_' + t] = Math.round(r.consultas * [0.02, 0.1, 0.22, 0.66][j]); }); meses.push(r); }
         return { desde: meses[0].mes + '-01', hasta: meses[meses.length - 1].mes + '-01', marca: ['hogar farmacia'], meses };
     }
-    return { preparar, ultimos, resumen, demo, TRAMOS, COL, etq, etqL, num, pct, pos, esc, graficaClics, graficaImpresiones, graficaCtr, graficaPosicion, graficaMarca, graficaTramos, escala };
+    return { preparar, ultimos, resumen, lectura, demo, TRAMOS, COL, etq, etqL, num, pct, pos, esc, graficaClics, graficaImpresiones, graficaCtr, graficaPosicion, graficaMarca, graficaTramos, escala };
 });
