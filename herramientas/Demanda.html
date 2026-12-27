@@ -12,9 +12,10 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270703"></script>
-    <script src="demanda-oportunidades.js?v=202612270703"></script>
-    <script src="demanda-seo.js?v=202612270703"></script>
+    <script src="demanda-turso.js?v=202612270719"></script>
+    <script src="demanda-clientes.js?v=202612270719"></script>
+    <script src="demanda-oportunidades.js?v=202612270719"></script>
+    <script src="demanda-seo.js?v=202612270719"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -550,7 +551,7 @@ function copiarSemana() {
 function accionSemana(a, i) { try { const f = (S._semLista || [])[a] && S._semLista[a][i]; if (f && esGrupoNeg(f)) { cambiarVista('negados'); return; } registrarOpo(f); } catch (e) { console.error(e); } }
 function irOpoArea(nom) { S.opoFiltro = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}, { tipo: 'todos', resp: nom }); cambiarVista('oportunidades'); }
 function renderSemana() {
-    const el = document.getElementById('panel-semana'); if (!el) return; const T = DemandaOpor.TIPOS;
+    const el = document.getElementById('panel-semana'); if (!el) return; cargarClientesNeg(); const T = DemandaOpor.TIPOS;
     let D; try { D = semanaAnalisis(); } catch (e) { console.error(e); el.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-slate-700"><b>No se pudo armar el resumen de la semana.</b> Revisa que haya datos cargados e intenta de nuevo.</div>'; return; }
     S._semLista = D.mostrar;
     const n = D.areas.reduce((t, a) => t + a.items.length, 0), nVer = D.mostrar.reduce((t, x) => t + x.length, 0);
@@ -868,6 +869,7 @@ function serieNegados(prueba) {
         else if (pi && o.sem >= 2) { estado = 'formando'; pri = 'm'; }
         else { estado = 'vigilar'; pri = 'b'; }
         o.pri = pri; o.estado = estado; o.activo = activo; o.racha = racha; o.tend = ant > 0 ? rec / ant - 1 : null; o.sube = sube; o.persiste = persiste; o.material = material; o.monto = monto; o.moUmbral = umbral; o.pzTotE = pzTotE;
+        o.cli = !prueba && S.negCli && S.negCli.mapa ? S.negCli.mapa.get(o.sku) || null : null;
         o.pts = pts; o.ptsDet = { c: pc, m: pm, i: pi, p: cubre ? 1 : 0 }; o.interes = !!(o.alza || gaUp); });
     // Capacidad de Abasto: cuántos productos puede llevar a la vez. Los «Solicitado» ocupan lugar; los «Cubierto» y los ya pedidos no se mueven; los nuevos entran por dinero por cubrir y el resto queda en cola (sigue visible, en «Avisar»).
     const capN = semAb().cap > 0 && !(prueba && prueba.sinCap) ? Math.floor(semAb().cap) : 0, cupo = { cap: capN, cumplen: 0, solic: 0, nuevos: 0, cola: 0 }, ped = lista.filter(o => o.estado === 'pedir'); cupo.cumplen = ped.length;
@@ -892,6 +894,19 @@ function textoAbastoCorrido(o) {
 
 // ---- Diagnóstico y accionables: qué pasa y qué hacer con cada producto negado (solo con los datos ya cargados) ----
 function nSucTotal() { return new Set((S._negLista || []).flatMap(o => [...o.sucs.keys()])).size; }
+// Id de cliente (opcional): cuántos clientes distintos pidieron el producto. Solo conteos; el código del cliente nunca llega al navegador.
+async function cargarClientesNeg() {
+    if (S.demo || !TURSO.disponible || !TURSO.disponible() || !S.corte) return; const key = S.corte + '|' + SEMANAS; if ((S.negCli && S.negCli.key === key) || S._negCliCarga === key) return; S._negCliCarga = key;
+    let d = null; try { d = await TURSO.leer('negados-clientes', { corte: S.corte, semanas: SEMANAS }); } catch (e) { d = null; }
+    S._negCliCarga = null; S.negCli = { key, desde: d ? d.desde : null, hay: !!(d && d.n > 0), mapa: new Map(d && d.filas ? d.filas.map(r => [r.sku, r]) : []) };
+    if (S.vista === 'negados' || S.vista === 'semana') renderTodo();
+}
+function clientesTxt(o) {
+    const c = o.cli, N = S.negCli; if (!c || !N || !N.hay) return '';
+    const desde = N.desde && N.desde > inicioSemana(0) ? ` (con Id de cliente desde el ${fechaCorta(N.desde)})` : '';
+    if (c.clientes === 1) return c.veces >= 3 ? ` Lo pidió <b>1 solo cliente</b>, ${fmtN(c.veces)} veces${desde}: puede ser una necesidad particular más que demanda general.` : ` Lo pidió 1 cliente${desde}.`;
+    return ` Lo pidieron <b>${fmtN(c.clientes)} clientes distintos</b>${c.recurrentes ? `, ${fmtN(c.recurrentes)} de ellos volvieron a pedirlo en otra semana` : ''}${desde}.`;
+}
 // «tener al menos N piezas en [sucursales]»: lo que se necesita en cada sucursal con patrón, redondeado hacia arriba y nunca menos de 1
 function surtidoMin(o) { return o.sucl.filter(su => su.pat).map(su => ({ suc: su.suc, n: Math.max(1, Math.ceil(su.pzE - 1e-9)) })); }
 const surtidoMinTxt = o => { const a = surtidoMin(o); return a.length ? a.map(x => `${x.n} en ${esc(x.suc)}`).join(', ') : ''; };
@@ -913,7 +928,8 @@ function diagnosticoNeg(o) {
     else { tipo = 'general'; que = `Se niega <b>${o.sem} de ${SEMANAS} semanas en ${nCons} de ${nAll} sucursales</b>: es un problema general de abasto, no de una tienda.${ventaBaja ? ' La venta baja mientras el negado crece: <b>no falta demanda, falta producto</b>.' : ''}${crit}`;
         hacer = `<b>Subir el pedido a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en las sucursales donde se niega con constancia.${lecturaDem(o)}${o.interes ? ' Avisar a MKT Digital que no promocione el producto hasta reponer.' : ''}`;
         resp = [['Abasto / Planeación', `Cubrir ${f(o.aCubrir)} pzs/sem, repartidas por sucursal.`]].concat(o.interes ? [['MKT Digital', 'No promocionar el producto hasta que haya stock.']] : [], [['Analista', 'Registrar la acción y validar la semana siguiente.']]); }
-    const pasa = tipo === 'general' ? [`Se niega desde la semana del ${o.primera >= 0 ? fechaCorta(inicioSemana(o.primera)) : '—'}, <b>${o.sem} de ${SEMANAS} semanas</b>.`, `Presente en <b>${nCons} de ${nAll} sucursales</b>: es un problema general, no de una tienda.`, ventaBaja ? 'La venta baja y el negado crece: <b>se pierde venta por falta de producto</b>.' : `La venta ${o.ven ? 'se mantiene' : 'no está disponible para compararla'}.`] : [que];
+    const cliT = clientesTxt(o); que += cliT;
+    const pasa = tipo === 'general' ? [`Se niega desde la semana del ${o.primera >= 0 ? fechaCorta(inicioSemana(o.primera)) : '—'}, <b>${o.sem} de ${SEMANAS} semanas</b>.`, `Presente en <b>${nCons} de ${nAll} sucursales</b>: es un problema general, no de una tienda.`, ventaBaja ? 'La venta baja y el negado crece: <b>se pierde venta por falta de producto</b>.' : `La venta ${o.ven ? 'se mantiene' : 'no está disponible para compararla'}.`].concat(cliT ? [cliT.trim()] : []) : [que];
     return { tipo, que, hacer, resp, pasa, ventaBaja, critico };
 }
 const ESTADO_NEG = { pedir: ['Pedir a Abasto', 'ya está pasando'], formando: ['Avisar: se está formando', 'la tendencia sube'], minimo: ['Avisar: surtido mínimo', 'se niega seguido en las mismas sucursales'], repartido: ['Avisar: pasa, pero repartido', 'sin una sucursal con constancia'], vigilar: ['Vigilar', 'sin acción'] };
@@ -1119,7 +1135,7 @@ function vistaSustancia(L, toggle) {
 }
 function cambiarVistaNeg(v) { S.negVista = v; renderNegados(); }
 function renderNegados() {
-    const el = document.getElementById('panel-negados'); if (!S.neg.length) { el.innerHTML = vacioFase2('negados'); return; }
+    const el = document.getElementById('panel-negados'); if (!S.neg.length) { el.innerHTML = vacioFase2('negados'); return; } cargarClientesNeg();
     const L = serieNegados(); S._negLista = L; if (!L.length) { el.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">No hay negados en las últimas 12 semanas.</div>'; return; }
     const toggleNeg = `<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Ver negados por"><span class="text-xs font-bold uppercase text-slate-500">Ver negados por</span>${[['producto', 'Producto'], ['sustancia', 'Sustancia activa']].map(([k, t]) => `<button type="button" onclick="cambiarVistaNeg('${k}')" aria-pressed="${(S.negVista || 'producto') === k}" class="px-3 py-1.5 rounded-lg border text-xs font-bold min-h-[2rem] ${(S.negVista || 'producto') === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'}">${t}</button>`).join('')}</div>`;
     if (S.negVista === 'sustancia') { el.innerHTML = vistaSustancia(L, toggleNeg); return; }
@@ -1356,7 +1372,7 @@ function descargarMachote(tipo) {
     if (tipo === 'ga4') bajarCSV('Machote_GA4_por_producto.csv', [['Fecha', 'Plataforma', 'ID_producto', 'Nombre_producto', 'Vistas', 'Agregados_al_carrito', 'Pagos_iniciados', 'Compras', 'Ingresos'], [b, 'Web', 'HUM-001', 'Humalog KwikPen 3 ml', 420, 55, 30, 21, 21756], [b, 'App', 'HUM-001', 'Humalog KwikPen 3 ml', 130, 18, 10, 7, 7252], [b, 'Web', 'ELI-060', 'Eliquis 5 mg 60 tab', 210, 28, 15, 11, 7150]]);
     else if (tipo === 'seo') bajarCSV('Machote_SearchConsole.csv', [['Fecha', 'Consulta', 'Pagina', 'Clics', 'Impresiones', 'CTR', 'Posicion'], [b, 'protector solar spf 50', 'https://www.ejemplo.com/protector-solar-spf-50', 38, 1210, '3.14%', 6.2], [b, 'pañal etapa 3', 'https://www.ejemplo.com/panales-etapa-3', 120, 2400, '5.00%', 4.1], [b, 'metformina 850 mg', 'https://www.ejemplo.com/metformina-850', 6, 980, '0.61%', 13.8]]);
     else if (tipo === 'busquedas') bajarCSV('Machote_Busquedas.csv', [['Fecha', 'Canal', 'Termino', 'Veces', 'Resultados'], [b, 'Web', 'protector solar', 120, 38], [b, 'Web', 'pañal etapa 3', 85, 12], [b, 'App', 'vitamina d', 40, 0]]);
-    else bajarCSV('Machote_Negados.csv', [['Fecha', 'Sucursal', 'SKU', 'Producto', 'Categoria', 'Sustancia_activa', 'Veces', 'Piezas', 'Monto'], [b, 'Sucursal Centro', 'MED-014', 'Analgésico 500 mg 20 tab', 'Medicamentos', 'PARACETAMOL', 6, 14, 840], [b, 'Sucursal Norte', 'BEB-003', 'Pañal etapa 3 mega 80 pzas', 'Bebé y maternidad', '', 3, 5, 1800]]);
+    else bajarCSV('Machote_Negados.csv', [['Fecha', 'Sucursal', 'SKU', 'Producto', 'Categoria', 'Sustancia_activa', 'Veces', 'Piezas', 'Monto', 'Id_cliente'], [b, 'Sucursal Centro', 'MED-014', 'Analgésico 500 mg 20 tab', 'Medicamentos', 'PARACETAMOL', 6, 14, 840, 'C-1001'], [b, 'Sucursal Norte', 'BEB-003', 'Pañal etapa 3 mega 80 pzas', 'Bebé y maternidad', '', 3, 5, 1800, 'C-1002']]);
     toast('🧾 Machote descargado.');
 }
 
@@ -1373,8 +1389,8 @@ const ESQ = {
         campos: null },
     busquedas: { tabla: 'demanda_busquedas', titulo: 'Cargar búsquedas del sitio', ayuda: 'Un CSV o Excel con una fila por término y día: fecha, término buscado, veces buscado y resultados (0 = sin resultado). Si no trae “veces”, cada fila cuenta como una búsqueda.',
         campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['canal', 'Canal', false, ['canal', 'channel', 'plataforma']], ['termino', 'Término', true, ['termino', 'busqueda', 'query', 'keyword', 'palabra', 'searchterm', 'texto']], ['veces', 'Veces buscado', false, ['veces', 'busquedas', 'cantidad', 'count', 'total', 'frecuencia', 'searches']], ['resultados', 'Resultados', false, ['resultados', 'results', 'numresultados', 'resultcount']], ['sinres', 'Veces sin resultado', false, ['sinresultado', 'sinresultados', 'noresults', 'cero']]] },
-    negados: { tabla: 'demanda_negados', titulo: 'Cargar negados por sucursal', ayuda: 'Un CSV o Excel con una fila por producto, sucursal y día: fecha, sucursal, SKU, producto, veces negado, piezas y monto negado. Opcional: la sustancia activa (columna «Sustancia activa») para ver cuánto se niega por sustancia; si el archivo no la trae, se conserva la que ya tenía cada SKU. Si no trae el monto pero sí el precio unitario, el monto es piezas × precio; si no trae ninguno, el tablero lo estima con el precio promedio del producto en Comercial y lo marca como estimado.',
-        campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sucursal', 'Sucursal', false, ['sucursal', 'tienda', 'branch', 'store', 'cedis']], ['sku', 'SKU', true, ['sku', 'codigo', 'articulo', 'material', 'clave', 'upc', 'ean']], ['producto', 'Producto', false, ['producto', 'descripcion', 'nombre']], ['categoria', 'Categoría', false, ['categoria', 'familia', 'departamento', 'clase']], ['sustancia', 'Sustancia activa', false, ['sustanciaactiva', 'sustanciasactivas', 'sustancia', 'principioactivo', 'principiosactivos', 'molecula']], ['veces', 'Veces negado', false, ['veces', 'negados', 'cantidad', 'count', 'frecuencia']], ['piezas', 'Piezas', false, ['piezas', 'unidades', 'qty', 'cantidadsolicitada']], ['monto', 'Monto negado ($)', false, ['monto', 'montonegado', 'importe', 'ventaperdida', 'ventanegada', 'valornegado', 'total']], ['precio', 'Precio unitario ($)', false, ['precio', 'preciounitario', 'pu', 'precioventa']]] }
+    negados: { tabla: 'demanda_negados', titulo: 'Cargar negados por sucursal', ayuda: 'Un CSV o Excel con una fila por producto, sucursal y día: fecha, sucursal, SKU, producto, veces negado, piezas y monto negado. Opcional: el Id de cliente (columna «Id de cliente», una fila por negado): solo se guarda un código irreversible, nunca el Id, y el tablero muestra cuántos clientes distintos piden cada producto. Opcional: la sustancia activa (columna «Sustancia activa») para ver cuánto se niega por sustancia; si el archivo no la trae, se conserva la que ya tenía cada SKU. Si no trae el monto pero sí el precio unitario, el monto es piezas × precio; si no trae ninguno, el tablero lo estima con el precio promedio del producto en Comercial y lo marca como estimado.',
+        campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['sucursal', 'Sucursal', false, ['sucursal', 'tienda', 'branch', 'store', 'cedis']], ['sku', 'SKU', true, ['sku', 'codigo', 'articulo', 'material', 'clave', 'upc', 'ean']], ['producto', 'Producto', false, ['producto', 'descripcion', 'nombre']], ['categoria', 'Categoría', false, ['categoria', 'familia', 'departamento', 'clase']], ['sustancia', 'Sustancia activa', false, ['sustanciaactiva', 'sustanciasactivas', 'sustancia', 'principioactivo', 'principiosactivos', 'molecula']], ['cliente', 'Id de cliente (opcional)', false, ['idcliente', 'idclientes', 'clienteid', 'cliente', 'customerid', 'customer', 'idcte', 'numerocliente', 'nocliente']], ['veces', 'Veces negado', false, ['veces', 'negados', 'cantidad', 'count', 'frecuencia']], ['piezas', 'Piezas', false, ['piezas', 'unidades', 'qty', 'cantidadsolicitada']], ['monto', 'Monto negado ($)', false, ['monto', 'montonegado', 'importe', 'ventaperdida', 'ventanegada', 'valornegado', 'total']], ['precio', 'Precio unitario ($)', false, ['precio', 'preciounitario', 'pu', 'precioventa']]] }
 };
 ESQ.seo = { tabla: 'demanda_seo', titulo: 'Cargar Search Console (SEO)', ayuda: 'El export de Looker Studio con una fila por fecha, consulta y página: fecha, consulta (query), página (URL), clics, impresiones y posición. El CTR no hace falta: se calcula con los clics y las impresiones. Con fechas de día se guarda por semana (se ignoran las filas con menos de 3 impresiones a la semana); también acepta un export mensual, con la fecha como «Enero», «2026-01» o «Enero 2026» (se guarda por mes; si trae solo el nombre del mes se pide el año). Cada archivo reemplaza solo los periodos que trae; si lo cargas por partes, marca «Solo agregar días nuevos». Solo cubre Web y Google, y se guarda solo en la nube (Turso).',
     campos: [['fecha', 'Fecha', true, ['fecha', 'date', 'dia']], ['consulta', 'Consulta', true, ['consulta', 'consultas', 'query', 'queries', 'topqueries', 'consultasprincipales', 'palabraclave', 'keyword', 'searchquery']], ['pagina', 'Página (URL)', false, ['pagina', 'paginas', 'url', 'page', 'landingpage', 'paginadedestino', 'paginaprincipal', 'toppages', 'paginasprincipales']],
@@ -1423,7 +1439,7 @@ function leerArchivoImport(ev) {
     rd.readAsArrayBuffer(f);
 }
 function procesarImport() {
-    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(); let omit = 0; let omSku = 0, porNombre = 0, rawMin = null, rawMax = null; const omEj = new Set();
+    const I = S.imp, e = ESQ[I.tipo], mp = I.mapa, adv = [], reg = new Map(), cliKeys = new Map(); let cliSin = 0, omit = 0; let omSku = 0, porNombre = 0, rawMin = null, rawMax = null; const omEj = new Set();
     const falt = e.campos.filter(([k, , o]) => o && mp[k] === undefined).map(c => c[1]); if (falt.length) adv.push(`Faltan columnas obligatorias: ${falt.join(', ')}.`);
     // Export mensual de Search Console (una fila por mes, consulta y página): la fecha se guarda como el día 1 del mes
     let mensual = false, anioSup = false; if (I.tipo === 'seo' && mp.fecha !== undefined) { const cel = I.filas.filter(r => r && r[mp.fecha] !== '' && r[mp.fecha] !== null && r[mp.fecha] !== undefined).slice(0, 400); mensual = cel.length > 0 && cel.filter(r => mesDe(r[mp.fecha])).length >= cel.length * 0.9; }
@@ -1452,6 +1468,7 @@ function procesarImport() {
             const k = `${f}|${canal}|${t}`, o = reg.get(k) || { fecha: f, canal, termino: t, veces: 0, sin_resultado: 0 }; o.veces += veces; o.sin_resultado += sr; reg.set(k, o);
         } else {
             const sku = skuBase(String(r[mp.sku] ?? '').trim().slice(0, 60)); if (!sku) { omit++; return; } const suc = mp.sucursal !== undefined ? String(r[mp.sucursal] ?? '').trim().slice(0, 80) : '';
+            if (mp.cliente !== undefined) { const cc = DemandaClientes.codigo(r[mp.cliente]); if (cc) cliKeys.set(`${f}|${suc}|${sku}|${cc}`, { fecha: f, sucursal: suc, sku, cliente: cc }); else cliSin++; }
             const veces = mp.veces !== undefined ? (num(r[mp.veces]) ?? 1) : 1, piezas = mp.piezas !== undefined ? (num(r[mp.piezas]) ?? 0) : 0;
             let monto = mp.monto !== undefined ? num(r[mp.monto]) : null; if (monto === null && mp.precio !== undefined) { const pu = num(r[mp.precio]); if (pu !== null) monto = pu * (piezas || veces); }
             const k = `${f}|${suc}|${sku}`, o = reg.get(k) || { fecha: f, sucursal: suc, sku, producto: '', categoria: 'Sin categoría', veces: 0, piezas: 0, monto: null };
@@ -1461,6 +1478,8 @@ function procesarImport() {
     if (porNombre) adv.unshift(`${fmtN(porNombre)} filas no traen ID del producto y se guardaron identificadas por su nombre (el brief de Tráfico muestra el nombre). No se pueden cruzar con ventas por ID.`);
     if (omSku) adv.unshift(`${fmtN(omSku)} filas se omitieron porque su «${(e.campos.find(x => x[0] === 'sku') || [0, 'ID del producto'])[1]}» está vacío o es (not set) y tampoco traen nombre del producto (ejemplos: ${[...omEj].join(', ')}). Si son casi todas, revisa que la columna elegida sea el ID del producto y no otra; también un export de Looker Studio se corta en un máximo de filas y las primeras pueden ser las que no traen producto.`);
     I.registros = [...reg.values()];
+    I.clientes = I.tipo === 'negados' && mp.cliente !== undefined ? [...cliKeys.values()] : null;
+    if (I.clientes) { const nc = new Set(I.clientes.map(x => x.cliente)).size; adv.unshift(`${fmtN(nc)} clientes distintos en el archivo. De cada Id solo se guarda un código irreversible (nunca el Id) y el tablero solo muestra conteos.${cliSin ? ` ${fmtN(cliSin)} filas no traen un Id de cliente utilizable (vacío o genérico como «mostrador»): cuentan en los negados pero no en clientes distintos.` : ''}`); }
     if (I.tipo === 'seo' && mensual) { const ms = [...new Set(I.registros.map(x => x.fecha.slice(0, 7)))].sort(); adv.unshift(`Archivo mensual: ${ms.length} mes${ms.length === 1 ? '' : 'es'} (${ms[0]}${ms.length > 1 ? ' a ' + ms[ms.length - 1] : ''}). Se guarda por mes; no lo mezcles con datos semanales o diarios en la misma tabla.`); if (anioSup) adv.unshift(`La fecha trae solo el nombre del mes: se tomó el año ${anioArch()}. Si es otro, cámbialo en «Año del archivo».`); }
     I.mensual = !!(mensual && I.tipo === 'seo');
     const bAnio = document.getElementById('imp-anio'); if (bAnio) { bAnio.classList.toggle('hidden', !(mensual && anioSup)); const iv = document.getElementById('imp-anio-v'); if (iv && mensual && anioSup) iv.value = anioArch(); }
@@ -1612,6 +1631,7 @@ async function confirmarBorrar() {
     try {
         if (B.resp) await respaldoDatos(t, a, z);
         if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
+        if (t === 'negados' && TURSO.disponible()) { try { await TURSO.borrar('negados_cli', a, z); S.negCli = null; } catch (x) { console.warn('Clientes de negados no borrados:', x); } }   // los códigos de cliente se van con sus negados
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
         if (enTurso(t)) { if (t === 'seo') S.seo = null; /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
@@ -1657,9 +1677,13 @@ async function confirmarImport() {
             TURSO.espejoImport(I.tipo, I.registros, a, z, !!I0.solo);
             S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas por la base de datos', rech);
         }
+        if (I.tipo === 'negados' && I.clientes && !S.demo) {   // Id de cliente: solo el código, en una tabla aparte de Turso; no frena la carga de negados si falla
+            try { if (!turOk()) throw new Error('hace falta conexión a la nube'); const dias = new Set(I.registros.map(x => x.fecha)); await TURSO.importar('negados_cli', I.clientes.filter(c => dias.has(c.fecha)), a, z, !!I0.solo); S.negCli = null; S.avisoCli = null; }
+            catch (x) { console.warn('Id de cliente no guardado:', x); S.avisoCli = 'Los negados se guardaron, pero los clientes distintos no (' + (x && x.message ? x.message : 'error') + '). Vuelve a cargar el archivo cuando haya conexión.'; }
+        }
         const dentro = r => !I0.solo && r.fecha >= a && r.fecha <= z; if (I.tipo === 'ga4') { S.ga4Rows = (S.ga4Rows || []).filter(r => !(dentro(r) && I.registros.some(x => x.canal === r.canal))).concat(I.registros); } else if (I.tipo === 'busquedas') { S.busq = S.busq.filter(r => !dentro(r)).concat(I.registros); } else { S.neg = S.neg.filter(r => !dentro(r)).concat(I.registros); }
         delete COB[I.tipo];
-        const n = I.registros.length, tipo = I.tipo; cerrarImport(); S.vista = tipo === 'ga4' ? 'productos' : tipo; S.ga4Cob = null; if (tipo === 'ga4') { if (NUBE.activo && !S.demo) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); } renderTodo(); const rj = S.rechImp || []; S.rechImp = null; toast(rj.length ? `⚠️ ${fmtN(n - rj.length)} registros importados; la base rechazó ${fmtN(rj.length)} (ej.: «${String(rj[0].fila.sku || rj[0].fila.termino || '').slice(0, 40)}» · ${rj[0].motivo.slice(0, 90)}).` : `✅ ${fmtN(n)} registros importados${I0.solo ? ' (solo días nuevos)' : ''}.`);
+        const n = I.registros.length, tipo = I.tipo; cerrarImport(); S.vista = tipo === 'ga4' ? 'productos' : tipo; S.ga4Cob = null; if (tipo === 'ga4') { if (NUBE.activo && !S.demo) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); } renderTodo(); const rj = S.rechImp || []; S.rechImp = null; if (S.avisoCli) { const mc = S.avisoCli; S.avisoCli = null; setTimeout(() => toast('⚠️ ' + mc), 3000); } if (tipo === 'negados') cargarClientesNeg(); toast(rj.length ? `⚠️ ${fmtN(n - rj.length)} registros importados; la base rechazó ${fmtN(rj.length)} (ej.: «${String(rj[0].fila.sku || rj[0].fila.termino || '').slice(0, 40)}» · ${rj[0].motivo.slice(0, 90)}).` : `✅ ${fmtN(n)} registros importados${I0.solo ? ' (solo días nuevos)' : ''}.`);
     } catch (x) { console.error(x); toast(`❌ No se pudo guardar la importación (${String((x && x.message) || x).slice(0, 120)}). Los datos que ya estaban cargados no se borraron; vuelve a cargar el mismo archivo.`); }
     finally { btn.disabled = false; btn.textContent = 'Confirmar e importar'; }
 }
@@ -1786,7 +1810,7 @@ function renderTodo() {
     IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS);
 }
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
-function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades' || v === 'semana') cargarOportunidades(); }
+function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades' || v === 'semana') cargarOportunidades(); if (v === 'negados' || v === 'semana') cargarClientesNeg(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
 function reiniciarDerivados() { S.seo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {

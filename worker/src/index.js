@@ -16,6 +16,10 @@ const TIPOS = {
     negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
         cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
 };
+// Id de cliente de los negados (opcional): SOLO el código irreversible que calcula el navegador (16 caracteres), nunca el Id.
+// Se lee únicamente por /calc/negados-clientes, que devuelve conteos por SKU; los códigos no salen del Worker ni entran a los respaldos.
+TIPOS.negados_cli = { tabla: 'demanda_negados_cli', pk: ['fecha', 'sucursal', 'sku', 'cliente'], req: ['sku', 'cliente'], canal: false, privado: true,
+    cols: { fecha: 'f', sucursal: 't', sku: 't', cliente: 't' } };
 // Productos por campaña (export de GA4 con la campaña de la sesión). Solo vive en Turso; ver docs/AOGD/evolucion_integral.md §4.16.
 // «grupo» es el grupo de canales predeterminados de la sesión (opcional: vacío si el archivo no lo trae).
 TIPOS.campanas = { tabla: 'demanda_ga4_campanas', pk: ['fecha', 'canal', 'grupo', 'campana', 'sku'], req: ['campana', 'sku'], canal: true,
@@ -30,7 +34,7 @@ TIPOS.seo = { tabla: 'demanda_seo', pk: ['fecha', 'consulta', 'pagina'], req: ['
     cols: { fecha: 'f', consulta: 't', pagina: 't', clics: 'i', impresiones: 'i', pos_imp: 'r' } };
 TIPOS.fuentes = { tabla: 'trafico_fuentes_dia', pk: ['fecha', 'canal', 'fuente'], req: ['fuente'], canal: true,
     cols: { fecha: 'f', canal: 't', fuente: 't', sesiones: 'i', pedidos: 'i' } };
-const SUMAS = { seo: ['clics', 'impresiones'], campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
+const SUMAS = { seo: ['clics', 'impresiones'], campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados_cli: [], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
 const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
 
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
@@ -133,6 +137,17 @@ const CALC = {
         if (!skus.length) return { filas: [] };
         return conCache(env, 'registros', 'ventas-sku', { skus, desde }, async () => ({ filas: (await uno(env, false, {
             sql: 'SELECT fecha, canal, sku, unidades, venta FROM comercial_registros WHERE sku IN (SELECT value FROM json_each(?)) AND fecha >= ? ORDER BY fecha, canal, sku LIMIT 60000', args: [JSON.stringify(skus), desde] })).filas }));
+    },
+    // Clientes distintos que pidieron cada producto en las últimas N semanas, y cuántos volvieron a pedirlo en otra semana. Solo conteos.
+    async 'negados-clientes'(env, b) {
+        const corte = fechaP(b.corte, 'corte'), semanas = entero(b.semanas ?? 12, 1, 60, 'semanas');
+        return conCache(env, 'negados_cli', 'clientes', { corte, semanas }, async () => {
+            const [rango, f] = await sql(env, false, [
+                { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS n FROM demanda_negados_cli' },
+                { sql: `WITH c AS (SELECT sku, cliente, count(DISTINCT CAST((julianday(?) - julianday(fecha)) / 7 AS INTEGER)) sem, count(*) n FROM demanda_negados_cli WHERE fecha > ? AND fecha <= ? GROUP BY sku, cliente)
+                        SELECT sku, count(*) AS clientes, sum(CASE WHEN sem >= 2 THEN 1 ELSE 0 END) AS recurrentes, max(n) AS max_veces, sum(n) AS veces FROM c GROUP BY sku`, args: [corte, sumaDias(corte, -7 * semanas), corte] }]);
+            return { desde: rango.filas[0].desde, hasta: rango.filas[0].hasta, n: rango.filas[0].n, filas: f.filas };
+        });
     },
     async productos(env, b) {
         const w = ventanas(b), canales = canalesP(b.canales);
@@ -556,7 +571,7 @@ const RUTAS = {
         const { filas } = await uno(env, false, { sql: q, args }); return { dias: filas.map(f => f.fecha) };
     },
     async filas(env, b, tipo) {   // para respaldos: páginas ordenadas por clave
-        const e = tipoDe(tipo); rangoOk(b.a, b.z); const desde = Math.max(0, Number(b.desde) || 0), lim = Math.min(1000, Math.max(1, Number(b.limite) || 1000));
+        const e = tipoDe(tipo); if (e.privado) throw new Err(403, 'Este tipo no se exporta.'); rangoOk(b.a, b.z); const desde = Math.max(0, Number(b.desde) || 0), lim = Math.min(1000, Math.max(1, Number(b.limite) || 1000));
         const { filas } = await uno(env, false, { sql: `SELECT * FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ? ORDER BY ${e.pk.join(',')} LIMIT ? OFFSET ?`, args: [b.a, b.z, lim, desde] }); return { filas };
     },
     async borrar(env, b, tipo) {
@@ -564,8 +579,8 @@ const RUTAS = {
         const r = await uno(env, true, { sql: `DELETE FROM ${e.tabla} WHERE fecha >= ? AND fecha <= ?`, args: [b.a, b.z] }); await invalidarCobertura(env, tipo); return { borradas: r.afectadas };
     },
     async resumen(env, b, tipo) {   // conteo y sumas por mes, para verificar la migración contra Supabase (lee toda la tabla: usar con mesura)
-        const e = tipoDe(tipo), sumas = SUMAS[tipo].map(c => `sum(${c}) AS ${c}`).join(', ');
-        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS mes, count(*) AS n, ${sumas} FROM ${e.tabla} GROUP BY mes ORDER BY mes` }); return { meses: filas };
+        const e = tipoDe(tipo), sumas = SUMAS[tipo].map(c => `, sum(${c}) AS ${c}`).join('');
+        const { filas } = await uno(env, false, { sql: `SELECT substr(fecha,1,7) AS mes, count(*) AS n${sumas} FROM ${e.tabla} GROUP BY mes ORDER BY mes` }); return { meses: filas };
     },
     async conteos(env) {   // para comparar contra Supabase durante la migración
         const out = {};
