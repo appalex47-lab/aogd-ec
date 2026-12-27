@@ -1,7 +1,7 @@
 // Cálculo de Demanda · SEO: pesos reales, curva de CTR propia, clics perdidos y prioridades.
 const RAIZ = require('path').resolve(__dirname, '../../..'); const S = require(RAIZ + '/herramientas/demanda-seo.js');
 let ok = 0, mal = 0; const t = (n, c, x) => { c ? ok++ : (mal++, console.log('FALLA', n, x ?? '')); };
-const V = { corte: '2026-12-13', ini: '2026-11-15', prev_ini: '2026-10-18', prev_fin: '2026-11-15' };   // 28 días = 4 semanas
+const V = { corte: '2026-12-13', ini: '2026-11-15', prev_ini: '2026-10-19', prev_fin: '2026-11-15' };   // 28 días = 4 semanas
 const f = (consulta, ca, ia, pos, cp = 0, ip = 0, posP = pos, ya = 0, iy = 0) => ({ consulta, pagina: '/p', paginas: 1, clics_act: ca, impr_act: ia, posimp_act: pos * ia, clics_prev: cp, impr_prev: ip, posimp_prev: posP * ip, clics_ya: ya, impr_ya: iy });
 // Curva: muchas consultas en posición 5 con CTR 4 % y en posición 1 con 30 %, así la posición 6 de «protector» (CTR 1 %) tiene mucho que recuperar.
 const filas = [f('base1', 3000, 10000, 1), f('base5', 2000, 50000, 5), f('base6', 1500, 50000, 6),
@@ -60,4 +60,15 @@ t('baja menor al umbral = sin alerta de clics', !S.alertas(S.analizar({ ...caida
 t('el umbral se edita (alertaClics 40 → −30 % ya no alerta)', !S.alertas(S.analizar(caida, { alertaClics: 40 })).some(a => a.id === 'seo-clics'), 1);
 t('con poca base (menos de 30 clics previos) no hay alerta', !S.alertas(S.analizar({ ...caida, total: { ...caida.total, clics_act: 5, clics_prev: 20 } }, {})).some(a => a.id === 'seo-clics'), 1);
 t('sin datos no truena', S.alertas(C).length === 0, 1);
+// ---- Export mensual: un mes contra el anterior (de otra duración) y contra el mismo mes del año pasado ----
+const VM = { corte: '2026-12-31', ini: '2026-11-30', prev_ini: '2026-11-01', prev_fin: '2026-11-30', ya_ini: '2025-11-30', ya_fin: '2025-12-31', grano: 'mes' };
+const fm = (consulta, ca, ia, pos, cp, ip, cy, iy) => ({ consulta, pagina: '/p', paginas: 1, clics_act: ca, impr_act: ia, posimp_act: pos * ia, clics_prev: cp, impr_prev: ip, posimp_prev: pos * ip, clics_ya: cy, impr_ya: iy });
+const DM = { ventana: VM, total: { clics_act: 3100, impr_act: 62000, posimp_act: 62000 * 5, clics_prev: 3000, impr_prev: 60000, posimp_prev: 60000 * 5, clics_ya: 3100, impr_ya: 62000, posimp_ya: 62000 * 5, semanas_act: 1 }, filas: [fm('protector', 310, 6200, 6, 300, 6000, 310, 6200)] };
+const M = S.analizar(DM, {}), fM = M.filas[0];
+t('mensual: 31 días contra 30 llevan el mismo ritmo diario (sin +3 % falso)', Math.abs(M.kpi.var.clics) < 1e-9 && Math.abs(M.kpi.var.impr) < 1e-9 && Math.abs(fM.tImpr) < 1e-9, [M.kpi.var.clics, fM.tImpr]);
+t('mensual: el mes se normaliza a semanas (31/7) y el año anterior también', Math.abs(M.sem - 31 / 7) < 1e-9 && Math.abs(fM.impr - 6200 / (31 / 7)) < 1e-9 && Math.abs(M.kpi.var.climasYa) < 1e-9, [M.sem, fM.impr]);
+t('mensual: la lectura y los textos nombran el mes', M.mensual === true && /En diciembre de 2026 Google mostró/.test(M.lectura) && M.previoTxt === 'el mes anterior' && /diciembre de 2026/.test(M.periodoTxt), M.lectura);
+const DM2 = { ventana: { ...VM, corte: '2026-02-28', ini: '2026-01-31', prev_ini: '2026-01-01', prev_fin: '2026-01-31', ya_ini: '2025-01-31', ya_fin: '2025-02-28' }, total: { clics_act: 2800, impr_act: 56000, posimp_act: 56000 * 5, clics_prev: 3100, impr_prev: 62000, posimp_prev: 62000 * 5, clics_ya: 0, impr_ya: 0, posimp_ya: 0, semanas_act: 1 }, filas: [] };
+const M2 = S.analizar(DM2, {}); t('mensual: febrero (28 días) contra enero (31) mismo ritmo diario = 0 % de cambio', Math.abs(M2.kpi.var.clics) < 1e-9 && Math.abs(M2.sem - 4) < 1e-9, M2.kpi.var.clics);
+t('semanal sigue igual: 28 contra 28 días no se reescala', Math.abs(A.kpi.var.impr - (200000 / 190000 - 1)) < 1e-9, 1);
 console.log(`${ok} bien, ${mal} fallas`); if (mal) console.log('HAY FALLAS'); process.exit(mal ? 1 : 0);

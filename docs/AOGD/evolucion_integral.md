@@ -399,6 +399,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 
 - Los SKU numéricos con el sufijo «AA» o «AB» se leen y se importan solo con la cadena de números (al leer, al importar y en Turso). Así no se parte la historia ni se pierde el cruce con GA4 y ventas.
 
+### SEO: carga mensual de Search Console
+
+- El archivo puede traer una fila por **mes**, consulta y página (fecha como «Enero», «2026-01» o «Enero 2026»). Se guarda con la fecha del día 1 del mes en la misma tabla `demanda_seo`; sin cambios de esquema.
+- Si la fecha trae solo el nombre del mes, el año sale del nombre del archivo (o del año actual) y se puede corregir en «Año del archivo».
+- Por mes se ignoran las filas con menos de 10 impresiones (equivale a unas 2 por semana).
+- Si todo lo guardado es mensual, el panel compara el último mes contra el mes anterior y contra el mismo mes del año anterior. Las ventanas se llevan a los mismos días (31 contra 30 o 28) para no inventar variaciones. No se mezcla con cargas semanales o diarias en la misma tabla.
+- El Worker acepta `ya_ini` y `ya_fin` en `/calc/seo-oportunidades` para fijar el mismo mes del año anterior.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

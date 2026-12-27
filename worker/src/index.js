@@ -277,8 +277,8 @@ const CALC = {
     // Search Console: una fila por consulta con su página principal, en la ventana actual, la previa y la del año anterior (364 días atrás: mismo día de la semana).
     // Los totales salen de TODAS las filas (no del top). La posición es el promedio ponderado por impresiones.
     async 'seo-oportunidades'(env, b) {
-        const w = ventanas(b), top = entero(b.top ?? 3000, 1, 5000, 'top'), ya = { ini: sumaDias(w.ini, -364), fin: sumaDias(w.corte, -364) };
-        return conCache(env, 'seo', 'oportunidades', { ...w, top }, async () => {
+        const w = ventanas(b), top = entero(b.top ?? 3000, 1, 5000, 'top'), ya = b.ya_ini ? { ini: fechaP(b.ya_ini, 'ya_ini'), fin: fechaP(b.ya_fin, 'ya_fin') } : { ini: sumaDias(w.ini, -364), fin: sumaDias(w.corte, -364) };   // ya_ini/ya_fin: mismo mes del año anterior en los exports mensuales
+        return conCache(env, 'seo', 'oportunidades', { ...w, top, ya }, async () => {
             // Las fechas ya pasaron por fechaP/sumaDias: son ISO válidas, así que se escriben directo en el SQL.
             const en = (c, a, z) => `COALESCE(SUM(CASE WHEN fecha > '${a}' AND fecha <= '${z}' THEN ${c} ELSE 0 END), 0)`, pr = c => `COALESCE(SUM(CASE WHEN fecha BETWEEN '${w.pi}' AND '${w.pf}' THEN ${c} ELSE 0 END), 0)`;
             const act = c => en(c, w.ini, w.corte), yaS = c => en(c, ya.ini, ya.fin);

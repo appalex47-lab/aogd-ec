@@ -35,4 +35,10 @@ for (const [n, b] of [['fecha inválida', { corte: 'ayer', dias: 28 }], ['días 
 [, j] = await llamar('POST', '/lote/seo', { t0, registros: [f('2026-12-07', '', '/x', 1, 1, 1), f('no', 'x', '/x', 1, 1, 1)] }); ok('rechaza filas sin consulta o con fecha inválida', j.escritas === 0 && j.rechazadas.length === 2, j);
 [, j] = await llamar('POST', '/borrar/seo', { a: '2025-01-01', z: '2026-12-31' }); ok('borrar por rango', j.borradas >= 5, j);
 [, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('después de borrar no queda nada (también la caché)', j.filas.length === 0, j);
+// Export mensual: filas con fecha = día 1 del mes; el mes actual, el anterior y el mismo mes del año pasado
+await llamar('POST', '/lote/seo', { t0, registros: [f('2026-12-01', 'wegovy', '/w', 500, 20000, 4), f('2026-11-01', 'wegovy', '/w', 300, 15000, 5), f('2025-12-01', 'wegovy', '/w', 100, 9000, 7), f('2026-10-01', 'wegovy', '/w', 999, 99999, 9)] });
+const mes = { corte: '2026-12-31', dias: 31, prev_ini: '2026-11-01', prev_fin: '2026-11-30', ya_ini: '2025-11-30', ya_fin: '2025-12-31' };
+[s, j] = await llamar('POST', '/calc/seo-oportunidades', mes); ok('mensual: cada ventana toma su mes (diciembre, noviembre y diciembre del año pasado) y deja fuera octubre', s === 200 && j.total.clics_act === 500 && j.total.impr_act === 20000 && j.total.clics_prev === 300 && j.total.clics_ya === 100 && j.total.impr_ya === 9000, j);
+[s, j] = await llamar('POST', '/calc/seo-oportunidades', { ...mes, ya_ini: 'hoy' }); ok('mensual: rechaza una fecha inválida del año anterior', s === 400, [s, j]);
+[, j] = await llamar('POST', '/calc/seo-oportunidades', { ...mes, ya_ini: '2025-10-31', ya_fin: '2025-12-31' }); ok('mensual: la ventana del año anterior no se queda en la caché del cálculo por defecto', j.total.clics_ya === 100, j.total);
 listo();
