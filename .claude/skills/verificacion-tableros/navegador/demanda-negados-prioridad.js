@@ -19,17 +19,17 @@ const { chromium } = require('playwright');
     prod('JUSTO-', 10, 9);            // un paso abajo
     const L = serieNegados(), g = s => L.find(x => x.sku === s);
     o.alta = g('ALTA1').pri === 'a' && g('ALTA1').aCubrir === 20;
-    o.tresPiezas = g('MEDIA1').pri === 'b' && g('MEDIA1').estado === 'vigilar' && g('MEDIA1').aCubrir === 3;   // se repite pero con poco impacto: vigilar
+    o.tresPiezas = g('MEDIA1').pri === 'm' && g('MEDIA1').estado === 'minimo' && g('MEDIA1').aCubrir === 3;   // se repite en la misma sucursal con pocas piezas: avisar, surtido mínimo
     o.pocasSemanas = g('BAJA1').estado === 'formando' && g('BAJA1').sem === 2;   // 2 semanas con 50 pzs: se está formando, se avisa
-    o.limite = g('LIMITE').pri === 'a' && g('JUSTO-').pri === 'b';
-    o.razones = razonPri(g('ALTA1')).length === 3 && razonPri(g('ALTA1'))[1][1] === true && razonPri(g('MEDIA1'))[1][1] === false && /poco impacto/.test(razonCorta(g('MEDIA1'))) && /Ya está pasando/.test(razonCorta(g('ALTA1')));
+    o.limite = g('LIMITE').pri === 'a' && g('JUSTO-').pri === 'm' && g('JUSTO-').estado === 'minimo';
+    o.razones = razonPri(g('ALTA1')).length === 3 && razonPri(g('ALTA1'))[1][1] === true && razonPri(g('MEDIA1'))[1][1] === false && /surtido mínimo/.test(razonCorta(g('MEDIA1'))) && /Ya está pasando/.test(razonCorta(g('ALTA1')));
     // el mínimo es configurable
     semAb().pzMin = 3; const L2 = serieNegados(); o.config = L2.find(x => x.sku === 'MEDIA1').pri === 'a' && L2.find(x => x.sku === 'JUSTO-').pri === 'a'; semAb().pzMin = 10;
     // orden: altas, medias, bajas
     o.orden = L.map(x => 'amb'.indexOf(x.pri)).every((v, i, A) => !i || A[i - 1] <= v);
     // pantalla
     S.vista = 'negados'; S._negLista = null; renderTodo(); const t = document.getElementById('panel-negados').innerText;
-    o.grupos = /Pedir a Abasto · ya está pasando · 2 productos/.test(t) && /Avisar a Abasto · se está formando o está repartido · 1 producto/.test(t) && /Avisar a Abasto y Planeación, sin pedir refuerzo/i.test(t) && /Avisar a Abasto y Planeación: 1 producto/.test(t) && /sin reforzar inventario/.test(t);
+    o.grupos = /Pedir a Abasto · ya está pasando · 2 productos/.test(t) && /Avisar a Abasto · se está formando, repartido o con surtido mínimo · 3 productos/.test(t) && /Avisar a Abasto y Planeación, sin pedir refuerzo/i.test(t) && /Avisar a Abasto y Planeación: 3 productos/.test(t) && /2 con surtido mínimo/.test(t) && /tener al menos 9 en Centro/.test(t) && /sin reforzar inventario/.test(t);
     o.pedidoSoloAlta = (() => { let csv = ''; const o0 = window.bajarCSV; window.bajarCSV = (n, f) => { csv = JSON.stringify(f); }; try { pedidoSucursalCSV(); } catch (e) { } window.bajarCSV = o0; return /ALTA1/.test(csv) && /LIMITE/.test(csv) && !/MEDIA1/.test(csv) && !/BAJA1/.test(csv); })();
     // Mínimo visible en la pantalla de negados: con un mínimo alto avisa por qué no hay prioridad alta y deja probar otros mínimos
     semAb().pzMin = 50; S.vista = 'negados'; S.negVista = 'producto'; renderTodo(); const tn = document.getElementById('panel-negados').innerText;
@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
     o.constanteSinPiezas = q('DISP').pri === 'a';
     o.sinConstancia = q('FINO').estado === 'repartido' && q('FINO').pri === 'm' && q('FINO').sem === 6 && q('FINO').aCubrirE === 0 && /surtido central/.test(diagnosticoNeg(q('FINO')).hacer);
     o.pocasSemanas2 = q('RARO').estado === 'pedir' && q('RARO').racha === 3 && q('RARO').nPat === 1;   // 3 semanas seguidas con 40 pzs en una sucursal: patrón seguido, aunque sean menos de 6 de 12
-    semAb().pzMin = 5; const L4 = serieNegados(); const lz = L4.find(x => x.sku === 'LENZ'); o.coherente = lz.pri === 'b' && !/Subir el pedido/.test(diagnosticoNeg(lz).hacer) && /No reforzar/.test(diagnosticoNeg(lz).hacer); semAb().pzMin = 1;
+    semAb().pzMin = 5; const L4 = serieNegados(); const lz = L4.find(x => x.sku === 'LENZ'); o.coherente = lz.pri === 'm' && lz.estado === 'minimo' && !/Subir el pedido/.test(diagnosticoNeg(lz).hacer) && /surtido mínimo/.test(diagnosticoNeg(lz).hacer) && /al menos 2 en Sur/.test(diagnosticoNeg(lz).hacer); semAb().pzMin = 1;
     // Acciones: ya no repite las alertas
     S.vista = 'acciones'; renderTodo(); const ta = document.getElementById('panel-acciones').innerText;
     o.accionesSinAlertas = /Compromisos de Demanda/.test(ta) && /«Alertas tempranas»/.test(ta) && !document.querySelector('#panel-acciones [data-alerta], #panel-acciones .tarjeta-alerta') && /Nueva acción/.test(ta);
@@ -77,7 +77,7 @@ const { chromium } = require('playwright');
     o.patronSeguido = e(L6, 'SEG').estado === 'pedir' && e(L6, 'SEG').nPat === 1 && e(L6, 'SEG').sucl[0].sem === 4 && e(L6, 'SEG').sucl[0].racha === 4 && e(L6, 'SEG').aCubrir === 5;   // 4 semanas seguidas aunque no lleguen a 6 de 12
     o.sinPatronOcasional = e(L6, 'OCAS').nPat === 0 && e(L6, 'OCAS').estado !== 'pedir' && e(L6, 'OCAS').sucl.every(x => !x.pat);
     o.sucursalYaNoNiega = e(L6, 'RECSUC').sucl.find(x => x.suc === 'Vieja').pat === false && e(L6, 'RECSUC').sucl.find(x => x.suc === 'Activa').pat === true && e(L6, 'RECSUC').aCubrir === 3;
-    o.dineroRescata = e(L5, 'DINERO').estado === 'pedir' && e(L5, 'BAJO0').estado === 'vigilar' && e(L5, 'BAJO0').pri === 'b';   // pocas piezas (1 < 3) pero mucho dinero
+    o.dineroRescata = e(L5, 'DINERO').estado === 'pedir' && e(L5, 'BAJO0').estado === 'minimo' && e(L5, 'BAJO0').pri === 'm';   // pocas piezas (1 < 3) pero mucho dinero
     o.dineroEditable = (() => { semAb().pzMin = 3; semAb().moMin = 1e6; const L = serieNegados(); const r = e(L, 'DINERO').estado !== 'pedir'; semAb().moMin = null; semAb().pzMin = 1; return r; })();
     o.vistasFormando = e(L6, 'VISTAS').estado === 'formando' && e(L6, 'VISTAS').visTend === 'alza' && e(L6, 'SINVIS').estado === 'vigilar';
     o.lecturaDemanda = e(L6, 'PEDIR').visTend === 'baja' && e(L6, 'PEDIR').venTend === 'estable' && /reponer sin sobrepedir/.test(diagnosticoNeg(e(L6, 'PEDIR')).hacer) && /vistas bajan/.test(razonPri(e(L6, 'PEDIR'))[2][0]);
@@ -90,8 +90,8 @@ const { chromium } = require('playwright');
     semAb().pzAuto = true; semAb().cap = null; semAb().moMin = 1e12; S.neg = []; S.ga4 = {}; S.ventasSem = {};
     const rawA = (sku, w, pz, suc, monto) => S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc, piezas: pz, veces: 1, monto, sustancia: '' });
     [['A1', 1], ['A2', 2], ['A3', 4], ['A4', 6], ['A5', 9]].forEach(([k, pz], i) => { for (let w = SEMANAS - 8; w < SEMANAS; w++) rawA(k, w, pz, 'Sur', pz * 100 * (i + 1)); });
-    let La = serieNegados(); o.autoMediana = S._pzEf.auto && S._pzEf.v === 4 && S._pzEf.n === 5 && pzMinEf() === 4 && La.find(x => x.sku === 'A3').pri === 'a' && La.find(x => x.sku === 'A2').pri === 'b' && La.find(x => x.sku === 'A4').pri === 'a';
-    semAb().pzAuto = false; semAb().pzMin = 2; La = serieNegados(); o.manualGana = !S._pzEf.auto && pzMinEf() === 2 && La.find(x => x.sku === 'A2').pri === 'a' && La.find(x => x.sku === 'A1').pri === 'b';
+    let La = serieNegados(); o.autoMediana = S._pzEf.auto && S._pzEf.v === 4 && S._pzEf.n === 5 && pzMinEf() === 4 && La.find(x => x.sku === 'A3').pri === 'a' && La.find(x => x.sku === 'A2').estado === 'minimo' && La.find(x => x.sku === 'A4').pri === 'a';
+    semAb().pzAuto = false; semAb().pzMin = 2; La = serieNegados(); o.manualGana = !S._pzEf.auto && pzMinEf() === 2 && La.find(x => x.sku === 'A2').pri === 'a' && La.find(x => x.sku === 'A1').estado === 'minimo';
     fijarPzMin(''); o.vaciaVuelveAuto = semAb().pzAuto === true; volverPzAuto(); serieNegados();
     S.neg = S.neg.filter(x => x.sku !== 'A5' && x.sku !== 'A4'); semAb().pzAuto = true; serieNegados(); o.pocaBase = S._pzEf.poca && S._pzEf.v === 1 && pzMinEf() === 1;
     // tope de capacidad: por dinero por cubrir, los solicitados ocupan lugar y no se mueven

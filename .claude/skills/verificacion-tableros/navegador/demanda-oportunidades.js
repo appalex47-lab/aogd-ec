@@ -55,6 +55,11 @@ const { chromium } = require('playwright');
     S.neg = []; for (const k of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']) for (let w = SEMANAS - 8; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: k, producto: 'Prod ' + k, categoria: 'Cat', sucursal: 'Sur', piezas: 5, veces: 1, monto: 500 * (1 + Number(k[1])), sustancia: '' });
     semAb().pzAuto = false; semAb().pzMin = 1; semAb().moMin = null; semAb().cap = 1; renderTodo(); const tq = document.getElementById('panel-semana').innerText;
     o.semAbasto = /Abasto\s*· 2 por atender/.test(tq) && /4 productos en cola por capacidad de Abasto/.test(tq) && /Pedido: pendiente/.test(tq) && /Real por semana/i.test(tq) && /Ver en Negados/.test(tq) && tq.indexOf('Abasto') < tq.indexOf('Comercial');
+    // surtido mínimo: pocas piezas seguidas en la misma sucursal; en Esta semana va como una línea de Abasto que lleva a Negados
+    semAb().cap = null; S.neg = []; for (let w = SEMANAS - 8; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: 'M1', producto: 'Prod M1', categoria: 'Cat', sucursal: 'Norte', piezas: 1, veces: 1, monto: 50, sustancia: '' });
+    semAb().pzAuto = false; semAb().pzMin = 5; semAb().moMin = 1e9; renderTodo(); const tm = document.getElementById('panel-semana').innerText, dm = semanaAnalisis();
+    o.semMinimo = serieNegados().find(x => x.sku === 'M1').estado === 'minimo' && /1 producto con surtido mínimo/.test(tm) && /Surtido mínimo/.test(tm) && /Ver en Negados/.test(tm) && /1 producto con surtido mínimo/.test(textoSemana(dm)) && !dm.A.filas.some(x => x.sku === 'M1');
+    accionSemana(0, 0); o.semMinimoVa = S.vista === 'negados'; S.vista = 'semana'; semAb().pzAuto = true; semAb().pzMin = 1; semAb().moMin = null;
     semAb().cap = null; S.neg = []; S.acciones = []; S.vista = 'oportunidades'; renderTodo();
     // búsquedas del sitio: variantes de escritura juntas y catálogo faltante en el mapa
     S.busq = [{ fecha: '2026-12-20', termino: 'Cinta glucosa 0,5', veces: 60, sin_resultado: 60, canal: 'Web' }, { fecha: '2026-12-21', termino: 'cinta glucosa 0.5', veces: 40, sin_resultado: 40, canal: 'Web' }, { fecha: '2026-12-22', termino: 'cinta  GLUCOSA 0,5', veces: 10, sin_resultado: 10, canal: 'Web' }, { fecha: '2026-12-22', termino: 'mounjaro', veces: 30, sin_resultado: 0, canal: 'Web' }];
