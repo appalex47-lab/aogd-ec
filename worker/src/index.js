@@ -16,7 +16,9 @@ const TIPOS = {
     negados: { tabla: 'demanda_negados', pk: ['fecha', 'sucursal', 'sku'], req: ['sku'], canal: false,
         cols: { fecha: 'f', sucursal: 't', sku: 't', producto: 't', categoria: 't', veces: 'i', piezas: 'r', monto: 'n', sustancia: 'tn' } }
 };
-// Id de cliente de los negados (opcional): SOLO el código irreversible que calcula el navegador (16 caracteres), nunca el Id.
+// Cliente de los negados (opcional, nombre o Id): el navegador manda el valor ya normalizado y el Worker lo convierte en un código con
+// HMAC-SHA256 y una clave secreta (CLIENTE_SAL, solo existe en el Worker). Se guarda ÚNICAMENTE el código (16 caracteres): ni el nombre ni
+// el Id se escriben en la base, y sin la clave nadie puede comprobar con un nombre si aparece. Sin la clave, el Worker se niega a guardar.
 // Se lee únicamente por /calc/negados-clientes, que devuelve conteos por SKU; los códigos no salen del Worker ni entran a los respaldos.
 TIPOS.negados_cli = { tabla: 'demanda_negados_cli', pk: ['fecha', 'sucursal', 'sku', 'cliente'], req: ['sku', 'cliente'], canal: false, privado: true,
     cols: { fecha: 'f', sucursal: 't', sku: 't', cliente: 't' } };
@@ -37,6 +39,13 @@ TIPOS.fuentes = { tabla: 'trafico_fuentes_dia', pk: ['fecha', 'canal', 'fuente']
 const SUMAS = { seo: ['clics', 'impresiones'], campanas: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], ga4: ['vistas', 'carritos', 'checkouts', 'compras', 'ingreso'], busquedas: ['veces', 'sin_resultado'], negados_cli: [], negados: ['veces', 'piezas', 'monto'], lineas: ['unidades', 'venta'], registros: ['unidades', 'venta', 'pedidos'], fuentes: ['sesiones', 'pedidos'] };
 const DEFECTO = { canal: 'Web', sucursal: '', producto: '', categoria: 'Sin categoría' };
 
+const _enc = new TextEncoder(); let _claveCli = null, _salCli = null;
+async function codigoCliente(env, valor) {
+    if (!env.CLIENTE_SAL) throw new Err(503, 'Falta la clave de protección de clientes en el Worker: no se guarda nada.');
+    if (_salCli !== env.CLIENTE_SAL) { _claveCli = await crypto.subtle.importKey('raw', _enc.encode(env.CLIENTE_SAL), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); _salCli = env.CLIENTE_SAL; }
+    const f = new Uint8Array(await crypto.subtle.sign('HMAC', _claveCli, _enc.encode('aogd-negados-v2|' + String(valor).trim().toLowerCase().slice(0, 300))));
+    return [...f].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
 
 // ---------- Turso (HTTP, protocolo Hrana v2) ----------
@@ -533,9 +542,10 @@ const RUTAS = {
         return { version: v + 1 };
     },
     async lote(env, b, tipo) {
-        const e = tipoDe(tipo), t0 = t0Ok(b.t0), reg = Array.isArray(b.registros) ? b.registros : null;
+        const e = tipoDe(tipo), t0 = t0Ok(b.t0); let reg = Array.isArray(b.registros) ? b.registros : null;
         if (!reg || !reg.length || reg.length > MAX_FILAS_LOTE) throw new Err(400, 'Lote vacío o mayor a ' + MAX_FILAS_LOTE + ' filas.');
         const ok = [], rechazadas = [];
+        if (e.privado) reg = await Promise.all(reg.map(async f => f && typeof f === 'object' && String(f.cliente ?? '').trim() ? { ...f, cliente: await codigoCliente(env, f.cliente) } : f));   // desde aquí solo existen códigos
         reg.forEach(f => { try { ok.push(limpia(tipo, f, t0)); } catch (x) { rechazadas.push({ fila: f, motivo: x.message }); } });
         if (ok.length) {
             const cols = [...Object.keys(e.cols), 'actualizado_en'], ph = '(' + cols.map(() => '?').join(',') + ')';
