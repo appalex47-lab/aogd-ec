@@ -7,9 +7,9 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.tailwind = {}; });
   await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
-    const o = {}; entrarDemo(); S.ventasSem = {}; S.prod = []; S.neg = []; semAb().pzMin = 10;   // estos casos suponen un mínimo de 10
-    const prod = (sku, sus, semanas, pz, desde) => { for (let w = (desde ?? SEMANAS - semanas); w < (desde ?? SEMANAS - semanas) + semanas; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'P ' + sku, categoria: 'C', sucursal: 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: sus }); };
-    prod('A1', 'Ácido acetilsalicílico', 10, 20); prod('A2', 'ACIDO ACETILSALICILICO ', 10, 3); prod('A3', 'Ácido  Acetilsalicílico', 10, 3);   // misma sustancia escrita de tres formas
+    const o = {}; entrarDemo(); S.ventasSem = {}; S.prod = []; S.neg = []; semAb().pzMin = 10; semAb().moMin = 1e9;   // estos casos suponen un mínimo de 10 piezas y sin la vía del dinero
+    const prod = (sku, sus, semanas, pz, desde, rot) => { for (let w = (desde ?? SEMANAS - semanas); w < (desde ?? SEMANAS - semanas) + semanas; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'P ' + sku, categoria: 'C', sucursal: rot ? 'S' + w : 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: sus }); };
+    prod('A1', 'Ácido acetilsalicílico', 10, 20); prod('A2', 'ACIDO ACETILSALICILICO ', 10, 12, undefined, true); prod('A3', 'Ácido  Acetilsalicílico', 10, 12, undefined, true);   // misma sustancia escrita de tres formas
     prod('P1', 'Paracetamol + Cafeína', 10, 5); prod('P2', 'cafeina/paracetamol', 10, 5);                                                  // misma combinación en otro orden
     prod('L1', 'Losartán', 6, 8, 0);                                                                                                       // negado al inicio del periodo: ya se recuperó
     prod('S1', '', 10, 2);

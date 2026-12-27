@@ -12,8 +12,8 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270006"></script>
-    <script src="demanda-seo.js?v=202612270006"></script>
+    <script src="demanda-turso.js?v=202612270048"></script>
+    <script src="demanda-seo.js?v=202612270048"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -662,10 +662,13 @@ function ajustarSemanas() { SEMANAS = S.rango ? Math.max(4, Math.min(26, Math.ce
 // Los umbrales de constancia están pensados para 12 semanas; con otro número de semanas se escalan en proporción.
 const semEf = () => { const k = SEMANAS / 12, a = semAb(); return { min: Math.max(1, Math.round(a.semMin * k)), alta: Math.max(1, Math.round(a.semAlta * k)), med: Math.max(1, Math.round(5 * k)) }; };
 // v2: el mínimo para pedir abasto bajó de 10 a 1 pz/sem (con volúmenes chicos por producto, 10 dejaba fuera casi todo). Quien aún tiene el 10 guardado se pasa a 1 una sola vez; cualquier otro valor se respeta.
-const semAb = () => { const a = S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 1 }, S.config.abasto || {}); if (a.v !== 2) { if (a.pzMin === 10) a.pzMin = 1; a.v = 2; } return a; };
+// moMin: null = el sugerido (percentil 75 del negado semanal de tus propios productos)
+const semAb = () => { const a = S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 1, moMin: null }, S.config.abasto || {}); if (a.v !== 2) { if (a.pzMin === 10) a.pzMin = 1; a.v = 2; } return a; };
 function idxSemana(f) { const d = Math.floor((Date.parse(S.corte + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); if (d < 0 || d >= 7 * SEMANAS) return -1; return SEMANAS - 1 - Math.floor(d / 7); }
 const inicioSemana = i => addDias(S.corte, -(7 * (SEMANAS - i)) + 1);
 const prom4 = a => a.slice(-4).reduce((x, y) => x + y, 0) / 4;
+// Desde el 2 de diciembre de 2026 el archivo de negados trae algunos SKU numéricos con el sufijo «AA» (7501050615617AA): es el mismo producto (mismo nombre, nunca el mismo día y sucursal con y sin sufijo) y GA4 y Comercial lo traen sin sufijo. Se une con su SKU base para no partir la historia.
+const skuBase = k => String(k === null || k === undefined ? '' : k).trim().replace(/^(\d{6,})AA$/, '$1');
 function serieNegados() {
     const aur = new Map(); (S.prod || []).forEach(r => { const u = r.uAct + r.uPrev; if (u > 0) aur.set(r.sku, (r.vAct + r.vPrev) / u); });
     const m = new Map(), z = () => Array(SEMANAS).fill(0);
@@ -683,18 +686,34 @@ function serieNegados() {
         const v = S.ventasSem && S.ventasSem[o.sku]; o.ven = v || null; const vt = v ? v.reduce((x, y) => x + y, 0) : null; o.dna = vt !== null && o.pzTot + vt > 0 ? o.pzTot / (o.pzTot + vt) * 100 : null;
         o.ga = S.ga4 && S.ga4[o.sku] ? S.ga4[o.sku] : null; o.alza = alza.has(o.sku);
         o.sucl = [...o.sucs.values()].map(su => ({ suc: su.suc, sem: su.pz.filter(x => x > 0).length, pzSem: Math.round(prom4(su.pz)), pzE: prom4(su.pz), moSem: prom4(su.mo) })).sort((a, b) => b.sem - a.sem || b.pzSem - a.pzSem);
-        o.aCubrirE = o.sucl.filter(su => su.sem >= semEf().min).reduce((x, su) => x + su.pzE, 0); o.aCubrir = Math.round(o.aCubrirE);   // la comparación usa el valor sin redondear: 0.4 pzs/sem no se muestra como «0» y luego cuenta como algo
+        o.aCubrirE = o.sucl.filter(su => su.sem >= semEf().min).reduce((x, su) => x + su.pzE, 0); o.aCubrir = o.aCubrirE > 0 ? Math.max(1, Math.round(o.aCubrirE)) : 0;   // la comparación usa el valor sin redondear: 0.4 pzs/sem no se muestra como «0» y luego cuenta como algo
     });
-    const mos = lista.map(o => o.moSem).sort((a, b) => a - b), p75 = mos.length ? mos[Math.floor(mos.length * 0.75)] : 0;
+    const mos = lista.map(o => o.moSem).filter(v => v > 0).sort((a, b) => a - b), p75 = mos.length ? mos[Math.floor(mos.length * 0.75)] : 0, umbral = semAb().moMin > 0 ? semAb().moMin : p75;
     lista.forEach(o => { const gaUp = o.ga && o.ga.vis && o.ga.vis.length >= 8 && prom4(o.ga.vis) > o.ga.vis.slice(-8, -4).reduce((x, y) => x + y, 0) / 4 * 1.1;
         const pc = o.sem >= semEf().alta ? 2 : o.sem >= semEf().med ? 1 : 0, pm = o.moSem >= p75 && o.moSem > 0 ? 1 : 0, pi = o.alza || gaUp ? 1 : 0, pts = pc + pm + pi;
-        // Alta = pedir abasto (se repite y hay piezas por cubrir); media = avisar, sin reforzar inventario; baja = sin refuerzo. El puntaje solo ordena.
-        const cubre = o.aCubrirE >= semAb().pzMin, repite = pc >= 1;
-        o.pri = repite && cubre ? 'a' : (repite || pi) ? 'm' : 'b'; o.pts = pts; o.ptsDet = { c: pc, m: pm, i: pi, p: cubre ? 1 : 0 }; o.interes = !!(o.alza || gaUp); });
+        // Metodología: persistencia (semanas seguidas o repetidas) + magnitud (piezas o dinero) + tendencia (últimas 4 contra las 4 anteriores), todo con los negados ya cargados.
+        let racha = 0; for (let i = SEMANAS - 1; i >= 0 && o.pz[i] > 0; i--) racha++;
+        const rec = o.pz.slice(-4).reduce((x, y) => x + y, 0), ant = o.pz.slice(-8, -4).reduce((x, y) => x + y, 0), recSem = o.pz.slice(-4).filter(v => v > 0).length;
+        const sube = (ant > 0 && rec >= 1.5 * ant) || (ant === 0 && recSem >= 2), pzTotE = prom4(o.pz);
+        // Lectura de demanda: vistas de GA4, unidades vendidas y negados juntos (la misma de la ficha); sin GA4 o sin ventas se omite esa parte.
+        const t48 = (a, hasta) => { if (a && hasta) { let k = 0; for (let i = SEMANAS - 1; i >= 0 && addDias(S.corte, -7 * (SEMANAS - 1 - i)) > hasta; i--) k++; a = k ? a.slice(0, a.length - k) : a; }   // semanas que GA4 aún no cubre no cuentan como «cero vistas»
+            if (!a || a.length < 8) return null; const x = a.slice(-4).reduce((u, w) => u + w, 0), y = a.slice(-8, -4).reduce((u, w) => u + w, 0); return y > 0 ? (x > y * 1.1 ? 'alza' : x < y * 0.9 ? 'baja' : 'estable') : null; };
+        o.visTend = t48(o.ga && o.ga.vis, S.ga4Cob && S.ga4Cob.hasta); o.venTend = t48(o.ven);
+        const activo = o.pz.slice(-2).some(v => v > 0), persiste = racha >= 3 || o.sem >= semEf().med, cubre = o.aCubrirE >= semAb().pzMin, monto = o.moSem > 0 && o.moSem >= umbral, material = pzTotE >= semAb().pzMin || monto;
+        let estado, pri;
+        if (persiste && !activo) { estado = 'vigilar'; pri = 'b'; }   // ya se recuperó: sin negados en las últimas 2 semanas
+        else if (persiste && (cubre || monto)) { estado = 'pedir'; pri = 'a'; }   // mucho dinero y persistente = pedido central aunque ninguna sucursal tenga constancia
+        else if (persiste && material) { estado = 'repartido'; pri = 'm'; }
+        else if (!persiste && activo && material && ((sube && recSem >= 2) || (o.visTend === 'alza' && recSem >= 1))) { estado = 'formando'; pri = 'm'; }
+        else if (pi && o.sem >= 2) { estado = 'formando'; pri = 'm'; }
+        else { estado = 'vigilar'; pri = 'b'; }
+        if (estado === 'pedir' && o.aCubrirE === 0) { o.aCubrirE = pzTotE; o.aCubrir = Math.max(1, Math.round(pzTotE)); o.central = true; }   // sin sucursal con constancia: se cubre el total, repartido
+        o.pri = pri; o.estado = estado; o.activo = activo; o.racha = racha; o.tend = ant > 0 ? rec / ant - 1 : null; o.sube = sube; o.persiste = persiste; o.material = material; o.monto = monto; o.moUmbral = umbral; o.pzTotE = pzTotE;
+        o.pts = pts; o.ptsDet = { c: pc, m: pm, i: pi, p: cubre ? 1 : 0 }; o.interes = !!(o.alza || gaUp); });
     const orden = { a: 0, m: 1, b: 2 };
     return lista.sort((a, b) => orden[a.pri] - orden[b.pri] || b.moSem - a.moSem || b.pzSem - a.pzSem);
 }
-const PRI = { a: ['Alta', 'bg-rose-100 text-rose-700 border-rose-200'], m: ['Media', 'bg-amber-100 text-amber-800 border-amber-300'], b: ['Baja', 'bg-slate-100 text-slate-600 border-slate-200'] };
+const PRI = { a: ['Pedir', 'bg-rose-100 text-rose-700 border-rose-200'], m: ['Avisar', 'bg-amber-100 text-amber-800 border-amber-300'], b: ['Vigilar', 'bg-slate-100 text-slate-600 border-slate-200'] };
 const chipPri = p => `<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${PRI[p][1]}">${PRI[p][0]}</span>`;
 function barrasSVG(a) { const mx = Math.max(...a, 1); return `<svg viewBox="0 0 300 72" style="width:100%;height:auto" role="img" aria-label="Piezas negadas por semana">${a.map((v, i) => `<rect x="${i * 25 + 2}" y="${64 - v / mx * 58}" width="20" height="${v / mx * 58}" rx="3" fill="${v ? '#e11d48' : '#e2e8f0'}"/><text x="${i * 25 + 12}" y="71" text-anchor="middle" style="font-size:8px;fill:#64748b">${i + 1}</text>`).join('')}</svg>`; }
 function lineaSVG(a, col) { const mx = Math.max(...a), mn = Math.min(...a), st = 300 / (a.length - 1); return `<svg viewBox="0 0 300 60" style="width:100%;height:auto"><polyline fill="none" stroke="${col}" stroke-width="2.2" points="${a.map((v, i) => `${(i * st).toFixed(1)},${(55 - (v - mn) / (mx - mn || 1) * 50).toFixed(1)}`).join(' ')}"/></svg>`; }
@@ -713,25 +732,35 @@ function diagnosticoNeg(o) {
     const reciente = o.primera >= SEMANAS - 3 && o.sem <= 3, critico = o.dna !== null && o.dna > 40;
     const crit = critico ? ` Más del 40 % de la demanda no se atiende (${o.dna.toFixed(0)} %).` : '';
     let tipo, que, hacer, resp = [];
-    if (nCons === 0) { tipo = 'ocasional'; que = `Se niega pocas veces (${o.sem} de ${SEMANAS} semanas) y sin constancia en ninguna sucursal.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite.']]; }
+    if (o.estado === 'repartido') { tipo = 'repartido'; que = `Se niega ${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}) repartido en ${o.sucl.length} sucursales, sin una con constancia: no es un problema de una tienda.${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b> para que revisen el surtido central; no se refuerza tienda por tienda.' + lecturaDem(o); resp = [['Abasto / Planeación', 'Revisar el surtido central del producto.'], ['Analista', 'Validar la semana siguiente.']]; }
+    else if (o.estado === 'formando') { tipo = 'formando'; que = `Todavía no es constante, pero ${tendTxt(o)} (${o.sem} de ${SEMANAS} semanas, ${o.racha} seguida${o.racha === 1 ? '' : 's'}).${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b> que se está formando, sin reforzar inventario todavía.' + lecturaDem(o); resp = [['Abasto / Planeación', 'Aviso: puede agravarse.'], ['Analista', 'Si llega a 3 semanas seguidas, pedir el refuerzo.']]; }
+    else if (o.estado === 'pedir' && nCons === 0) { tipo = 'general'; que = `Se niega <b>${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}) repartido en ${o.sucl.length} sucursales</b> y suma ~${fmtM(o.moSem)} por semana: es un problema general de abasto, no de una tienda.${crit}`; hacer = `<b>Subir el pedido central a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en total, repartidas entre las sucursales.${lecturaDem(o)}`; resp = [['Abasto / Planeación', `Cubrir ${f(o.aCubrir)} pzs/sem en total.`], ['Analista', 'Registrar la acción y validar la semana siguiente.']]; }
+    else if (o.estado === 'vigilar') { tipo = 'ocasional'; que = o.persiste && !o.activo ? `Se negó ${o.sem} de ${SEMANAS} semanas, pero ya no se niega en las últimas 2: se recuperó.` : `Se niega ${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}), con poco impacto: ${f(o.pzTotE)} pzs/sem${o.moSem > 0 ? ' y ~' + fmtM(o.moSem) + '/sem' : ''}.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite o crece.']]; }
+    else if (nCons === 0) { tipo = 'ocasional'; que = `Se niega pocas veces (${o.sem} de ${SEMANAS} semanas) y sin constancia en ninguna sucursal.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite.']]; }
     else if (reciente) { tipo = 'reciente'; que = `Empezó hace pocas semanas (desde la semana del ${fechaCorta(inicioSemana(o.primera))}) y ya suma ${f(o.pzTot)} piezas.${crit}`; hacer = '<b>Confirmar con Abasto la fecha de reposición</b> antes de pedir más.'; resp = [['Abasto', 'Confirmar fecha de reposición.'], ['Analista', 'Validar la semana siguiente.']]; }
-    else if (o.pri !== 'a' && nCons >= 1) { const nomC = nCons <= 2 ? cons.map(su => su.suc).join(' y ') : nCons + ' sucursales'; tipo = nCons <= 2 && nAll >= 3 ? 'local' : 'general'; que = `Se niega ${o.sem} de ${SEMANAS} semanas y con constancia en ${esc(nomC)}, pero hoy casi no hay piezas por cubrir allí (${f(o.aCubrir)} pzs/sem; mínimo ${semAb().pzMin}).${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b>, sin reforzar inventario todavía. Vigilar las próximas semanas.'; resp = [['Abasto / Planeación', 'Aviso: sin pedir refuerzo todavía.'], ['Analista', 'Vigilar si las piezas por cubrir llegan al mínimo.']]; }
+    else if (o.pri !== 'a' && nCons >= 1 && false) { const nomC = nCons <= 2 ? cons.map(su => su.suc).join(' y ') : nCons + ' sucursales'; tipo = nCons <= 2 && nAll >= 3 ? 'local' : 'general'; que = `Se niega ${o.sem} de ${SEMANAS} semanas y con constancia en ${esc(nomC)}, pero hoy casi no hay piezas por cubrir allí (${f(o.aCubrir)} pzs/sem; mínimo ${semAb().pzMin}).${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b>, sin reforzar inventario todavía. Vigilar las próximas semanas.'; resp = [['Abasto / Planeación', 'Aviso: sin pedir refuerzo todavía.'], ['Analista', 'Vigilar si las piezas por cubrir llegan al mínimo.']]; }
     else if (nCons <= 2 && nAll >= 3) { const nom = cons.map(su => su.suc).join(' y '); tipo = 'local'; que = `Se niega sobre todo en <b>${esc(nom)}</b> (${o.sem} de ${SEMANAS} semanas), no en el resto: es un problema local.${crit}`; hacer = `<b>Pedir un traspaso</b> desde sucursales con stock o revisar el surtido de ${esc(nom)} con Abasto. Cubrir ${f(o.aCubrir)} pzs/sem.`; resp = [['Abasto / Planeación', `Traspaso o surtido para ${nom}: ${f(o.aCubrir)} pzs/sem.`], ['Analista', 'Registrar la acción y validar la semana siguiente.']]; }
     else { tipo = 'general'; que = `Se niega <b>${o.sem} de ${SEMANAS} semanas en ${nCons} de ${nAll} sucursales</b>: es un problema general de abasto, no de una tienda.${ventaBaja ? ' La venta baja mientras el negado crece: <b>no falta demanda, falta producto</b>.' : ''}${crit}`;
-        hacer = `<b>Subir el pedido a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en las sucursales donde se niega con constancia.${o.interes ? ' Avisar a MKT Digital que no promocione el producto hasta reponer.' : ''}`;
+        hacer = `<b>Subir el pedido a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en las sucursales donde se niega con constancia.${lecturaDem(o)}${o.interes ? ' Avisar a MKT Digital que no promocione el producto hasta reponer.' : ''}`;
         resp = [['Abasto / Planeación', `Cubrir ${f(o.aCubrir)} pzs/sem, repartidas por sucursal.`]].concat(o.interes ? [['MKT Digital', 'No promocionar el producto hasta que haya stock.']] : [], [['Analista', 'Registrar la acción y validar la semana siguiente.']]); }
     const pasa = tipo === 'general' ? [`Se niega desde la semana del ${o.primera >= 0 ? fechaCorta(inicioSemana(o.primera)) : '—'}, <b>${o.sem} de ${SEMANAS} semanas</b>.`, `Presente en <b>${nCons} de ${nAll} sucursales</b>: es un problema general, no de una tienda.`, ventaBaja ? 'La venta baja y el negado crece: <b>se pierde venta por falta de producto</b>.' : `La venta ${o.ven ? 'se mantiene' : 'no está disponible para compararla'}.`] : [que];
     return { tipo, que, hacer, resp, pasa, ventaBaja, critico };
 }
+const ESTADO_NEG = { pedir: ['Pedir a Abasto', 'ya está pasando'], formando: ['Avisar: se está formando', 'la tendencia sube'], repartido: ['Avisar: pasa, pero repartido', 'sin una sucursal con constancia'], vigilar: ['Vigilar', 'sin acción'] };
+const demandaTxt = o => { const v = o.visTend ? ' · vistas ' + ({ alza: 'suben', baja: 'bajan', estable: 'estables' })[o.visTend] : '', u = o.venTend ? ' · unidades ' + ({ alza: 'suben', baja: 'bajan', estable: 'estables' })[o.venTend] : ''; return v + u; };
+const lecturaDem = o => !o.visTend ? '' : o.visTend === 'alza' ? ' Las vistas suben: la demanda crece, asegurar el abasto antes de que se pierda venta.' : o.visTend === 'baja' ? ' Las vistas bajan: reponer sin sobrepedir.' : ' Las vistas se mantienen: la demanda es constante.';
+const tendTxt = o => o.tend === null ? (o.sube ? 'aparece en las últimas semanas' : 'sin negados en las 4 semanas previas') : (o.tend >= 0 ? 'sube ' : 'baja ') + Math.abs(o.tend * 100).toFixed(0) + ' % contra las 4 semanas previas';
 function razonPri(o) {
-    const d = o.ptsDet || { c: 0, m: 0, i: 0, p: 0 };
-    return [['Se repite: ' + o.sem + ' de ' + SEMANAS + ' semanas (mínimo ' + semEf().med + ')', d.c], ['Piezas por semana a cubrir en sucursales con negado constante: ' + fmtN(o.aCubrir) + ' (mínimo ' + semAb().pzMin + ')', d.p], [o.alza ? 'Producto en alza' : 'Interés en alza', d.i]];
+    return [['Persistente: lleva ' + o.racha + ' semana' + (o.racha === 1 ? '' : 's') + ' seguida' + (o.racha === 1 ? '' : 's') + ' y se repite ' + o.sem + ' de ' + SEMANAS + ' (basta con 3 seguidas o ' + semEf().med + ' repetidas)', o.persiste],
+        ['Material: ' + fmtN(o.aCubrir) + ' pzs/sem por cubrir donde hay constancia (mínimo ' + semAb().pzMin + ') o ~' + fmtM(o.moSem) + '/sem negados (umbral ~' + fmtM(o.moUmbral) + ')', o.material],
+        ['Tendencia: negados ' + tendTxt(o) + demandaTxt(o), o.sube || o.visTend === 'alza']];
 }
 function razonCorta(o) {
-    const d = o.ptsDet || { c: 0, i: 0 }, cub = fmtN(o.aCubrir) + ' pzs/sem por cubrir';
-    if (o.pri === 'a') return `Se repite (${o.sem}/${SEMANAS}) y hay ${cub}`;
-    if (o.pri === 'm') return d.c ? `Se repite (${o.sem}/${SEMANAS}), pero solo ${cub}: avisar, sin reforzar` : 'Interés en alza sin negados constantes: avisar';
-    return 'Pocas semanas negado y sin interés en alza';
+    const cub = fmtN(o.aCubrir) + ' pzs/sem por cubrir', base = `${o.sem}/${SEMANAS} semanas, ${o.racha} seguida${o.racha === 1 ? '' : 's'}`, din = o.moSem > 0 ? ` · ~${fmtM(o.moSem)}/sem` : '';
+    if (o.estado === 'pedir') return `Ya está pasando (${base}): ${cub}${din}${o.visTend ? ' · vistas ' + ({ alza: 'suben', baja: 'bajan', estable: 'estables' })[o.visTend] : ''}`;
+    if (o.estado === 'repartido') return `Se repite (${base}) pero sin una sucursal con constancia: avisar, revisar el surtido central${din}`;
+    if (o.estado === 'formando') return o.sube ? `Se está formando (${base}); ${tendTxt(o)}${din}` : 'Interés en alza con negados recientes: avisar';
+    return o.persiste && !o.activo ? `Se repitió (${o.sem}/${SEMANAS}) pero ya no se niega en las últimas 2 semanas: vigilar` : o.persiste ? `Se repite (${base}) pero con poco impacto${din}: vigilar` : 'Pocas semanas negado y sin tendencia al alza: vigilar';
 }
 // Seguimiento: negados de las semanas posteriores al primer pedido «Cubierto» contra las previas
 function seguimientoNeg(o) {
@@ -838,21 +867,24 @@ function bloqueFicha(x, sinVen, sinGa) {
         <div class="rounded-xl border border-violet-200 bg-violet-50 p-3 self-start"><div class="text-xs font-extrabold uppercase tracking-wide text-violet-800">Lectura de demanda</div><div class="mt-1 text-sm font-extrabold text-slate-900">${Lc.t}</div><p class="mt-1 text-xs text-slate-800 leading-relaxed">${Lc.x}</p></div></div>`;
 }
 
-const GRUPOS_NEG = { a: ['Prioridad alta · pedir abasto', 'bg-rose-50 text-rose-800 border-rose-200'], m: ['Prioridad media · avisar, sin reforzar', 'bg-amber-50 text-amber-900 border-amber-200'], b: ['Prioridad baja · sin refuerzo', 'bg-slate-100 text-slate-700 border-slate-200'] };
+const GRUPOS_NEG = { a: ['Pedir a Abasto · ya está pasando', 'bg-rose-50 text-rose-800 border-rose-200'], m: ['Avisar a Abasto · se está formando o está repartido', 'bg-amber-50 text-amber-900 border-amber-200'], b: ['Vigilar · sin acción', 'bg-slate-100 text-slate-700 border-slate-200'] };
 function alternarGrupoNeg(g) { S.negGrp = S.negGrp || {}; S.negGrp[g] = !grupoAbierto(g); renderNegados(); }
 const grupoAbierto = g => (S.negGrp && S.negGrp[g] !== undefined) ? S.negGrp[g] : g !== 'b';
 // Mínimo para pedir abasto, visible junto a la lista: dice cuántos productos pasan con él y, si ninguno pasa, qué pasaría con otros mínimos.
+function fijarMoMin(v) { v = String(v).trim(); if (v === '') { semAb().moMin = null; } else { v = Math.round(Number(v)); if (!(v >= 1 && v <= 1e9)) { toast('Escribe un monto en pesos o déjalo vacío para usar el sugerido.'); renderNegados(); return; } semAb().moMin = v; } persistirEstado(); renderTodo(); }
 function fijarPzMin(v) { v = Math.round(Number(v)); if (!(v >= 1 && v <= 100000)) { toast('Escribe un número de 1 a 100,000.'); renderNegados(); return; } semAb().pzMin = v; persistirEstado(); renderTodo(); }
 function controlMinimoNeg(L) {
     const m = semAb().pzMin, rep = L.filter(o => o.sem >= semEf().med), nAlta = L.filter(o => o.pri === 'a').length, cuenta = v => rep.filter(o => o.aCubrirE >= v).length;
     const sinSuc = rep.filter(o => o.aCubrirE === 0).length, maxC = Math.max(0, ...rep.map(o => o.aCubrir));
     const alt = [...new Set([5, 3, 2, 1].filter(v => v < m))].map(v => ({ v, n: cuenta(v) })).filter(a => a.n > 0), btn = a => `<button type="button" onclick="fijarPzMin(${a.v})" class="px-2 py-0.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">${a.v} pzs/sem → ${a.n} producto${a.n === 1 ? '' : 's'}</button>`;
     const aviso = !nAlta && rep.length ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"><b>Hoy ningún producto llega a prioridad alta.</b> ${rep.length} producto${rep.length === 1 ? ' se repite' : 's se repiten'} (${semEf().med} o más de ${SEMANAS} semanas), pero ${maxC > 0 ? `juntan como máximo ${fmtN(maxC)} pzs/sem por cubrir en sucursales con ${semEf().min} o más semanas` : `ninguno tiene una sucursal con ${semEf().min} o más semanas negado`}, y el mínimo para pedir es ${m}. ${alt.length ? `Con otro mínimo serían: <span class="inline-flex flex-wrap gap-1.5 align-middle">${alt.map(btn).join('')}</span>` : ''}${sinSuc ? ` ${sinSuc} de ellos no tienen ninguna sucursal con negado constante: se ajusta en ⚙ Configuración, «Semanas mínimas para reforzar una sucursal».` : ''}</div>` : '';
-    return `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="pzmin-neg" class="font-bold text-slate-700">Mínimo para pedir abasto</label><input id="pzmin-neg" type="number" min="1" max="100000" step="1" value="${m}" onchange="fijarPzMin(this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pzs por semana a cubrir · con este mínimo, ${nAlta} de ${rep.length} producto${rep.length === 1 ? '' : 's'} que se repite${rep.length === 1 ? '' : 'n'} pasa${nAlta === 1 ? '' : 'n'} a prioridad alta.</span></div>${aviso}`;
+    const nota = S.skuAA ? `<div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">Se unieron ${fmtN(S.skuAA)} SKU que traían el sufijo «AA» (desde el 2 de diciembre) con su SKU sin sufijo: es el mismo producto y así no se parte su historia ni se pierde su GA4 y su venta.</div>` : '';
+    return `${nota}<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="pzmin-neg" class="font-bold text-slate-700">Mínimo para pedir abasto</label><input id="pzmin-neg" type="number" min="1" max="100000" step="1" value="${m}" onchange="fijarPzMin(this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pzs por semana a cubrir · con este mínimo, ${nAlta} de ${rep.length} producto${rep.length === 1 ? '' : 's'} que se repite${rep.length === 1 ? '' : 'n'} pasa${nAlta === 1 ? '' : 'n'} a «Pedir a Abasto».</span></div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="momin-neg" class="font-bold text-slate-700">Dinero negado por semana que cuenta como material</label><input id="momin-neg" type="number" min="1" step="100" value="${semAb().moMin > 0 ? semAb().moMin : ''}" placeholder="${Math.round((L[0] || {}).moUmbral || 0)}" onchange="fijarMoMin(this.value)" class="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pesos por semana · vacío = sugerido (${semAb().moMin > 0 ? 'el tuyo' : '~' + fmtM((L[0] || {}).moUmbral || 0)}, el percentil 75 de tus productos). Rescata productos con pocas piezas pero mucho valor.</span></div>${aviso}`;
 }
 function listaPorPrioridad(L, fila) {
     return ['a', 'm', 'b'].map(g => { const its = L.map((o, i) => [o, i]).filter(([o]) => o.pri === g); if (!its.length) return ''; const ab = grupoAbierto(g), pz = its.reduce((s, [o]) => s + o.aCubrir, 0), mo = its.reduce((s, [o]) => s + o.moSem, 0), pen = its.filter(([o]) => resumenPedido(o) === 'pendiente').length;
-        const resumen = g === 'b' ? `${pz > 0 ? 'cubrir ' + fmtN(pz) + ' pzs/sem · ' : 'no reforzar, vigilar · '}${mo > 0 ? '~' + fmtM(mo) + '/sem' : ''}` : g === 'm' ? `${pz > 0 ? fmtN(pz) + ' pzs/sem por vigilar · ' : ''}avisar a Abasto y Planeación, sin pedir refuerzo${mo > 0 ? ' · ~' + fmtM(mo) + '/sem' : ''}` : `cubrir ${fmtN(pz)} pzs/sem · ${mo > 0 ? '~' + fmtM(mo) + '/sem en riesgo · ' : ''}${pen} pedido${pen === 1 ? '' : 's'} pendiente${pen === 1 ? '' : 's'}`;
+        const resumen = g === 'b' ? `no reforzar, vigilar${mo > 0 ? ' · ~' + fmtM(mo) + '/sem' : ''}` : g === 'm' ? `${pz > 0 ? fmtN(pz) + ' pzs/sem por vigilar · ' : ''}avisar a Abasto y Planeación, sin pedir refuerzo${mo > 0 ? ' · ~' + fmtM(mo) + '/sem' : ''}` : `cubrir ${fmtN(pz)} pzs/sem · ${mo > 0 ? '~' + fmtM(mo) + '/sem en riesgo · ' : ''}${pen} pedido${pen === 1 ? '' : 's'} pendiente${pen === 1 ? '' : 's'}`;
         return `<tr class="cursor-pointer select-none" onclick="alternarGrupoNeg('${g}')" role="button" aria-expanded="${ab}"><td colspan="6" class="px-3 py-2 border-t-2 ${GRUPOS_NEG[g][1]} text-sm font-extrabold"><span aria-hidden="true">${ab ? '▾' : '▸'}</span> ${GRUPOS_NEG[g][0]} · ${its.length} producto${its.length === 1 ? '' : 's'} <span class="ml-2 text-xs font-semibold opacity-80">${resumen}</span></td></tr>` + (ab ? its.slice(0, g === 'b' ? 40 : 200).map(([o, i]) => fila(o, i)).join('') : ''); }).join('');
 }
 function selNeg(i) { S.negSel = i; renderNegados(); }
@@ -921,7 +953,7 @@ function renderNegados() {
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-600">1 · Qué está pasando</div><ul class="mt-1 list-disc pl-4 text-xs text-slate-800 leading-relaxed space-y-0.5">${dg.pasa.map(t => `<li>${t}</li>`).join('')}</ul></div>
             <div class="rounded-xl border border-violet-200 bg-violet-50 p-3"><div class="text-xs font-extrabold uppercase tracking-wide text-violet-800">2 · Qué hacer</div><ul class="mt-1 list-disc pl-4 text-xs text-slate-800 leading-relaxed space-y-0.5">${dg.resp.map(([q, t]) => `<li><b>${esc(q)}:</b> ${esc(t)}</li>`).join('')}</ul><div class="mt-2 flex flex-wrap gap-2"><button type="button" onclick="accionAbasto(${S.negSel})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-700">Registrar acción para Abasto</button></div></div>
             <div class="rounded-xl border ${seg.estado === 'logro' ? 'border-emerald-300 bg-emerald-50' : 'border-emerald-200 bg-emerald-50/60'} p-3"><div class="text-xs font-extrabold uppercase tracking-wide text-emerald-800">3 · Cómo sabremos que funcionó</div><p class="mt-1 text-xs text-slate-800 leading-relaxed">${seg.texto}</p><p class="mt-1 text-xs text-slate-600">Meta propuesta (por validar): bajar los negados al menos 50 % en 4 semanas.</p></div></div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-extrabold text-slate-700">Por qué la prioridad es ${PRI[x.pri][0].toLowerCase()}:</span>${razonPri(x).map(([t, p]) => `<span class="px-2 py-0.5 rounded-lg border border-slate-200 bg-white">${t} → <b class="${p ? 'text-emerald-700' : 'text-slate-500'}">${p ? 'sí' : 'no'}</b></span>`).join('')}<span class="text-slate-500">${x.pri === 'a' ? 'Se cumplen las dos primeras: pedir abasto.' : x.pri === 'm' ? 'Falta alguna de las dos primeras: avisar a Abasto y Planeación, sin reforzar inventario.' : 'No requiere refuerzo.'}</span></div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-extrabold text-slate-700">${ESTADO_NEG[x.estado][0]}:</span>${razonPri(x).map(([t, p]) => `<span class="px-2 py-0.5 rounded-lg border border-slate-200 bg-white">${t} → <b class="${p ? 'text-emerald-700' : 'text-slate-500'}">${p ? 'sí' : 'no'}</b></span>`).join('')}<span class="text-slate-500">${x.estado === 'pedir' ? 'Persistente y material: pedir abasto.' : x.estado === 'repartido' ? 'Persistente y material, pero sin una sucursal con constancia: avisar para revisar el surtido central.' : x.estado === 'formando' ? 'Aún no es constante, pero la tendencia sube: avisar, sin reforzar todavía.' : 'Sin acción por ahora: se vigila.'}</span></div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${kpi('Semanas con negados', `${x.sem} de ${SEMANAS}`, x.primera >= 0 ? 'desde la semana del ' + fechaCorta(inicioSemana(x.primera)) : '—')}${kpi('Piezas negadas / semana', fmtN(x.pzSem), 'promedio de las últimas 4 semanas')}${kpi('Demanda no atendida', x.dna === null ? '—' : x.dna.toFixed(0) + '%', x.dna === null ? 'sin ventas de Comercial para este producto' : 'negadas ÷ (vendidas + negadas)')}${kpi('Monto negado / semana', fm(x.moSem, x.hayEst), 'piezas × precio')}</div>
         ${bloqueFicha(x, sinVen, sinGa)}</div>
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4"><div class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Piezas por semana a cubrir, por sucursal</h3><button type="button" onclick="pedidoSucursalCSV(${S.negSel})" class="text-xs font-bold text-blue-700 hover:underline">Descargar este producto (CSV)</button></div>
@@ -1236,6 +1268,7 @@ function procesarImport() {
         if (mp.pagina === undefined) adv.push('El archivo no trae la página (URL): se podrá priorizar por consulta, pero no ver qué página la atiende.'); const ss = [...new Set(I.registros.map(r => r.fecha))]; if (ss.length) adv.push(`Se guardan ${fmtN(I.registros.length)} filas semanales (${fmtN(ss.length)} semanas; la fecha guardada es el lunes de cada semana).`);
         if (I.filas.length >= 90000) adv.push('El archivo trae muchísimas filas; si Looker Studio lo cortó, faltarán las últimas. Revisa que la fecha final sea la que esperas.'); }
     const fs = I.registros.map(r => r.fecha).sort();
+    if (I.tipo === 'negados') I.registros.forEach(r => { r.sku = skuBase(r.sku); });
     if (I.tipo === 'negados' && mp.sustancia === undefined) { const conocida = new Map((S.neg || []).filter(r => r.sustancia).map(r => [r.sku, r.sustancia])); if (conocida.size) { I.registros.forEach(r => { r.sustancia = conocida.get(r.sku) || null; }); adv.push(`El archivo no trae «Sustancia activa»: se conservó la sustancia de ${fmtN(I.registros.filter(r => r.sustancia).length)} de ${fmtN(I.registros.length)} filas que ya la tenían.`); } }
     if (I.tipo === 'negados' && mp.sustancia !== undefined) { const sin = I.registros.filter(r => !r.sustancia).length; if (sin) adv.push(`${fmtN(sin)} de ${fmtN(I.registros.length)} filas no traen sustancia activa y se verán como «Sin sustancia».`); }
     if ((I.tipo === 'ga4' || I.tipo === 'campanas') && I.registros.length) {
@@ -1658,7 +1691,9 @@ async function cargarDatos(forzar) {
         (await pedirTodo('comercial_dia', 'fecha,canal,pedidos,venta', ['fecha', 'canal'])).forEach(x => { com[`${x.canal}|${x.fecha}`] = { p: Number(x.pedidos), v: Number(x.venta) }; });
         const desde120 = addDias(hoyISO(), -120), desde = q => q.gte('fecha', desde120);
         S.busq = (await pedirTodo('demanda_busquedas', '*', ['fecha', 'canal', 'termino'], desde)).map(x => ({ ...x, veces: Number(x.veces), sin_resultado: Number(x.sin_resultado) }));
-        S.neg = (await pedirTodo('demanda_negados', '*', ['fecha', 'sucursal', 'sku'], q => q.gte('fecha', addDias(hoyISO(), -(7 * SEM_FICHA))))).map(x => ({ ...x, veces: Number(x.veces), piezas: Number(x.piezas) }));
+        const rawNeg = await pedirTodo('demanda_negados', '*', ['fecha', 'sucursal', 'sku'], q => q.gte('fecha', addDias(hoyISO(), -(7 * SEM_FICHA))));
+        S.skuAA = new Set(rawNeg.filter(x => skuBase(x.sku) !== String(x.sku).trim()).map(x => x.sku)).size;
+        S.neg = rawNeg.map(x => ({ ...x, sku: skuBase(x.sku), veces: Number(x.veces), piezas: Number(x.piezas) }));
         Object.assign(S, { ses, plan, com, ult }); if (!S.corte || forzar) S.corte = corteDefault();
         nubeEstado('☁️ Sincronizado', 'ok'); renderTodo(); await cargarDerivados(); cargarRecurrencia();
     } catch (e) { console.error(e); nubeEstado('⚠️ Sin conexión: no se pudieron cargar los datos', 'error'); } finally { S.cargando = false; }

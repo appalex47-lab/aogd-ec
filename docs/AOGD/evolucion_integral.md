@@ -379,6 +379,16 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Alertas tempranas de SEO** (pestaña Alertas): caída de clics total contra las semanas previas (por omisión −15 %; «Actuar» desde el doble), con la causa probable según impresiones y CTR, y consultas con demanda que pierden posición y clics. Cada una tiene «Registrar acción» pre-llenada. El umbral se edita en Configuración. Con menos de 30 clics previos no hay alerta.
 - Pruebas: ampliadas `calculo-seo.js` y `navegador/demanda-seo.js`.
 
+### Demanda · negados: metodología con cuatro estados (persistencia, magnitud y tendencia)
+
+- **Tres señales por producto**, todas con datos ya cargados: **persistencia** (semanas seguidas hasta el corte y semanas repetidas de 12), **magnitud** (piezas por semana a cubrir donde hay constancia, o dinero negado por semana) y **tendencia** (negados de las últimas 4 semanas contra las 4 previas, junto con vistas de GA4 y unidades vendidas cuando existen, la misma lectura de la ficha).
+- **Cuatro estados:** *Pedir a Abasto* (persistente, con negado constante en alguna sucursal y piezas por cubrir ≥ el mínimo, o dinero ≥ el umbral); *Avisar: pasa, pero repartido* (persistente y material, sin una sucursal con constancia: revisar el surtido central); *Avisar: se está formando* (aún no persistente, pero sube o las vistas suben, y es material); *Vigilar* (ocasional, poco impacto o ya sin negados en las últimas 2 semanas).
+- **Persistente:** 3 o más semanas seguidas, o 5 o más de 12. **Umbral de dinero:** sugerido = percentil 75 del negado semanal de los propios productos; se edita junto al mínimo de piezas. Rescata productos con pocas piezas y mucho valor.
+- Cada producto explica su estado en una línea; «Qué hacer», acciones, CSV y resumen usan el mismo estado (la prioridad alta/media/baja interna se conserva: alta = pedir, media = avisar, baja = vigilar).
+- **Dinero alto = pedido central:** si el producto es persistente y activo y su negado semanal supera el umbral, es «Pedir» aunque ninguna sucursal tenga constancia; se pide el total repartido (Hyrimoz, Beyfortus, Resotrans, Lenzetto en los datos reales).
+- **Validación con datos reales** (negados 1 sep–17 dic, GA4 hasta el 1 dic, ventas de Comercial): 2,265 productos → 93 Pedir, 32 Avisar por repartido, 63 Avisar por formarse y 2,077 Vigilar. La validación encontró dos problemas de datos que ya se corrigen: (1) desde el 2 de diciembre el archivo de negados trae SKU con sufijo «AA» (719 SKU; 453 de 453 pares tienen el mismo nombre y nunca coinciden el mismo día y sucursal), lo que partía la historia y rompía el cruce con GA4 y ventas: se une con el SKU base al leer y al importar; (2) GA4 llega al 1 dic y el corte era el 17: las semanas que GA4 no cubre ya no cuentan como «cero vistas».
+- Los productos que antes estaban en «Media» se reparten ahora entre avisar y vigilar: revisar los conteos.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
