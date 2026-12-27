@@ -420,7 +420,11 @@ Prueba: `navegador/comercial-unidades-precio.js`.
   - **Catálogo faltante** (Comercial, proyectado): búsquedas del sitio de tipo «catálogo» (≥ 5 sin resultado por semana) y consultas de Google sin producto que coincida (≥ 50 impresiones por semana, sin marca ni «Defender»); si el mismo tema viene de las dos fuentes es una sola fila. Pesos suponiendo que convertiría como una ficha típica.
   - **Estrella sin visibilidad** (SEO / Contenido, proyectado): producto en el cuartil alto de venta (mínimo 5 unidades, base de 20 productos) con menos de un cuarto de las impresiones de Google de un producto típico con venta. Puede ser también que sus consultas no coincidan con su nombre.
   - **Variantes de escritura:** «Wegovy 0,25» y «wegovy 0.25» (acentos, mayúsculas, coma o punto decimal, orden de palabras) cuentan como un solo término, en el mapa y en la pestaña Búsquedas.
-- Pendiente (parte 3): medir el antes y el después de cada acción registrada desde el mapa.
+- **Parte 3: seguimiento de las acciones del mapa.** Al registrar una acción desde una fila se guarda una referencia (`opo:<tipo>:<sku o tema>`) y una foto de lo que se mide de ese tipo (por semana):
+  - Primero Abasto: piezas y monto negados (baja = mejora). Capitalizar ya: clics perdidos (baja) y clics de Google (sube). Demanda emergente y Estrella: clics e impresiones de Google (suben). Catálogo faltante: búsquedas sin resultado (baja) y búsquedas del sitio (suben). Interés sin compra: conversión de la ficha y vistas (suben).
+  - Cada fila con acción muestra su «Seguimiento» (antes → ahora). Un panel debajo de las tarjetas lista las acciones del mapa con su lectura: si sigue o ya no es oportunidad y, con 4 semanas o más, el resultado del indicador principal. Con acciones maduras se resume «X de Y mejoraron» por tipo, para ver qué tipo de acción mueve la aguja.
+  - Si ya hay una acción abierta para esa oportunidad, el botón dice «Ver acción» y no se duplica; con la acción completada se puede registrar otra.
+  - Límites: las comparaciones usan la ventana elegida (por semana), así que cambiar de ventana cambia el «ahora». Un cambio en la demanda general (estacionalidad, promociones) puede mover el indicador sin que la acción tenga que ver; por eso se juzga con 4 semanas o más y se muestra la cifra, no solo el veredicto.
 
 ## 5. Indicadores y fórmulas revisadas
 

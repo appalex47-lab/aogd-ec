@@ -72,4 +72,19 @@ t('responsables de los tipos nuevos', tema('ozempic nuevo').resp === 'SEO / Cont
 t('la lectura nombra los tipos nuevos', /tema emergente/.test(A2.lectura) && /sin producto en catálogo/.test(A2.lectura) && /estrella/.test(A2.lectura), A2.lectura);
 const H = O.analizar({ seo: { ...seo2, curva: { esp: [] } }, prod: P2, ga4: G2, neg: null, busq, semanas: 4 }); t('sin curva de CTR no se estiman pesos de Google pero sí del sitio', H.filas.find(x => x.sku === 'tema:' + O.llaveTermino('ozempic nuevo')).dinero === null && cg && H.filas.find(x => x.sku === 'tema:' + O.llaveTermino('cinta de glucosa')).dinero !== null);
 const I = O.analizar({ seo: null, prod: P2, ga4: G2, neg: null, busq, semanas: 4 }); t('sin Search Console quedan catálogo del sitio y nada de estrellas ni emergente', I.filas.every(x => x.tipo === 'catalogo') && I.faltan.includes('seo'));
+// ---- Parte 3: lo que se mide antes y después de cada acción ----
+const mD = (A, sku, tipo) => A.metricaDe('opo:' + tipo + ':' + sku);
+t('métricas de abasto: piezas y monto negados por semana', (() => { const m = mD(A, 'ABA', 'abasto'); return m && m.pz === 28 && m.mo === 3000; })(), mD(A, 'ABA', 'abasto'));
+const AC = O.analizar({ seo, prod, ga4, neg, semanas: 4 }); const mc = AC.metricasDe(AC.filas.find(x => x.sku === 'SEO'));
+t('métricas de capitalizar de la fila: perdidos y clics', mc && Math.abs(mc.perd - 30) < 1e-9 && Math.abs(mc.clics - 40) < 1e-9, mc);
+const mi = AC.metricasDe(AC.filas.find(x => x.sku === 'INT')); t('métricas de interés: conversión y vistas', mi && Math.abs(mi.conv - 0.005) < 1e-9 && mi.vis === 1000, mi);
+const me = A2.metricasDe(g('STAR')); t('métricas de estrella: impresiones y clics de Google', me && me.impr === 0 && me.clics === 0, me);
+const mt = A2.metricasDe(tema('ozempic nuevo')); t('métricas de un tema emergente: de todas sus consultas de Google', mt && mt.impr === 300 && mt.clics === 4, mt);
+const mcat = A2.metricasDe(tema('cinta de glucosa')); t('métricas de catálogo: sin resultado y búsquedas por semana (del sitio)', mcat && Math.abs(mcat.sr - 22.5) < 1e-9 && Math.abs(mcat.busq - 25) < 1e-9, mcat);
+// después: el tema ya no es oportunidad pero sus métricas siguen disponibles; un producto sin negados mide 0
+const Pos = O.analizar({ seo: null, prod, ga4: null, neg: [], busq: busq.map(b => b.t === 'Cinta de glucosa' ? { ...b, sr: 4, pct: 4, tipo: 'promover' } : b), semanas: 4 });
+t('después de resolverse, el tema ya no es oportunidad y su métrica baja', !Pos.filas.find(x => x.sku === 'tema:' + O.llaveTermino('cinta de glucosa')) && Math.abs(Pos.metricaDe('opo:catalogo:tema:' + O.llaveTermino('cinta de glucosa')).sr - 1) < 1e-9);
+t('un producto que ya no se niega mide 0 piezas y 0 pesos', (() => { const m = Pos.metricaDe('opo:abasto:ABA'); return m && m.pz === 0 && m.mo === 0; })());
+t('una referencia desconocida o mal escrita no mide nada', A2.metricaDe('opo:abasto:NO-EXISTE') === null && A2.metricaDe('gente:x') === null && A2.metricaDe('') === null);
+t('cada tipo declara qué mide, con el principal primero y la dirección de mejora', O.ORDEN.every(x => O.DEFS[x] && O.DEFS[x].length >= 2 && O.DEFS[x].every(d => ['alto', 'bajo'].includes(d.mejor))) && O.DEFS.abasto[0].mejor === 'bajo' && O.DEFS.capitalizar[0].k === 'perd');
 console.log(`${ok} bien, ${mal} fallas`); process.exit(mal ? 1 : 0);

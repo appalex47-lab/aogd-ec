@@ -25,6 +25,23 @@ const { chromium } = require('playwright');
     fijarFiltroOpo('resp', 'Comercial'); o.resp = /Lo ven y no compran/.test(document.getElementById('panel-oportunidades').innerText); fijarFiltroOpo('resp', 'todos');
     // acción prellenada
     accionOportunidad(0); o.accion = /Interés sin compra: Lo ven y no compran/.test(document.getElementById('acc-titulo').value) && Number(document.getElementById('acc-impacto').value) > 0 && /Revisar ficha/.test(document.getElementById('acc-detalle').value);
+    // seguimiento: registrar desde el mapa guarda la foto, no se duplica, mide antes y después y aprende
+    S.acciones = []; S.vista = 'oportunidades'; renderOportunidades();
+    const iInt = S._opoLista.findIndex(x => x.sku === 'INT'); accionOportunidad(iInt);
+    o.refPrellenada = !!window.accRefPendiente && window.accRefPendiente.ref === 'opo:interes:INT' && Math.abs(window.accRefPendiente.base.conv - 0.005) < 1e-9 && window.accRefPendiente.base.vis === 1000;
+    guardarAccion({ preventDefault() {} }); const acc = S.acciones[0];
+    o.guardaRef = acc && acc.ref === 'opo:interes:INT' && acc.base && acc.base._corte === '2026-12-25' && Math.abs(acc.base.conv - 0.005) < 1e-9;
+    renderOportunidades(); const tr = document.getElementById('panel-oportunidades').innerText;
+    o.panelSeg = /Seguimiento de las acciones del mapa/.test(tr) && /Conversión de la ficha: 0\.5 % → 0\.5 %/.test(tr) && /Ver acción/.test(tr) && /Aún es pronto/.test(tr);
+    const nAntes = S.acciones.length; accionOportunidad(S._opoLista.findIndex(x => x.sku === 'INT')); o.noDuplica = S.acciones.length === nAntes && document.getElementById('acc-id').value === acc.id; cerrarAccion();
+    // mejora: sube la conversión; ya no es oportunidad; con 40 días cuenta para el aprendizaje
+    S.ga4Win.find(x => x.sku === 'INT').compAct = 50; acc.creada = addDias(hoyISO(), -40); renderOportunidades(); const t3 = document.getElementById('panel-oportunidades').innerText;
+    o.despues = /Conversión de la ficha: 0\.5 % → 5\.0 %/.test(t3) && /mejora/.test(t3) && /Ya no aparece como oportunidad/.test(t3) && /Interés sin compra: 1 de 1 mejoraron/.test(t3) && /Resultado: mejora/.test(t3);
+    // empeora: baja la conversión y sigue como oportunidad
+    S.ga4Win.find(x => x.sku === 'INT').compAct = 2; renderOportunidades(); const t4 = document.getElementById('panel-oportunidades').innerText; o.empeora = /empeora/.test(t4) && /Sigue como oportunidad/.test(t4) && /0 de 1 mejoraron/.test(t4);
+    // una acción completada permite registrar otra para el mismo producto
+    acc.estatus = 'Completada'; S.ga4Win.find(x => x.sku === 'INT').compAct = 5; renderOportunidades(); accionOportunidad(S._opoLista.findIndex(x => x.sku === 'INT')); o.nueva = document.getElementById('acc-id').value === '' && !!window.accRefPendiente; cerrarAccion();
+    S.acciones = [];
     // búsquedas del sitio: variantes de escritura juntas y catálogo faltante en el mapa
     S.busq = [{ fecha: '2026-12-20', termino: 'Cinta glucosa 0,5', veces: 60, sin_resultado: 60, canal: 'Web' }, { fecha: '2026-12-21', termino: 'cinta glucosa 0.5', veces: 40, sin_resultado: 40, canal: 'Web' }, { fecha: '2026-12-22', termino: 'cinta  GLUCOSA 0,5', veces: 10, sin_resultado: 10, canal: 'Web' }, { fecha: '2026-12-22', termino: 'mounjaro', veces: 30, sin_resultado: 0, canal: 'Web' }];
     const AB = analisisBusquedas(); const cg = AB.filas.find(x => x.sr === 110);
