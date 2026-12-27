@@ -32,4 +32,24 @@ t('la posición lleva la posición 1 arriba (eje invertido): el primer valor del
 t('el tramo de posición suma 100 % por mes (las barras llenan el alto)', /posición 4–10/.test(G.tramos) && /100 %/.test(G.tramos));
 t('el texto de ayuda de cada mes trae el nombre del mes', /diciembre 2026: /.test(G.ctr) && /enero 2026: /.test(G.ctr));
 t('los datos de ejemplo cuadran con el formato del Worker', (() => { const D = E.preparar(E.demo()), r = E.resumen(D); return D.meses.length === 24 && r && r.y && r.pagina1 > 0 && r.pagina1 <= 1 && D.meses.every(x => x.tramos.t1.impr + x.tramos.t2.impr + x.tramos.t3.impr + x.tramos.t4.impr <= x.impr * 1.02); })());
+// Export mensual: el último mes es incompleto mientras hoy esté antes de su último día
+const mm = (mes, c, i, pos, cons, t1) => fila(mes, c, i, pos, { consultas: cons, i_t1: Math.round(i * t1), i_t2: i - Math.round(i * t1), c_t2: c, c_t1: 0 });
+const real = [mm('2026-01', 91901, 8840979, 7.0, 48626, 0.19), mm('2026-02', 72319, 5999561, 7.0, 42938, 0.22), mm('2026-09', 86151, 8013492, 6.8, 50306, 0.18), mm('2026-10', 81848, 8444541, 6.9, 51430, 0.18), mm('2026-11', 68235, 6254492, 6.5, 45030, 0.23), mm('2026-12', 44046, 4298425, 6.2, 37908, 0.28)];
+const PH = E.preparar({ meses: real, hasta: '2026-12-01', marca: [] }, { hoy: '2026-12-27' });
+t('mensual: diciembre queda incompleto si hoy es 27/12 y noviembre completo', PH.meses.find(x => x.mes === '2026-12').parcial === true && PH.meses.find(x => x.mes === '2026-11').parcial === false && PH.parcial === true, PH.meses.map(x => x.parcial));
+t('mensual: sin «hoy» o ya pasado el mes, nada es incompleto', E.preparar({ meses: real, marca: [] }).parcial === false && E.preparar({ meses: real, marca: [] }, { hoy: '2027-01-03' }).parcial === false);
+t('las cifras grandes toman el último mes completo, no el incompleto', E.resumen(PH).mes === '2026-11');
+const Lc = E.lectura(PH, { hoy: '2026-12-27', umbral: 15, ya: 12, abasto: 3 }), sec = n => (Lc.secciones.find(x => x[0] === n) || [0, []])[1];
+t('atención: la caída de noviembre con sus cifras exactas', /Noviembre cayó contra octubre: clics −17 % \(81,848 → 68,235\), impresiones −26 %, consultas con impresiones −12 %/.test(sec('Atención')[0] || ''), sec('Atención'));
+t('atención: dice que la posición no empeoró (menos volumen, no peor ranking)', /La posición no empeoró \(6\.9 → 6\.5\)/.test(sec('Atención')[0]) && /no peor ranking/.test(sec('Atención')[0]));
+t('va bien: posición y parte de impresiones en 1–3', sec('Va bien').some(x => /Posición 7\.0 \(ene\) → 6\.5 \(nov\)/.test(x)) && sec('Va bien').some(x => /posiciones 1–3: 19 % → 23 %/.test(x)), sec('Va bien'));
+t('no se puede saber: mes incompleto, sin año anterior, sin marca', sec('No se puede saber').length === 2 && /Diciembre está incompleto \(hoy es 27\/12\)/.test(sec('No se puede saber')[0]), sec('No se puede saber'));
+t('qué mirar primero usa los conteos de la tabla', sec('Qué mirar primero').length === 2 && /12 consultas/.test(sec('Qué mirar primero')[0]) && /3 consultas/.test(sec('Qué mirar primero')[1]));
+t('plural correcto con una sola consulta', (() => { const l = E.lectura(PH, { umbral: 15, ya: 1, abasto: 1 }); const h = l.secciones.find(z => z[0] === 'Qué mirar primero')[1]; return /1 consulta pierde/.test(h[0]) && /1 consulta con demanda/.test(h[1]); })());
+t('máximo 2 renglones por tema y estado de atención', Lc.secciones.every(x => x[1].length <= 2) && Lc.estado === 'atencion');
+t('el texto para copiar trae título, cabecera y secciones', /^Cómo estamos en SEO\n\n/.test(Lc.texto) && /Atención:\n- Noviembre cayó/.test(Lc.texto) && /último mes completo: noviembre 2026: 68,235 clics/.test(Lc.cab + Lc.texto));
+const sano = E.lectura(E.preparar({ meses: [mm('2026-09', 80000, 8e6, 7, 5e4, 0.2), mm('2026-10', 90000, 8.5e6, 6.8, 5e4, 0.2), mm('2026-11', 108000, 9e6, 6.5, 5e4, 0.25)], marca: ['x'] }, { hoy: '2026-12-20' }), { umbral: 15 });
+t('sin caída: estado «bien» y la subida de clics en «Va bien»', sano.estado === 'bien' && !sano.secciones.some(x => x[0] === 'Atención') && /Clics \+20 %/.test(JSON.stringify(sano.secciones)), sano.secciones);
+t('con menos de 2 meses completos no hay lectura', E.lectura(E.preparar({ meses: [mm('2026-11', 1, 10, 5, 3, 0.1)], marca: [] }), {}) === null && E.lectura(E.preparar(null), {}) === null);
+t('la posición que empeora se avisa aunque no caigan los clics', (() => { const l = E.lectura(E.preparar({ meses: [mm('2026-10', 100, 1000, 6, 10, 0.1), mm('2026-11', 100, 1000, 7, 10, 0.1)], marca: [] }), {}); return l && /La posición empeoró en noviembre: 6\.0 → 7\.0/.test(l.secciones[0][1][0]); })());
 console.log(`${ok} bien, ${mal} fallas`); process.exit(mal ? 1 : 0);

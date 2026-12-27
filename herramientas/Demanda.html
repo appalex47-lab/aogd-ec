@@ -12,11 +12,11 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612272243"></script>
-    <script src="demanda-clientes.js?v=202612272243"></script>
-    <script src="demanda-oportunidades.js?v=202612272243"></script>
-    <script src="demanda-seo.js?v=202612272243"></script>
-    <script src="demanda-seo-evolucion.js?v=202612272243"></script>
+    <script src="demanda-turso.js?v=202612272301"></script>
+    <script src="demanda-clientes.js?v=202612272301"></script>
+    <script src="demanda-oportunidades.js?v=202612272301"></script>
+    <script src="demanda-seo.js?v=202612272301"></script>
+    <script src="demanda-seo-evolucion.js?v=202612272301"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -444,11 +444,15 @@ async function cargarSEOEvo(forzar) {
     S.seoEvo = d && Array.isArray(d.meses) ? { estado: 'ok', key, datos: d } : { estado: 'error', key };
     if (S.vista === 'seo') renderSEO();
 }
+function copiarLecturaSEO() {
+    const L = S._seoLectura; if (!L) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(L.texto).then(() => toast('Resumen copiado.'), () => toast('No se pudo copiar. Selecciona el texto y cópialo.')); else toast('Tu navegador no permite copiar desde aquí.');
+}
 function bloqueEvolucionSEO() {
     const V = S.seoEvo, tarjeta = t => `<div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">${t}</div>`, EV = DemandaSEOEvo;
     if (!V || V.estado === 'cargando') return tarjeta('Cargando la evolución del año…');
     if (V.estado === 'error') return tarjeta('<b>No se pudo leer la evolución del año.</b> Lo demás del tablero no se afecta. <button type="button" onclick="cargarSEOEvo(true)" class="font-bold text-blue-700 underline">Reintentar</button>');
-    const P = EV.preparar(V.datos); if (!P.hayDatos) return '';
+    const hoy = new Date().toISOString().slice(0, 10), P = EV.preparar(V.datos, { hoy }); if (!P.hayDatos) return '';
     const S12 = EV.ultimos(P, 12), R = EV.resumen(P), falt = S12.filter(x => x.faltante).map(x => EV.etq(x.mes, true)), parc = S12.find(x => x.parcial);
     const sinYa = !R || !R.y, pcR = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + ' %', ppR = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp';
     const ps = v => v === null ? '—' : v < 0 ? `mejoró ${Math.abs(v).toFixed(1)}` : v > 0 ? `bajó ${v.toFixed(1)}` : 'igual';
@@ -468,10 +472,13 @@ function bloqueEvolucionSEO() {
     const marcaCard = `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><h4 class="text-sm font-extrabold text-slate-900">Clics: marca y no marca</h4><p class="text-xs text-slate-600 mt-0.5">${marcaTxt}</p>${hayMarca ? EV.graficaMarca(S12) + leyenda([['No marca', EV.COL.noMarca], ['Marca', EV.COL.marca]]) : ''}</div>`;
     const tramosTxt = R ? `En ${EV.etqL(R.mes)}, <b>${EV.pct(R.pagina1, 0)}</b> de las impresiones salieron en la primera página (posiciones 1–10)${R.pagina1Ya !== null ? `; hace un año, ${EV.pct(R.pagina1Ya, 0)}` : ''}. ${R.pagina1Ya !== null ? (R.pagina1 > R.pagina1Ya + 0.01 ? 'Subes hacia la primera página.' : R.pagina1 < R.pagina1Ya - 0.01 ? 'Pierdes terreno en la primera página.' : 'Se mantiene.') : ''}` : '';
     const tramosCard = `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><h4 class="text-sm font-extrabold text-slate-900">Impresiones por tramo de posición</h4><p class="text-xs text-slate-600 mt-0.5">${tramosTxt} Cada consulta cuenta en el tramo de su posición promedio del mes.</p>${EV.graficaTramos(S12)}${leyenda(EV.TRAMOS.map(([k, n], j) => ['posición ' + n, EV.COL.tramos[j]]))}</div>`;
+    let cuenta = {}; try { cuenta = DemandaSEO.analizar(S.seo.datos, seoCfg(), seoExtras()).cuenta || {}; } catch (e) { cuenta = {}; }
+    const L = EV.lectura(P, { hoy, umbral: seoCfg().alertaClics, ya: cuenta.ya || 0, abasto: cuenta.abasto || 0 }); S._seoLectura = L;
+    const ET = { 'Atención': 'text-rose-700', 'Va bien': 'text-emerald-700' }, lectura = L ? `<div class="rounded-2xl border ${L.estado === 'atencion' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'} p-4 mb-3"><div class="flex items-start justify-between gap-3"><div><h3 class="text-sm font-extrabold text-slate-900">Cómo estamos</h3><p class="text-xs text-slate-700 mt-0.5">${esc(L.cab)}</p></div><button type="button" onclick="copiarLecturaSEO()" class="shrink-0 text-xs font-bold text-blue-700 underline">Copiar</button></div>${L.secciones.map(([tit, li]) => `<div class="mt-2"><div class="text-xs font-extrabold ${ET[tit] || 'text-slate-700'}">${tit}</div><ul class="text-sm text-slate-800 list-disc pl-5">${li.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
     const avisos = [parc ? `El mes en curso (${EV.etqL(parc.mes)}) está incompleto: se dibuja más claro y no entra en las comparaciones ni en los números grandes.` : '', falt.length ? `No hay datos cargados de ${falt.join(', ')}: se ven como hueco, no como cero.` : '', sinYa ? 'Todavía no hay un año anterior para comparar: al cargar el historial de Search Console, la línea punteada aparece sola.' : ''].filter(Boolean);
     const filas = S12.map(x => x.faltante ? `<tr class="border-t border-slate-100 text-slate-400"><td class="px-3 py-1.5">${EV.etqL(x.mes)}</td><td class="px-2 py-1.5 text-right" colspan="6">sin datos cargados</td></tr>` : `<tr class="border-t border-slate-100"><td class="px-3 py-1.5">${EV.etqL(x.mes)}${x.parcial ? ' <span class="text-amber-700">(incompleto)</span>' : ''}</td><td class="px-2 py-1.5 text-right">${fmtN(x.clics)}</td><td class="px-2 py-1.5 text-right">${fmtN(x.impr)}</td><td class="px-2 py-1.5 text-right">${EV.pct(x.ctr, 2)}</td><td class="px-2 py-1.5 text-right">${EV.pos(x.pos)}</td><td class="px-2 py-1.5 text-right">${hayMarca && x.hayMarca ? EV.pct(x.clicsMarca / x.clics, 0) : '—'}</td><td class="px-2 py-1.5 text-right">${x.impr > 0 ? EV.pct((x.tramos.t1.impr + x.tramos.t2.impr) / x.impr, 0) : '—'}</td></tr>`).join('');
     const tabla = `<details class="mt-3"><summary class="text-xs font-bold text-blue-700 cursor-pointer">Ver como tabla</summary><div class="overflow-x-auto mt-2"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-1.5">Mes</th><th class="px-2 py-1.5 text-right">Clics</th><th class="px-2 py-1.5 text-right">Impresiones</th><th class="px-2 py-1.5 text-right">CTR</th><th class="px-2 py-1.5 text-right">Posición</th><th class="px-2 py-1.5 text-right">Clics de marca</th><th class="px-2 py-1.5 text-right">Impr. en 1–10</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
-    return `<details open class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"><summary class="cursor-pointer"><span class="text-sm font-extrabold text-slate-900">Evolución del año</span> <span class="text-xs text-slate-500">· ${EV.etqL(S12[0].mes)} a ${EV.etqL(S12[S12.length - 1].mes)}${R ? ' · cifras grandes: ' + EV.etqL(R.mes) : ''}</span></summary>
+    return `${lectura}<details open class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"><summary class="cursor-pointer"><span class="text-sm font-extrabold text-slate-900">Evolución del año</span> <span class="text-xs text-slate-500">· ${EV.etqL(S12[0].mes)} a ${EV.etqL(S12[S12.length - 1].mes)}${R ? ' · cifras grandes: ' + EV.etqL(R.mes) : ''}</span></summary>
         ${avisos.length ? `<div class="mt-2 space-y-1 text-xs text-slate-600">${avisos.map(a => `<p>${a}</p>`).join('')}</div>` : ''}<div class="mt-3">${ley12}</div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-2">${g}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">${marcaCard}${tramosCard}</div>${tabla}</details>`;
 }
