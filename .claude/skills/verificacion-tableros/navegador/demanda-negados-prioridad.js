@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
     const o = {}; entrarDemo(); S.corte = S.corte || hoyISO(); S.ventasSem = {}; S.prod = [];
-    semAb().pzMin = 10; semAb().moMin = 1e9;   // estos casos prueban un mínimo de 10 piezas y sin la vía del dinero; el valor por omisión (1) se prueba al final
+    semAb().pzAuto = false; semAb().pzMin = 10; semAb().moMin = 1e9;   // estos casos prueban un mínimo de 10 piezas y sin la vía del dinero; el valor por omisión (1) se prueba al final
     // un renglón por semana (las últimas), en la misma sucursal; piezas = pz
     const prod = (sku, semanas, pz, suc) => { for (let w = SEMANAS - semanas; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc || 'Centro', piezas: pz, veces: 1, monto: pz * 100, sustancia: '' }); };
     S.neg = [];
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     o.fijaMinimo = semAb().pzMin === 5 && serieNegados().filter(x => x.pri === 'a').length >= 2 && !/Hoy ningún producto llega/.test(document.getElementById('panel-negados').innerText) && document.getElementById('pzmin-neg').value === '5';
     semAb().pzMin = 10; fijarPzMin(10); o.vuelve = semAb().pzMin === 10;
     // Regla por omisión (1 pz/sem): lo que dice «Qué hacer» y la prioridad coinciden, y el mínimo de 10 guardado antes se migra una sola vez
-    S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 10 }; o.migra = semAb().pzMin === 1 && semAb().v === 2; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 3, v: 2 }; o.respeta = semAb().pzMin === 3; S.config.abasto = {}; o.defecto = semAb().pzMin === 1; semAb().moMin = 1e9;
+    S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 10 }; o.migra = semAb().pzMin === 1 && semAb().v === 2; S.config.abasto = { semMin: 6, semAlta: 8, pzMin: 3, v: 2 }; o.respeta = semAb().pzMin === 3; S.config.abasto = {}; o.defecto = semAb().pzMin === 1 && semAb().pzAuto === true && semAb().cap === null; semAb().pzAuto = false; semAb().moMin = 1e9;
     S.neg = []; prod('LENZ', 10, 2, 'Sur'); prod('DISP', 7, 1, 'A'); for (let w = SEMANAS - 6; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: 'FINO', producto: 'P FINO', categoria: 'C', sucursal: 'S' + w, piezas: 30, veces: 1, monto: 100, sustancia: '' });   // se repite 6 semanas, pero cada sucursal solo 1
     prod('RARO', 3, 40, 'Z');
     const L3 = serieNegados(), q = s => L3.find(x => x.sku === s);
@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
     o.accionesSinAlertas = /Compromisos de Demanda/.test(ta) && /«Alertas tempranas»/.test(ta) && !document.querySelector('#panel-acciones [data-alerta], #panel-acciones .tarjeta-alerta') && /Nueva acción/.test(ta);
     o.nombreTab = [...document.querySelectorAll('#tabs-vista button')].map(x => x.textContent.trim()).includes('Acciones') && ![...document.querySelectorAll('#tabs-vista button')].some(x => /Alertas y acciones/.test(x.textContent));
     // Metodología: persistencia + magnitud + tendencia (negados, vistas de GA4 y unidades vendidas), con cuatro estados
-    semAb().pzMin = 1; semAb().moMin = null; S.neg = []; S.ga4 = {}; S.ventasSem = {};
+    semAb().pzAuto = false; semAb().pzMin = 1; semAb().moMin = null; S.neg = []; S.ga4 = {}; S.ventasSem = {};
     const raw = (sku, w, pz, suc, monto) => S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc, piezas: pz, veces: 1, monto, sustancia: '' });
     for (let w = SEMANAS - 10; w < SEMANAS; w++) raw('PEDIR', w, 2, 'Sur', 200);
     for (let w = 0; w < 8; w++) raw('RECUP', w, 5, 'Sur', 500);
@@ -86,6 +86,33 @@ const { chromium } = require('playwright');
     o.skuAA = skuBase('7501050615617AA') === '7501050615617' && skuBase('7501050615617') === '7501050615617' && skuBase('7501048690046AB') === '7501048690046' && skuBase('7501048690046AC') === '7501048690046AC' && skuBase('ABCAA') === 'ABCAA' && skuBase(null) === '';
     S.ga4Cob = { hasta: addDias(S.corte, -14) }; S.ga4 = { Z: { vis: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0], car: [] } }; S.neg = []; for (let w = SEMANAS - 3; w < SEMANAS; w++) raw('Z', w, 5, 'Sur', 500); const z = serieNegados().find(x => x.sku === 'Z');
     o.ga4Incompleto = z.visTend === 'estable'; S.ga4Cob = null; const z2 = serieNegados().find(x => x.sku === 'Z'); o.ga4Incompleto = o.ga4Incompleto && z2.visTend === 'baja';   // con la cobertura, las semanas sin GA4 no cuentan como cero vistas
+    // Autocalibración: mínimo automático (mediana), manual que se respeta, tope de capacidad y prueba con el historial
+    semAb().pzAuto = true; semAb().cap = null; semAb().moMin = 1e12; S.neg = []; S.ga4 = {}; S.ventasSem = {};
+    const rawA = (sku, w, pz, suc, monto) => S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku, producto: 'Prod ' + sku, categoria: 'Cat', sucursal: suc, piezas: pz, veces: 1, monto, sustancia: '' });
+    [['A1', 1], ['A2', 2], ['A3', 4], ['A4', 6], ['A5', 9]].forEach(([k, pz], i) => { for (let w = SEMANAS - 8; w < SEMANAS; w++) rawA(k, w, pz, 'Sur', pz * 100 * (i + 1)); });
+    let La = serieNegados(); o.autoMediana = S._pzEf.auto && S._pzEf.v === 4 && S._pzEf.n === 5 && pzMinEf() === 4 && La.find(x => x.sku === 'A3').pri === 'a' && La.find(x => x.sku === 'A2').pri === 'b' && La.find(x => x.sku === 'A4').pri === 'a';
+    semAb().pzAuto = false; semAb().pzMin = 2; La = serieNegados(); o.manualGana = !S._pzEf.auto && pzMinEf() === 2 && La.find(x => x.sku === 'A2').pri === 'a' && La.find(x => x.sku === 'A1').pri === 'b';
+    fijarPzMin(''); o.vaciaVuelveAuto = semAb().pzAuto === true; volverPzAuto(); serieNegados();
+    S.neg = S.neg.filter(x => x.sku !== 'A5' && x.sku !== 'A4'); semAb().pzAuto = true; serieNegados(); o.pocaBase = S._pzEf.poca && S._pzEf.v === 1 && pzMinEf() === 1;
+    // tope de capacidad: por dinero por cubrir, los solicitados ocupan lugar y no se mueven
+    S.neg = []; [['C1', 9], ['C2', 8], ['C3', 7], ['C4', 6], ['C5', 5]].forEach(([k, pz], i) => { for (let w = SEMANAS - 8; w < SEMANAS; w++) rawA(k, w, pz, 'Sur', pz * 100 * (6 - i)); });
+    semAb().pzAuto = false; semAb().pzMin = 1; semAb().cap = null; let Lc = serieNegados(); o.sinTope = Lc.filter(x => x.pri === 'a').length === 5 && !Lc.some(x => x.enCola);
+    semAb().cap = 2; Lc = serieNegados(); const pedC = Lc.filter(x => x.pri === 'a').map(x => x.sku).sort(), colaC = Lc.filter(x => x.enCola).sort((a, b) => a.colaLugar - b.colaLugar).map(x => x.sku);
+    o.topeDinero = pedC.join() === 'C1,C2' && colaC.join() === 'C3,C4,C5' && Lc.find(x => x.sku === 'C3').pri === 'm' && Lc.find(x => x.sku === 'C3').estado === 'repartido' && S._cupo.cap === 2 && S._cupo.cumplen === 5 && S._cupo.cola === 3;
+    const dg = diagnosticoNeg(Lc.find(x => x.sku === 'C3')); o.textoCola = dg.tipo === 'cola' && /en cola/i.test(dg.que) && /lugar 1/.test(dg.que) && /libere un lugar/.test(dg.hacer);
+    // un producto ya solicitado conserva su lugar aunque tenga menos dinero y ocupa uno; los nuevos solo ocupan el resto
+    pedidosCfg()['C5|Sur'] = { e: 'solicitado', f: hoyISO() }; Lc = serieNegados(); o.solicitadoConserva = (q => q('C5').pri === 'a' && q('C1').pri === 'a' && q('C2').enCola === true && q('C3').enCola === true && S._cupo.solic === 1 && S._cupo.nuevos === 1)(k => Lc.find(x => x.sku === k));
+    pedidosCfg()['C5|Sur'] = { e: 'cubierto', f: hoyISO() }; Lc = serieNegados(); o.cubiertoNoOcupa = Lc.find(x => x.sku === 'C5').pri === 'a' && Lc.filter(x => x.pri === 'a').length === 3 && S._cupo.solic === 0;
+    delete pedidosCfg()['C5|Sur'];
+    // pantalla: campos, etiqueta automático/manual y el texto de la cola
+    S.vista = 'negados'; S.negVista = 'producto'; semAb().pzAuto = true; semAb().cap = 2; renderTodo(); const tc = document.getElementById('panel-negados').innerText;
+    o.pantallaAuto = !!document.getElementById('cap-neg') && document.getElementById('cap-neg').value === '2' && /Automático/.test(tc) && /Capacidad de Abasto/.test(tc) && /Hoy cumplen 3: 0 ya solicitados, entran 2 nuevos y 1 queda en cola/.test(tc) && /en cola por capacidad/.test(tc);
+    fijarPzMin(3); o.pantallaManual = /Manual/.test(document.getElementById('panel-negados').innerText) && /Volver a automático/.test(document.getElementById('panel-negados').innerText) && semAb().pzAuto === false;
+    fijarCapNeg(''); o.capVacio = semAb().cap === null; fijarCapNeg(0); o.capInvalido = semAb().cap === null; fijarCapNeg(4); o.capFija = semAb().cap === 4; semAb().cap = null; semAb().pzAuto = true;
+    // prueba con el historial: con 16 semanas de negados constantes, los «Pedir» de cortes pasados siguieron negándose
+    S.neg = []; for (let w = -4; w < SEMANAS; w++) for (const k of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9']) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: k, producto: 'P ' + k, categoria: 'C', sucursal: 'Sur', piezas: 5, veces: 1, monto: 500, sustancia: '' });
+    semAb().pzAuto = false; semAb().pzMin = 1; const corteAntes = S.corte, ev = evidenciaNeg(); o.evidencia = ev.cortes === 4 && ev.n === 36 && ev.ok === 36 && S.corte === corteAntes;
+    S.neg = S.neg.slice(0, 20); o.evidenciaPoca = evidenciaNeg().n < 8; semAb().pzAuto = true; semAb().cap = null; semAb().pzMin = 1; semAb().moMin = null; S.neg = [];
     S.neg = []; S.ga4 = {}; S.ventasSem = {};
     return o;
   });
