@@ -415,7 +415,12 @@ Prueba: `navegador/comercial-unidades-precio.js`.
   - **Capitalizar ya** (SEO / Contenido): consultas «Optimizar ya» con cruce confiable (no «amplia», no producto en «avisar»). Clics perdidos por semana repartidos entre sus productos × conversión de la ficha (compras ÷ vistas de GA4) × ticket (venta ÷ unidades). **Estimado.**
   - **Interés sin compra** (Comercial): vistas ≥ 200 y conversión menor a la mitad de la mediana de productos con vistas suficientes (mínimo 20 productos de base). Pesos = vistas × (mediana − conversión) × ticket ÷ semanas. **Proyectado.**
 - Si falta una fuente se calcula con las demás y se avisa cuál falta; sin ticket o conversión no se inventan pesos («sin estimar»).
-- Pendiente (partes 2 y 3): demanda emergente, catálogo faltante, estrella sin visibilidad y medir antes y después de cada acción.
+- **Parte 2:** tres tipos más, ahora seis, con precedencia Abasto, Capitalizar, Emergente, Catálogo, Interés, Estrella:
+  - **Demanda emergente** (SEO / Contenido, proyectado): consultas «emergente» de Search Console con producto en catálogo pero sin página que las cubra, con al menos 50 impresiones por semana. Pesos = impresiones × CTR de primera página (posiciones 5–10 de la curva propia) × conversión típica × ticket típico.
+  - **Catálogo faltante** (Comercial, proyectado): búsquedas del sitio de tipo «catálogo» (≥ 5 sin resultado por semana) y consultas de Google sin producto que coincida (≥ 50 impresiones por semana, sin marca ni «Defender»); si el mismo tema viene de las dos fuentes es una sola fila. Pesos suponiendo que convertiría como una ficha típica.
+  - **Estrella sin visibilidad** (SEO / Contenido, proyectado): producto en el cuartil alto de venta (mínimo 5 unidades, base de 20 productos) con menos de un cuarto de las impresiones de Google de un producto típico con venta. Puede ser también que sus consultas no coincidan con su nombre.
+  - **Variantes de escritura:** «Wegovy 0,25» y «wegovy 0.25» (acentos, mayúsculas, coma o punto decimal, orden de palabras) cuentan como un solo término, en el mapa y en la pestaña Búsquedas.
+- Pendiente (parte 3): medir el antes y el después de cada acción registrada desde el mapa.
 
 ## 5. Indicadores y fórmulas revisadas
 
