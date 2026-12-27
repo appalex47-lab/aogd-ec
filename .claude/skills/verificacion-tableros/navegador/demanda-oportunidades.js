@@ -25,8 +25,16 @@ const { chromium } = require('playwright');
     fijarFiltroOpo('resp', 'Comercial'); o.resp = /Lo ven y no compran/.test(document.getElementById('panel-oportunidades').innerText); fijarFiltroOpo('resp', 'todos');
     // acción prellenada
     accionOportunidad(0); o.accion = /Interés sin compra: Lo ven y no compran/.test(document.getElementById('acc-titulo').value) && Number(document.getElementById('acc-impacto').value) > 0 && /Revisar ficha/.test(document.getElementById('acc-detalle').value);
+    // búsquedas del sitio: variantes de escritura juntas y catálogo faltante en el mapa
+    S.busq = [{ fecha: '2026-12-20', termino: 'Cinta glucosa 0,5', veces: 60, sin_resultado: 60, canal: 'Web' }, { fecha: '2026-12-21', termino: 'cinta glucosa 0.5', veces: 40, sin_resultado: 40, canal: 'Web' }, { fecha: '2026-12-22', termino: 'cinta  GLUCOSA 0,5', veces: 10, sin_resultado: 10, canal: 'Web' }, { fecha: '2026-12-22', termino: 'mounjaro', veces: 30, sin_resultado: 0, canal: 'Web' }];
+    const AB = analisisBusquedas(); const cg = AB.filas.find(x => x.sr === 110);
+    o.variantes = AB.filas.length === 2 && cg && cg.v === 110 && cg.nVar === 3 && cg.t === 'Cinta glucosa 0,5' && AB.filas.some(x => x.t === 'mounjaro');
+    S.vista = 'oportunidades'; renderOportunidades(); const t2 = document.getElementById('panel-oportunidades').innerText;
+    o.catalogo = /Catálogo faltante/.test(t2) && /Cinta glucosa 0,5/.test(t2) && /Tema \(sin producto\)/.test(t2) && /3 variantes de escritura/.test(t2);
+    o.catalogoAccion = (() => { const i = S._opoLista.findIndex(x => x.tipo === 'catalogo'); accionOportunidad(i); return /Catálogo faltante: Cinta glucosa/.test(document.getElementById('acc-titulo').value) && document.getElementById('acc-metrica').value === 'Búsquedas sin resultado por semana'; })();
+    o.tarjetas6 = ['Demanda emergente', 'Catálogo faltante', 'Estrella sin visibilidad'].every(x => new RegExp(x).test(t2));
     // sin datos
-    S.prod = null; S.ga4Win = null; S.vista = 'oportunidades'; renderOportunidades(); o.vacio = /Todavía no hay oportunidades|Armando el mapa/.test(document.getElementById('panel-oportunidades').innerText);
+    S.prod = null; S.ga4Win = null; S.busq = []; S.vista = 'oportunidades'; renderOportunidades(); o.vacio = /Todavía no hay oportunidades|Armando el mapa/.test(document.getElementById('panel-oportunidades').innerText);
     return o;
   });
   Object.entries(r).forEach(([k, v]) => ok(k, v === true, v));

@@ -30,7 +30,7 @@ t('resumen: un producto por tipo, con su base', A.resumen.abasto.n === 1 && A.re
 t('la lectura nombra los tres tipos y su base', /Abasto/.test(A.lectura) && /real/.test(A.lectura) && /estimado/.test(A.lectura) && /proyectado/.test(A.lectura), A.lectura);
 t('responsables por tipo', f('ABA').resp === 'Abasto' && f('SEO').resp === 'SEO / Contenido' && f('INT').resp === 'Comercial');
 // sin fuentes: se degrada sin error
-const B = O.analizar({ seo: null, prod: null, ga4: null, neg: null, semanas: 4 }); t('sin ninguna fuente no hay filas ni error y dice qué falta', !B.hayDatos && B.faltan.length === 4 && B.lectura === '');
+const B = O.analizar({ seo: null, prod: null, ga4: null, neg: null, semanas: 4 }); t('sin ninguna fuente no hay filas ni error y dice qué falta', !B.hayDatos && B.faltan.length === 5 && B.lectura === '');
 const C = O.analizar({ seo: null, prod, ga4: null, neg, semanas: 4 }); t('sin GA4 ni SEO solo queda Abasto, con pesos reales', C.filas.length === 1 && C.filas[0].tipo === 'abasto' && C.faltan.includes('ga4') && C.faltan.includes('seo'), C.filas.map(x => x.sku));
 // sin ticket no se inventan pesos
 const D = O.analizar({ seo, prod: prod.map(p => p.sku === 'SEO' ? { ...p, uAct: 0, vAct: 0 } : p), ga4, neg, semanas: 4 }); t('sin ticket no se inventan pesos: dinero nulo y se dice', f('SEO') && D.filas.find(x => x.sku === 'SEO').dinero === null && /sin conversión|Sin conversión/.test(D.filas.find(x => x.sku === 'SEO').por) && D.resumen.capitalizar.sinDinero === 1);
@@ -38,4 +38,38 @@ const D = O.analizar({ seo, prod: prod.map(p => p.sku === 'SEO' ? { ...p, uAct: 
 const E = O.analizar({ seo: null, prod: prod.slice(0, 10), ga4: ga4.slice(0, 10), neg: null, semanas: 4 }); t('con menos de 20 productos de base no se declara interés sin compra', E.baseConv === null && !E.hayDatos);
 // umbrales configurables
 const G = O.analizar({ seo, prod, ga4, neg, semanas: 4 }, { minPerdidos: 100 }); t('el mínimo de clics perdidos se respeta', !G.filas.find(x => x.sku === 'SEO'));
+// ---- Parte 2: demanda emergente, catálogo faltante, estrella sin visibilidad, variantes de escritura ----
+t('variantes de escritura: coma o punto decimal, acentos, mayúsculas y orden', O.llaveTermino('Wegovy 0,25') === O.llaveTermino('wegovy 0.25') && O.llaveTermino('Ácido  fólico') === O.llaveTermino('folico acido') && O.llaveTermino('wegovy 0.25') !== O.llaveTermino('wegovy 0.5') && O.llaveTermino('') === '');
+// 25 productos «normales» con venta y Google; más estrellas, temas y catálogo
+const P2 = [], G2 = [], seoF = [];
+for (let i = 0; i < 25; i++) { P2.push({ sku: 'N' + i, n: 'Normal ' + i, cat: 'X', uAct: 10, uPrev: 10, vAct: 1000 + i, vPrev: 1000 }); G2.push({ sku: 'N' + i, n: 'Normal ' + i, visAct: 400, visPrev: 400, compAct: 20 }); seoF.push({ consulta: 'consulta normal ' + i, grupo: 'no', cruce: 'ok', skus: ['N' + i], perdidos: 0, impr: 400, clics: 20 }); }
+P2.push({ sku: 'STAR', n: 'Estrella', cat: 'X', uAct: 80, uPrev: 80, vAct: 40000, vPrev: 40000 }); G2.push({ sku: 'STAR', visAct: 500, visPrev: 500, compAct: 25 });
+P2.push({ sku: 'STAR2', n: 'Estrella con Google', cat: 'X', uAct: 80, uPrev: 80, vAct: 41000, vPrev: 41000 }); G2.push({ sku: 'STAR2', visAct: 500, visPrev: 500, compAct: 25 }); seoF.push({ consulta: 'estrella con google', grupo: 'no', cruce: 'ok', skus: ['STAR2'], perdidos: 0, impr: 400, clics: 30 });
+seoF.push({ consulta: 'ozempic nuevo', grupo: 'emergente', cruce: 'ok', skus: ['N5'], nProds: 1, perdidos: 0, impr: 300, clics: 4, busqSitio: 40, por: 'Consulta nueva y está lejos (posición 30).' },
+  { consulta: 'poca demanda', grupo: 'emergente', cruce: 'ok', skus: ['N6'], impr: 10, clics: 0 },
+  { consulta: 'marca propia', grupo: 'emergente', cruce: 'ok', skus: ['N7'], impr: 900, clics: 0, marca: true },
+  { consulta: 'sin producto google', grupo: 'ya', cruce: 'sin', skus: [], impr: 200, clics: 3, busqSitio: 0 },
+  { consulta: 'defender sin producto', grupo: 'defender', cruce: 'sin', skus: [], impr: 800, clics: 90 });
+const curva = { esp: [null, null, null, null, null, 0.06, 0.05, 0.04, 0.03, 0.025, 0.02, null] };
+const seo2 = { hayDatos: true, conCruce: true, filas: seoF, curva, kpi: { act: { ctr: 0.04 } } };
+const busq = [{ t: 'Cinta de glucosa', v: 100, sr: 90, pct: 90, tipo: 'catalogo', nVar: 3 }, { t: 'poco', v: 8, sr: 8, pct: 100, tipo: 'catalogo', nVar: 1 }, { t: 'con resultado', v: 200, sr: 2, pct: 1, tipo: 'promover', nVar: 1 }, { t: 'sin producto google', v: 60, sr: 52, pct: 87, tipo: 'catalogo', nVar: 2 }];
+const A2 = O.analizar({ seo: seo2, prod: P2, ga4: G2, neg: null, busq, semanas: 4 });
+const g = s => A2.filas.find(x => x.sku === s), tema = k => A2.filas.find(x => x.sku === 'tema:' + O.llaveTermino(k));
+const base = 0.05, tick = 100;
+t('base y ticket típicos', Math.abs(A2.baseConv - 0.05) < 1e-9 && Math.abs(A2.ticketTip - 100) < 2 && Math.abs(A2.ctrRef - 0.035) < 1e-9, [A2.baseConv, A2.ticketTip, A2.ctrRef]);
+t('Demanda emergente: tema con Google y cruce, pesos proyectados a la primera página', tema('ozempic nuevo') && tema('ozempic nuevo').tipo === 'emergente' && Math.abs(tema('ozempic nuevo').dinero - 300 * 0.035 * base * A2.ticketTip) < 1e-6 && /También se busca en el sitio/.test(tema('ozempic nuevo').por), tema('ozempic nuevo'));
+t('emergente: poca demanda y consultas de marca no entran', !tema('poca demanda') && !tema('marca propia'));
+const cs = tema('sin producto google');
+t('Catálogo faltante: Google sin producto y búsqueda sin resultado del sitio se unen en una sola fila', cs && cs.tipo === 'catalogo' && cs.catSitio && cs.cruceSin && /sin resultado en el sitio/.test(cs.por) && /Google sin ningún producto/.test(cs.por), cs);
+t('catálogo: pesos = (sin resultado/sem + impresiones × CTR de primera página) × conversión típica × ticket', Math.abs(cs.dinero - (52 / 4 + 200 * 0.035) * 0.05 * A2.ticketTip) < 1e-6, [cs.dinero]);
+const cg = tema('cinta de glucosa'); t('catálogo del sitio con variantes: usa sr por semana y avisa las variantes', cg && cg.tipo === 'catalogo' && Math.abs(cg.busqSin - 22.5) < 1e-9 && /3 variantes/.test(cg.por));
+t('catálogo: por debajo de 5 búsquedas sin resultado por semana no entra; con resultado tampoco', !tema('poco') && !tema('con resultado'));
+t('catálogo: consultas de «Defender» sin producto no entran', !tema('defender sin producto'));
+t('Estrella sin visibilidad: vende en el cuartil alto y Google casi no la muestra', g('STAR') && g('STAR').tipo === 'estrella' && g('STAR').dinero !== null && /impresiones por semana/.test(g('STAR').por), g('STAR'));
+t('la estrella que sí aparece en Google no es oportunidad', !g('STAR2'));
+t('orden de tipos y un producto por fila', A2.filas.map(x => x.tipo).join() === [...A2.filas.map(x => x.tipo)].sort((a, b) => O.ORDEN.indexOf(a) - O.ORDEN.indexOf(b)).join() && new Set(A2.filas.map(x => x.sku)).size === A2.filas.length, A2.filas.map(x => x.tipo));
+t('responsables de los tipos nuevos', tema('ozempic nuevo').resp === 'SEO / Contenido' && cs.resp === 'Comercial' && g('STAR').resp === 'SEO / Contenido');
+t('la lectura nombra los tipos nuevos', /tema emergente/.test(A2.lectura) && /sin producto en catálogo/.test(A2.lectura) && /estrella/.test(A2.lectura), A2.lectura);
+const H = O.analizar({ seo: { ...seo2, curva: { esp: [] } }, prod: P2, ga4: G2, neg: null, busq, semanas: 4 }); t('sin curva de CTR no se estiman pesos de Google pero sí del sitio', H.filas.find(x => x.sku === 'tema:' + O.llaveTermino('ozempic nuevo')).dinero === null && cg && H.filas.find(x => x.sku === 'tema:' + O.llaveTermino('cinta de glucosa')).dinero !== null);
+const I = O.analizar({ seo: null, prod: P2, ga4: G2, neg: null, busq, semanas: 4 }); t('sin Search Console quedan catálogo del sitio y nada de estrellas ni emergente', I.filas.every(x => x.tipo === 'catalogo') && I.faltan.includes('seo'));
 console.log(`${ok} bien, ${mal} fallas`); process.exit(mal ? 1 : 0);
