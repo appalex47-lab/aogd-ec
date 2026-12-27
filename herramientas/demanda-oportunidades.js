@@ -22,14 +22,14 @@
     // E: { seo: análisis de DemandaSEO (con f.skus) | null, prod, ga4, neg, busq: filas de analisisBusquedas (t, v, sr, pct, tipo, nVar) | null, semanas }
     function analizar(E, cfgIn) {
         const cfg = cfgDe(cfgIn), sem = Math.max(1, E.semanas || 4), M = new Map();
-        const get = (sku, n) => { let o = M.get(sku); if (!o) { o = { sku, n: n || sku, cat: '', kind: 'producto', seoPerd: 0, seoImpr: 0, seoClics: 0, seoTot: 0, consultas: [], vis: null, visVar: null, conv: null, uAct: null, uVar: null, vAct: null, ticket: null, neg: null }; M.set(sku, o); } if (n && (!o.n || o.n === sku)) o.n = n; return o; };
+        const get = (sku, n) => { let o = M.get(sku); if (!o) { o = { sku, n: n || sku, cat: '', kind: 'producto', seoPerd: 0, seoImpr: 0, seoClics: 0, seoTot: 0, seoClicsTot: 0, consultas: [], vis: null, visVar: null, conv: null, uAct: null, uVar: null, vAct: null, ticket: null, neg: null }; M.set(sku, o); } if (n && (!o.n || o.n === sku)) o.n = n; return o; };
         (E.prod || []).forEach(x => { const o = get(x.sku, x.n); o.cat = x.cat || o.cat; o.uAct = x.uAct; o.vAct = x.vAct; o.uVar = razon(x.uAct, x.uPrev); o.ticket = x.uAct > 0 && x.vAct > 0 ? x.vAct / x.uAct : null; });
         (E.ga4 || []).forEach(x => { const o = get(x.sku, x.n); o.vis = x.visAct; o.visVar = razon(x.visAct, x.visPrev); o.conv = x.visAct >= cfg.minVisConf ? x.compAct / x.visAct : null; });
         (E.neg || []).forEach(x => { const o = get(x.sku, x.n); o.neg = { pri: x.pri, sem: x.sem, aCubrir: x.aCubrir || 0, mo: x.moCub > 0 ? x.moCub : null, pz: x.pzSem || 0 }; });
         const SF = (E.seo && E.seo.filas) || [];
         SF.forEach(f => {
             if (!f.skus || !f.skus.length || f.cruce !== 'ok') return;   // consultas generales o sin producto no se reparten
-            f.skus.forEach(sku => { const o = get(sku); o.seoTot += (f.impr || 0) / f.skus.length; });
+            f.skus.forEach(sku => { const o = get(sku); o.seoTot += (f.impr || 0) / f.skus.length; o.seoClicsTot += (f.clics || 0) / f.skus.length; });
             if (!['ya', 'abasto'].includes(f.grupo)) return;
             f.skus.forEach(sku => { const o = get(sku); o.seoPerd += (f.perdidos || 0) / f.skus.length; o.seoImpr += (f.impr || 0) / f.skus.length; o.seoClics += (f.clics || 0) / f.skus.length; if (o.consultas.length < 3) o.consultas.push(f.consulta); });
         });
@@ -39,6 +39,10 @@
         // CTR de referencia para demanda que hoy no recibe clics: el observado en la primera página (posiciones 5–10) en la curva propia del sitio
         let ctrRef = null; const esp = E.seo && E.seo.curva && E.seo.curva.esp; if (esp) { const v = esp.slice(5, 11).filter(x => x !== null && x > 0); if (v.length) ctrRef = mediana(v); }
         const pesos = clicsSem => base !== null && ticketTip !== null && ctrRef !== null ? clicsSem * base * ticketTip : null;
+        // Métricas actuales de cualquier tema (aunque ya no sea oportunidad), para medir el antes y el después
+        const TM = new Map(), tm = k => { let o = TM.get(k); if (!o) { o = { impr: 0, clics: 0, busq: 0, busqSin: 0, sitio: false }; TM.set(k, o); } return o; };
+        SF.forEach(f => { const k = llaveTermino(f.consulta); if (!k) return; const o = tm(k); o.impr += f.impr || 0; o.clics += f.clics || 0; if (!E.busq) { o.busq = Math.max(o.busq, f.busqSitio || 0); o.busqSin = Math.max(o.busqSin, f.busqSin || 0); } });
+        (E.busq || []).forEach(b => { const k = llaveTermino(b.t); if (!k) return; const o = tm(k); o.busq += b.v / sem; o.busqSin += b.sr / sem; o.sitio = true; });
         const filas = [];
         M.forEach(o => {
             let tipo = null, dinero = null, por = '';
@@ -87,7 +91,30 @@
         if (resumen.catalogo.n) lect.push(`${pl(resumen.catalogo.n, 'búsqueda', 'búsquedas')} sin producto en catálogo${resumen.catalogo.dinero ? ' (≈ ' + fm(resumen.catalogo.dinero) + ' por semana, proyectado)' : ''}`);
         if (resumen.interes.n) lect.push(`${pl(resumen.interes.n, 'producto', 'productos')} con interés sin compra${resumen.interes.dinero ? ' (≈ ' + fm(resumen.interes.dinero) + ' por semana, proyectado)' : ''}`);
         if (resumen.estrella.n) lect.push(`${pl(resumen.estrella.n, 'estrella', 'estrellas')} sin visibilidad en Google${resumen.estrella.dinero ? ' (≈ ' + fm(resumen.estrella.dinero) + ' por semana, proyectado)' : ''}`);
-        return { cfg, filas, resumen, fuentes, baseConv: base, nBase: convs.length, ticketTip, ctrRef, lectura: lect.length ? 'Hay ' + lect.join('; ') + '.' : '', hayDatos: filas.length > 0, faltan: Object.keys(fuentes).filter(k => !fuentes[k]) };
+        const entidad = sku => String(sku).startsWith('tema:') ? (TM.get(String(sku).slice(5)) || null) : (M.get(sku) || null);
+        const metricaDe = ref => { const m = /^opo:([a-z]+):(.+)$/.exec(ref || ''); if (!m) return null; const e = entidad(m[2]); return e ? metricas(m[1], e, m[2].startsWith('tema:')) : null; };
+        return { cfg, filas, resumen, fuentes, metricaDe, metricasDe: o => metricaDe('opo:' + o.tipo + ':' + o.sku), baseConv: base, nBase: convs.length, ticketTip, ctrRef, lectura: lect.length ? 'Hay ' + lect.join('; ') + '.' : '', hayDatos: filas.length > 0, faltan: Object.keys(fuentes).filter(k => !fuentes[k]) };
     }
-    return { analizar, TIPOS, ORDEN, CFG_DEF, llaveTermino };
+    // Lo que se mide de cada tipo, antes y después de una acción. El primero es el principal; mejor = hacia dónde es mejor.
+    const DEFS = {
+        abasto: [{ k: 'pz', nombre: 'Piezas negadas por semana', mejor: 'bajo', fmt: 'n' }, { k: 'mo', nombre: 'Monto negado por semana', mejor: 'bajo', fmt: 'm' }],
+        capitalizar: [{ k: 'perd', nombre: 'Clics perdidos por semana (estimado)', mejor: 'bajo', fmt: 'n' }, { k: 'clics', nombre: 'Clics de Google por semana', mejor: 'alto', fmt: 'n' }],
+        emergente: [{ k: 'clics', nombre: 'Clics de Google por semana', mejor: 'alto', fmt: 'n' }, { k: 'impr', nombre: 'Impresiones por semana', mejor: 'alto', fmt: 'n' }],
+        catalogo: [{ k: 'sr', nombre: 'Búsquedas sin resultado por semana', mejor: 'bajo', fmt: 'n' }, { k: 'busq', nombre: 'Búsquedas del sitio por semana', mejor: 'alto', fmt: 'n' }],
+        interes: [{ k: 'conv', nombre: 'Conversión de la ficha', mejor: 'alto', fmt: 'pct', tol: 0.002 }, { k: 'vis', nombre: 'Vistas', mejor: 'alto', fmt: 'n' }],
+        estrella: [{ k: 'clics', nombre: 'Clics de Google por semana', mejor: 'alto', fmt: 'n' }, { k: 'impr', nombre: 'Impresiones por semana', mejor: 'alto', fmt: 'n' }]
+    };
+    function metricas(tipo, e, esTema) {
+        if (!e) return null;
+        switch (tipo) {
+            case 'abasto': return { pz: e.neg ? e.neg.pz : 0, mo: e.neg && e.neg.mo ? e.neg.mo : 0 };
+            case 'capitalizar': return { perd: e.seoPerd, clics: e.seoClicsTot };
+            case 'interes': return { conv: e.conv, vis: e.vis };
+            case 'estrella': return { impr: e.seoTot, clics: e.seoClicsTot };
+            case 'emergente': return esTema ? { clics: e.clics, impr: e.impr } : null;
+            case 'catalogo': return esTema ? { sr: e.busqSin, busq: e.busq } : null;
+        }
+        return null;
+    }
+    return { analizar, TIPOS, ORDEN, CFG_DEF, DEFS, llaveTermino };
 });

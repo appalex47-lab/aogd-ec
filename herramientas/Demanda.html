@@ -12,9 +12,9 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270601"></script>
-    <script src="demanda-oportunidades.js?v=202612270601"></script>
-    <script src="demanda-seo.js?v=202612270601"></script>
+    <script src="demanda-turso.js?v=202612270616"></script>
+    <script src="demanda-oportunidades.js?v=202612270616"></script>
+    <script src="demanda-seo.js?v=202612270616"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -478,15 +478,44 @@ function oportunidadesAnalisis() {
     return DemandaOpor.analizar({ seo, prod: S.prod, ga4: S.ga4Win, neg, busq, semanas: Math.max(1, S.ventana / 7) });
 }
 function fijarFiltroOpo(k, v) { S.opoFiltro = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}, { [k]: v }); renderOportunidades(); }
+const FMT_OPO = { n: v => fmtN(v), m: v => fmtM(v), pct: v => (v * 100).toFixed(1) + ' %' };
+const defsOpo = tipo => DemandaOpor.DEFS[tipo].map(d => ({ k: d.k, nombre: d.nombre, mejor: d.mejor, tol: d.tol !== undefined ? d.tol : d.fmt === 'm' ? 25 : 0.5, fmt: FMT_OPO[d.fmt], fmtDif: d.fmt === 'pct' ? v => (v * 100).toFixed(1) + ' pp' : undefined }));
+const refOpo = f => 'opo:' + f.tipo + ':' + f.sku;
+const accionAbiertaOpo = ref => (S.acciones || []).find(a => a.ref === ref && a.estatus !== 'Completada');
+// Antes y después de una acción registrada desde el mapa: lo que había al registrarla (base) contra lo de hoy
+function segOpo(a, A) {
+    const m = /^opo:([a-z]+):(.+)$/.exec(a.ref || ''); if (!m || !DemandaOpor.DEFS[m[1]]) return null;
+    const actual = A.metricaDe(a.ref), defs = defsOpo(m[1]), partes = [];
+    if (actual && a.base) defs.forEach(d => { const b = a.base[d.k], v = actual[d.k]; if (b === undefined || b === null || v === undefined || v === null || isNaN(b) || isNaN(v)) return; const dif = v - b, igual = Math.abs(dif) < d.tol, mejora = d.mejor === 'bajo' ? dif < 0 : dif > 0;
+        partes.push({ nombre: d.nombre, antes: d.fmt(b), ahora: d.fmt(v), dif: (dif >= 0 ? '+' : '−') + (d.fmtDif ? d.fmtDif(Math.abs(dif)) : d.fmt(Math.abs(dif))).replace('−', ''), estado: igual ? 'igual' : mejora ? 'mejora' : 'empeora' }); });
+    const hoy = hoyISO(), dias = a.creada ? Math.round((Date.parse(hoy + 'T12:00:00') - Date.parse(a.creada + 'T12:00:00')) / 864e5) : null;
+    return { a, tipo: m[1], key: m[2], partes, dias, maduro: dias !== null && dias >= 28, enMapa: A.filas.some(f => f.sku === m[2] && f.tipo === m[1]) };
+}
 function accionOportunidad(i) {
-    const f = (S._opoLista || [])[i]; if (!f) return; const T = DemandaOpor.TIPOS[f.tipo];
-    abrirAccion(JSON.stringify({ titulo: `${T.n}: ${f.n || f.sku}`, detalle: `${f.por} ${T.accion}`, impacto: f.dinero, metrica: { abasto: 'Piezas negadas por semana', capitalizar: 'Clics de Google por semana', emergente: 'Impresiones de Google por semana', catalogo: 'Búsquedas sin resultado por semana', interes: 'Conversión de la ficha', estrella: 'Impresiones de Google por semana' }[f.tipo] }));
+    const f = (S._opoLista || [])[i]; if (!f) return; const T = DemandaOpor.TIPOS[f.tipo], ref = refOpo(f), ex = accionAbiertaOpo(ref);
+    if (ex) { editarAccion(ex.id); return; }   // ya hay una acción abierta para esta oportunidad: no se duplica
+    const base = Object.assign({}, S._opoA ? S._opoA.metricasDe(f) : {}), fecha = S.corte;
+    abrirAccion(JSON.stringify({ titulo: `${T.n}: ${f.n || f.sku}`, detalle: `${f.por} ${T.accion}`, impacto: f.dinero, metrica: { abasto: 'Piezas negadas por semana', capitalizar: 'Clics de Google por semana', emergente: 'Impresiones de Google por semana', catalogo: 'Búsquedas sin resultado por semana', interes: 'Conversión de la ficha', estrella: 'Impresiones de Google por semana' }[f.tipo], ref, base: Object.assign(base, { _corte: fecha }) }));
+}
+// Panel de seguimiento: cada acción registrada desde el mapa, con su antes y después, y qué tipo de acción ha movido la aguja
+function bloqueSeguimientoOpo(A) {
+    const L = (S.acciones || []).filter(a => /^opo:/.test(a.ref || '')).map(a => segOpo(a, A)).filter(Boolean);
+    if (!L.length) return '<p class="text-xs text-slate-500">Cuando registres una acción desde la tabla, aquí verás el antes y el después y qué tipo de acción ha funcionado.</p>';
+    const T = DemandaOpor.TIPOS, aprende = DemandaOpor.ORDEN.map(t => { const M = L.filter(x => x.tipo === t && x.maduro && x.partes.length), mej = M.filter(x => x.partes[0].estado === 'mejora').length; return M.length ? `<span class="px-2 py-0.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">${T[t].n}: ${mej} de ${M.length} mejoraron</span>` : ''; }).join(' ');
+    const cls = { mejora: 'bg-emerald-100 text-emerald-800', empeora: 'bg-rose-100 text-rose-800', igual: 'bg-slate-100 text-slate-700' }, txt = { mejora: 'mejora', empeora: 'empeora', igual: 'sin cambio' };
+    const fila = x => { const a = x.a, p = x.partes[0], cr = a.creada ? a.creada.slice(8, 10) + '/' + a.creada.slice(5, 7) : '—';
+        return `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 min-w-[12rem]"><div class="font-semibold text-slate-800">${esc(a.titulo)}</div><div class="text-xs text-slate-500">${esc(T[x.tipo].n)} · registrada el ${cr} · ${esc(a.estatus || 'Pendiente')}${x.dias !== null ? ` · hace ${x.dias} día${x.dias === 1 ? '' : 's'}` : ''}</div></td>
+            <td class="px-3 py-2 text-xs text-slate-800 min-w-[16rem]">${x.partes.length ? x.partes.map(q => `${esc(q.nombre)}: ${esc(q.antes)} → <b>${esc(q.ahora)}</b> <span class="px-1.5 py-0.5 rounded-full font-bold ${cls[q.estado]}">${txt[q.estado]}</span>`).join('<br>') : 'Sin datos hoy para comparar con lo que había al registrarla.'}</td>
+            <td class="px-3 py-2 text-xs text-slate-700 min-w-[12rem]">${x.enMapa ? 'Sigue como oportunidad.' : '<b class="text-emerald-700">Ya no aparece como oportunidad.</b>'}${x.maduro ? '' : ' Aún es pronto: se juzga con 4 semanas o más.'}${p && x.maduro ? ` Resultado: <b>${txt[p.estado]}</b>.` : ''}</td>
+            <td class="px-3 py-2"><button type="button" onclick="editarAccion('${a.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">Ver acción</button></td></tr>`; };
+    return `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Seguimiento de las acciones del mapa</h3><p class="text-xs text-slate-500">Compara lo que había al registrar cada acción contra lo de hoy, por semana. Se juzga con 4 semanas o más: antes es solo una señal. ${aprende ? '' : 'Aún no hay acciones con 4 semanas.'}</p>${aprende ? `<div class="mt-2 flex flex-wrap gap-1.5">${aprende}</div>` : ''}</div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-sm mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Acción</th><th class="px-3 py-2">Antes → ahora</th><th class="px-3 py-2">Lectura</th><th class="px-3 py-2"></th></tr></thead><tbody>${L.slice(0, 12).map(fila).join('')}</tbody></table></div>${L.length > 12 ? `<p class="px-4 pb-3 text-xs text-slate-500">Se muestran las 12 más recientes de ${L.length}; el resto está en la pestaña Acciones.</p>` : ''}</div>`;
 }
 function renderOportunidades() {
     const el = document.getElementById('panel-oportunidades'); if (!el) return; const T = DemandaOpor.TIPOS;
     const msg = (t, c) => `<div class="rounded-2xl border ${c || 'border-slate-200 bg-white'} p-5 text-sm text-slate-700">${t}</div>`;
     let A; try { A = oportunidadesAnalisis(); } catch (e) { console.error(e); el.innerHTML = msg('<b>No se pudo armar el mapa de oportunidades.</b> Revisa que haya datos cargados e intenta de nuevo.', 'border-rose-200 bg-rose-50'); return; }
-    const F = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}), NOM = { seo: 'Search Console (SEO)', ga4: 'GA4 por producto', ventas: 'ventas de Comercial', negados: 'negados', busquedas: 'búsquedas del sitio' };
+    S._opoA = A; const F = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}), NOM = { seo: 'Search Console (SEO)', ga4: 'GA4 por producto', ventas: 'ventas de Comercial', negados: 'negados', busquedas: 'búsquedas del sitio' };
     const kpi = (t, v, sub) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${t}</div><div class="mt-0.5 text-2xl font-extrabold text-slate-900 num-tabular">${v}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div></div>`;
     const tarjetas = `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${DemandaOpor.ORDEN.map(t => { const R = A.resumen[t]; return kpi(T[t].n, `${R.n} producto${R.n === 1 ? '' : 's'}`, `${R.dinero ? fmtM(R.dinero) + ' por semana · ' + T[t].base : 'sin pesos que estimar'}${R.sinDinero && R.n ? ` · ${R.sinDinero} sin estimar` : ''} · responsable: ${T[t].resp}`); }).join('')}</div>`;
     const falt = A.faltan.length ? `<p class="text-xs text-amber-800">Sin ${A.faltan.map(k => NOM[k]).join(', ')} por ahora: el mapa se calcula con lo demás.${A.faltan.includes('ga4') ? ' «Interés sin compra» necesita GA4 por producto.' : ''}${A.faltan.includes('seo') ? ' «Capitalizar ya», «Demanda emergente» y «Estrella sin visibilidad» necesitan Search Console cruzado con productos.' : ''}${A.faltan.includes('busquedas') ? ' «Catálogo faltante» usa también las búsquedas del sitio.' : ''}</p>` : '';
@@ -498,13 +527,13 @@ function renderOportunidades() {
     const flecha = v => v === null || v === undefined ? '' : `<span class="${v >= 0.1 ? 'text-emerald-700' : v <= -0.1 ? 'text-rose-700' : 'text-slate-500'}">${v >= 0.1 ? '▲' : v <= -0.1 ? '▼' : '='} ${(Math.abs(v) * 100).toFixed(0)} %</span>`;
     const fila = (f, i) => `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 min-w-[13rem]"><div class="font-semibold text-slate-800">${esc(f.n || f.sku)}</div><div class="text-xs text-slate-500">${f.kind === 'tema' ? 'Tema (sin producto)' : esc(f.sku)}${f.cat ? ' · ' + esc(f.cat) : ''}</div></td>
         <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${T[f.tipo].color}">${T[f.tipo].n}</span><div class="text-xs text-slate-500 mt-1">${esc(f.resp)}</div></td>
-        <td class="px-3 py-2 text-xs text-slate-700 min-w-[14rem]">${esc(f.por)}</td>
+        <td class="px-3 py-2 text-xs text-slate-700 min-w-[14rem]">${esc(f.por)}${(() => { const a = (S.acciones || []).find(x => x.ref === refOpo(f)); if (!a) return ''; const sg = segOpo(a, A); return sg && sg.partes.length ? accSegHtml({ a, partes: sg.partes }) : ''; })()}</td>
         <td class="px-3 py-2 text-xs text-slate-700 num-tabular whitespace-nowrap"><div>Google: ${(f.kind === 'tema' || f.tipo === 'estrella' ? (f.kind === 'tema' ? f.seoImpr : f.seoTot) : f.seoImpr) > 0 ? fmtN(f.kind === 'tema' ? f.seoImpr : f.tipo === 'estrella' ? f.seoTot : f.seoImpr) + ' impr/sem' : '—'}</div>${f.kind === 'tema' ? `<div>Sitio: ${f.busq > 0 ? fmtN(f.busq) + ' búsq/sem' : '—'}${f.busqSin > 0 ? ' · ' + fmtN(f.busqSin) + ' sin resultado' : ''}</div>` : `<div>Vistas: ${f.vis === null ? '—' : fmtN(f.vis)} ${flecha(f.visVar)}</div><div>Unidades: ${f.uAct === null ? '—' : fmtN(f.uAct)} ${flecha(f.uVar)}</div>`}${f.neg ? `<div>Negados: ${f.neg.sem} sem.</div>` : ''}</td>
         <td class="px-3 py-2 text-right num-tabular whitespace-nowrap font-bold text-slate-900">${f.dinero === null ? '—' : fmtM(f.dinero)}<div class="text-xs font-normal text-slate-500">${f.dinero === null ? 'sin estimar' : T[f.tipo].base + ' / sem'}</div></td>
-        <td class="px-3 py-2"><button type="button" onclick="accionOportunidad(${i})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-700">Registrar acción</button></td></tr>`;
+        <td class="px-3 py-2"><button type="button" onclick="accionOportunidad(${i})" class="px-2.5 py-1 rounded-lg ${accionAbiertaOpo(refOpo(f)) ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-slate-700'} text-xs font-bold">${accionAbiertaOpo(refOpo(f)) ? 'Ver acción' : 'Registrar acción'}</button></td></tr>`;
     const tabla = A.hayDatos ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Oportunidades por producto</h3><p class="text-xs text-slate-500">Ordenadas por tipo y, dentro de cada tipo, por pesos por semana. ${A.baseConv !== null ? `Conversión típica de la ficha: ${(A.baseConv * 100).toFixed(1)} % (mediana de ${fmtN(A.nBase)} productos con vistas suficientes).` : ''}</p></div>
         <div class="overflow-x-auto"><table class="w-full text-left text-sm mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Producto</th><th class="px-3 py-2">Tipo</th><th class="px-3 py-2">Por qué</th><th class="px-3 py-2">Señales</th><th class="px-3 py-2 text-right">Pesos</th><th class="px-3 py-2"></th></tr></thead><tbody>${L.length ? L.slice(0, 200).map(fila).join('') : '<tr><td colspan="6" class="px-3 py-6 text-center text-xs text-slate-500">Ningún producto con ese filtro.</td></tr>'}</tbody></table></div>${L.length > 200 ? `<p class="px-4 pb-3 text-xs text-slate-500">Se muestran las primeras 200 de ${fmtN(L.length)}.</p>` : ''}</div>` : '';
-    el.innerHTML = banner + tarjetas + falt + filtros + tabla;
+    el.innerHTML = banner + tarjetas + falt + bloqueSeguimientoOpo(A) + filtros + tabla;
 }
 const SEO_COL = { abasto: 'bg-orange-100 text-orange-800 border-orange-300', ya: 'bg-rose-100 text-rose-700 border-rose-200', emergente: 'bg-violet-100 text-violet-700 border-violet-200', vigilar: 'bg-amber-100 text-amber-800 border-amber-300', despues: 'bg-sky-100 text-sky-700 border-sky-200', defender: 'bg-emerald-100 text-emerald-700 border-emerald-200', no: 'bg-slate-100 text-slate-600 border-slate-200' };
 const SEO_DESC = { abasto: 'Hay oportunidad, pero el producto se niega con constancia: primero Abasto, luego optimizar.', ya: 'Hay demanda, están en la posición 4–20 y pierden clics frente a lo normal para su posición.', emergente: 'La demanda sube y están lejos (posición mayor a 20): ninguna página las cubre bien.', vigilar: 'Perdieron clics y posición contra las 4 semanas previas.', despues: 'Hay oportunidad, pero chica.', defender: 'Posición 1–3 o consultas de marca: que no caigan.', no: 'Poca demanda o muy lejos sin crecer: no vale la pena el esfuerzo hoy.' };
