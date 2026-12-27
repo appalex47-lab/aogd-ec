@@ -61,4 +61,23 @@ ok('lo anterior a la ventana no entra', !j.meses.some(m => m.mes === '2025-11'),
 [s, j] = await llamar('POST', '/calc/seo-serie', { meses: 24 }); ok('sin marca ni «hasta»: toma el último mes cargado y la marca queda en cero', s === 200 && j.hasta === '2026-11-09' && j.meses.find(m => m.mes === '2026-10').clics_marca === 0 && j.meses.some(m => m.mes === '2025-11'), [s, j.hasta]);
 [s] = await llamar('POST', '/calc/seo-serie', { meses: 99 }); ok('rechaza meses fuera de rango', s === 400, s);
 [s] = await llamar('POST', '/calc/seo-serie', { meses: 3 }, { sesion: false }); ok('sin sesión da 401', s === 401, s);
+// Año por consulta (/calc/seo-anual): ventanas recientes y previas en meses completos
+await llamar('POST', '/borrar/seo', { a: '2020-01-01', z: '2030-12-31' });
+const h = (fecha, consulta, clics, impresiones, pos) => ({ fecha, consulta, pagina: '/p', clics, impresiones, pos_imp: pos * impresiones });
+const meses6 = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'];
+await llamar('POST', '/lote/seo', { t0, registros: [
+  ...meses6.map((m, k) => h(m, 'cae mucho', [100, 100, 100, 100, 30, 30][k], 10000, k < 4 ? 5 : 7)), ...meses6.map(m => h(m, 'estable', 50, 8000, 4)), h('2026-11-01', 'nueva', 1, 6000, 9), h('2026-01-01', 'muy vieja', 5, 50, 3)] });
+[s, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11', recientes: 2, previos: 3 });
+const ca = j.filas.find(r => r.consulta === 'cae mucho'), es = j.filas.find(r => r.consulta === 'estable'), nu = j.filas.find(r => r.consulta === 'nueva');
+ok('ventana del año en meses completos y ventanas de comparación', s === 200 && j.ini === '2026-06' && j.rec_ini === '2026-10' && j.prev_ini === '2026-07' && j.prev_fin === '2026-09' && !j.filas.some(r => r.consulta === 'muy vieja'), [s, j.ini, j.rec_ini, j.prev_ini, j.prev_fin]);
+ok('suma del año, recientes y previas por consulta', ca.c === 460 && ca.i === 60000 && ca.c_r === 60 && ca.c_p === 300 && ca.i_r === 20000 && ca.i_p === 30000, ca);
+ok('la posición se ve ponderada en cada ventana', Math.abs(ca.p_r / ca.i_r - 7) < 1e-9 && Math.abs(ca.p_p / ca.i_p - 5) < 1e-9, ca);
+ok('una consulta nueva no tiene previas', nu.c_p === 0 && nu.i_p === 0 && nu.i_r === 6000, nu);
+ok('ordena por impresiones del año', j.filas[0].consulta === 'cae mucho' && j.filas[1].consulta === 'estable', j.filas.map(r => r.consulta));
+ok('totales de todas las consultas', j.total.consultas === 3 && j.total.clics === 460 + 300 + 1 && j.total.meses === 6 && j.mes_fin === '2026-11', j.total);
+[, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11', top: 1 }); ok('top limita la lista pero no los totales', j.filas.length === 1 && j.total.consultas === 3, [j.filas.length, j.total]);
+[, j] = await llamar('POST', '/calc/seo-anual', { meses: 6 }); ok('sin mes_fin toma el último mes cargado', j.mes_fin === '2026-11', j.mes_fin);
+[s] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026/11' }); ok('rechaza un mes mal escrito', s === 400, s);
+[s] = await llamar('POST', '/calc/seo-anual', { meses: 99 }); ok('rechaza meses fuera de rango', s === 400, s);
+[s] = await llamar('POST', '/calc/seo-anual', { meses: 6 }, { sesion: false }); ok('sin sesión da 401', s === 401, s);
 listo();
