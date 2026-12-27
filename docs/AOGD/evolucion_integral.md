@@ -386,8 +386,18 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Persistente:** 3 o más semanas seguidas, o 5 o más de 12. **Umbral de dinero:** sugerido = percentil 75 del negado semanal de los propios productos; se edita junto al mínimo de piezas. Rescata productos con pocas piezas y mucho valor.
 - Cada producto explica su estado en una línea; «Qué hacer», acciones, CSV y resumen usan el mismo estado (la prioridad alta/media/baja interna se conserva: alta = pedir, media = avisar, baja = vigilar).
 - **Dinero alto = pedido central:** si el producto es persistente y activo y su negado semanal supera el umbral, es «Pedir» aunque ninguna sucursal tenga constancia; se pide el total repartido (Hyrimoz, Beyfortus, Resotrans, Lenzetto en los datos reales).
-- **Validación con datos reales** (negados 1 sep–17 dic, GA4 hasta el 1 dic, ventas de Comercial): 2,265 productos → 93 Pedir, 32 Avisar por repartido, 63 Avisar por formarse y 2,077 Vigilar. La validación encontró dos problemas de datos que ya se corrigen: (1) desde el 2 de diciembre el archivo de negados trae SKU con sufijo «AA» (719 SKU; 453 de 453 pares tienen el mismo nombre y nunca coinciden el mismo día y sucursal), lo que partía la historia y rompía el cruce con GA4 y ventas: se une con el SKU base al leer y al importar; (2) GA4 llega al 1 dic y el corte era el 17: las semanas que GA4 no cubre ya no cuentan como «cero vistas».
+- **Validación con datos reales** (negados 1 sep–17 dic, GA4 hasta el 1 dic, ventas de Comercial): 2,265 productos → 93 Pedir, 32 Avisar por repartido, 63 Avisar por formarse y 2,077 Vigilar. La validación encontró dos problemas de datos que ya se corrigen: (1) desde el 2 de diciembre el archivo de negados trae SKU con sufijo «AA» o «AB» (719 con AA; 453 de 453 pares tienen el mismo nombre y nunca coinciden el mismo día y sucursal), lo que partía la historia y rompía el cruce con GA4 y ventas: se une con el SKU base al leer y al importar; (2) GA4 llega al 1 dic y el corte era el 17: las semanas que GA4 no cubre ya no cuentan como «cero vistas».
 - Los productos que antes estaban en «Media» se reparten ahora entre avisar y vigilar: revisar los conteos.
+
+### Demanda · negados: se cubre la sucursal, no el producto
+
+- Regla de la gerencia: solo se pide cubrir una sucursal si **esa sucursal** tiene un patrón de negados **constante** (6 o más de 12 semanas) o **seguido** (3 o más semanas seguidas) y sigue negando en las últimas 2 semanas.
+- «Pedir a Abasto» exige al menos una sucursal con patrón; las piezas y el dinero a cubrir son solo los de esas sucursales. Mucho dinero repartido entre sucursales sin patrón pasa a «Avisar: pasa, pero repartido» (revisar surtido central), no a «Pedir».
+- La tabla por sucursal marca Constante, Frecuente, Seguida, Ocasional o «Ya no se niega», y «Total a cubrir» suma solo las sucursales con patrón. Esto reemplaza el «pedido central» de la nota anterior. La racha mínima por sucursal (3) vive en la configuración de abasto.
+
+### Demanda · negados: SKU sin sufijo «AA» ni «AB»
+
+- Los SKU numéricos con el sufijo «AA» o «AB» se leen y se importan solo con la cadena de números (al leer, al importar y en Turso). Así no se parte la historia ni se pierde el cruce con GA4 y ventas.
 
 ## 5. Indicadores y fórmulas revisadas
 
