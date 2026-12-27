@@ -27,7 +27,7 @@ export async function montar({ worker = path.join(raiz, 'worker/src/index.js'), 
         }
         return new Response(JSON.stringify({ results }), { status: 200 });
     };
-    const env = { TURSO_URL: 'https://turso.simulado', TURSO_READ_TOKEN: 'r', TURSO_WRITE_TOKEN: 'w', SUPABASE_URL: 'https://supabase.simulado', SUPABASE_ANON_KEY: 'k', ORIGENES: '*' };
+    const env = { TURSO_URL: 'https://turso.simulado', TURSO_READ_TOKEN: 'r', TURSO_WRITE_TOKEN: 'w', SUPABASE_URL: 'https://supabase.simulado', SUPABASE_ANON_KEY: 'k', ORIGENES: '*', CLIENTE_SAL: 'sal-de-prueba' };
     const llamar = async (metodo, ruta, cuerpo, { sesion = true } = {}) => {
         const r = await W.fetch(new Request('https://worker.simulado' + ruta, { method: metodo, headers: { ...(sesion ? { authorization: 'Bearer jwt' } : {}), 'content-type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined }), env);
         return [r.status, await r.json()];

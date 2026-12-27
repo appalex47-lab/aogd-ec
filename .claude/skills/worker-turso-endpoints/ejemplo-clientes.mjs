@@ -1,7 +1,7 @@
 // Pruebas del Worker para el Id de cliente de los negados: /lote|limpiar|cobertura|borrar|filas/negados_cli y /calc/negados-clientes.
 // Uso (desde la raíz del repo): node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-clientes.mjs
 import { montar, probador } from './arnes-turso.mjs';
-const { llamar } = await montar(); const { ok, listo } = probador();
+const { llamar, db, env } = await montar(); const { ok, listo } = probador();
 const f = (fecha, sucursal, sku, cliente) => ({ fecha, sucursal, sku, cliente });
 const t0 = '2026-12-15T10:00:00.000Z', corte = '2026-12-13';
 let s, j;
@@ -32,4 +32,20 @@ await llamar('POST', '/lote/negados_cli', { t0: t1, registros: [f('2026-12-12', 
 for (const [n, b] of [['fecha inválida', { corte: 'ayer', semanas: 12 }], ['semanas fuera de rango', { corte, semanas: 0 }]]) { [s] = await llamar('POST', '/calc/negados-clientes', b); ok('rechaza ' + n, s === 400, s); }
 [, j] = await llamar('POST', '/borrar/negados_cli', { a: '2025-01-01', z: '2026-12-31' }); ok('borrar por rango', j.borradas >= 8, j);
 [, j] = await llamar('POST', '/calc/negados-clientes', { corte, semanas: 12 }); ok('después de borrar no queda nada (también la caché)', j.filas.length === 0, j);
+// El nombre o Id nunca se guarda: solo el código con la clave secreta del Worker
+await llamar('POST', '/borrar/negados_cli', { a: '2020-01-01', z: '2030-12-31' });
+const nombre = 'ana torres ruiz';
+await llamar('POST', '/lote/negados_cli', { t0, registros: [f('2026-12-01', 'Centro', 'P', nombre), f('2026-12-02', 'Sur', 'P', nombre), f('2026-12-02', 'Sur', 'Q', 'luis perez soto')] });
+const guardado = db.prepare('SELECT cliente FROM demanda_negados_cli ORDER BY fecha, sku').all().map(x => x.cliente);
+ok('lo guardado son códigos de 16 caracteres, no el nombre', guardado.length === 3 && guardado.every(c => /^[0-9a-f]{16}$/.test(c)) && !guardado.some(c => nombre.includes(c)), guardado);
+ok('el mismo nombre da el mismo código y otro nombre da otro', guardado[0] === guardado[1] && guardado[0] !== guardado[2], guardado);
+ok('el nombre no aparece en ninguna columna de ninguna tabla', !JSON.stringify(db.prepare('SELECT * FROM demanda_negados_cli').all()).includes('ana') && !JSON.stringify(db.prepare('SELECT * FROM demanda_cache').all()).includes('ana torres'), 0);
+const sal0 = env.CLIENTE_SAL; env.CLIENTE_SAL = 'otra-clave';
+await llamar('POST', '/lote/negados_cli', { t0, registros: [f('2026-12-03', 'Centro', 'P', nombre)] });
+const otro = db.prepare("SELECT cliente FROM demanda_negados_cli WHERE fecha = '2026-12-03'").get().cliente; env.CLIENTE_SAL = sal0;
+ok('con otra clave el mismo nombre da otro código (sin la clave no se puede comprobar)', otro !== guardado[0] && /^[0-9a-f]{16}$/.test(otro), [otro, guardado[0]]);
+env.CLIENTE_SAL = undefined; const antes = db.prepare('SELECT count(*) n FROM demanda_negados_cli').get().n;
+[s, j] = await llamar('POST', '/lote/negados_cli', { t0, registros: [f('2026-12-04', 'Centro', 'P', nombre)] });
+ok('sin la clave el Worker se niega a guardar y no escribe nada', s === 503 && db.prepare('SELECT count(*) n FROM demanda_negados_cli').get().n === antes && !JSON.stringify(j).includes('ana'), [s, j]); env.CLIENTE_SAL = sal0;
+[, j] = await llamar('POST', '/lote/negados_cli', { t0, registros: [f('no', 'Centro', 'P', nombre)] }); ok('una fila rechazada devuelve el código, no el nombre', j.rechazadas.length === 1 && !JSON.stringify(j).includes('ana') && /^[0-9a-f]{16}$/.test(j.rechazadas[0].fila.cliente), j);
 listo();
