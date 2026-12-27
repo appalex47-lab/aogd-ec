@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
     o.alta2pz = q('LENZ').pri === 'a' && q('LENZ').aCubrir === 2 && /Subir el pedido/.test(diagnosticoNeg(q('LENZ')).hacer);
     o.constanteSinPiezas = q('DISP').pri === 'a';
     o.sinConstancia = q('FINO').estado === 'repartido' && q('FINO').pri === 'm' && q('FINO').sem === 6 && q('FINO').aCubrirE === 0 && /surtido central/.test(diagnosticoNeg(q('FINO')).hacer);
-    o.pocasSemanas2 = q('RARO').estado === 'repartido' && q('RARO').racha === 3;   // 3 semanas seguidas con 40 pzs, pero en una sucursal con menos de 6 semanas
+    o.pocasSemanas2 = q('RARO').estado === 'pedir' && q('RARO').racha === 3 && q('RARO').nPat === 1;   // 3 semanas seguidas con 40 pzs en una sucursal: patrón seguido, aunque sean menos de 6 de 12
     semAb().pzMin = 5; const L4 = serieNegados(); const lz = L4.find(x => x.sku === 'LENZ'); o.coherente = lz.pri === 'b' && !/Subir el pedido/.test(diagnosticoNeg(lz).hacer) && /No reforzar/.test(diagnosticoNeg(lz).hacer); semAb().pzMin = 1;
     // Acciones: ya no repite las alertas
     S.vista = 'acciones'; renderTodo(); const ta = document.getElementById('panel-acciones').innerText;
@@ -58,7 +58,10 @@ const { chromium } = require('playwright');
     for (let w = 0; w < 8; w++) raw('RECUP', w, 5, 'Sur', 500);
     for (let w = SEMANAS - 2; w < SEMANAS; w++) raw('FORM', w, 3, 'Sur', 300);
     for (let w = SEMANAS - 6; w < SEMANAS; w++) raw('REPAR', w, 30, 'S' + w, 30);   // muchas piezas, poco dinero, sin constancia
-    for (let w = SEMANAS - 9; w < SEMANAS; w++) raw('CENTRAL', w, 1, 'S' + w, 9000);   // mucho dinero, repartido: pedido central
+    for (let w = SEMANAS - 9; w < SEMANAS; w++) raw('CENTRAL', w, 1, 'S' + w, 9000);   // mucho dinero, repartido en sucursales distintas cada semana
+    for (let w = SEMANAS - 4; w < SEMANAS; w++) raw('SEG', w, 5, 'Sur', 500);   // 4 semanas seguidas en una sucursal
+    raw('OCAS', 3, 20, 'A', 8000); raw('OCAS', 8, 20, 'B', 8000); raw('OCAS', 11, 20, 'C', 8000);   // varias sucursales, una vez cada una
+    for (let w = 0; w < 8; w++) raw('RECSUC', w, 4, 'Vieja', 400); for (let w = SEMANAS - 7; w < SEMANAS; w++) raw('RECSUC', w, 3, 'Activa', 300);
     for (let w = SEMANAS - 8; w < SEMANAS; w++) raw('DINERO', w, 1, 'Sur', 5000);
     for (let k = 0; k < 6; k++) for (let w = SEMANAS - 8; w < SEMANAS; w++) raw('BAJO' + k, w, 1, 'Sur', 20);
     raw('VISTAS', SEMANAS - 1, 8, 'Sur', 800); raw('SINVIS', SEMANAS - 1, 8, 'Sur', 800);
@@ -69,14 +72,18 @@ const { chromium } = require('playwright');
     o.estRecuperado = e(L6, 'RECUP').estado === 'vigilar' && e(L6, 'RECUP').pri === 'b' && e(L6, 'RECUP').racha === 0 && /ya no se niega/.test(razonCorta(e(L6, 'RECUP')));
     o.estFormando = e(L6, 'FORM').estado === 'formando' && e(L6, 'FORM').pri === 'm' && e(L6, 'FORM').sube && /Todavía no es constante/.test(diagnosticoNeg(e(L6, 'FORM')).que);
     o.estRepartido = e(L6, 'REPAR').estado === 'repartido' && e(L6, 'REPAR').pri === 'm' && /sin una sucursal con constancia/.test(razonCorta(e(L6, 'REPAR'))) && /surtido central/.test(diagnosticoNeg(e(L6, 'REPAR')).hacer);
-    o.centralPorDinero = e(L6, 'CENTRAL').estado === 'pedir' && e(L6, 'CENTRAL').central === true && e(L6, 'CENTRAL').aCubrir >= 1 && /Subir el pedido central/.test(diagnosticoNeg(e(L6, 'CENTRAL')).hacer);
+    // Se cubre la sucursal, no el producto: mucho dinero repartido en sucursales sin patrón NO es «Pedir»
+    o.dineroSinPatron = e(L6, 'CENTRAL').estado === 'repartido' && e(L6, 'CENTRAL').nPat === 0 && e(L6, 'CENTRAL').aCubrir === 0 && e(L6, 'CENTRAL').pri === 'm';
+    o.patronSeguido = e(L6, 'SEG').estado === 'pedir' && e(L6, 'SEG').nPat === 1 && e(L6, 'SEG').sucl[0].sem === 4 && e(L6, 'SEG').sucl[0].racha === 4 && e(L6, 'SEG').aCubrir === 5;   // 4 semanas seguidas aunque no lleguen a 6 de 12
+    o.sinPatronOcasional = e(L6, 'OCAS').nPat === 0 && e(L6, 'OCAS').estado !== 'pedir' && e(L6, 'OCAS').sucl.every(x => !x.pat);
+    o.sucursalYaNoNiega = e(L6, 'RECSUC').sucl.find(x => x.suc === 'Vieja').pat === false && e(L6, 'RECSUC').sucl.find(x => x.suc === 'Activa').pat === true && e(L6, 'RECSUC').aCubrir === 3;
     o.dineroRescata = e(L5, 'DINERO').estado === 'pedir' && e(L5, 'BAJO0').estado === 'vigilar' && e(L5, 'BAJO0').pri === 'b';   // pocas piezas (1 < 3) pero mucho dinero
     o.dineroEditable = (() => { semAb().pzMin = 3; semAb().moMin = 1e6; const L = serieNegados(); const r = e(L, 'DINERO').estado !== 'pedir'; semAb().moMin = null; semAb().pzMin = 1; return r; })();
     o.vistasFormando = e(L6, 'VISTAS').estado === 'formando' && e(L6, 'VISTAS').visTend === 'alza' && e(L6, 'SINVIS').estado === 'vigilar';
     o.lecturaDemanda = e(L6, 'PEDIR').visTend === 'baja' && e(L6, 'PEDIR').venTend === 'estable' && /reponer sin sobrepedir/.test(diagnosticoNeg(e(L6, 'PEDIR')).hacer) && /vistas bajan/.test(razonPri(e(L6, 'PEDIR'))[2][0]);
     o.sinGa = e(L6, 'FORM').visTend === null && !/vistas/.test(diagnosticoNeg(e(L6, 'FORM')).hacer);
     o.razonesTres = razonPri(e(L6, 'PEDIR')).length === 3 && razonPri(e(L6, 'PEDIR'))[0][0].includes('10 semanas seguidas');
-    o.skuAA = skuBase('7501050615617AA') === '7501050615617' && skuBase('7501050615617') === '7501050615617' && skuBase('7501048690046AB') === '7501048690046AB' && skuBase('ABCAA') === 'ABCAA' && skuBase(null) === '';
+    o.skuAA = skuBase('7501050615617AA') === '7501050615617' && skuBase('7501050615617') === '7501050615617' && skuBase('7501048690046AB') === '7501048690046' && skuBase('7501048690046AC') === '7501048690046AC' && skuBase('ABCAA') === 'ABCAA' && skuBase(null) === '';
     S.ga4Cob = { hasta: addDias(S.corte, -14) }; S.ga4 = { Z: { vis: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0], car: [] } }; S.neg = []; for (let w = SEMANAS - 3; w < SEMANAS; w++) raw('Z', w, 5, 'Sur', 500); const z = serieNegados().find(x => x.sku === 'Z');
     o.ga4Incompleto = z.visTend === 'estable'; S.ga4Cob = null; const z2 = serieNegados().find(x => x.sku === 'Z'); o.ga4Incompleto = o.ga4Incompleto && z2.visTend === 'baja';   // con la cobertura, las semanas sin GA4 no cuentan como cero vistas
     S.neg = []; S.ga4 = {}; S.ventasSem = {};

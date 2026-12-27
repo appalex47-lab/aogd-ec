@@ -12,8 +12,8 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270048"></script>
-    <script src="demanda-seo.js?v=202612270048"></script>
+    <script src="demanda-turso.js?v=202612270124"></script>
+    <script src="demanda-seo.js?v=202612270124"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -663,12 +663,12 @@ function ajustarSemanas() { SEMANAS = S.rango ? Math.max(4, Math.min(26, Math.ce
 const semEf = () => { const k = SEMANAS / 12, a = semAb(); return { min: Math.max(1, Math.round(a.semMin * k)), alta: Math.max(1, Math.round(a.semAlta * k)), med: Math.max(1, Math.round(5 * k)) }; };
 // v2: el mínimo para pedir abasto bajó de 10 a 1 pz/sem (con volúmenes chicos por producto, 10 dejaba fuera casi todo). Quien aún tiene el 10 guardado se pasa a 1 una sola vez; cualquier otro valor se respeta.
 // moMin: null = el sugerido (percentil 75 del negado semanal de tus propios productos)
-const semAb = () => { const a = S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 1, moMin: null }, S.config.abasto || {}); if (a.v !== 2) { if (a.pzMin === 10) a.pzMin = 1; a.v = 2; } return a; };
+const semAb = () => { const a = S.config.abasto = Object.assign({ semMin: 6, semAlta: 8, pzMin: 1, moMin: null, rachaMin: 3 }, S.config.abasto || {}); if (a.v !== 2) { if (a.pzMin === 10) a.pzMin = 1; a.v = 2; } return a; };
 function idxSemana(f) { const d = Math.floor((Date.parse(S.corte + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); if (d < 0 || d >= 7 * SEMANAS) return -1; return SEMANAS - 1 - Math.floor(d / 7); }
 const inicioSemana = i => addDias(S.corte, -(7 * (SEMANAS - i)) + 1);
 const prom4 = a => a.slice(-4).reduce((x, y) => x + y, 0) / 4;
-// Desde el 2 de diciembre de 2026 el archivo de negados trae algunos SKU numéricos con el sufijo «AA» (7501050615617AA): es el mismo producto (mismo nombre, nunca el mismo día y sucursal con y sin sufijo) y GA4 y Comercial lo traen sin sufijo. Se une con su SKU base para no partir la historia.
-const skuBase = k => String(k === null || k === undefined ? '' : k).trim().replace(/^(\d{6,})AA$/, '$1');
+// Desde el 2 de diciembre de 2026 el archivo de negados trae algunos SKU numéricos con el sufijo «AA» o «AB» (7501050615617AA): es el mismo producto (mismo nombre, nunca el mismo día y sucursal con y sin sufijo) y GA4 y Comercial lo traen sin sufijo. Se une con su SKU base para no partir la historia.
+const skuBase = k => String(k === null || k === undefined ? '' : k).trim().replace(/^(\d{6,})(AA|AB)$/, '$1');
 function serieNegados() {
     const aur = new Map(); (S.prod || []).forEach(r => { const u = r.uAct + r.uPrev; if (u > 0) aur.set(r.sku, (r.vAct + r.vPrev) / u); });
     const m = new Map(), z = () => Array(SEMANAS).fill(0);
@@ -685,8 +685,10 @@ function serieNegados() {
         o.pzTot = o.pz.reduce((x, y) => x + y, 0); o.moTot = o.mo.reduce((x, y) => x + y, 0);
         const v = S.ventasSem && S.ventasSem[o.sku]; o.ven = v || null; const vt = v ? v.reduce((x, y) => x + y, 0) : null; o.dna = vt !== null && o.pzTot + vt > 0 ? o.pzTot / (o.pzTot + vt) * 100 : null;
         o.ga = S.ga4 && S.ga4[o.sku] ? S.ga4[o.sku] : null; o.alza = alza.has(o.sku);
-        o.sucl = [...o.sucs.values()].map(su => ({ suc: su.suc, sem: su.pz.filter(x => x > 0).length, pzSem: Math.round(prom4(su.pz)), pzE: prom4(su.pz), moSem: prom4(su.mo) })).sort((a, b) => b.sem - a.sem || b.pzSem - a.pzSem);
-        o.aCubrirE = o.sucl.filter(su => su.sem >= semEf().min).reduce((x, su) => x + su.pzE, 0); o.aCubrir = o.aCubrirE > 0 ? Math.max(1, Math.round(o.aCubrirE)) : 0;   // la comparación usa el valor sin redondear: 0.4 pzs/sem no se muestra como «0» y luego cuenta como algo
+        o.sucl = [...o.sucs.values()].map(su => { let rc = 0; for (let i = SEMANAS - 1; i >= 0 && su.pz[i] > 0; i--) rc++; const sem = su.pz.filter(x => x > 0).length, activa = su.pz.slice(-2).some(x => x > 0);
+            // Se cubre la sucursal, no el producto: hace falta un patrón en esa sucursal, constante (semMin o más semanas de 12) o seguido (rachaMin o más semanas seguidas), y que siga negando.
+            return { suc: su.suc, sem, racha: rc, activa, pat: activa && (sem >= semEf().min || rc >= (semAb().rachaMin || 3)), pzSem: Math.round(prom4(su.pz)), pzE: prom4(su.pz), moSem: prom4(su.mo) }; }).sort((a, b) => b.sem - a.sem || b.pzSem - a.pzSem);
+        o.aCubrirE = o.sucl.filter(su => su.pat).reduce((x, su) => x + su.pzE, 0); o.moCub = o.sucl.filter(su => su.pat).reduce((x, su) => x + su.moSem, 0); o.nPat = o.sucl.filter(su => su.pat).length; o.aCubrir = o.aCubrirE > 0 ? Math.max(1, Math.round(o.aCubrirE)) : 0;   // la comparación usa el valor sin redondear: 0.4 pzs/sem no se muestra como «0» y luego cuenta como algo
     });
     const mos = lista.map(o => o.moSem).filter(v => v > 0).sort((a, b) => a - b), p75 = mos.length ? mos[Math.floor(mos.length * 0.75)] : 0, umbral = semAb().moMin > 0 ? semAb().moMin : p75;
     lista.forEach(o => { const gaUp = o.ga && o.ga.vis && o.ga.vis.length >= 8 && prom4(o.ga.vis) > o.ga.vis.slice(-8, -4).reduce((x, y) => x + y, 0) / 4 * 1.1;
@@ -699,15 +701,14 @@ function serieNegados() {
         const t48 = (a, hasta) => { if (a && hasta) { let k = 0; for (let i = SEMANAS - 1; i >= 0 && addDias(S.corte, -7 * (SEMANAS - 1 - i)) > hasta; i--) k++; a = k ? a.slice(0, a.length - k) : a; }   // semanas que GA4 aún no cubre no cuentan como «cero vistas»
             if (!a || a.length < 8) return null; const x = a.slice(-4).reduce((u, w) => u + w, 0), y = a.slice(-8, -4).reduce((u, w) => u + w, 0); return y > 0 ? (x > y * 1.1 ? 'alza' : x < y * 0.9 ? 'baja' : 'estable') : null; };
         o.visTend = t48(o.ga && o.ga.vis, S.ga4Cob && S.ga4Cob.hasta); o.venTend = t48(o.ven);
-        const activo = o.pz.slice(-2).some(v => v > 0), persiste = racha >= 3 || o.sem >= semEf().med, cubre = o.aCubrirE >= semAb().pzMin, monto = o.moSem > 0 && o.moSem >= umbral, material = pzTotE >= semAb().pzMin || monto;
+        const activo = o.pz.slice(-2).some(v => v > 0), persiste = racha >= 3 || o.sem >= semEf().med, cubre = o.aCubrirE >= semAb().pzMin, monto = o.moCub > 0 && o.moCub >= umbral, material = pzTotE >= semAb().pzMin || (o.moSem > 0 && o.moSem >= umbral);
         let estado, pri;
         if (persiste && !activo) { estado = 'vigilar'; pri = 'b'; }   // ya se recuperó: sin negados en las últimas 2 semanas
-        else if (persiste && (cubre || monto)) { estado = 'pedir'; pri = 'a'; }   // mucho dinero y persistente = pedido central aunque ninguna sucursal tenga constancia
+        else if (persiste && o.nPat > 0 && (cubre || monto)) { estado = 'pedir'; pri = 'a'; }   // solo se pide para sucursales con patrón constante o seguido
         else if (persiste && material) { estado = 'repartido'; pri = 'm'; }
         else if (!persiste && activo && material && ((sube && recSem >= 2) || (o.visTend === 'alza' && recSem >= 1))) { estado = 'formando'; pri = 'm'; }
         else if (pi && o.sem >= 2) { estado = 'formando'; pri = 'm'; }
         else { estado = 'vigilar'; pri = 'b'; }
-        if (estado === 'pedir' && o.aCubrirE === 0) { o.aCubrirE = pzTotE; o.aCubrir = Math.max(1, Math.round(pzTotE)); o.central = true; }   // sin sucursal con constancia: se cubre el total, repartido
         o.pri = pri; o.estado = estado; o.activo = activo; o.racha = racha; o.tend = ant > 0 ? rec / ant - 1 : null; o.sube = sube; o.persiste = persiste; o.material = material; o.monto = monto; o.moUmbral = umbral; o.pzTotE = pzTotE;
         o.pts = pts; o.ptsDet = { c: pc, m: pm, i: pi, p: cubre ? 1 : 0 }; o.interes = !!(o.alza || gaUp); });
     const orden = { a: 0, m: 1, b: 2 };
@@ -727,14 +728,13 @@ function textoAbastoCorrido(o) {
 // ---- Diagnóstico y accionables: qué pasa y qué hacer con cada producto negado (solo con los datos ya cargados) ----
 function nSucTotal() { return new Set((S._negLista || []).flatMap(o => [...o.sucs.keys()])).size; }
 function diagnosticoNeg(o) {
-    const nAll = nSucTotal(), cons = o.sucl.filter(su => su.sem >= semEf().min), nCons = cons.length, f = n => fmtN(n);
+    const nAll = nSucTotal(), cons = o.sucl.filter(su => su.pat), nCons = cons.length, f = n => fmtN(n);
     const ventaBaja = !!(o.ven && o.ven.slice(-4).reduce((x, y) => x + y, 0) < o.ven.slice(0, 4).reduce((x, y) => x + y, 0) && o.pzSem > prom4(o.pz.slice(0, 8)));
     const reciente = o.primera >= SEMANAS - 3 && o.sem <= 3, critico = o.dna !== null && o.dna > 40;
     const crit = critico ? ` Más del 40 % de la demanda no se atiende (${o.dna.toFixed(0)} %).` : '';
     let tipo, que, hacer, resp = [];
     if (o.estado === 'repartido') { tipo = 'repartido'; que = `Se niega ${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}) repartido en ${o.sucl.length} sucursales, sin una con constancia: no es un problema de una tienda.${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b> para que revisen el surtido central; no se refuerza tienda por tienda.' + lecturaDem(o); resp = [['Abasto / Planeación', 'Revisar el surtido central del producto.'], ['Analista', 'Validar la semana siguiente.']]; }
     else if (o.estado === 'formando') { tipo = 'formando'; que = `Todavía no es constante, pero ${tendTxt(o)} (${o.sem} de ${SEMANAS} semanas, ${o.racha} seguida${o.racha === 1 ? '' : 's'}).${crit}`; hacer = '<b>Avisar a Abasto y Planeación</b> que se está formando, sin reforzar inventario todavía.' + lecturaDem(o); resp = [['Abasto / Planeación', 'Aviso: puede agravarse.'], ['Analista', 'Si llega a 3 semanas seguidas, pedir el refuerzo.']]; }
-    else if (o.estado === 'pedir' && nCons === 0) { tipo = 'general'; que = `Se niega <b>${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}) repartido en ${o.sucl.length} sucursales</b> y suma ~${fmtM(o.moSem)} por semana: es un problema general de abasto, no de una tienda.${crit}`; hacer = `<b>Subir el pedido central a Abasto y Planeación:</b> cubrir ${f(o.aCubrir)} pzs/sem en total, repartidas entre las sucursales.${lecturaDem(o)}`; resp = [['Abasto / Planeación', `Cubrir ${f(o.aCubrir)} pzs/sem en total.`], ['Analista', 'Registrar la acción y validar la semana siguiente.']]; }
     else if (o.estado === 'vigilar') { tipo = 'ocasional'; que = o.persiste && !o.activo ? `Se negó ${o.sem} de ${SEMANAS} semanas, pero ya no se niega en las últimas 2: se recuperó.` : `Se niega ${o.sem} de ${SEMANAS} semanas (${o.racha} seguida${o.racha === 1 ? '' : 's'}), con poco impacto: ${f(o.pzTotE)} pzs/sem${o.moSem > 0 ? ' y ~' + fmtM(o.moSem) + '/sem' : ''}.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite o crece.']]; }
     else if (nCons === 0) { tipo = 'ocasional'; que = `Se niega pocas veces (${o.sem} de ${SEMANAS} semanas) y sin constancia en ninguna sucursal.`; hacer = '<b>No reforzar.</b> Vigilar las próximas semanas.'; resp = [['Analista', 'Vigilar si se repite.']]; }
     else if (reciente) { tipo = 'reciente'; que = `Empezó hace pocas semanas (desde la semana del ${fechaCorta(inicioSemana(o.primera))}) y ya suma ${f(o.pzTot)} piezas.${crit}`; hacer = '<b>Confirmar con Abasto la fecha de reposición</b> antes de pedir más.'; resp = [['Abasto', 'Confirmar fecha de reposición.'], ['Analista', 'Validar la semana siguiente.']]; }
@@ -764,7 +764,7 @@ function razonCorta(o) {
 }
 // Seguimiento: negados de las semanas posteriores al primer pedido «Cubierto» contra las previas
 function seguimientoNeg(o) {
-    const a = o.sucl.filter(su => su.sem >= semEf().min), fs = a.map(su => (pedidosCfg()[o.sku + '|' + su.suc] || {})).filter(p => p.e === 'cubierto' && p.f).map(p => p.f).sort();
+    const a = o.sucl.filter(su => su.pat), fs = a.map(su => (pedidosCfg()[o.sku + '|' + su.suc] || {})).filter(p => p.e === 'cubierto' && p.f).map(p => p.f).sort();
     if (!fs.length) return { estado: 'sin', texto: 'Marca el pedido como «Cubierto» y esta ficha mostrará los negados de las semanas siguientes contra las anteriores.' };
     const f = fs[0], i = idxSemana(f); if (i < 0) return { estado: 'sin', texto: 'El pedido se cubrió hace más de 12 semanas: ya no hay semanas para comparar.' };
     const desp = o.pz.slice(i + 1), antes = o.pz.slice(Math.max(0, i - 3), i + 1);
@@ -785,7 +785,7 @@ function accionesSemana(L) {
     ].join('');
 }
 function textoAbastoLineas(o) {
-    const desde = o.primera >= 0 ? fechaCorta(inicioSemana(o.primera)) : '—', nSuc = o.sucl.length, dna = o.dna, cons = o.sucl.filter(su => su.sem >= semEf().min);
+    const desde = o.primera >= 0 ? fechaCorta(inicioSemana(o.primera)) : '—', nSuc = o.sucl.length, dna = o.dna, cons = o.sucl.filter(su => su.pat);
     return [['Situación', `${o.n || o.sku} (${o.sku}) se negó ${o.sem} de las últimas ${SEMANAS} semanas, desde la semana del ${desde}, en ${nSuc} sucursal${nSuc === 1 ? '' : 'es'}.`],
         ['Impacto', `${fmtN(o.pzTot)} piezas (${o.hayEst ? '~' : ''}${fmtM(o.moTot)}) en el periodo${dna !== null ? `; ${dna.toFixed(0)} % de lo que se pidió no se atendió` : ''}.`],
         ['Pedimos', o.aCubrir > 0 ? `Cubrir ${fmtN(o.aCubrir)} pzs por semana (${cons.map(su => su.suc + ' ' + fmtN(su.pzSem)).join(', ')}).` : 'No reforzar por ahora: no hay sucursales con negados constantes.'],
@@ -878,7 +878,7 @@ function controlMinimoNeg(L) {
     const sinSuc = rep.filter(o => o.aCubrirE === 0).length, maxC = Math.max(0, ...rep.map(o => o.aCubrir));
     const alt = [...new Set([5, 3, 2, 1].filter(v => v < m))].map(v => ({ v, n: cuenta(v) })).filter(a => a.n > 0), btn = a => `<button type="button" onclick="fijarPzMin(${a.v})" class="px-2 py-0.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100">${a.v} pzs/sem → ${a.n} producto${a.n === 1 ? '' : 's'}</button>`;
     const aviso = !nAlta && rep.length ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"><b>Hoy ningún producto llega a prioridad alta.</b> ${rep.length} producto${rep.length === 1 ? ' se repite' : 's se repiten'} (${semEf().med} o más de ${SEMANAS} semanas), pero ${maxC > 0 ? `juntan como máximo ${fmtN(maxC)} pzs/sem por cubrir en sucursales con ${semEf().min} o más semanas` : `ninguno tiene una sucursal con ${semEf().min} o más semanas negado`}, y el mínimo para pedir es ${m}. ${alt.length ? `Con otro mínimo serían: <span class="inline-flex flex-wrap gap-1.5 align-middle">${alt.map(btn).join('')}</span>` : ''}${sinSuc ? ` ${sinSuc} de ellos no tienen ninguna sucursal con negado constante: se ajusta en ⚙ Configuración, «Semanas mínimas para reforzar una sucursal».` : ''}</div>` : '';
-    const nota = S.skuAA ? `<div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">Se unieron ${fmtN(S.skuAA)} SKU que traían el sufijo «AA» (desde el 2 de diciembre) con su SKU sin sufijo: es el mismo producto y así no se parte su historia ni se pierde su GA4 y su venta.</div>` : '';
+    const nota = S.skuAA ? `<div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">Se unieron ${fmtN(S.skuAA)} SKU que traían el sufijo «AA» o «AB» con su SKU sin sufijo: es el mismo producto y así no se parte su historia ni se pierde su GA4 y su venta.</div>` : '';
     return `${nota}<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="pzmin-neg" class="font-bold text-slate-700">Mínimo para pedir abasto</label><input id="pzmin-neg" type="number" min="1" max="100000" step="1" value="${m}" onchange="fijarPzMin(this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pzs por semana a cubrir · con este mínimo, ${nAlta} de ${rep.length} producto${rep.length === 1 ? '' : 's'} que se repite${rep.length === 1 ? '' : 'n'} pasa${nAlta === 1 ? '' : 'n'} a «Pedir a Abasto».</span></div>
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><label for="momin-neg" class="font-bold text-slate-700">Dinero negado por semana que cuenta como material</label><input id="momin-neg" type="number" min="1" step="100" value="${semAb().moMin > 0 ? semAb().moMin : ''}" placeholder="${Math.round((L[0] || {}).moUmbral || 0)}" onchange="fijarMoMin(this.value)" class="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs"><span>pesos por semana · vacío = sugerido (${semAb().moMin > 0 ? 'el tuyo' : '~' + fmtM((L[0] || {}).moUmbral || 0)}, el percentil 75 de tus productos). Rescata productos con pocas piezas pero mucho valor.</span></div>${aviso}`;
 }
@@ -957,8 +957,8 @@ function renderNegados() {
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${kpi('Semanas con negados', `${x.sem} de ${SEMANAS}`, x.primera >= 0 ? 'desde la semana del ' + fechaCorta(inicioSemana(x.primera)) : '—')}${kpi('Piezas negadas / semana', fmtN(x.pzSem), 'promedio de las últimas 4 semanas')}${kpi('Demanda no atendida', x.dna === null ? '—' : x.dna.toFixed(0) + '%', x.dna === null ? 'sin ventas de Comercial para este producto' : 'negadas ÷ (vendidas + negadas)')}${kpi('Monto negado / semana', fm(x.moSem, x.hayEst), 'piezas × precio')}</div>
         ${bloqueFicha(x, sinVen, sinGa)}</div>
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4"><div class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">Piezas por semana a cubrir, por sucursal</h3><button type="button" onclick="pedidoSucursalCSV(${S.negSel})" class="text-xs font-bold text-blue-700 hover:underline">Descargar este producto (CSV)</button></div>
-        <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Sucursal</th><th class="px-2 py-2 text-right">Piezas / semana</th><th class="px-2 py-2 text-right">Semanas negada (de ${SEMANAS})</th><th class="px-2 py-2 text-right">Monto / semana</th><th class="px-2 py-2">Constancia</th><th class="px-2 py-2">Recomendación</th><th class="px-2 py-2">Pedido</th></tr></thead><tbody>${x.sucl.map(su => { const c = su.sem >= 10 ? ['Constante', 'bg-rose-100 text-rose-700'] : su.sem >= semEf().min ? ['Frecuente', 'bg-amber-100 text-amber-800'] : ['Ocasional', 'bg-slate-100 text-slate-600']; return `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold">${esc(su.suc)}</td><td class="px-2 py-2 text-right font-bold">${fmtN(su.pzSem)}</td><td class="px-2 py-2 text-right">${su.sem}</td><td class="px-2 py-2 text-right text-rose-700 font-bold">${fm(su.moSem, x.hayEst)}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${c[1]}">${c[0]}</span></td><td class="px-2 py-2 text-xs">${su.sem >= semEf().min ? `Cubrir <b>${fmtN(su.pzSem)} pzs/sem</b>` : 'No reforzar: ocasional'}</td><td class="px-2 py-2">${su.sem >= semEf().min ? `<select aria-label="Estado del pedido de ${esc(su.suc)}" onchange="cambiarPedido(${S.negSel}, ${esc(JSON.stringify(su.suc))}, this.value)" class="rounded-full border px-2 py-0.5 text-xs font-bold cursor-pointer ${EST_PED[estadoPedido(x.sku, su.suc)][1]}">${Object.entries(EST_PED).map(([k, v]) => `<option value="${k}" ${estadoPedido(x.sku, su.suc) === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>` : '<span class="text-slate-500">—</span>'}</td></tr>`; }).join('')}
-        <tr class="border-t-2 border-slate-200 font-extrabold"><td class="px-3 py-2">Total a cubrir</td><td class="px-2 py-2 text-right">${fmtN(x.aCubrir)}</td><td></td><td class="px-2 py-2 text-right text-rose-700">${fm(x.sucl.filter(su => su.sem >= semEf().min).reduce((a, su) => a + su.moSem, 0), x.hayEst)}</td><td></td><td class="px-2 py-2 text-xs font-normal text-slate-500">solo sucursales con negados en ${semEf().min} o más de ${SEMANAS} semanas</td><td></td></tr></tbody></table></div></div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Sucursal</th><th class="px-2 py-2 text-right">Piezas / semana</th><th class="px-2 py-2 text-right">Semanas negada (de ${SEMANAS})</th><th class="px-2 py-2 text-right">Monto / semana</th><th class="px-2 py-2">Constancia</th><th class="px-2 py-2">Recomendación</th><th class="px-2 py-2">Pedido</th></tr></thead><tbody>${x.sucl.map(su => { const c = su.pat && su.sem >= 10 ? ['Constante', 'bg-rose-100 text-rose-700'] : su.pat && su.sem >= semEf().min ? ['Frecuente', 'bg-amber-100 text-amber-800'] : su.pat ? ['Seguida', 'bg-orange-100 text-orange-800'] : su.activa ? ['Ocasional', 'bg-slate-100 text-slate-600'] : ['Ya no se niega', 'bg-slate-100 text-slate-500']; return `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-semibold">${esc(su.suc)}</td><td class="px-2 py-2 text-right font-bold">${fmtN(su.pzSem)}</td><td class="px-2 py-2 text-right">${su.sem}</td><td class="px-2 py-2 text-right text-rose-700 font-bold">${fm(su.moSem, x.hayEst)}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${c[1]}">${c[0]}</span></td><td class="px-2 py-2 text-xs">${su.pat ? `Cubrir <b>${fmtN(su.pzSem)} pzs/sem</b>` : su.activa ? 'No reforzar: sin patrón' : 'No reforzar: ya no se niega'}</td><td class="px-2 py-2">${su.pat ? `<select aria-label="Estado del pedido de ${esc(su.suc)}" onchange="cambiarPedido(${S.negSel}, ${esc(JSON.stringify(su.suc))}, this.value)" class="rounded-full border px-2 py-0.5 text-xs font-bold cursor-pointer ${EST_PED[estadoPedido(x.sku, su.suc)][1]}">${Object.entries(EST_PED).map(([k, v]) => `<option value="${k}" ${estadoPedido(x.sku, su.suc) === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>` : '<span class="text-slate-500">—</span>'}</td></tr>`; }).join('')}
+        <tr class="border-t-2 border-slate-200 font-extrabold"><td class="px-3 py-2">Total a cubrir</td><td class="px-2 py-2 text-right">${fmtN(x.aCubrir)}</td><td></td><td class="px-2 py-2 text-right text-rose-700">${fm(x.sucl.filter(su => su.pat).reduce((a, su) => a + su.moSem, 0), x.hayEst)}</td><td></td><td class="px-2 py-2 text-xs font-normal text-slate-500">solo sucursales con negados en ${semEf().min} o más de ${SEMANAS} semanas</td><td></td></tr></tbody></table></div></div>
         <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">Texto para Abasto</h3><div class="mt-2 text-xs leading-relaxed text-slate-700 space-y-1">${textoAbastoLineas(x).map(([k, v]) => `<p><b class="text-slate-900">${k}:</b> ${esc(v)}</p>`).join('')}</div><div class="mt-3 flex flex-wrap gap-2"><button type="button" onclick="copiarTexto(${S.negSel})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700">Copiar texto</button><button type="button" onclick="imprimirFicha(${S.negSel})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700">Imprimir o guardar PDF</button></div></div></div>`;
 }
 // Estado del pedido por producto y sucursal (Pendiente → Solicitado → Cubierto): cierra el ciclo de la ficha de Abasto
@@ -966,14 +966,14 @@ const EST_PED = { pendiente: ['Pendiente', 'bg-rose-50 text-rose-700 border-rose
 const pedidosCfg = () => (S.config.pedidosAbasto = S.config.pedidosAbasto || {});
 const estadoPedido = (sku, suc) => (pedidosCfg()[sku + '|' + suc] || {}).e || 'pendiente';
 function cambiarPedido(i, suc, e) { const o = (S._negLista || [])[i]; if (!o) return; pedidosCfg()[o.sku + '|' + suc] = { e, f: hoyISO() }; persistirEstado(); renderTodo(); }
-function resumenPedido(o) { const a = o.sucl.filter(su => su.sem >= semEf().min); if (!a.length) return null; const n = a.filter(su => estadoPedido(o.sku, su.suc) === 'cubierto').length, p = a.filter(su => estadoPedido(o.sku, su.suc) === 'solicitado').length;
+function resumenPedido(o) { const a = o.sucl.filter(su => su.pat); if (!a.length) return null; const n = a.filter(su => estadoPedido(o.sku, su.suc) === 'cubierto').length, p = a.filter(su => estadoPedido(o.sku, su.suc) === 'solicitado').length;
     return n === a.length ? 'cubierto' : (n + p === 0 ? 'pendiente' : 'solicitado'); }
-function chipPedido(o) { const r = resumenPedido(o); if (!r) return '<span class="text-slate-500">—</span>'; const a = o.sucl.filter(su => su.sem >= semEf().min), n = a.filter(su => estadoPedido(o.sku, su.suc) === 'cubierto').length;
+function chipPedido(o) { const r = resumenPedido(o); if (!r) return '<span class="text-slate-500">—</span>'; const a = o.sucl.filter(su => su.pat), n = a.filter(su => estadoPedido(o.sku, su.suc) === 'cubierto').length;
     return `<span class="px-2 py-0.5 rounded-full border text-xs font-bold ${EST_PED[r][1]}" title="${n} de ${a.length} sucursales cubiertas">${EST_PED[r][0]}</span>`; }
 // Ficha de Abasto lista para imprimir o guardar como PDF (se imprime en un marco oculto, sin ventanas emergentes)
 function imprimirFicha(i) {
     const x = (S._negLista || [])[i]; if (!x) return; const fm = m => m > 0 ? `${x.hayEst ? '~' : ''}${fmtM(m)}` : '—';
-    const filas = x.sucl.map(su => { const cub = su.sem >= semEf().min; return `<tr><td>${esc(su.suc)}</td><td class="r">${fmtN(su.pzSem)}</td><td class="r">${su.sem}</td><td class="r">${fm(su.moSem)}</td><td>${cub ? 'Cubrir <b>' + fmtN(su.pzSem) + ' pzs/sem</b>' : 'No reforzar: ocasional'}</td><td>${cub ? EST_PED[estadoPedido(x.sku, su.suc)][0] : '—'}</td></tr>`; }).join('');
+    const filas = x.sucl.map(su => { const cub = su.pat; return `<tr><td>${esc(su.suc)}</td><td class="r">${fmtN(su.pzSem)}</td><td class="r">${su.sem}</td><td class="r">${fm(su.moSem)}</td><td>${cub ? 'Cubrir <b>' + fmtN(su.pzSem) + ' pzs/sem</b>' : 'No reforzar: sin patrón'}</td><td>${cub ? EST_PED[estadoPedido(x.sku, su.suc)][0] : '—'}</td></tr>`; }).join('');
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha de Abasto ${esc(x.sku)}</title><style>
         body{font:13px/1.5 system-ui,Arial,sans-serif;color:#0f172a;margin:24px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:18px 0 6px}.m{color:#475569;font-size:12px}
         .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.k div{border:1px solid #cbd5e1;border-radius:8px;padding:8px}.k b{display:block;font-size:18px}.k span{font-size:11px;color:#475569;text-transform:uppercase}
@@ -983,7 +983,7 @@ function imprimirFicha(i) {
         <div class="k"><div><span>Semanas con negados</span><b>${x.sem} de ${SEMANAS}</b></div><div><span>Piezas negadas / semana</span><b>${fmtN(x.pzSem)}</b></div><div><span>Demanda no atendida</span><b>${x.dna === null ? '—' : x.dna.toFixed(0) + '%'}</b></div><div><span>Monto negado / semana</span><b>${fm(x.moSem)}</b></div></div>
         <h2>Piezas negadas por semana (últimas ${SEMANAS}, la más reciente a la derecha)</h2>${barrasSVG(x.pz)}
         <h2>Piezas por semana a cubrir, por sucursal</h2><table><thead><tr><th>Sucursal</th><th class="r">Piezas / semana</th><th class="r">Semanas negada (de ${SEMANAS})</th><th class="r">Monto / semana</th><th>Recomendación</th><th>Pedido</th></tr></thead><tbody>${filas}
-        <tr><td><b>Total a cubrir</b></td><td class="r"><b>${fmtN(x.aCubrir)}</b></td><td></td><td></td><td colspan="2" class="m">Solo sucursales con negados en ${semEf().min} o más de ${SEMANAS} semanas</td></tr></tbody></table>
+        <tr><td><b>Total a cubrir</b></td><td class="r"><b>${fmtN(x.aCubrir)}</b></td><td></td><td></td><td colspan="2" class="m">Solo sucursales con negados constantes (${semEf().min} o más de ${SEMANAS} semanas) o seguidos (${semAb().rachaMin || 3} o más semanas seguidas)</td></tr></tbody></table>
         <h2>Texto para Abasto</h2><p>${esc(textoAbastoCorrido(x))}</p><p class="m" style="margin-top:14px">Generado desde Demanda el ${new Date().toLocaleDateString('es-MX')}. No incluye existencias.</p></body></html>`;
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
     const d = fr.contentWindow.document; d.open(); d.write(html); d.close();
@@ -991,7 +991,7 @@ function imprimirFicha(i) {
 }
 function pedidoSucursalCSV(i) {
     const L = S._negLista || serieNegados(), sel = i === undefined ? L.filter(o => o.pri === 'a') : [L[i]].filter(Boolean), f = [['SKU', 'Producto', 'Categoria', 'Sucursal', 'Piezas_por_semana', 'Semanas_negado_de_12', 'Monto_por_semana', 'Monto_estimado', 'Prioridad', 'Estado_pedido']];
-    sel.forEach(o => o.sucl.filter(su => su.sem >= semEf().min).forEach(su => f.push([o.sku, o.n, o.cat, su.suc, su.pzSem, su.sem, Math.round(su.moSem), o.hayEst ? 'Si' : 'No', PRI[o.pri][0], EST_PED[estadoPedido(o.sku, su.suc)][0]])));
+    sel.forEach(o => o.sucl.filter(su => su.pat).forEach(su => f.push([o.sku, o.n, o.cat, su.suc, su.pzSem, su.sem, Math.round(su.moSem), o.hayEst ? 'Si' : 'No', PRI[o.pri][0], EST_PED[estadoPedido(o.sku, su.suc)][0]])));
     bajarCSV(`Pedido_por_sucursal_${S.corte}.csv`, f);
 }
 async function cargarVentasNegados() {
@@ -1251,7 +1251,7 @@ function procesarImport() {
             if (mp.sinres !== undefined) sr = Math.min(veces, num(r[mp.sinres]) ?? 0); else if (mp.resultados !== undefined) sr = (num(r[mp.resultados]) === 0) ? veces : 0;
             const k = `${f}|${canal}|${t}`, o = reg.get(k) || { fecha: f, canal, termino: t, veces: 0, sin_resultado: 0 }; o.veces += veces; o.sin_resultado += sr; reg.set(k, o);
         } else {
-            const sku = String(r[mp.sku] ?? '').trim().slice(0, 60); if (!sku) { omit++; return; } const suc = mp.sucursal !== undefined ? String(r[mp.sucursal] ?? '').trim().slice(0, 80) : '';
+            const sku = skuBase(String(r[mp.sku] ?? '').trim().slice(0, 60)); if (!sku) { omit++; return; } const suc = mp.sucursal !== undefined ? String(r[mp.sucursal] ?? '').trim().slice(0, 80) : '';
             const veces = mp.veces !== undefined ? (num(r[mp.veces]) ?? 1) : 1, piezas = mp.piezas !== undefined ? (num(r[mp.piezas]) ?? 0) : 0;
             let monto = mp.monto !== undefined ? num(r[mp.monto]) : null; if (monto === null && mp.precio !== undefined) { const pu = num(r[mp.precio]); if (pu !== null) monto = pu * (piezas || veces); }
             const k = `${f}|${suc}|${sku}`, o = reg.get(k) || { fecha: f, sucursal: suc, sku, producto: '', categoria: 'Sin categoría', veces: 0, piezas: 0, monto: null };
@@ -1268,7 +1268,6 @@ function procesarImport() {
         if (mp.pagina === undefined) adv.push('El archivo no trae la página (URL): se podrá priorizar por consulta, pero no ver qué página la atiende.'); const ss = [...new Set(I.registros.map(r => r.fecha))]; if (ss.length) adv.push(`Se guardan ${fmtN(I.registros.length)} filas semanales (${fmtN(ss.length)} semanas; la fecha guardada es el lunes de cada semana).`);
         if (I.filas.length >= 90000) adv.push('El archivo trae muchísimas filas; si Looker Studio lo cortó, faltarán las últimas. Revisa que la fecha final sea la que esperas.'); }
     const fs = I.registros.map(r => r.fecha).sort();
-    if (I.tipo === 'negados') I.registros.forEach(r => { r.sku = skuBase(r.sku); });
     if (I.tipo === 'negados' && mp.sustancia === undefined) { const conocida = new Map((S.neg || []).filter(r => r.sustancia).map(r => [r.sku, r.sustancia])); if (conocida.size) { I.registros.forEach(r => { r.sustancia = conocida.get(r.sku) || null; }); adv.push(`El archivo no trae «Sustancia activa»: se conservó la sustancia de ${fmtN(I.registros.filter(r => r.sustancia).length)} de ${fmtN(I.registros.length)} filas que ya la tenían.`); } }
     if (I.tipo === 'negados' && mp.sustancia !== undefined) { const sin = I.registros.filter(r => !r.sustancia).length; if (sin) adv.push(`${fmtN(sin)} de ${fmtN(I.registros.length)} filas no traen sustancia activa y se verán como «Sin sustancia».`); }
     if ((I.tipo === 'ga4' || I.tipo === 'campanas') && I.registros.length) {
@@ -1535,7 +1534,7 @@ async function quitarEvento(id) { const c = evCl(); if (c) { const { error } = a
 function resumenHoyItems() {
     const out = [], href = 'herramientas/Demanda.html#vista=', fmtPz = n => Math.round(n).toLocaleString('es-MX');
     if (S.neg && S.neg.length) { const L = serieNegados(); S._negLista = L; const nTot = nSucTotal();
-        L.filter(o => o.pri === 'a').slice(0, 2).forEach(o => { const dg = diagnosticoNeg(o), nCons = o.sucl.filter(su => su.sem >= semEf().min).length, por = [['Constancia', `${o.sem} de ${SEMANAS} sem.`, 'mal'], ['Sucursales', `${nCons} de ${nTot}`, 'mal']];
+        L.filter(o => o.pri === 'a').slice(0, 2).forEach(o => { const dg = diagnosticoNeg(o), nCons = o.sucl.filter(su => su.pat).length, por = [['Constancia', `${o.sem} de ${SEMANAS} sem.`, 'mal'], ['Sucursales', `${nCons} de ${nTot}`, 'mal']];
             if (o.dna !== null) por.push(['Demanda no atendida', o.dna.toFixed(0) + ' %', o.dna > 40 ? 'mal' : 'neutro']); if (o.ven) por.push(['Venta', dg.ventaBaja ? 'baja' : 'estable', dg.ventaBaja ? 'mal' : 'neutro']); if (o.interes) por.push(['Interés', 'sube', 'neutro']);
             out.push({ tipo: 'decidir', pri: 'alta', rol: ['g', 'a'], t: `Pedir a Abasto: ${o.n || o.sku}`, x: `Cubrir ${fmtPz(o.aCubrir)} pzs/sem; se niega ${o.sem} de ${SEMANAS} semanas. Abasto y Planeación.`, por, causa: { general: 'falla general de abasto', local: 'problema local', reciente: 'quiebre reciente', ocasional: 'ocasional' }[dg.tipo] || '', href: href + 'negados', est: o.aCubrir > 0 ? { n: Math.round(o.aCubrir), u: 'piezas por semana por cubrir' } : null }); }); }
     if (S.busq && S.busq.length) { const F = analisisBusquedas().filas;
