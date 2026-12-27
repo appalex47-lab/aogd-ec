@@ -57,6 +57,10 @@ const { chromium } = require('playwright');
     o.mensualMinimo = !RM.some(x => x.consulta === 'rara') && /menos de 10 impresiones|10 impresiones/.test(w1 + ' ' + document.getElementById('imp-warn').innerHTML);
     fijarAnioImport(2025); o.mensualAnio = S.imp.registros.every(x => x.fecha.startsWith('2025-')) && document.getElementById('imp-anio-v').value === '2025';
     o.mesDe = mesDe('Enero').m === 1 && mesDe('dic').m === 12 && mesDe('2026-03').y === 2026 && mesDe('Marzo de 2026').m === 3 && mesDe('2026-12-03') === null && mesDe('2026-12-03T00:00') === null && mesDe('hola') === null;
+    // panel de datos cargados y plan de importación con meses (no días)
+    o.estadoMesMensual = estadoMes('2026-01', { ini: '2026-01-01', fin: '2026-01-01' }, 'seo')[0] === 'ok' && estadoMes('2026-01', { ini: '2026-01-01', fin: '2026-01-01' }, 'campanas')[0] === 'par' && estadoMes('2026-01', { ini: '2026-01-05', fin: '2026-01-20' }, 'seo')[0] === 'par';
+    document.getElementById('imp-plan').innerHTML = ''; S.imp.mensual = true; S.imp.mensualPlan = true; S.imp.dias = ['2026-02-01']; S.imp.existentes = new Set(); S.imp.solo = false; COB.seo = { estado: 'ok', desde: '2026-01-01', hasta: '2026-01-01', meses: { '2026-01': { ini: '2026-01-01', fin: '2026-01-01' } } }; renderPlanImport(); const pl = document.getElementById('imp-plan').innerText;
+    o.planMensual = /meses nuevos que se agregan/.test(pl) && /meses que se reemplazan/.test(pl) && /ene 2026 a feb 2026|feb 2026 a feb 2026|2026 a/.test(pl) && !/días nuevos/.test(pl);
     // lectura mensual del panel
     S.seo = { estado: 'ok', datos: { ventana: { corte: '2026-12-31', ini: '2026-11-30', prev_ini: '2026-11-01', prev_fin: '2026-11-30', ya_ini: '2025-11-30', ya_fin: '2025-12-31', grano: 'mes' }, total: { clics_act: 3100, impr_act: 62000, posimp_act: 310000, clics_prev: 3000, impr_prev: 60000, posimp_prev: 300000, clics_ya: 0, impr_ya: 0, posimp_ya: 0 }, filas: [], cobertura: { desde: '2026-01-01', hasta: '2026-12-01' } } }; S.vista = 'seo'; renderSEO(); const tm = document.getElementById('panel-seo').innerText;
     o.panelMensual = /diciembre de 2026/.test(tm) && /el mes anterior/.test(tm);
