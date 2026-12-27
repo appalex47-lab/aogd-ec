@@ -41,4 +41,24 @@ const mes = { corte: '2026-12-31', dias: 31, prev_ini: '2026-11-01', prev_fin: '
 [s, j] = await llamar('POST', '/calc/seo-oportunidades', mes); ok('mensual: cada ventana toma su mes (diciembre, noviembre y diciembre del año pasado) y deja fuera octubre', s === 200 && j.total.clics_act === 500 && j.total.impr_act === 20000 && j.total.clics_prev === 300 && j.total.clics_ya === 100 && j.total.impr_ya === 9000, j);
 [s, j] = await llamar('POST', '/calc/seo-oportunidades', { ...mes, ya_ini: 'hoy' }); ok('mensual: rechaza una fecha inválida del año anterior', s === 400, [s, j]);
 [, j] = await llamar('POST', '/calc/seo-oportunidades', { ...mes, ya_ini: '2025-10-31', ya_fin: '2025-12-31' }); ok('mensual: la ventana del año anterior no se queda en la caché del cálculo por defecto', j.total.clics_ya === 100, j.total);
+// Evolución mensual (/calc/seo-serie): totales por mes, marca y tramos de posición
+await llamar('POST', '/borrar/seo', { a: '2020-01-01', z: '2030-12-31' });
+const g = (fecha, consulta, clics, impresiones, pos) => ({ fecha, consulta, pagina: '/p', clics, impresiones, pos_imp: pos * impresiones });
+await llamar('POST', '/lote/seo', { t0, registros: [
+  g('2026-10-05', 'Hogar Farmacia sucursal', 40, 200, 1), g('2026-10-12', 'protector solar', 10, 1000, 6), g('2026-10-12', 'metformina', 1, 500, 14), g('2026-10-19', 'protector solar', 20, 1000, 8),
+  g('2026-11-02', 'hogar farmacia', 50, 250, 1.2), g('2026-11-02', 'protector solar', 30, 1000, 2), g('2026-11-02', 'pañal etapa 3', 1, 400, 30), g('2026-11-09', 'pañal etapa 3', 1, 600, 22),
+  g('2025-11-03', 'protector solar', 5, 500, 9)] });
+[s, j] = await llamar('POST', '/calc/seo-serie', { meses: 3, marca: ['Hogar Farmacia'], hasta: '2026-11-30' });
+const oct = j.meses.find(m => m.mes === '2026-10'), nov = j.meses.find(m => m.mes === '2026-11');
+ok('una fila por mes dentro de la ventana, en orden', s === 200 && j.meses.map(m => m.mes).join() === '2026-09,2026-10,2026-11'.split(',').slice(1).join() && j.desde === '2026-09-01', [s, j.meses.map(m => m.mes), j.desde]);
+ok('totales del mes', oct.clics === 71 && oct.impr === 2700 && Math.abs(oct.posimp / oct.impr - (200 * 1 + 1000 * 6 + 500 * 14 + 1000 * 8) / 2700) < 1e-9, oct);
+ok('la marca se separa sin importar mayúsculas ni acentos', oct.clics_marca === 40 && oct.impr_marca === 200 && nov.clics_marca === 50, [oct, nov]);
+ok('tramos de posición por consulta y mes (1–3, 4–10, 11–20, más de 20)', oct.q_t1 === 1 && oct.q_t2 === 1 && oct.q_t3 === 1 && oct.q_t4 === 0 && nov.q_t1 === 2 && nov.q_t4 === 1 && nov.i_t4 === 1000 && nov.q_t3 === 0, [oct, nov]);
+ok('la posición de la consulta se pondera por todas sus filas del mes', oct.i_t2 === 2000 && oct.c_t2 === 30, oct);
+ok('los tramos suman el total del mes', [oct, nov].every(m => m.i_t1 + m.i_t2 + m.i_t3 + m.i_t4 === m.impr && m.q_t1 + m.q_t2 + m.q_t3 + m.q_t4 === m.consultas), [oct, nov]);
+ok('días con datos y última fecha del mes', oct.dias === 3 && oct.ult === '2026-10-19' && nov.ult === '2026-11-09', [oct, nov]);
+ok('lo anterior a la ventana no entra', !j.meses.some(m => m.mes === '2025-11'), j.meses.map(m => m.mes));
+[s, j] = await llamar('POST', '/calc/seo-serie', { meses: 24 }); ok('sin marca ni «hasta»: toma el último mes cargado y la marca queda en cero', s === 200 && j.hasta === '2026-11-09' && j.meses.find(m => m.mes === '2026-10').clics_marca === 0 && j.meses.some(m => m.mes === '2025-11'), [s, j.hasta]);
+[s] = await llamar('POST', '/calc/seo-serie', { meses: 99 }); ok('rechaza meses fuera de rango', s === 400, s);
+[s] = await llamar('POST', '/calc/seo-serie', { meses: 3 }, { sesion: false }); ok('sin sesión da 401', s === 401, s);
 listo();

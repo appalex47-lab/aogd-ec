@@ -449,6 +449,17 @@ Prueba: `navegador/comercial-unidades-precio.js`.
   - **Qué cuenta como cliente.** Vacío, genéricos («mostrador», «público en general», ceros, «N/A») y nombres de una sola palabra no cuentan: no identifican a nadie. Dos personas con el mismo nombre completo cuentan como una, y un error de captura cuenta como otra; es una aproximación y el aviso de la carga lo dice.
   - **Límites.** Solo hay clientes desde la primera carga con la columna (el texto dice «con datos de clientes desde…»). Para activarlo en producción hay que guardar el secreto `CLIENTE_SAL` en el Worker y desplegarlo (con `keep_bindings` no se conserva un secreto nuevo: se agrega por la API de Cloudflare), con aprobación.
 
+### SEO: evolución del año
+
+Arriba de la tabla de oportunidades de la pestaña SEO hay un bloque plegable «Evolución del año» con los últimos 12 meses de Search Console. Las oportunidades, emergentes y Abasto no cambian.
+
+- **Clics, impresiones, CTR y posición promedio**, mes a mes, cada uno con una línea punteada gris con el mismo mes del año anterior y, arriba, la cifra del último mes completo con su variación (% en clics e impresiones, puntos porcentuales en CTR, posiciones ganadas o perdidas en la posición). Se pide al Worker un año más de historia (24 meses) para poder comparar.
+- **Clics de marca y no marca**, con las palabras de marca que ya existen en la pestaña. Dice qué parte de los clics viene de gente que ya te busca por nombre. Sin palabras de marca muestra un aviso en lugar de la gráfica.
+- **Impresiones por tramo de posición** (1–3, 4–10, 11–20, más de 20): parte de las impresiones de cada mes por la posición promedio de cada consulta ese mes; resume cuánto sale en primera página (1–10) contra hace un año.
+- **Cifras honestas.** CTR y posición se calculan con pesos reales (Σ clics ÷ Σ impresiones, Σ posición×impresiones ÷ Σ impresiones), nunca promediando meses. Un mes sin datos cargados se ve como hueco, no como cero. Con cargas diarias o semanales, el mes en curso se dibuja más claro y no entra en las cifras grandes ni en las comparaciones. Sin año anterior, la línea gris no aparece y lo dice. Hay tabla alternativa y descripción en cada punto.
+- **Con los mismos datos.** Solo usa las columnas que ya se cargan (fecha, consulta, página, clics, impresiones, posición). Ruta nueva de solo lectura en el Worker: `/calc/seo-serie` (una fila por mes); no hay tablas nuevas.
+- **Límites.** La posición de un tramo es el promedio mensual de cada consulta, no la posición de cada día. Con pocos meses cargados las gráficas se ven cortas; cargar el historial de 2025 completa la comparación sin cambiar nada más.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

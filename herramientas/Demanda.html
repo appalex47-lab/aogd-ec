@@ -12,10 +12,11 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612272210"></script>
-    <script src="demanda-clientes.js?v=202612272210"></script>
-    <script src="demanda-oportunidades.js?v=202612272210"></script>
-    <script src="demanda-seo.js?v=202612272210"></script>
+    <script src="demanda-turso.js?v=202612272243"></script>
+    <script src="demanda-clientes.js?v=202612272243"></script>
+    <script src="demanda-oportunidades.js?v=202612272243"></script>
+    <script src="demanda-seo.js?v=202612272243"></script>
+    <script src="demanda-seo-evolucion.js?v=202612272243"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -431,6 +432,49 @@ function seoExtras() {
 }
 const seoAnalisis = () => (S.seo && S.seo.estado === 'ok') ? DemandaSEO.analizar(S.seo.datos, seoCfg(), seoExtras()) : null;
 function accionSEO(i) { const a = (S._seoAlertas || [])[i]; if (!a) return; abrirAccion(JSON.stringify({ titulo: a.titulo, detalle: a.detalle + ' ' + a.sugerencia, impacto: null, metrica: a.unidad })); }
+// ---- SEO · Evolución del año: 12 meses de clics, impresiones, CTR y posición contra el mismo mes del año anterior, marca contra no marca y tramos de posición ----
+async function cargarSEOEvo(forzar) {
+    const marca = seoCfg().marca.slice(), key = marca.join('|');
+    if (S.demo) { if (!S.seoEvo) S.seoEvo = { estado: 'ok', key, datos: DemandaSEOEvo.demo() }; return; }
+    if (!turOk()) return;
+    if (!forzar && S.seoEvo && S.seoEvo.key === key) return;   // un error no se reintenta solo (evita un ciclo): solo con el botón
+    S.seoEvo = { estado: 'cargando', key };
+    let d = null; try { d = await TURSO.leer('seo-serie', { meses: 24, marca }); } catch (e) { d = null; }
+    if (!S.seoEvo || S.seoEvo.key !== key) return;   // cambiaron las palabras de marca mientras cargaba
+    S.seoEvo = d && Array.isArray(d.meses) ? { estado: 'ok', key, datos: d } : { estado: 'error', key };
+    if (S.vista === 'seo') renderSEO();
+}
+function bloqueEvolucionSEO() {
+    const V = S.seoEvo, tarjeta = t => `<div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">${t}</div>`, EV = DemandaSEOEvo;
+    if (!V || V.estado === 'cargando') return tarjeta('Cargando la evolución del año…');
+    if (V.estado === 'error') return tarjeta('<b>No se pudo leer la evolución del año.</b> Lo demás del tablero no se afecta. <button type="button" onclick="cargarSEOEvo(true)" class="font-bold text-blue-700 underline">Reintentar</button>');
+    const P = EV.preparar(V.datos); if (!P.hayDatos) return '';
+    const S12 = EV.ultimos(P, 12), R = EV.resumen(P), falt = S12.filter(x => x.faltante).map(x => EV.etq(x.mes, true)), parc = S12.find(x => x.parcial);
+    const sinYa = !R || !R.y, pcR = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + ' %', ppR = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp';
+    const ps = v => v === null ? '—' : v < 0 ? `mejoró ${Math.abs(v).toFixed(1)}` : v > 0 ? `bajó ${v.toFixed(1)}` : 'igual';
+    const ref = (txt, bien) => `<span class="${bien === null ? 'text-slate-500' : bien ? 'text-emerald-700' : 'text-rose-700'}">${txt}</span>`;
+    const tarj = (tit, val, sub, graf) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="flex items-baseline justify-between gap-2"><h4 class="text-sm font-extrabold text-slate-900">${tit}</h4><div class="text-right"><div class="text-lg font-extrabold text-slate-900 num-tabular">${val}</div><div class="text-xs num-tabular">${sub}</div></div></div>${graf}</div>`;
+    const sinA = '<span class="text-slate-500">sin año anterior</span>';
+    const leyenda = (L) => `<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">${L.map(x => `<span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-sm" style="background:${x[1]}"></span>${x[0]}</span>`).join('')}</div>`;
+    const ley12 = leyenda([['Mes', EV.COL.clics]]).replace('</div>', '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 border-dashed" style="border-color:' + EV.COL.ya + '"></span>mismo mes del año anterior</span></div>');
+    const g = R ? [
+        tarj('Clics', fmtN(R.clics), sinYa ? sinA : ref(`${pcR(R.vClics)} vs año anterior`, R.vClics >= 0), EV.graficaClics(S12)),
+        tarj('Impresiones', fmtN(R.impr), sinYa ? sinA : ref(`${pcR(R.vImpr)} vs año anterior`, R.vImpr >= 0), EV.graficaImpresiones(S12)),
+        tarj('CTR', EV.pct(R.ctr, 2), sinYa ? sinA : ref(`${ppR(R.dCtr)} vs año anterior`, R.dCtr >= 0), EV.graficaCtr(S12)),
+        tarj('Posición promedio', EV.pos(R.pos), sinYa ? sinA : ref(`${ps(R.dPos)} vs año anterior`, R.dPos <= 0), EV.graficaPosicion(S12))].join('') : '';
+    const hayMarca = P.marca.length > 0 && S12.some(x => !x.faltante && x.hayMarca);
+    const marcaTxt = !P.marca.length ? 'Escribe tus palabras de marca arriba para separar a quienes ya te buscan por nombre de quienes te descubren.' : !hayMarca ? 'Ninguna consulta de estos meses contiene esas palabras de marca; revisa cómo las escribiste.'
+        : R && R.marcaPct !== null ? `En ${EV.etqL(R.mes)}, <b>${EV.pct(R.marcaPct, 0)}</b> de los clics fueron de marca${R.marcaPctYa !== null ? ` (hace un año, ${EV.pct(R.marcaPctYa, 0)})` : ''}. ${R.marcaPct > 0.5 ? 'Más de la mitad ya te buscaba por nombre: el descubrimiento nuevo pesa poco.' : 'La mayoría llega por búsquedas sin tu nombre: ahí crece el negocio.'}` : '';
+    const marcaCard = `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><h4 class="text-sm font-extrabold text-slate-900">Clics: marca y no marca</h4><p class="text-xs text-slate-600 mt-0.5">${marcaTxt}</p>${hayMarca ? EV.graficaMarca(S12) + leyenda([['No marca', EV.COL.noMarca], ['Marca', EV.COL.marca]]) : ''}</div>`;
+    const tramosTxt = R ? `En ${EV.etqL(R.mes)}, <b>${EV.pct(R.pagina1, 0)}</b> de las impresiones salieron en la primera página (posiciones 1–10)${R.pagina1Ya !== null ? `; hace un año, ${EV.pct(R.pagina1Ya, 0)}` : ''}. ${R.pagina1Ya !== null ? (R.pagina1 > R.pagina1Ya + 0.01 ? 'Subes hacia la primera página.' : R.pagina1 < R.pagina1Ya - 0.01 ? 'Pierdes terreno en la primera página.' : 'Se mantiene.') : ''}` : '';
+    const tramosCard = `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><h4 class="text-sm font-extrabold text-slate-900">Impresiones por tramo de posición</h4><p class="text-xs text-slate-600 mt-0.5">${tramosTxt} Cada consulta cuenta en el tramo de su posición promedio del mes.</p>${EV.graficaTramos(S12)}${leyenda(EV.TRAMOS.map(([k, n], j) => ['posición ' + n, EV.COL.tramos[j]]))}</div>`;
+    const avisos = [parc ? `El mes en curso (${EV.etqL(parc.mes)}) está incompleto: se dibuja más claro y no entra en las comparaciones ni en los números grandes.` : '', falt.length ? `No hay datos cargados de ${falt.join(', ')}: se ven como hueco, no como cero.` : '', sinYa ? 'Todavía no hay un año anterior para comparar: al cargar el historial de Search Console, la línea punteada aparece sola.' : ''].filter(Boolean);
+    const filas = S12.map(x => x.faltante ? `<tr class="border-t border-slate-100 text-slate-400"><td class="px-3 py-1.5">${EV.etqL(x.mes)}</td><td class="px-2 py-1.5 text-right" colspan="6">sin datos cargados</td></tr>` : `<tr class="border-t border-slate-100"><td class="px-3 py-1.5">${EV.etqL(x.mes)}${x.parcial ? ' <span class="text-amber-700">(incompleto)</span>' : ''}</td><td class="px-2 py-1.5 text-right">${fmtN(x.clics)}</td><td class="px-2 py-1.5 text-right">${fmtN(x.impr)}</td><td class="px-2 py-1.5 text-right">${EV.pct(x.ctr, 2)}</td><td class="px-2 py-1.5 text-right">${EV.pos(x.pos)}</td><td class="px-2 py-1.5 text-right">${hayMarca && x.hayMarca ? EV.pct(x.clicsMarca / x.clics, 0) : '—'}</td><td class="px-2 py-1.5 text-right">${x.impr > 0 ? EV.pct((x.tramos.t1.impr + x.tramos.t2.impr) / x.impr, 0) : '—'}</td></tr>`).join('');
+    const tabla = `<details class="mt-3"><summary class="text-xs font-bold text-blue-700 cursor-pointer">Ver como tabla</summary><div class="overflow-x-auto mt-2"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-1.5">Mes</th><th class="px-2 py-1.5 text-right">Clics</th><th class="px-2 py-1.5 text-right">Impresiones</th><th class="px-2 py-1.5 text-right">CTR</th><th class="px-2 py-1.5 text-right">Posición</th><th class="px-2 py-1.5 text-right">Clics de marca</th><th class="px-2 py-1.5 text-right">Impr. en 1–10</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+    return `<details open class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"><summary class="cursor-pointer"><span class="text-sm font-extrabold text-slate-900">Evolución del año</span> <span class="text-xs text-slate-500">· ${EV.etqL(S12[0].mes)} a ${EV.etqL(S12[S12.length - 1].mes)}${R ? ' · cifras grandes: ' + EV.etqL(R.mes) : ''}</span></summary>
+        ${avisos.length ? `<div class="mt-2 space-y-1 text-xs text-slate-600">${avisos.map(a => `<p>${a}</p>`).join('')}</div>` : ''}<div class="mt-3">${ley12}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-2">${g}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">${marcaCard}${tramosCard}</div>${tabla}</details>`;
+}
 function bloqueAlertasSEO() {
     let A = null; try { A = seoAnalisis(); } catch (e) { console.error(e); } if (!A || !A.hayDatos) { S._seoAlertas = []; return ''; }
     const L = S._seoAlertas = DemandaSEO.alertas(A); if (!L.length) return '';
@@ -636,7 +680,7 @@ function renderSEO() {
         <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Consulta · página</th><th class="px-2 py-2 text-right">Impresiones/sem</th><th class="px-2 py-2 text-right">Tendencia</th><th class="px-2 py-2 text-right">Posición</th><th class="px-2 py-2 text-right">CTR</th><th class="px-2 py-2 text-right">Clics perdidos/sem (estimado)</th><th class="px-2 py-2">Prioridad y por qué</th></tr></thead>${grupos}</table></div></div>` : '';
     const sinG = A.sinGoogle && A.sinGoogle.length ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">Lo que se busca en tu sitio y no llega por Google</h3><p class="text-xs text-slate-500">Búsquedas internas del mismo periodo que no aparecen entre las consultas de Search Console: demanda que hoy no captura ninguna página orgánica.</p><ul class="mt-2 space-y-1 text-xs text-slate-700">${A.sinGoogle.map(b => `<li><b>${esc(b.termino)}</b> · ${fmtN(b.veces)} búsquedas${b.sin ? ` (${fmtN(b.sin)} sin resultado)` : ''}</li>`).join('')}</ul></div>` : (A.conBusq ? '' : '');
     const limites = `<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600"><b class="text-slate-700">Cómo leerlo y sus límites.</b> El CTR esperado de cada posición sale de tus propios datos (consultas que no son de marca), no de tablas externas; los clics perdidos son una <b>estimación</b>: impresiones por semana × (CTR esperado − CTR real). Search Console cubre solo Web y Google, no incluye las consultas anonimizadas y los datos de los últimos días pueden cambiar. El cruce con productos es solo por nombre (o sustancia activa): si la consulta no nombra un producto, queda «sin producto identificado», y una consulta que coincide con más de 12 productos se considera general. Si el producto se niega con constancia, pasa a «Primero Abasto».</div>`;
-    el.innerHTML = `${banner}${kpis}${marca}${tabla}${sinG}${limites}`;
+    cargarSEOEvo(); el.innerHTML = `${banner}${kpis}${marca}${bloqueEvolucionSEO()}${tabla}${sinG}${limites}`;
 }
 // ---- Productos en alza (Comercial) ----
 function listaProductos() { return (S.prod || []).map(r => ({ ...r, d: r.uPrev > 0 ? (r.uAct / r.uPrev - 1) * 100 : null, dv: r.vAct - r.vPrev })).filter(r => r.uAct + r.uPrev >= 10); }
@@ -1633,7 +1677,7 @@ async function confirmarBorrar() {
         if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         if (t === 'negados' && TURSO.disponible()) { try { await TURSO.borrar('negados_cli', a, z); S.negCli = null; } catch (x) { console.warn('Clientes de negados no borrados:', x); } }   // los códigos de cliente se van con sus negados
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
-        if (enTurso(t)) { if (t === 'seo') S.seo = null; /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
+        if (enTurso(t)) { if (t === 'seo') { S.seo = null; S.seoEvo = null; } /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
         if (t === 'ga4') { if (nubeOk()) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); }
         renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
@@ -1649,7 +1693,7 @@ async function confirmarImport() {
         if (I.tipo === 'seo') {   // solo vive en Turso
             if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
             const rech = await TURSO.importar('seo', I.registros, a, z, !!I0.solo); S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas', rech);
-            delete COB.seo; S.seo = null; const n = I.registros.length; cerrarImport(); S.vista = 'seo'; renderTodo(); cargarSEO(true); toast(`✅ ${fmtN(n)} filas de Search Console guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
+            delete COB.seo; S.seo = null; S.seoEvo = null; const n = I.registros.length; cerrarImport(); S.vista = 'seo'; renderTodo(); cargarSEO(true); toast(`✅ ${fmtN(n)} filas de Search Console guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
         }
         if (I.tipo === 'campanas') {   // solo vive en Turso: se escribe por el Worker y se espera la respuesta
             if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
@@ -1812,7 +1856,7 @@ function renderTodo() {
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
 function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades' || v === 'semana') cargarOportunidades(); if (v === 'negados' || v === 'semana') cargarClientesNeg(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
-function reiniciarDerivados() { S.seo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
+function reiniciarDerivados() { S.seo = null; S.seoEvo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {
     if (v === 'rango') { abrirRango(); renderTabs(); return; }
     if (v === 'mtd') { S.mtd = true; S.rango = false; S.config.ventana = 'mtd'; } else { S.mtd = false; S.rango = false; S.ventana = Number(v); S.config.ventana = S.ventana; }
