@@ -50,7 +50,11 @@
     }
 
     function analizar(datos, cfgIn, extras) {
-        const cfg = cfgDe(cfgIn), v = datos.ventana || {}, dias = v.corte && v.ini ? Math.round((Date.parse(v.corte) - Date.parse(v.ini)) / 864e5) : 28, sem = Math.max(1, dias / 7), t = datos.total || {};
+        const cfg = cfgDe(cfgIn), v = datos.ventana || {}, dias = v.corte && v.ini ? Math.round((Date.parse(v.corte) - Date.parse(v.ini)) / 864e5) : 28, sem = Math.max(1, dias / 7);
+        // Las ventanas previas pueden durar distinto (un mes de 28 contra uno de 31): todo se lleva a los días de la ventana actual, para comparar por semana sin sesgo.
+        const dd = (a, z, inc) => a && z ? Math.round((Date.parse(z) - Date.parse(a)) / 864e5) + (inc ? 1 : 0) : null, dPrev = dd(v.prev_ini, v.prev_fin, true), dYa = dd(v.ya_ini, v.ya_fin, false), kP = dPrev && dPrev > 0 ? dias / dPrev : 1, kY = dYa && dYa > 0 ? dias / dYa : 1;
+        const mensual = v.grano === 'mes'; if (kP !== 1 || kY !== 1) { const esc = (o, sf, k) => { ['clics', 'impr', 'posimp'].forEach(c => { if (o && typeof o[c + '_' + sf] === 'number') o[c + '_' + sf] = o[c + '_' + sf] * k; }); }; datos = Object.assign({}, datos, { total: Object.assign({}, datos.total), filas: (datos.filas || []).map(f => Object.assign({}, f)) }); [datos.total, ...datos.filas].forEach(o => { esc(o, 'prev', kP); esc(o, 'ya', kY); }); }
+        const t = datos.total || {};
         const tot = (c, i, p) => ({ clics: c || 0, impr: i || 0, ctr: ctrDe(c || 0, i || 0), pos: posDe(p || 0, i || 0) });
         const kpi = { act: tot(t.clics_act, t.impr_act, t.posimp_act), prev: tot(t.clics_prev, t.impr_prev, t.posimp_prev), ya: tot(t.clics_ya, t.impr_ya, t.posimp_ya), semanas: t.semanas_act || 0 };
         kpi.var = { clics: razon(kpi.act.clics, kpi.prev.clics), impr: razon(kpi.act.impr, kpi.prev.impr), ctr: kpi.act.ctr !== null && kpi.prev.ctr !== null ? kpi.act.ctr - kpi.prev.ctr : null, pos: kpi.act.pos !== null && kpi.prev.pos !== null ? kpi.act.pos - kpi.prev.pos : null,
@@ -96,7 +100,7 @@
         const lecturas = [];
         if (kpi.act.impr > 0) {
             const pc = x => x === null ? '' : Math.abs(x) < 0.005 ? ' (sin cambio)' : ` (${x > 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %)`;
-            lecturas.push(`En las últimas ${Math.round(sem)} semanas Google mostró tu sitio ${Math.round(kpi.act.impr).toLocaleString('es-MX')} veces${pc(kpi.var.impr)} y recibió ${Math.round(kpi.act.clics).toLocaleString('es-MX')} clics${pc(kpi.var.clics)}.`);
+            lecturas.push(`${mensual ? 'En ' + MESES_LARGOS[+v.corte.slice(5, 7) - 1] + ' de ' + v.corte.slice(0, 4) : 'En las últimas ' + Math.round(sem) + ' semanas'} Google mostró tu sitio ${Math.round(kpi.act.impr).toLocaleString('es-MX')} veces${pc(kpi.var.impr)} y recibió ${Math.round(kpi.act.clics).toLocaleString('es-MX')} clics${pc(kpi.var.clics)}.`);
             if (kpi.var.ctr !== null && Math.abs(kpi.var.ctr) >= 0.0005) lecturas.push(`El CTR pasó de ${(kpi.prev.ctr * 100).toFixed(1)} % a ${(kpi.act.ctr * 100).toFixed(1)} %.`);
             if (cuenta.ya) lecturas.push(`Hay ${cuenta.ya} consulta${cuenta.ya === 1 ? '' : 's'} para optimizar ya (≈ ${Math.round(perdidosYa).toLocaleString('es-MX')} clics por semana que hoy se pierden, estimado).`);
             if (cuenta.emergente) lecturas.push(`${cuenta.emergente} con demanda emergente sin página que la cubra.`);
@@ -104,7 +108,7 @@
         }
         // Lo que se busca en el sitio y no aparece entre las consultas de Google (con volumen mínimo en el mismo periodo)
         const llavesG = new Set(filas.map(f => llaveBusq(f.consulta))), sinGoogle = bm ? [...bm.entries()].filter(([k, o]) => !llavesG.has(k) && o.veces >= cfg.minBusq).map(([, o]) => o).sort((a, b) => b.veces - a.veces).slice(0, 10) : [];
-        return { cfg, sem, kpi, filas, cuenta, perdidosYa, sinGoogle, conCruce: !!idx, conBusq: !!bm, curva: cv, lectura: lecturas.join(' '), cortada: (datos.filas || []).length >= (datos.top || 3000), cobertura: datos.cobertura || null, ventana: v, hayDatos: kpi.act.impr > 0 || kpi.prev.impr > 0 };
+        return { cfg, sem, kpi, filas, cuenta, perdidosYa, sinGoogle, conCruce: !!idx, conBusq: !!bm, curva: cv, lectura: lecturas.join(' '), cortada: (datos.filas || []).length >= (datos.top || 3000), cobertura: datos.cobertura || null, ventana: v, hayDatos: kpi.act.impr > 0 || kpi.prev.impr > 0, mensual, periodoTxt: mensual ? MESES_LARGOS[+v.corte.slice(5, 7) - 1] + ' de ' + v.corte.slice(0, 4) : 'las últimas ' + Math.round(sem) + ' semanas', previoTxt: mensual ? 'el mes anterior' : Math.round(sem) + ' sem. previas' };
     }
     // Alertas tempranas de SEO: caída de clics en total y consultas importantes que pierden posición y clics. Salen del mismo análisis.
     function alertas(A) {
@@ -117,6 +121,7 @@
         if (v.length) out.push({ id: 'seo-consultas', nivel: v.length >= 5 ? 'actuar' : 'vigilar', titulo: `SEO: ${v.length} consulta${v.length === 1 ? '' : 's'} con demanda pierde${v.length === 1 ? '' : 'n'} posición y clics`, detalle: v.slice(0, 3).map(x => `«${x.f.consulta}» bajó ${x.f.dPos.toFixed(1)} posiciones y pierde ≈ ${Math.round(x.perd)} clics/sem`).join('; ') + (v.length > 3 ? `; y ${v.length - 3} más` : '') + '.', sugerencia: 'Revisar si la página cambió, si hay canibalización con otra página o si un competidor las desplazó.', impacto: v.reduce((x, y) => x + y.perd, 0), unidad: 'clics por semana', responsable: 'SEO' });
         return out;
     }
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const API = { analizar, curva, alertas, tokens, indexar, productosDe, busquedasMapa, GRUPOS, ORDEN, CFG_DEF, sinAc, cfgDe };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.DemandaSEO = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -49,6 +49,17 @@ const { chromium } = require('playwright');
     const w = document.getElementById('imp-warn').innerText; o.avisos = /semanas incompletas/.test(w) && /menos de 3 impresiones/.test(w);
     o.numLat = numLat('8,3', true) === 8.3 && numLat('1,234') === 1234 && numLat('12.5%') === 12.5 && numLat('') === null && lunesDe('2026-12-06') === '2026-11-30' && lunesDe('2026-11-30') === '2026-11-30';
     o.soloTurso = enTurso('seo') && enTurso('campanas') && !enTurso('negados') && filasLocales('seo').length === 0;
+    // carga mensual: «Enero» con año del nombre del archivo, pide el año si no lo trae, y no pisa la carga diaria
+    S.imp = { tipo: 'seo', nombre: 'Machote_2026.csv', cab: ['Fecha', 'Consulta', 'Pagina', 'Clics', 'Impresiones', 'CTR', 'Posicion'], mapa: { fecha: 0, consulta: 1, pagina: 2, clics: 3, impresiones: 4, posicion: 6 },
+      filas: [['Enero', 'wegovy', '/w', 100, 2000, 0.05, 4], ['enero', 'wegovy', '/w', 50, 1000, 0.05, 6], ['Febrero', 'wegovy', '/w', 80, 1500, 0.05, 5], ['Febrero', 'rara', '/r', 0, 4, 0, 5], ['Enero', 'mounjaro', '/m', 10, 500, 0.02, 9]] };
+    procesarImport(); const RM = S.imp.registros, w1 = document.getElementById('imp-warn').innerText;
+    o.mensual = RM.length === 3 && RM.every(x => /-01$/.test(x.fecha)) && RM.find(x => x.fecha === '2026-01-01' && x.consulta === 'wegovy').impresiones === 3000 && RM.find(x => x.fecha === '2026-01-01' && x.consulta === 'wegovy').clics === 150 && /Archivo mensual: 2 meses/.test(w1) && /se tomó el año 2026/.test(w1) && !document.getElementById('imp-anio').classList.contains('hidden');
+    o.mensualMinimo = !RM.some(x => x.consulta === 'rara') && /menos de 10 impresiones|10 impresiones/.test(w1 + ' ' + document.getElementById('imp-warn').innerHTML);
+    fijarAnioImport(2025); o.mensualAnio = S.imp.registros.every(x => x.fecha.startsWith('2025-')) && document.getElementById('imp-anio-v').value === '2025';
+    o.mesDe = mesDe('Enero').m === 1 && mesDe('dic').m === 12 && mesDe('2026-03').y === 2026 && mesDe('Marzo de 2026').m === 3 && mesDe('2026-12-03') === null && mesDe('2026-12-03T00:00') === null && mesDe('hola') === null;
+    // lectura mensual del panel
+    S.seo = { estado: 'ok', datos: { ventana: { corte: '2026-12-31', ini: '2026-11-30', prev_ini: '2026-11-01', prev_fin: '2026-11-30', ya_ini: '2025-11-30', ya_fin: '2025-12-31', grano: 'mes' }, total: { clics_act: 3100, impr_act: 62000, posimp_act: 310000, clics_prev: 3000, impr_prev: 60000, posimp_prev: 300000, clics_ya: 0, impr_ya: 0, posimp_ya: 0 }, filas: [], cobertura: { desde: '2026-01-01', hasta: '2026-12-01' } } }; S.vista = 'seo'; renderSEO(); const tm = document.getElementById('panel-seo').innerText;
+    o.panelMensual = /diciembre de 2026/.test(tm) && /el mes anterior/.test(tm);
     // sin conexión
     S.demo = false; S.seo = null; await cargarSEO(); S.vista = 'seo'; renderSEO(); o.sinConexion = S.seo.estado === 'sinconexion' && /conexión a la nube/.test(document.getElementById('panel-seo').innerText);
     // sin datos y vacío
