@@ -309,6 +309,29 @@ const CALC = {
             return { ventana: { corte: w.corte, ini: w.ini, prev_ini: w.pi, prev_fin: w.pf, ya_ini: ya.ini, ya_fin: ya.fin }, total: tot.filas[0], filas: filas.filas, cobertura: cob.filas[0] };
         });
     },
+    // Evolución mensual de Search Console: totales, la parte de marca (palabras que manda el tablero) y los tramos de posición por consulta y mes.
+    // Solo lectura; devuelve una fila por mes. La posición es ponderada por impresiones (Σ pos_imp ÷ Σ impresiones), nunca un promedio de promedios.
+    async 'seo-serie'(env, b) {
+        const meses = entero(b.meses ?? 24, 1, 36, 'meses'), marca = (Array.isArray(b.marca) ? b.marca : []).slice(0, 20).map(x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 40)).filter(x => x.length >= 2);
+        const hasta = b.hasta ? fechaP(b.hasta, 'hasta') : null;
+        return conCache(env, 'seo', 'serie', { meses, marca, hasta }, async () => {
+            const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
+            const fin = hasta || cob.filas[0].hasta; if (!fin) return { desde: null, hasta: null, meses: [], marca, cobertura: cob.filas[0] };
+            const d = new Date(Date.UTC(+fin.slice(0, 4), +fin.slice(5, 7) - meses, 1)), ini = d.toISOString().slice(0, 10);
+            const nq = "replace(replace(replace(replace(replace(replace(replace(lower(consulta),'á','a'),'é','e'),'í','i'),'ó','o'),'ú','u'),'ü','u'),'ñ','n')";
+            const esMarca = marca.length ? `(${marca.map(() => `instr(${nq}, ?) > 0`).join(' OR ')})` : '0';
+            const ban = (col, lo, hi) => `${col === 'q' ? 'count(CASE' : 'sum(CASE'} WHEN i > 0 AND p * 1.0 / i >= ${lo} AND p * 1.0 / i < ${hi} THEN ${col === 'q' ? '1 END)' : col + ' ELSE 0 END)'}`;
+            const T = [['1', 0, 4], ['2', 4, 11], ['3', 11, 21], ['4', 21, 1e9]];
+            const cols = T.map(([k, lo, hi]) => `${ban('i', lo, hi)} AS i_t${k}, ${ban('c', lo, hi)} AS c_t${k}, ${ban('q', lo, hi)} AS q_t${k}`).join(', ');
+            const [ser, dias] = await sql(env, false, [
+                { sql: `WITH q AS (SELECT substr(fecha, 1, 7) AS mes, consulta, sum(clics) AS c, sum(impresiones) AS i, sum(pos_imp) AS p, ${esMarca} AS m FROM demanda_seo WHERE fecha >= ? AND fecha <= ? GROUP BY 1, consulta)
+                        SELECT mes, sum(c) AS clics, sum(i) AS impr, sum(p) AS posimp, sum(CASE WHEN m = 1 THEN c ELSE 0 END) AS clics_marca, sum(CASE WHEN m = 1 THEN i ELSE 0 END) AS impr_marca,
+                        sum(CASE WHEN m = 1 THEN p ELSE 0 END) AS posimp_marca, count(*) AS consultas, ${cols} FROM q GROUP BY mes ORDER BY mes`, args: [...marca, ini, fin] },
+                { sql: 'SELECT substr(fecha, 1, 7) AS mes, count(DISTINCT fecha) AS dias, max(fecha) AS ult FROM demanda_seo WHERE fecha >= ? AND fecha <= ? GROUP BY 1', args: [ini, fin] }]);
+            const dm = new Map(dias.filas.map(r => [r.mes, r]));
+            return { desde: ini, hasta: fin, marca, cobertura: cob.filas[0], meses: ser.filas.map(r => ({ ...r, dias: (dm.get(r.mes) || {}).dias || 0, ult: (dm.get(r.mes) || {}).ult || null })) };
+        });
+    },
     async fuentes(env, b) {
         const w = ventanas(b);
         return conCache(env, 'fuentes', 'fuentes', w, async () => {
