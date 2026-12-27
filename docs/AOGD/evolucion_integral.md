@@ -432,6 +432,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Prueba con tu historial.** Debajo de los campos: en cortes de 4 a 7 semanas atrás, de los productos que la regla habría puesto en «Pedir» (sin tope), cuántos siguieron negándose 3 o más de las 4 semanas siguientes. Mide si el problema persistía, no si pedir fue lo correcto; sin historia suficiente lo dice.
 - **Límites.** Con unas 15 semanas de negados la calibración es débil: la mediana puede moverse de una semana a otra. Ninguna regla sabe qué productos son críticos para el negocio ni el costo de pedir; por eso la capacidad la fija una persona.
 
+### Pestaña «Esta semana»: resumen semanal único
+- Primera pestaña de Demanda. Junta en una sola lista lo de **Negados** (Primero Abasto y lo que quedó en cola por capacidad), el **Mapa de oportunidades** (SEO / Contenido y Comercial) y el estado de los **canales propios**, sin duplicar: cada producto aparece una sola vez, en el tipo que ya le asignó el mapa.
+- Se agrupa por **responsable** (Abasto, SEO / Contenido, Comercial), con hasta 3 por área. Orden dentro de cada área: primero lo **real** (ya negado), luego lo **estimado** y al final lo **proyectado**; después, por pesos. Lo «Cubierto» y la cola van al final. «Ver N más» abre Oportunidades ya filtrada por esa área.
+- Las tres cifras de arriba (real, estimado, proyectado) **no se suman**: real es un hecho; las otras son cálculos con supuestos.
+- Cada línea permite «Registrar acción» con la misma referencia y foto de partida del mapa (si ya hay una abierta dice «Ver acción» y no se duplica) y muestra su antes y después si ya existe. Abajo, «Seguimiento»: acciones vencidas y acciones del mapa con 4 semanas o más, antes de abrir nuevas.
+- «Copiar resumen para la junta» arma un texto plano (qué hay, por responsable, qué está vencido) sin emojis.
+- No pide ningún dato nuevo: usa lo ya cargado y avisa qué falta (Search Console, GA4, negados, búsquedas) y qué parte deja de calcularse. La pestaña de inicio por omisión sigue siendo «Resumen».
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

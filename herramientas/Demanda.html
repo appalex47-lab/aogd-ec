@@ -12,9 +12,9 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270635"></script>
-    <script src="demanda-oportunidades.js?v=202612270635"></script>
-    <script src="demanda-seo.js?v=202612270635"></script>
+    <script src="demanda-turso.js?v=202612270651"></script>
+    <script src="demanda-oportunidades.js?v=202612270651"></script>
+    <script src="demanda-seo.js?v=202612270651"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -84,6 +84,7 @@
         <section id="panel-resumen" class="panel-vista hidden space-y-4"></section>
         <section id="panel-canales" class="panel-vista hidden space-y-4"></section>
         <section id="panel-seo" class="panel-vista hidden space-y-4"></section>
+        <section id="panel-semana" class="panel-vista hidden space-y-4"></section>
         <section id="panel-oportunidades" class="panel-vista hidden space-y-4"></section>
         <section id="panel-alertas" class="panel-vista hidden space-y-4"></section>
         <section id="panel-gente" class="panel-vista hidden space-y-4"></section>
@@ -162,7 +163,7 @@
 // =====================================================================
 const CANALES = ['Web', 'App', 'WhatsApp', 'Llamadas'];
 const UNI = { Web: 'sesiones', App: 'sesiones', WhatsApp: 'mensajes', Llamadas: 'llamadas' };
-const VISTAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'seo', n: 'SEO' }, { id: 'oportunidades', n: 'Oportunidades' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
+const VISTAS = [{ id: 'semana', n: 'Esta semana' }, { id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'seo', n: 'SEO' }, { id: 'oportunidades', n: 'Oportunidades' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
     { id: 'busquedas', n: 'Búsquedas' }, { id: 'negados', n: 'Negados' }, { id: 'acciones', n: 'Acciones' }, { id: 'config', n: '⚙ Configuración' }];
 const CACHE_KEY = 'demanda_cache_v1';
 const CFG_DEF = { piso: { Web: 10, App: 10, WhatsApp: 10, Llamadas: 10 }, k: 1.5, minBase: 2, ventana: 7 };
@@ -447,10 +448,10 @@ function seoDemo() {   // cifras de ejemplo con la misma forma que devuelve el W
         filas, cobertura: { desde: addDias(corte, -392), hasta: addDias(corte, -6), filas: 0 } };
 }
 async function cargarSEO(forzar) {
-    if (S.demo) { S.seo = { estado: 'ok', datos: seoDemo() }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo(); return; }
-    if (!turOk()) { S.seo = { estado: 'sinconexion' }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo(); return; }
+    if (S.demo) { S.seo = { estado: 'ok', datos: seoDemo() }; if (S.vista === 'seo' || S.vista === 'oportunidades' || S.vista === 'semana') renderTodo(); return; }
+    if (!turOk()) { S.seo = { estado: 'sinconexion' }; if (S.vista === 'seo' || S.vista === 'oportunidades' || S.vista === 'semana') renderTodo(); return; }
     if (S.seo && S.seo.estado !== 'error' && !forzar) return;
-    S.seo = { estado: 'cargando' }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo();
+    S.seo = { estado: 'cargando' }; if (S.vista === 'seo' || S.vista === 'oportunidades' || S.vista === 'semana') renderTodo();
     try {
         const cob = await TURSO.cobertura('seo'); if (!cob || !cob.hasta) { S.seo = { estado: 'vacio' }; }
         else { const ult = f => { const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(5, 7), 0)); return d.toISOString().slice(0, 10); }, ant = (f, n) => { const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1 - n, 1)); return d.toISOString().slice(0, 10); };
@@ -466,7 +467,7 @@ async function cargarSEO(forzar) {
             else par = conRango ? { corte: S.corte, dias: Math.min(400, S.ventana), top: 3000 } : { corte: addDias(cob.hasta, 6), dias: 28, top: 3000 };
             const d = await TURSO.leer('seo-oportunidades', par); if (!d) throw new Error('sin respuesta'); d.top = 3000; if (mensual) { d.ventana.grano = 'mes'; d.ventana.meses = meses; } if (conRango) d.ventana.rango = true; S.seo = { estado: 'ok', datos: d }; if (!S.prod) cargarProductos(); }
     } catch (e) { console.error(e); S.seo = { estado: 'error' }; }
-    if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo();
+    if (S.vista === 'seo' || S.vista === 'oportunidades' || S.vista === 'semana') renderTodo();
 }
 
 // ---- Mapa de oportunidades: SEO + GA4 + ventas + negados por producto (el cálculo está en demanda-oportunidades.js) ----
@@ -491,8 +492,9 @@ function segOpo(a, A) {
     const hoy = hoyISO(), dias = a.creada ? Math.round((Date.parse(hoy + 'T12:00:00') - Date.parse(a.creada + 'T12:00:00')) / 864e5) : null;
     return { a, tipo: m[1], key: m[2], partes, dias, maduro: dias !== null && dias >= 28, enMapa: A.filas.some(f => f.sku === m[2] && f.tipo === m[1]) };
 }
-function accionOportunidad(i) {
-    const f = (S._opoLista || [])[i]; if (!f) return; const T = DemandaOpor.TIPOS[f.tipo], ref = refOpo(f), ex = accionAbiertaOpo(ref);
+function accionOportunidad(i) { registrarOpo((S._opoLista || [])[i]); }
+function registrarOpo(f) {
+    if (!f) return; const T = DemandaOpor.TIPOS[f.tipo], ref = refOpo(f), ex = accionAbiertaOpo(ref);
     if (ex) { editarAccion(ex.id); return; }   // ya hay una acción abierta para esta oportunidad: no se duplica
     const base = Object.assign({}, S._opoA ? S._opoA.metricasDe(f) : {}), fecha = S.corte;
     abrirAccion(JSON.stringify({ titulo: `${T.n}: ${f.n || f.sku}`, detalle: `${f.por} ${T.accion}`, impacto: f.dinero, metrica: { abasto: 'Piezas negadas por semana', capitalizar: 'Clics de Google por semana', emergente: 'Impresiones de Google por semana', catalogo: 'Búsquedas sin resultado por semana', interes: 'Conversión de la ficha', estrella: 'Impresiones de Google por semana' }[f.tipo], ref, base: Object.assign(base, { _corte: fecha }) }));
@@ -510,6 +512,71 @@ function bloqueSeguimientoOpo(A) {
             <td class="px-3 py-2"><button type="button" onclick="editarAccion('${a.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">Ver acción</button></td></tr>`; };
     return `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Seguimiento de las acciones del mapa</h3><p class="text-xs text-slate-500">Compara lo que había al registrar cada acción contra lo de hoy, por semana. Se juzga con 4 semanas o más: antes es solo una señal. ${aprende ? '' : 'Aún no hay acciones con 4 semanas.'}</p>${aprende ? `<div class="mt-2 flex flex-wrap gap-1.5">${aprende}</div>` : ''}</div>
         <div class="overflow-x-auto"><table class="w-full text-left text-sm mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Acción</th><th class="px-3 py-2">Antes → ahora</th><th class="px-3 py-2">Lectura</th><th class="px-3 py-2"></th></tr></thead><tbody>${L.slice(0, 12).map(fila).join('')}</tbody></table></div>${L.length > 12 ? `<p class="px-4 pb-3 text-xs text-slate-500">Se muestran las 12 más recientes de ${L.length}; el resto está en la pestaña Acciones.</p>` : ''}</div>`;
+}
+// ---- Esta semana: una sola lista de lo que hay que hacer, por responsable, con lo de Negados, el Mapa y los canales ----
+const AREAS_SEM = ['Abasto', 'SEO / Contenido', 'Comercial'], BASE_SEM = { real: 'Real', estimado: 'Estimado', proyectado: 'Proyectado' };
+function semanaAnalisis() {
+    const A = oportunidadesAnalisis(); S._opoA = A; const T = DemandaOpor.TIPOS, RANGO = { real: 0, estimado: 1, proyectado: 2 };
+    let neg = []; try { neg = S.neg && S.neg.length ? serieNegados() : []; } catch (e) { neg = []; }
+    const negDe = sku => neg.find(o => o.sku === sku), areas = AREAS_SEM.map(nom => ({ nom, items: [], tot: { real: 0, estimado: 0, proyectado: 0 } }));
+    A.filas.forEach(f => { const a = areas.find(x => x.nom === f.resp); if (!a) return; const o = f.tipo === 'abasto' ? negDe(f.sku) : null; a.items.push(Object.assign({}, f, { base: T[f.tipo].base, pedido: o ? resumenPedido(o) : null })); if (f.dinero > 0) a.tot[T[f.tipo].base] += f.dinero; });
+    const cola = neg.filter(o => o.enCola);
+    if (cola.length) { const ab = areas[0], d = cola.reduce((t, o) => t + o.moCub, 0); ab.items.push({ tipo: 'cola', sku: 'cola', n: `${cola.length} producto${cola.length === 1 ? '' : 's'} en cola por capacidad de Abasto`, base: 'real', dinero: d, resp: 'Abasto', pedido: null, por: `Cumplen para pedir, pero Abasto declaró poder llevar ${(S._cupo || {}).cap} a la vez. Se piden al liberarse un lugar.` }); ab.tot.real += d; }
+    areas.forEach(a => a.items.sort((x, y) => (x.pedido === 'cubierto') - (y.pedido === 'cubierto') || (x.tipo === 'cola') - (y.tipo === 'cola') || RANGO[x.base] - RANGO[y.base] || (y.dinero || 0) - (x.dinero || 0)));
+    const hoy = hoyISO(), abiertas = (S.acciones || []).filter(a => a.estatus !== 'Completada'), venc = abiertas.filter(a => a.fechaCompromiso && a.fechaCompromiso < hoy);
+    const maduras = abiertas.filter(a => /^opo:/.test(a.ref || '')).map(a => segOpo(a, A)).filter(x => x && x.maduro);
+    let canales = null;
+    if (typeof A_ULTIMO !== 'undefined' && A_ULTIMO) { const fuera = A_ULTIMO.por.filter(x => x.nivel !== 'normal' && x.nivel !== 'sinbase' && x.impacto); canales = { n: A_ULTIMO.alertas.length, de: CANALES.length, riesgo: fuera.filter(x => x.impacto < 0).reduce((t, x) => t + x.impacto, 0) }; }
+    const tot = { real: 0, estimado: 0, proyectado: 0 }; areas.forEach(a => Object.keys(tot).forEach(k => tot[k] += a.tot[k]));
+    return { A, areas, venc, abiertas, maduras, canales, tot, faltan: A.faltan, mostrar: areas.map(a => a.items.slice(0, 3)) };
+}
+function textoSemana(D) {
+    const L = [`Esta semana en Demanda · corte ${fechaCorta(S.corte)}/${S.corte.slice(0, 4)}`, `Por semana: real ${fmtM(D.tot.real)}, estimado ${fmtM(D.tot.estimado)}, proyectado ${fmtM(D.tot.proyectado)} (no se suman: real es lo ya negado; estimado y proyectado son cálculos).`];
+    if (D.canales) L.push(`Canales propios: ${D.canales.n} de ${D.canales.de} fuera de rango, ${fmtM(D.canales.riesgo)} en riesgo contra lo esperado.`);
+    D.areas.forEach((a, k) => { if (!a.items.length) return; L.push('', `${a.nom}: ${a.items.length} por atender`);
+        D.mostrar[k].forEach((f, i) => L.push(`${i + 1}. ${f.tipo === 'cola' ? '' : DemandaOpor.TIPOS[f.tipo].n + ': '}${f.n || f.sku} · ${f.dinero > 0 ? fmtM(f.dinero) + '/sem (' + BASE_SEM[f.base].toLowerCase() + ')' : 'sin estimar'}${f.pedido ? ' · pedido ' + f.pedido : ''}`));
+        if (a.items.length > 3) L.push(`y ${a.items.length - 3} más en Oportunidades`); });
+    if (D.venc.length) L.push('', `Acciones vencidas (${D.venc.length}): ` + D.venc.slice(0, 5).map(a => a.titulo).join('; '));
+    if (D.maduras.length) L.push('', `Acciones del mapa con 4 semanas o más para revisar (${D.maduras.length}): ` + D.maduras.slice(0, 5).map(x => `${x.a.titulo}${x.partes.length ? ' (' + x.partes[0].estado + ')' : ''}`).join('; '));
+    return L.join('\n');
+}
+function copiarSemana() {
+    const t = textoSemana(semanaAnalisis()), ok = () => toast('Resumen copiado.');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => toast('No se pudo copiar. Selecciona el texto y cópialo.')); else toast('Tu navegador no permite copiar desde aquí.');
+}
+function accionSemana(a, i) { try { const f = (S._semLista || [])[a] && S._semLista[a][i]; if (f && f.tipo === 'cola') { cambiarVista('negados'); return; } registrarOpo(f); } catch (e) { console.error(e); } }
+function irOpoArea(nom) { S.opoFiltro = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}, { tipo: 'todos', resp: nom }); cambiarVista('oportunidades'); }
+function renderSemana() {
+    const el = document.getElementById('panel-semana'); if (!el) return; const T = DemandaOpor.TIPOS;
+    let D; try { D = semanaAnalisis(); } catch (e) { console.error(e); el.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-slate-700"><b>No se pudo armar el resumen de la semana.</b> Revisa que haya datos cargados e intenta de nuevo.</div>'; return; }
+    S._semLista = D.mostrar;
+    const n = D.areas.reduce((t, a) => t + a.items.length, 0), nVer = D.mostrar.reduce((t, x) => t + x.length, 0);
+    const cifra = (t, v, sub) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${t}</div><div class="mt-0.5 text-2xl font-extrabold text-slate-900 num-tabular">${v}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div></div>`;
+    const cifras = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${cifra('Real por semana', fmtM(D.tot.real), 'lo que ya se negó (Abasto)')}${cifra('Estimado por semana', fmtM(D.tot.estimado), 'clics que hoy se pierden en Google × conversión × ticket')}${cifra('Proyectado por semana', fmtM(D.tot.proyectado), 'lo que podría capturarse; no es venta perdida')}</div><p class="text-xs text-slate-500">Las tres cifras no se suman: real es un hecho; estimado y proyectado son cálculos con supuestos.</p>`;
+    const cargando = (S.seo && S.seo.estado === 'cargando') || (!S.prod && nubeOk());
+    const banner = n ? `<div class="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-sm font-extrabold text-indigo-900">Esta semana · corte ${fechaCorta(S.corte)}/${S.corte.slice(0, 4)}</div><p class="text-xs mt-0.5 text-indigo-900">${n} por atender; aquí van las ${nVer} de mayor peso, hasta 3 por responsable: primero lo real, luego lo estimado y al final lo proyectado.</p></div><button type="button" onclick="copiarSemana()" class="px-3 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-900 hover:bg-indigo-100">Copiar resumen para la junta</button></div></div>`
+        : `<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">${cargando ? 'Armando el resumen con lo que hay cargado…' : 'Todavía no hay nada que atender con los datos cargados. Carga negados, Search Console o GA4 por producto para ver qué hacer esta semana.'}</div>`;
+    const NOM = { seo: 'Search Console (SEO)', ga4: 'GA4 por producto', ventas: 'ventas de Comercial', negados: 'negados', busquedas: 'búsquedas del sitio' };
+    const falt = D.faltan.length ? `<p class="text-xs text-amber-800">Sin ${D.faltan.map(k => NOM[k]).join(', ')} por ahora: lo que depende de eso no aparece aquí.</p>` : '';
+    const canales = D.canales ? `<div class="rounded-2xl bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"><p class="text-sm text-slate-800"><b>Canales propios:</b> ${D.canales.n === 0 ? 'ningún canal fuera de rango.' : `${D.canales.n} de ${D.canales.de} fuera de rango${D.canales.riesgo < 0 ? ', ' + fmtM(D.canales.riesgo) + ' en riesgo contra lo esperado' : ''}.`}</p><button type="button" onclick="cambiarVista('resumen')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">Ver canales</button></div>` : '';
+    const fila = (f, a, i) => {
+        const ref = f.tipo === 'cola' ? null : refOpo(f), ya = ref && (S.acciones || []).find(x => x.ref === ref), ab = ref && accionAbiertaOpo(ref), sg = ya ? segOpo(ya, D.A) : null;
+        const chip = f.tipo === 'cola' ? '<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold bg-amber-100 text-amber-800 border-amber-300">En cola</span>' : `<span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${T[f.tipo].color}">${esc(T[f.tipo].n)}</span>`;
+        const ped = f.pedido ? `<span class="px-2 py-0.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">Pedido: ${esc(f.pedido)}</span>` : '';
+        const btn = f.tipo === 'cola' ? `<button type="button" onclick="accionSemana(${a},${i})" class="mt-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">Ver en Negados</button>`
+            : `<button type="button" onclick="accionSemana(${a},${i})" class="mt-1 px-2.5 py-1 rounded-lg ${ab ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-slate-700'} text-xs font-bold">${ab ? 'Ver acción' : 'Registrar acción'}</button>`;
+        return `<li class="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-1.5">${chip}<span class="font-semibold text-slate-800 break-words line-clamp-2">${esc(f.n || f.sku)}</span>${ped}</div><p class="text-xs text-slate-600 mt-1 line-clamp-3">${esc(f.por || '')}</p>${sg && sg.partes.length ? accSegHtml({ a: ya, partes: sg.partes }) : ''}</div>
+            <div class="shrink-0 sm:text-right"><div class="font-extrabold text-slate-900 num-tabular">${f.dinero > 0 ? fmtM(f.dinero) + '/sem' : 'sin estimar'}</div><div class="text-xs text-slate-500">${BASE_SEM[f.base].toLowerCase()}</div>${btn}</div></li>`;
+    };
+    const bloques = D.areas.map((a, k) => {
+        if (!a.items.length) return ''; const m = D.mostrar[k], resto = a.items.length - m.length;
+        return `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 pb-2"><h3 class="text-sm font-extrabold text-slate-900">${esc(a.nom)} <span class="font-semibold text-slate-500">· ${a.items.length} por atender</span></h3><p class="text-xs text-slate-500">${['real', 'estimado', 'proyectado'].filter(b => a.tot[b] > 0).map(b => `${BASE_SEM[b].toLowerCase()} ${fmtM(a.tot[b])}/sem`).join(' · ') || 'sin pesos que estimar'}</p></div><ul>${m.map((f, i) => fila(f, k, i)).join('')}</ul>${resto > 0 ? `<div class="px-4 py-2 border-t border-slate-100"><button type="button" onclick="irOpoArea('${a.nom}')" class="text-xs font-bold text-slate-700 underline">Ver ${resto} más en Oportunidades</button></div>` : ''}</div>`;
+    }).join('');
+    const btnAcc = id => `<button type="button" onclick="editarAccion('${id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-700 hover:bg-slate-50">Ver acción</button>`;
+    const venc = x => `<li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-t border-slate-100 text-xs"><span class="text-slate-800 min-w-0 break-words"><b>Vencida:</b> ${esc(x.titulo)} · compromiso ${fechaCorta(x.fechaCompromiso)}${x.responsable ? ' · ' + esc(x.responsable) : ''}</span>${btnAcc(x.id)}</li>`;
+    const mad = x => `<li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-t border-slate-100 text-xs"><span class="text-slate-800 min-w-0 break-words"><b>${esc(x.a.titulo)}</b> · ${x.dias} días${x.partes.length ? ' · ' + esc(x.partes[0].nombre) + ': ' + esc(x.partes[0].antes) + ' → <b>' + esc(x.partes[0].ahora) + '</b> (' + x.partes[0].estado.replace('igual', 'sin cambio') + ')' : ' · sin datos hoy para comparar'}</span>${btnAcc(x.a.id)}</li>`;
+    const seg = (D.venc.length || D.maduras.length) ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4 pb-2"><h3 class="text-sm font-extrabold text-slate-900">Seguimiento · ${D.abiertas.length} ${D.abiertas.length === 1 ? 'acción abierta' : 'acciones abiertas'}</h3><p class="text-xs text-slate-500">Primero lo vencido y lo que ya cumplió 4 semanas, antes de abrir acciones nuevas.</p></div><ul>${D.venc.slice(0, 5).map(venc).join('')}${D.maduras.filter(x => !D.venc.includes(x.a)).slice(0, 5).map(mad).join('')}</ul></div>` : '';
+    el.innerHTML = banner + (n ? cifras : '') + falt + canales + bloques + seg;
 }
 function renderOportunidades() {
     const el = document.getElementById('panel-oportunidades'); if (!el) return; const T = DemandaOpor.TIPOS;
@@ -1702,7 +1769,7 @@ function renderTodo() {
     if (!hay) { if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); } return; }
     if (!S.corte) S.corte = corteDefault();
     const A = analisis(); A_ULTIMO = A;
-    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'seo') renderSEO(); else if (S.vista === 'oportunidades') renderOportunidades(); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
+    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'seo') renderSEO(); else if (S.vista === 'oportunidades') renderOportunidades(); else if (S.vista === 'semana') renderSemana(); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
     else if (S.vista === 'busquedas') renderBusquedas(); else if (S.vista === 'negados') renderNegados(); else if (S.vista === 'acciones') renderAcciones(A); else if (S.vista === 'config') { IG.modelo = construirIntegridad(); pintarConfig(); }
     document.getElementById('panel-' + S.vista).classList.remove('hidden');
     if (S.vista === 'resumen' || S.vista === 'canales') dibujarGrafica();   // con el panel ya visible, para que el gráfico mida bien
@@ -1710,7 +1777,7 @@ function renderTodo() {
     IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS);
 }
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
-function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades') cargarOportunidades(); }
+function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades' || v === 'semana') cargarOportunidades(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
 function reiniciarDerivados() { S.seo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {
@@ -1834,7 +1901,7 @@ async function cargarProductos() {
     if (!NUBE.activo || S.demo || !S.corte) return;
     try { const canales = S.canal === 'Todos' ? CANALES : [S.canal]; const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_productos', a, () => NUBE.client.rpc('demanda_productos', a)); })(); if (error) throw error;
         S.prod = data.map(r => ({ sku: r.sku, n: r.producto, cat: r.categoria, uAct: Number(r.un_act), uPrev: Number(r.un_prev), vAct: Number(r.v_act), vPrev: Number(r.v_prev) })); } catch (e) { console.error(e); }
-    if (S.vista === 'productos' || S.vista === 'negados' || S.vista === 'seo' || S.vista === 'alertas' || S.vista === 'oportunidades') renderTodo();
+    if (S.vista === 'productos' || S.vista === 'negados' || S.vista === 'seo' || S.vista === 'alertas' || S.vista === 'oportunidades' || S.vista === 'semana') renderTodo();
 }
 async function cargarFuentes() {
     if (!NUBE.activo || S.demo || !S.corte) return;

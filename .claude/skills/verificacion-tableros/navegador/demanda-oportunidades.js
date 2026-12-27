@@ -42,6 +42,20 @@ const { chromium } = require('playwright');
     // una acción completada permite registrar otra para el mismo producto
     acc.estatus = 'Completada'; S.ga4Win.find(x => x.sku === 'INT').compAct = 5; renderOportunidades(); accionOportunidad(S._opoLista.findIndex(x => x.sku === 'INT')); o.nueva = document.getElementById('acc-id').value === '' && !!window.accRefPendiente; cerrarAccion();
     S.acciones = [];
+    // Esta semana: una sola lista por responsable, real antes que estimado antes que proyectado
+    o.tabSemana = VISTAS[0].id === 'semana' && VISTAS[0].n === 'Esta semana';
+    S.vista = 'semana'; S.acciones = []; renderTodo(); const ps = document.getElementById('panel-semana'), ts = ps.innerText;
+    o.semVisible = !ps.classList.contains('hidden') && /Esta semana · corte/.test(ts) && /Comercial\s*· 1 por atender/.test(ts) && /Interés sin compra/.test(ts) && /Lo ven y no compran/.test(ts) && /Proyectado por semana/i.test(ts) && /no se suman/.test(ts) && !/Abasto\s*· \d+ por atender/.test(ts);
+    accionSemana(2, 0); o.semPrellena = !!window.accRefPendiente && window.accRefPendiente.ref === 'opo:interes:INT'; guardarAccion({ preventDefault() {} });
+    o.semGuarda = S.acciones.length === 1 && S.acciones[0].ref === 'opo:interes:INT' && !!S.acciones[0].base; renderTodo(); o.semVerAccion = /Ver acción/.test(document.getElementById('panel-semana').innerText);
+    accionSemana(2, 0); o.semNoDuplica = S.acciones.length === 1 && document.getElementById('acc-id').value === S.acciones[0].id; cerrarAccion();
+    const D0 = semanaAnalisis(), tj = textoSemana(D0); o.semTexto = /^Esta semana en Demanda · corte/.test(tj) && /Comercial: 1 por atender/.test(tj) && /Interés sin compra: Lo ven y no compran/.test(tj) && /proyectado/.test(tj) && !/\p{Extended_Pictographic}/u.test(tj);
+    S.acciones.push({ id: 'venc1', titulo: 'Revisar ficha vencida', estatus: 'Pendiente', fechaCompromiso: '2020-01-01', responsable: 'Ana', creada: hoyISO() }); renderTodo(); const tv = document.getElementById('panel-semana').innerText; o.semVencida = /Vencida: Revisar ficha vencida/.test(tv) && /Seguimiento · 2 acciones abiertas/.test(tv) && /vencidas \(1\)/.test(textoSemana(semanaAnalisis())); S.acciones = [];
+    // Abasto: lo que ya se negó va primero, y lo que quedó en cola por capacidad se ve como una sola línea
+    S.neg = []; for (const k of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']) for (let w = SEMANAS - 8; w < SEMANAS; w++) S.neg.push({ fecha: addDias(S.corte, -(7 * (SEMANAS - 1 - w)) - 1), sku: k, producto: 'Prod ' + k, categoria: 'Cat', sucursal: 'Sur', piezas: 5, veces: 1, monto: 500 * (1 + Number(k[1])), sustancia: '' });
+    semAb().pzAuto = false; semAb().pzMin = 1; semAb().moMin = null; semAb().cap = 1; renderTodo(); const tq = document.getElementById('panel-semana').innerText;
+    o.semAbasto = /Abasto\s*· 2 por atender/.test(tq) && /4 productos en cola por capacidad de Abasto/.test(tq) && /Pedido: pendiente/.test(tq) && /Real por semana/i.test(tq) && /Ver en Negados/.test(tq) && tq.indexOf('Abasto') < tq.indexOf('Comercial');
+    semAb().cap = null; S.neg = []; S.acciones = []; S.vista = 'oportunidades'; renderTodo();
     // búsquedas del sitio: variantes de escritura juntas y catálogo faltante en el mapa
     S.busq = [{ fecha: '2026-12-20', termino: 'Cinta glucosa 0,5', veces: 60, sin_resultado: 60, canal: 'Web' }, { fecha: '2026-12-21', termino: 'cinta glucosa 0.5', veces: 40, sin_resultado: 40, canal: 'Web' }, { fecha: '2026-12-22', termino: 'cinta  GLUCOSA 0,5', veces: 10, sin_resultado: 10, canal: 'Web' }, { fecha: '2026-12-22', termino: 'mounjaro', veces: 30, sin_resultado: 0, canal: 'Web' }];
     const AB = analisisBusquedas(); const cg = AB.filas.find(x => x.sr === 110);
