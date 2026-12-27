@@ -1,20 +1,15 @@
-// Demanda · Id de cliente en los negados: el código es irreversible y estable, el Id no se guarda, y las estadísticas cuadran con las del Worker.
-const crypto = require('crypto'), C = require('../../../herramientas/demanda-clientes.js');
+// Demanda · cliente (nombre o Id) en los negados: la normalización junta las variantes de un mismo nombre y descarta lo que no identifica; las estadísticas cuadran con las del Worker.
+const C = require('../../../herramientas/demanda-clientes.js');
 let ok = 0, mal = 0; const t = (n, c, x) => { if (c) ok++; else { mal++; console.log('FALLA', n, x === undefined ? '' : JSON.stringify(x)); } };
-// SHA-256: vectores oficiales y comparación con Node en textos de todo tipo (acentos, emojis, largos)
-t('sha256 de «abc»', C.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-t('sha256 del texto vacío', C.sha256('') === 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-t('sha256 del vector de 448 bits', C.sha256('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq') === '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1');
-const rnd = ['á é í ó ú ñ', 'cliente-12345', '😀 emoji', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'x'.repeat(1000), 'Ñandú – Ünïcode ✓'];
-t('sha256 coincide con Node en textos variados', rnd.every(x => C.sha256(x) === crypto.createHash('sha256').update(x, 'utf8').digest('hex')), rnd.filter(x => C.sha256(x) !== crypto.createHash('sha256').update(x, 'utf8').digest('hex')));
-// código del cliente
-const c1 = C.codigo('C-1001');
-t('el código tiene 16 caracteres hexadecimales y no contiene el Id', /^[0-9a-f]{16}$/.test(c1) && !c1.includes('1001'), c1);
-t('mayúsculas, espacios y acentos no cambian el código', C.codigo('  c-1001 ') === c1 && C.codigo('C-1001') === c1 && C.codigo('Ánge  López') === C.codigo('ange lopez'));
-t('ids distintos dan códigos distintos', C.codigo('C-1001') !== C.codigo('C-1002') && C.codigo(1001) === C.codigo('1001'));
-t('es estable: el mismo Id da el mismo código siempre', C.codigo('C-1001') === c1 && C.codigo('C-1001') === C.codigo('C-1001'));
-t('vacío y genéricos no cuentan como cliente', ['', '  ', null, undefined, '0', '000', 'NULL', 'N/A', 'na', '-', 'Mostrador', 'PÚBLICO EN GENERAL', 'Sin cliente', 'anónimo', 'aaaaa', '11111111'].every(x => C.codigo(x) === ''), ['', '  ', null, undefined, '0', '000', 'NULL', 'N/A', 'na', '-', 'Mostrador', 'PÚBLICO EN GENERAL', 'Sin cliente', 'anónimo', 'aaaaa', '11111111'].filter(x => C.codigo(x) !== ''));
-// estadísticas (mismo caso que el Worker, con códigos)
+const N = C.normalizar;
+t('mayúsculas, acentos y espacios no cambian al cliente', N('  Juan  PÉREZ López ') === N('juan perez lopez'));
+t('el orden de las palabras no importa', N('PEREZ LOPEZ JUAN') === N('Juan Pérez López') && N('López, Juan Pérez') === N('Juan Pérez López'));
+t('títulos y partículas no cuentan', N('Dra. Ana de la Torre') === N('Ana Torre') && N('Sr. Luis del Río') === N('Luis Río'));
+t('personas distintas son clientes distintos', N('Ana Torres Ruiz') !== N('Ana Torres Soto') && N('Juan Pérez') !== N('Juan Pérez López'));
+t('un número de cliente se conserva sin acentos ni mayúsculas', N(' C-1001 ') === 'c-1001' && N(1001) === '1001' && N('C-1001') !== N('C-1002'));
+const malos = ['', '  ', null, undefined, '0', '000', 'NULL', 'N/A', 'na', '-', 'Mostrador', 'PÚBLICO EN GENERAL', 'Sin cliente', 'anónimo', 'aaaaa', '11111111', 'Juan', 'JUAN', 'Dr. Juan', 'de la'];
+t('vacío, genérico y un solo nombre no cuentan como cliente', malos.every(x => N(x) === ''), malos.filter(x => N(x) !== ''));
+t('un nombre con dígitos mezclados se trata como número', N('Cliente 4521') === 'cliente 4521');
 const f = (fecha, sucursal, sku, cliente) => ({ fecha, sucursal, sku, cliente });
 const filas = [f('2026-12-12', 'Centro', 'A', 'c1'), f('2026-12-05', 'Centro', 'A', 'c1'), f('2026-11-28', 'Norte', 'A', 'c1'), f('2026-11-21', 'Norte', 'A', 'c1'),
     f('2026-12-11', 'Centro', 'B', 'd1'), f('2026-12-02', 'Centro', 'B', 'd1'), f('2026-12-10', 'Sur', 'B', 'd2'), f('2026-12-09', 'Sur', 'B', 'd3'), f('2026-06-01', 'Centro', 'C', 'e1')];
