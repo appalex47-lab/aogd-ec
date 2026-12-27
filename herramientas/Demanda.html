@@ -12,11 +12,12 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612272319"></script>
-    <script src="demanda-clientes.js?v=202612272319"></script>
-    <script src="demanda-oportunidades.js?v=202612272319"></script>
-    <script src="demanda-seo.js?v=202612272319"></script>
-    <script src="demanda-seo-evolucion.js?v=202612272319"></script>
+    <script src="demanda-turso.js?v=202612272333"></script>
+    <script src="demanda-clientes.js?v=202612272333"></script>
+    <script src="demanda-oportunidades.js?v=202612272333"></script>
+    <script src="demanda-seo.js?v=202612272333"></script>
+    <script src="demanda-seo-anual.js?v=202612272333"></script>
+    <script src="demanda-seo-evolucion.js?v=202612272333"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -482,6 +483,58 @@ function bloqueEvolucionSEO() {
         ${avisos.length ? `<div class="mt-2 space-y-1 text-xs text-slate-600">${avisos.map(a => `<p>${a}</p>`).join('')}</div>` : ''}<div class="mt-3">${ley12}</div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-2">${g}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">${marcaCard}${tramosCard}</div>${tabla}</details>`;
 }
+// ---- SEO · Todo el año: oportunidades por consulta con el año completo (Cayendo, CTR bajo, Escalar), cada consulta en una sola sección ----
+function cambiarSeoVista(v) { S.seoVista = v === 'anio' ? 'anio' : 'ahora'; renderSEO(); }
+function seoMesFin() {   // último mes completo, según la serie mensual
+    const V = S.seoEvo; if (!V || V.estado !== 'ok') return null; const P = DemandaSEOEvo.preparar(V.datos, { hoy: new Date().toISOString().slice(0, 10) });
+    const ok = P.meses.filter(x => !x.faltante && !x.parcial); return ok.length ? ok[ok.length - 1].mes : null;
+}
+async function cargarSEOAnual(forzar) {
+    const mf = seoMesFin(); if (!mf && !S.demo) return; const key = (mf || 'demo') + '|' + seoCfg().marca.join(',');
+    if (S.demo) { if (!S.seoAnio) S.seoAnio = { estado: 'ok', key, datos: DemandaSEOAnual.demo(mf) }; return; }
+    if (!turOk()) return; if (!forzar && S.seoAnio && S.seoAnio.key.split('|')[0] === mf && S.seoAnio.estado !== undefined) { S.seoAnio.key = key; return; }
+    S.seoAnio = { estado: 'cargando', key, mf };
+    let d = null; try { d = await TURSO.leer('seo-anual', { meses: 12, mes_fin: mf, recientes: 2, previos: 3, top: 6000 }); } catch (e) { d = null; }
+    if (!S.seoAnio || S.seoAnio.mf !== mf) return;
+    S.seoAnio = d && Array.isArray(d.filas) ? { estado: 'ok', key, mf, datos: d } : { estado: 'error', key, mf };
+    if (S.vista === 'seo' && S.seoVista === 'anio') renderSEO();
+}
+function accionSEOAnio(k, i) {
+    const f = ((S._seoAnioFilas || {})[k] || [])[i]; if (!f) return;
+    const det = { cae: `Clics por mes ${fmtN(Math.round(f.cmPrev))} → ${fmtN(Math.round(f.cmRec))} (${f.causa === 'posicion' ? 'perdió posición' : 'cae la demanda'}).`, ctr: `CTR ${(f.ctr * 100).toFixed(2)} % contra ${(f.esp * 100).toFixed(2)} % esperado en la posición ${f.pos.toFixed(1)}; ≈ ${fmtN(Math.round(f.perdidos))} clics por recuperar al año (estimado).`, top3: `Posición ${f.pos.toFixed(1)} con ${fmtN(Math.round(f.i))} impresiones al año; si llega a la posición 3, ≈ +${fmtN(Math.round(f.techo))} clics al año (techo estimado).` }[k];
+    abrirAccion(JSON.stringify({ titulo: 'SEO · ' + f.consulta, detalle: det, impacto: null, metrica: 'Clics' }));
+}
+function bloqueAnioSEO() {
+    const tarjeta = t => `<div class="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">${t}</div>`, AN = DemandaSEOAnual;
+    const V = S.seoEvo; if (!S.demo && (!V || V.estado === 'cargando')) return tarjeta('Cargando el año de Search Console…');
+    if (!S.demo && V.estado === 'error') return tarjeta('<b>No se pudo leer Search Console.</b> <button type="button" onclick="cargarSEOEvo(true)" class="font-bold text-blue-700 underline">Reintentar</button>');
+    if (!S.demo && !seoMesFin()) return tarjeta('Aún no hay un mes completo cargado para analizar el año.');
+    cargarSEOAnual(); const Y = S.seoAnio;
+    if (!Y || Y.estado === 'cargando') return tarjeta('Cargando el año de Search Console…');
+    if (Y.estado === 'error') return tarjeta('<b>No se pudo leer el año por consulta.</b> Lo demás del tablero no se afecta. <button type="button" onclick="cargarSEOAnual(true)" class="font-bold text-blue-700 underline">Reintentar</button>');
+    const R = AN.analizar(Y.datos, { marca: seoCfg().marca }); if (!R.hayDatos) return tarjeta('Aún no hay datos de Search Console para comparar el año.');
+    S._seoAnioFilas = {}; const pc = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' %', chip = x => `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium whitespace-nowrap">${x}</span>`;
+    const th = (t, r) => `<th scope="col" class="px-3 py-2 ${r ? 'text-right' : ''}">${t}</th>`, td = (v, r) => `<td class="px-3 py-2 ${r ? 'text-right whitespace-nowrap' : ''}">${v}</td>`, boton = (k, i) => `<button type="button" onclick="accionSEOAnio('${k}', ${i})" class="px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap">Registrar acción</button>`;
+    const cols = { cae: [['Consulta'], ['Clics por mes: antes → ahora', 1], ['Cambio', 1], ['Posición: antes → ahora', 1], ['Lectura'], ['']], ctr: [['Consulta'], ['Impresiones del año', 1], ['Posición', 1], ['CTR real vs esperado', 1], ['Clics por recuperar al año'], ['Qué hacer'], ['']], top3: [['Consulta'], ['Impresiones del año', 1], ['Posición', 1], ['CTR', 1], ['Si llega a la posición 3, clics por año'], ['Demanda por mes'], ['Qué hacer'], ['']] };
+    const fila = (k, f, i) => {
+        const q = `<div class="font-bold text-slate-900 break-words max-w-xs">${esc(f.consulta)}</div>`;
+        if (k === 'cae') return td(q) + td(`${fmtN(Math.round(f.cmPrev))} → <b>${fmtN(Math.round(f.cmRec))}</b>`, 1) + td(`<span class="text-rose-700 font-bold">${pc(f.var)}</span>`, 1) + td(f.posPrev !== null && f.posRec !== null ? `${f.posPrev.toFixed(1)} → ${f.posRec.toFixed(1)}` : '—', 1)
+            + td(f.causa === 'posicion' ? `${chip('Perdió posición')} +${f.dPos.toFixed(1)}` : `${chip('Cae la demanda')} posición estable`) + td(boton(k, i));
+        if (k === 'ctr') return td(q) + td(fmtN(Math.round(f.i)), 1) + td(f.pos.toFixed(1), 1) + td(`${(f.ctr * 100).toFixed(2)} % <span class="text-slate-500">vs ${(f.esp * 100).toFixed(2)} %</span>`, 1) + td(`≈ <b>${fmtN(Math.round(f.perdidos))}</b> ${chip('Estimado')}`) + td('Revisar título y descripción de la página') + td(boton(k, i));
+        return td(q) + td(fmtN(Math.round(f.i)), 1) + td(f.pos.toFixed(1), 1) + td(`${(f.ctr * 100).toFixed(2)} %`, 1) + td(`+${fmtN(Math.round(f.techo))} ${chip('Techo estimado')}`) + td(f.tendencia ? `${{ alza: 'en alza', baja: 'cae', estable: 'estable' }[f.tendencia]}: ${fmtN(Math.round(f.cmPrev))} → ${fmtN(Math.round(f.cmRec))}` : '—')
+            + td(f.pocoClic ? `${chip('Poco clic')} revisa la intención antes de invertir` : 'Contenido y enlaces hacia la página') + td(boton(k, i));
+    };
+    const regla = { cae: `Clics por mes en los últimos ${R.recientes} meses al menos 30 % abajo de los ${R.previos} anteriores, con 30 o más clics al mes antes de caer.`, ctr: 'Mismo lugar en Google, menos clics de los que da tu propio sitio en esa posición (la curva sale de tus datos, sin marca). Desde 20 mil impresiones.', top3: 'En posiciones 4 a 10 con 20 mil impresiones o más: la primera página ya la tienes, falta subir. El techo supone llegar a la posición 3; no es una promesa.' };
+    const secc = R.orden.map(k => { const G = R.segmentos[k], L = G.filas.slice(0, 50); S._seoAnioFilas[k] = L;
+        const tabla = (a, b) => `<div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs text-slate-500"><tr>${cols[k].map(c => th(c[0], c[1])).join('')}</tr></thead><tbody>${L.slice(a, b).map((f, j) => `<tr class="border-t border-slate-100 align-top">${fila(k, f, a + j)}</tr>`).join('')}</tbody></table></div>`;
+        return `<section id="seo-sec-${k}" class="mt-6"><h3 class="text-base font-extrabold text-slate-900">${AN.TITULO[k]}</h3><p class="text-xs text-slate-600 mt-0.5 max-w-3xl">${regla[k]}</p>
+            ${G.n ? `<div class="mt-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">${tabla(0, 5)}</div>${G.n > 5 ? `<details class="mt-2"><summary class="text-xs font-bold text-blue-700 cursor-pointer">Ver las ${G.n > 50 ? 'primeras 50 de ' + fmtN(G.n) : fmtN(G.n)} consultas</summary><div class="mt-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">${tabla(5, 50)}</div></details>` : ''}` : `<p class="mt-2 text-sm text-slate-600">${k === 'cae' && R.sinBase ? esc(R.sinBase) : 'Ninguna consulta cumple esta regla con tus datos.'}</p>`}</section>`; }).join('');
+    const juega = { cae: G => G.n ? `≈ ${fmtN(Math.round(G.masMes))} clics al mes menos que antes` : '—', ctr: G => G.n ? `≈ ${fmtN(Math.round(G.recuperar))} clics al año por recuperar` : '—', top3: G => G.n ? `Techo de las 10 primeras: ≈ ${fmtN(Math.round(G.techo10))} clics al año` : '—' }, dato = { cae: 'Real', ctr: 'Estimado', top3: 'Estimado' };
+    const resumen = `<div class="mt-3 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular"><thead class="bg-slate-50 text-xs text-slate-500"><tr>${th('Sección')}${th('Consultas', 1)}${th('Clics del año', 1)}${th('Lo que se juega')}${th('Dato')}</tr></thead><tbody>${R.orden.map(k => { const G = R.segmentos[k]; return `<tr class="border-t border-slate-100"><td class="px-3 py-2"><a href="#seo-sec-${k}" class="font-bold text-blue-700 underline">${AN.TITULO[k]}</a></td>${td(fmtN(G.n), 1)}${td(fmtN(Math.round(G.clics)), 1)}${td(juega[k](G))}${td(chip(dato[k]))}</tr>`; }).join('')}</tbody></table></div></div>`;
+    const ini = Y.datos.ini ? DemandaSEOEvo.etqL(Y.datos.ini) : '', fin = DemandaSEOEvo.etqL(R.mesFin);
+    return `<div class="mt-3"><h2 class="text-sm font-extrabold text-slate-900">Dónde está el dinero</h2><p class="text-xs text-slate-600 mt-0.5">${ini ? ini + ' a ' : 'Hasta '}${fin} (meses completos) · ${fmtN(R.consultas)} consultas, ${fmtN(R.totalClics)} clics. ${R.tope ? `La lista analiza las ${fmtN(R.lista)} consultas con más impresiones, que suman ${Math.round(R.cubre * 100)} % de los clics.` : ''}${R.sinBase ? ' ' + esc(R.sinBase) : ''}</p>${resumen}${secc}
+        <p class="mt-6 text-xs text-slate-500 max-w-4xl"><b>Cómo se leen las cifras.</b> <b>Real</b>: clics, impresiones y posición tal como vienen de Search Console. <b>Estimado</b>: clics por recuperar y techos, calculados con el CTR que tu propio sitio logra en cada posición; son una referencia, no una promesa. «Antes → ahora» compara los ${R.previos} meses previos contra los ${R.recientes} más recientes, por mes. Una consulta cuenta una sola vez, en la primera sección que cumple, en este orden: cayendo, CTR bajo, escalar. Las consultas de marca no entran aquí (se defienden, no se optimizan); si no has escrito tus palabras de marca arriba, entran como cualquier otra.</p></div>`;
+}
 function bloqueAlertasSEO() {
     let A = null; try { A = seoAnalisis(); } catch (e) { console.error(e); } if (!A || !A.hayDatos) { S._seoAlertas = []; return ''; }
     const L = S._seoAlertas = DemandaSEO.alertas(A); if (!L.length) return '';
@@ -667,6 +720,8 @@ function renderSEO() {
     if (E.estado === 'sinconexion') { el.innerHTML = msg('<b>SEO necesita conexión a la nube.</b> Los datos de Search Console se guardan solo en Turso: abre la herramienta desde un dispositivo autorizado.', 'border-amber-200 bg-amber-50'); return; }
     if (E.estado === 'error') { el.innerHTML = msg('<b>No se pudo leer Search Console.</b> Los datos cargados no se tocaron. <button type="button" onclick="cargarSEO(true)" class="font-bold text-blue-700 hover:underline">Reintentar</button>', 'border-rose-200 bg-rose-50'); return; }
     if (E.estado === 'vacio') { el.innerHTML = msg('<b>Aún no hay datos de Search Console.</b> Carga el export de Looker Studio con una fila por fecha, consulta y página (clics, impresiones y posición). Con eso esta pestaña muestra qué consultas conviene optimizar y cuáles no. <div class="mt-3 flex flex-wrap gap-2"><button type="button" onclick="abrirImport(\'seo\')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Cargar Search Console</button><button type="button" onclick="descargarMachote(\'seo\')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">Descargar machote</button></div>', 'border-amber-200 bg-amber-50'); return; }
+    const vistaSeo = S.seoVista === 'anio' ? 'anio' : 'ahora', conmutador = `<div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-lg border border-slate-300 overflow-hidden" role="group" aria-label="Vista de SEO">${[['ahora', 'Ahora · últimas semanas'], ['anio', 'Todo el año']].map(([k, n]) => `<button type="button" onclick="cambiarSeoVista('${k}')" aria-pressed="${vistaSeo === k}" class="px-3 py-2 text-xs font-bold ${vistaSeo === k ? 'bg-blue-700 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}">${n}</button>`).join('')}</div>${vistaSeo === 'anio' ? '<span class="text-xs text-slate-500">Cada consulta aparece en una sola sección.</span>' : ''}</div>`;
+    if (vistaSeo === 'anio') { cargarSEOEvo(); el.innerHTML = conmutador + bloqueAnioSEO(); return; }
     const A = DemandaSEO.analizar(E.datos, seoCfg(), seoExtras()), K = A.kpi, pc = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + ' %', pp = v => v === null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp', pos = v => v === null ? '—' : v.toFixed(1);
     const kpi = (t, v, s) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${t}</div><div class="mt-0.5 text-2xl font-extrabold text-slate-900 num-tabular">${v}</div><div class="text-xs text-slate-500 mt-0.5">${s}</div></div>`;
     const sem = Math.round(A.sem), ctr = v => v === null ? '—' : (v * 100).toFixed(1) + ' %';
@@ -687,7 +742,7 @@ function renderSEO() {
         <div class="overflow-x-auto"><table class="w-full text-left text-xs num-tabular mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Consulta · página</th><th class="px-2 py-2 text-right">Impresiones/sem</th><th class="px-2 py-2 text-right">Tendencia</th><th class="px-2 py-2 text-right">Posición</th><th class="px-2 py-2 text-right">CTR</th><th class="px-2 py-2 text-right">Clics perdidos/sem (estimado)</th><th class="px-2 py-2">Prioridad y por qué</th></tr></thead>${grupos}</table></div></div>` : '';
     const sinG = A.sinGoogle && A.sinGoogle.length ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4"><h3 class="text-sm font-extrabold text-slate-900">Lo que se busca en tu sitio y no llega por Google</h3><p class="text-xs text-slate-500">Búsquedas internas del mismo periodo que no aparecen entre las consultas de Search Console: demanda que hoy no captura ninguna página orgánica.</p><ul class="mt-2 space-y-1 text-xs text-slate-700">${A.sinGoogle.map(b => `<li><b>${esc(b.termino)}</b> · ${fmtN(b.veces)} búsquedas${b.sin ? ` (${fmtN(b.sin)} sin resultado)` : ''}</li>`).join('')}</ul></div>` : (A.conBusq ? '' : '');
     const limites = `<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600"><b class="text-slate-700">Cómo leerlo y sus límites.</b> El CTR esperado de cada posición sale de tus propios datos (consultas que no son de marca), no de tablas externas; los clics perdidos son una <b>estimación</b>: impresiones por semana × (CTR esperado − CTR real). Search Console cubre solo Web y Google, no incluye las consultas anonimizadas y los datos de los últimos días pueden cambiar. El cruce con productos es solo por nombre (o sustancia activa): si la consulta no nombra un producto, queda «sin producto identificado», y una consulta que coincide con más de 12 productos se considera general. Si el producto se niega con constancia, pasa a «Primero Abasto».</div>`;
-    cargarSEOEvo(); el.innerHTML = `${banner}${kpis}${marca}${bloqueEvolucionSEO()}${tabla}${sinG}${limites}`;
+    cargarSEOEvo(); el.innerHTML = `${conmutador}${banner}${kpis}${marca}${bloqueEvolucionSEO()}${tabla}${sinG}${limites}`;
 }
 // ---- Productos en alza (Comercial) ----
 function listaProductos() { return (S.prod || []).map(r => ({ ...r, d: r.uPrev > 0 ? (r.uAct / r.uPrev - 1) * 100 : null, dv: r.vAct - r.vPrev })).filter(r => r.uAct + r.uPrev >= 10); }
@@ -1688,7 +1743,7 @@ async function confirmarBorrar() {
         if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
         if (t === 'negados' && TURSO.disponible()) { try { await TURSO.borrar('negados_cli', a, z); S.negCli = null; } catch (x) { console.warn('Clientes de negados no borrados:', x); } }   // los códigos de cliente se van con sus negados
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
-        if (enTurso(t)) { if (t === 'seo') { S.seo = null; S.seoEvo = null; } /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
+        if (enTurso(t)) { if (t === 'seo') { S.seo = null; S.seoEvo = null; S.seoAnio = null; } /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
         if (t === 'ga4') { if (nubeOk()) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); }
         renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
@@ -1704,7 +1759,7 @@ async function confirmarImport() {
         if (I.tipo === 'seo') {   // solo vive en Turso
             if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
             const rech = await TURSO.importar('seo', I.registros, a, z, !!I0.solo); S.rechImp = rech; if (rech.length) console.warn('Filas rechazadas', rech);
-            delete COB.seo; S.seo = null; S.seoEvo = null; const n = I.registros.length; cerrarImport(); S.vista = 'seo'; renderTodo(); cargarSEO(true); toast(`✅ ${fmtN(n)} filas de Search Console guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
+            delete COB.seo; S.seo = null; S.seoEvo = null; S.seoAnio = null; const n = I.registros.length; cerrarImport(); S.vista = 'seo'; renderTodo(); cargarSEO(true); toast(`✅ ${fmtN(n)} filas de Search Console guardadas${rech.length ? ` (${rech.length} rechazadas)` : ''}.`); return;
         }
         if (I.tipo === 'campanas') {   // solo vive en Turso: se escribe por el Worker y se espera la respuesta
             if (!turOk()) throw new Error('Esta carga necesita conexión a la nube: abre la herramienta desde un dispositivo autorizado');
@@ -1867,7 +1922,7 @@ function renderTodo() {
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
 function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades' || v === 'semana') cargarOportunidades(); if (v === 'negados' || v === 'semana') cargarClientesNeg(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
-function reiniciarDerivados() { S.seo = null; S.seoEvo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
+function reiniciarDerivados() { S.seo = null; S.seoEvo = null; S.seoAnio = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {
     if (v === 'rango') { abrirRango(); renderTabs(); return; }
     if (v === 'mtd') { S.mtd = true; S.rango = false; S.config.ventana = 'mtd'; } else { S.mtd = false; S.rango = false; S.ventana = Number(v); S.config.ventana = S.ventana; }

@@ -462,6 +462,18 @@ Arriba de la tabla de oportunidades de la pestaña SEO hay un bloque plegable «
 - **Con los mismos datos.** Solo usa las columnas que ya se cargan (fecha, consulta, página, clics, impresiones, posición). Ruta nueva de solo lectura en el Worker: `/calc/seo-serie` (una fila por mes); no hay tablas nuevas.
 - **Límites.** La posición de un tramo es el promedio mensual de cada consulta, no la posición de cada día. Con pocos meses cargados las gráficas se ven cortas; cargar el historial de 2025 completa la comparación sin cambiar nada más.
 
+### SEO: oportunidades de todo el año (entrega 1)
+
+La pestaña SEO tiene ahora un conmutador «Ahora · últimas semanas» / «Todo el año». «Ahora» es la vista de siempre (Cómo estamos, Evolución del año, oportunidades de las últimas semanas). «Todo el año» mira cada consulta con el año completo, para no quedarse solo con lo que crece hoy:
+
+- **Dónde está el dinero:** tabla con las secciones, cuántas consultas tiene cada una, sus clics del año y lo que se juega, con la etiqueta **Real** o **Estimado**.
+- **Cayendo:** clics por mes de los últimos 2 meses completos al menos 30 % debajo de los 3 anteriores, con 30 o más clics al mes antes de caer. Dice si perdió posición (1 o más posiciones) o si cae la demanda con la posición estable.
+- **CTR bajo para su posición:** desde 20 mil impresiones, CTR por debajo del 60 % del que el propio sitio logra en esa posición y 300 o más clics por recuperar al año (estimado = impresiones × (CTR esperado − CTR real)).
+- **Escalar a posición 1–3:** posiciones 4 a 10, desde 20 mil impresiones y 200 clics de techo; el techo supone llegar a la posición 3 y no es una promesa. Marca «poco clic» cuando el CTR es menor a 0.05 %.
+- **Reglas.** Cada consulta aparece una sola vez, en la primera sección que cumple (cayendo, CTR bajo, escalar). La curva de CTR esperado sale de las consultas sin marca (palabras de marca de la pestaña), por posición entera, hereda la anterior con pocas impresiones (mínimo 20 mil) y nunca sube al alejarse de la posición 1. Las consultas de marca no entran a estas secciones. El último mes incompleto se deja fuera. Cada fila tiene «Registrar acción» prellenada.
+- **Con los mismos datos y sin tablas nuevas.** Ruta nueva de solo lectura en el Worker: `/calc/seo-anual` (año por consulta con ventanas recientes y previas; devuelve las 6,000 consultas con más impresiones y los totales de todas). Si la lista no cubre todo, el texto dice qué porcentaje de los clics cubre.
+- **Pendiente (siguientes entregas):** Defender, Demanda emergente del año, Por tema y Estacionales (necesita 2 años).
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
