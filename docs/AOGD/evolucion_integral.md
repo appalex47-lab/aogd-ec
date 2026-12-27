@@ -426,6 +426,12 @@ Prueba: `navegador/comercial-unidades-precio.js`.
   - Si ya hay una acción abierta para esa oportunidad, el botón dice «Ver acción» y no se duplica; con la acción completada se puede registrar otra.
   - Límites: las comparaciones usan la ventana elegida (por semana), así que cambiar de ventana cambia el «ahora». Un cambio en la demanda general (estacionalidad, promociones) puede mover el indicador sin que la acción tenga que ver; por eso se juzga con 4 semanas o más y se muestra la cifra, no solo el veredicto.
 
+### Negados: mínimo de piezas automático y capacidad de Abasto
+- **Mínimo para pedir abasto, automático por omisión.** Es la mediana de las piezas por cubrir (por semana) de los productos que ya se repiten, siguen negándose y tienen al menos una sucursal con patrón. Con menos de 5 productos así no hay base y se usa 1. Si escribes un valor queda «Manual» y se respeta; vaciar el campo o «Volver a automático» regresa al cálculo. El dinero mínimo sigue como estaba (percentil 75, editable).
+- **Capacidad de Abasto (opcional, vacío = sin tope).** Cuántos productos puede llevar Abasto en «Pedir» a la vez. Los «Solicitado» ocupan lugar y lo liberan al pasar a «Cubierto»; los «Cubierto» y los ya pedidos nunca se mueven; los nuevos entran por dinero por cubrir y el resto queda **en cola** (pasa a «Avisar», con el texto «cumple para pedir, quedó en cola, lugar N» y su pérdida semanal). No se pierde ni se oculta ningún producto.
+- **Prueba con tu historial.** Debajo de los campos: en cortes de 4 a 7 semanas atrás, de los productos que la regla habría puesto en «Pedir» (sin tope), cuántos siguieron negándose 3 o más de las 4 semanas siguientes. Mide si el problema persistía, no si pedir fue lo correcto; sin historia suficiente lo dice.
+- **Límites.** Con unas 15 semanas de negados la calibración es débil: la mediana puede moverse de una semana a otra. Ninguna regla sabe qué productos son críticos para el negocio ni el costo de pedir; por eso la capacidad la fija una persona.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
