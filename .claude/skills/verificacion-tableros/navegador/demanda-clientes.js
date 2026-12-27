@@ -38,6 +38,12 @@ const { chromium } = require('playwright');
     o.textoUno = /1 solo cliente<\/b>, 6 veces/.test(d1) && /necesidad particular/.test(d1) && /con datos de clientes desde el 01\/12/.test(d1);
     o.textoVarios = /7 clientes distintos<\/b>, 3 de ellos volvieron a pedirlo en otra semana/.test(d2);
     o.sinDatoNoInventa = !/cliente/i.test(d3);
+    // «Confirmar con Abasto antes de pedir»: solo en «Pedir» con menos de 10 clientes distintos; sin dato de clientes no se marca; el orden no cambia
+    o.avisoPocos = g('ONE').pri === 'a' && confirmarCli(g('ONE')) && /Confirmar con Abasto antes de pedir:<\/b> lo pidió un solo cliente/.test(diagnosticoNeg(g('ONE')).hacer);
+    o.avisoSieteClientes = g('MANY').pri === 'a' && g('MANY').cli.clientes === 7 && confirmarCli(g('MANY')) === true;   // 7 < 10: también se marca
+    S.negCli.mapa.get('MANY').clientes = 25; o.sinAvisoDiez = confirmarCli(g('MANY')) === false && !/Confirmar con Abasto antes de pedir/.test(diagnosticoNeg(g('MANY')).hacer); S.negCli.mapa.get('MANY').clientes = 7;
+    o.sinDatoSinAviso = confirmarCli(g('NONE')) === false;
+    o.ordenIgual = L.map(x => x.sku).join() === L.slice().sort((a, b) => ({ a: 0, m: 1, b: 2 })[a.pri] - ({ a: 0, m: 1, b: 2 })[b.pri] || b.moSem - a.moSem || b.pzSem - a.pzSem).map(x => x.sku).join();
     S.vista = 'negados'; renderTodo(); const pn = document.getElementById('panel-negados').innerText;
     o.pantalla = !/[0-9a-f]{16}/.test(pn) && !/Torres|Pérez Soto/.test(pn);
     // 3) sin conexión o sin datos de clientes: no se muestra nada y nada se rompe

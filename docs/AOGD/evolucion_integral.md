@@ -499,3 +499,12 @@ Modificados: `index.html`, las cuatro herramientas (solo su publicación al resu
 - Conservado: los cinco tableros, Promociones, Calendario, identificadores, importaciones y exportaciones, datos y esquema (cero cambios de datos).
 - Corregido: acciones canceladas contadas como abiertas en el portal; resultado de la acción no disponible para el portal.
 - Mejorado: lectura ejecutiva integrada (Centro de Dirección) y navegación contextual a cada herramienta de origen.
+
+## 11. Demanda · Negados: aviso «Confirmar antes» con pocos clientes distintos (27/12/2026)
+
+- **Qué cambia:** un producto en «Pedir» con datos de clientes y menos de 10 clientes distintos (últimas 12 semanas) muestra «Confirmar con Abasto antes de pedir» en «Qué hacer», la ficha y una etiqueta «Confirmar antes». Solo informa: no cambia la prioridad, el orden, el surtido mínimo ni el tope de capacidad. Sin datos de clientes no se marca nada.
+- **Por qué:** prueba con historial (clientes del 19/ene al 20/dic, 32 cortes semanales, 493 casos «Pedir» de 111 productos; acierto = se siguió negando en al menos 3 de las 4 semanas siguientes). Con menos de 10 clientes acertó 13 de 53 (25%); con 10 o más, 336 de 440 (76%), igual en abr-ago y sep-nov. Con 1 solo cliente, 0 de 7.
+- **Orden:** se probó ordenar por clientes dentro de «Pedir». La mejora fue chica (174 a 181 de 238 en la mitad alta) y dependía del tamaño de banda; además hundía productos de mucho dinero. No se aplicó: el orden sigue por dinero.
+- **Limitaciones:** los casos se repiten entre semanas; más clientes suele ir con más piezas y no se separó ese efecto; los conteos son aproximados (homónimos cuentan como uno, errores de captura como otro); «acierto» es persistencia del negado, no resultado del pedido.
+- **Datos:** sin tablas, endpoints ni fuentes nuevas; usa los conteos que el Worker ya devuelve. Solo conteos, nunca nombres ni códigos.
+- **Archivos:** `herramientas/Demanda.html`, `.claude/skills/verificacion-tableros/navegador/demanda-clientes.js`, `docs/AOGD/evolucion_integral.md`.
