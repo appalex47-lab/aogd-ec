@@ -19,6 +19,18 @@ const { chromium } = require('playwright');
     o.limites = /Solo cubre|solo Web y Google|Web y Google/.test(t) && /estimación/.test(t);
     const A = DemandaSEO.analizar(S.seo.datos, seoCfg()), g = c => A.filas.find(x => x.consulta === c);
     o.demoGrupos = g('protector solar spf 50').grupo === 'ya' && g('crema para rozaduras bebé').grupo === 'emergente' && g('paracetamol 500 mg').grupo === 'vigilar' && g('farmacia en línea').grupo === 'defender' && g('vitamina d3 2000 ui').grupo === 'no';
+    // Entrega 2: cruce con productos, candado de Abasto, búsquedas del sitio y alerta temprana
+    S.prod = [{ sku: 'X1', n: 'Protector solar SPF 50 120 ml', cat: 'Dermo', uAct: 10, uPrev: 8, vAct: 5000, vPrev: 4000 }]; S.busq = [{ fecha: addDias(S.seo.datos.ventana.corte, -3), canal: 'Web', termino: 'vitamina c efervescente', veces: 60, sin_resultado: 55 }]; renderSEO();
+    let tx = document.getElementById('panel-seo').innerText;
+    o.cruceChips = /Protector solar SPF 50 120 ml/.test(tx) && /Sin producto identificado por nombre/.test(tx);
+    o.sinGoogle = /Lo que se busca en tu sitio y no llega por Google/.test(tx) && /vitamina c efervescente/.test(tx) && /55 sin resultado/.test(tx);
+    const sn = serieNegados; S.neg = S.neg.length ? S.neg : [{}]; serieNegados = () => [{ sku: 'X1', n: 'Protector solar SPF 50 120 ml', sus: '', pri: 'a', sem: 9, aCubrir: 3 }]; renderSEO(); tx = document.getElementById('panel-seo').innerText;
+    o.candado = /Primero Abasto/.test(tx) && /se niega: pedir abasto/.test(tx) && /primero Abasto, después optimizar/.test(tx); serieNegados = sn;
+    cambiarVista('alertas'); const d0 = seoDemo(); d0.total.clics_act = d0.total.clics_prev * 0.6; S.seo = { estado: 'ok', datos: d0 }; renderTodo(); const ta = document.getElementById('panel-alertas').innerText;
+    o.alertaSEO = /SEO \(Search Console\)/.test(ta) && /los clics de Google bajaron 40 %/.test(ta) && /Registrar acción/.test(ta);
+    accionSEO(0); o.accionPrellena = /clics de Google bajaron/.test(document.getElementById('acc-titulo').value) && /Pedir a SEO/.test(document.getElementById('acc-detalle').value);
+    o.ajusteAlerta = IG.modelo.ajustes.some(a => a.k === 'seo_alertaClics');
+    S.prod = null; S.busq = []; S.vista = 'seo'; S.seo = { estado: 'ok', datos: seoDemo() };
     // marca
     guardarMarcaSEO('Pañal, farmacia'); o.marca = seoCfg().marca.join('|') === 'Pañal|farmacia' && DemandaSEO.analizar(S.seo.datos, seoCfg()).filas.find(x => x.consulta === 'pañal etapa 3').grupo === 'defender' && document.getElementById('seo-marca').value === 'Pañal, farmacia';
     guardarMarcaSEO(''); o.marcaVacia = seoCfg().marca.length === 0;

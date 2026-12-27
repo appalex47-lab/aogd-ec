@@ -371,6 +371,14 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - **Pendiente (entrega 2):** cruce con productos (Comercial/GA4), candado de Abasto con negados, contraste con búsquedas del sitio y alerta temprana de caída de clics.
 - Pruebas: `calculo-seo.js`, `ejemplo-seo.mjs` (Worker con SQLite) y `demanda-seo.js` (navegador).
 
+### Demanda · SEO entrega 2: cruce con productos, candado de Abasto y alertas
+
+- **Cruce consulta ↔ producto, solo por nombre** (y sustancia activa), sin datos nuevos: se usan los productos de Comercial y los de negados que la herramienta ya tiene. Una consulta coincide con un producto cuando todas sus palabras (sin acentos ni plural ni palabras vacías) están en el nombre. Si no nombra un producto, queda «sin producto identificado»; si coincide con más de 12, es una consulta general y no se juzga su abasto.
+- **Candado de Abasto:** si una consulta cae en «Optimizar ya», «después» o «emergente» y **todos** sus productos tienen prioridad alta de abasto (negados), pasa al grupo **Primero Abasto**: no tiene sentido traer más tráfico a lo que no hay para vender. Cada fila muestra sus productos y su estado de negado.
+- **Búsquedas del sitio:** las búsquedas internas del mismo periodo que no aparecen entre las consultas de Google (con al menos 10 veces) se listan como demanda que ninguna página orgánica captura, con cuántas salieron sin resultado.
+- **Alertas tempranas de SEO** (pestaña Alertas): caída de clics total contra las semanas previas (por omisión −15 %; «Actuar» desde el doble), con la causa probable según impresiones y CTR, y consultas con demanda que pierden posición y clics. Cada una tiene «Registrar acción» pre-llenada. El umbral se edita en Configuración. Con menos de 30 clics previos no hay alerta.
+- Pruebas: ampliadas `calculo-seo.js` y `navegador/demanda-seo.js`.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
