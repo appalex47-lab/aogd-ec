@@ -12,8 +12,9 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612270249"></script>
-    <script src="demanda-seo.js?v=202612270249"></script>
+    <script src="demanda-turso.js?v=202612270531"></script>
+    <script src="demanda-oportunidades.js?v=202612270531"></script>
+    <script src="demanda-seo.js?v=202612270531"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -83,6 +84,7 @@
         <section id="panel-resumen" class="panel-vista hidden space-y-4"></section>
         <section id="panel-canales" class="panel-vista hidden space-y-4"></section>
         <section id="panel-seo" class="panel-vista hidden space-y-4"></section>
+        <section id="panel-oportunidades" class="panel-vista hidden space-y-4"></section>
         <section id="panel-alertas" class="panel-vista hidden space-y-4"></section>
         <section id="panel-gente" class="panel-vista hidden space-y-4"></section>
         <section id="panel-productos" class="panel-vista hidden space-y-4"></section>
@@ -160,7 +162,7 @@
 // =====================================================================
 const CANALES = ['Web', 'App', 'WhatsApp', 'Llamadas'];
 const UNI = { Web: 'sesiones', App: 'sesiones', WhatsApp: 'mensajes', Llamadas: 'llamadas' };
-const VISTAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'seo', n: 'SEO' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
+const VISTAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'canales', n: 'Canales propios' }, { id: 'seo', n: 'SEO' }, { id: 'oportunidades', n: 'Oportunidades' }, { id: 'alertas', n: 'Alertas tempranas' }, { id: 'gente', n: 'Gente de siempre' }, { id: 'productos', n: 'Productos' },
     { id: 'busquedas', n: 'Búsquedas' }, { id: 'negados', n: 'Negados' }, { id: 'acciones', n: 'Acciones' }, { id: 'config', n: '⚙ Configuración' }];
 const CACHE_KEY = 'demanda_cache_v1';
 const CFG_DEF = { piso: { Web: 10, App: 10, WhatsApp: 10, Llamadas: 10 }, k: 1.5, minBase: 2, ventana: 7 };
@@ -445,10 +447,10 @@ function seoDemo() {   // cifras de ejemplo con la misma forma que devuelve el W
         filas, cobertura: { desde: addDias(corte, -392), hasta: addDias(corte, -6), filas: 0 } };
 }
 async function cargarSEO(forzar) {
-    if (S.demo) { S.seo = { estado: 'ok', datos: seoDemo() }; if (S.vista === 'seo') renderTodo(); return; }
-    if (!turOk()) { S.seo = { estado: 'sinconexion' }; if (S.vista === 'seo') renderTodo(); return; }
+    if (S.demo) { S.seo = { estado: 'ok', datos: seoDemo() }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo(); return; }
+    if (!turOk()) { S.seo = { estado: 'sinconexion' }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo(); return; }
     if (S.seo && S.seo.estado !== 'error' && !forzar) return;
-    S.seo = { estado: 'cargando' }; if (S.vista === 'seo') renderTodo();
+    S.seo = { estado: 'cargando' }; if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo();
     try {
         const cob = await TURSO.cobertura('seo'); if (!cob || !cob.hasta) { S.seo = { estado: 'vacio' }; }
         else { const ult = f => { const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(5, 7), 0)); return d.toISOString().slice(0, 10); }, ant = (f, n) => { const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1 - n, 1)); return d.toISOString().slice(0, 10); };
@@ -464,7 +466,44 @@ async function cargarSEO(forzar) {
             else par = conRango ? { corte: S.corte, dias: Math.min(400, S.ventana), top: 3000 } : { corte: addDias(cob.hasta, 6), dias: 28, top: 3000 };
             const d = await TURSO.leer('seo-oportunidades', par); if (!d) throw new Error('sin respuesta'); d.top = 3000; if (mensual) { d.ventana.grano = 'mes'; d.ventana.meses = meses; } if (conRango) d.ventana.rango = true; S.seo = { estado: 'ok', datos: d }; if (!S.prod) cargarProductos(); }
     } catch (e) { console.error(e); S.seo = { estado: 'error' }; }
-    if (S.vista === 'seo') renderTodo();
+    if (S.vista === 'seo' || S.vista === 'oportunidades') renderTodo();
+}
+
+// ---- Mapa de oportunidades: SEO + GA4 + ventas + negados por producto (el cálculo está en demanda-oportunidades.js) ----
+function cargarOportunidades() { cargarSEO(); if (!S.prod) cargarProductos(); if (!S.ga4Win) cargarGA4(); }
+function oportunidadesAnalisis() {
+    let seo = null; try { seo = seoAnalisis(); } catch (e) { seo = null; }
+    let neg = null; try { neg = S.neg && S.neg.length ? serieNegados() : null; } catch (e) { neg = null; }
+    return DemandaOpor.analizar({ seo, prod: S.prod, ga4: S.ga4Win, neg, semanas: Math.max(1, S.ventana / 7) });
+}
+function fijarFiltroOpo(k, v) { S.opoFiltro = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}, { [k]: v }); renderOportunidades(); }
+function accionOportunidad(i) {
+    const f = (S._opoLista || [])[i]; if (!f) return; const T = DemandaOpor.TIPOS[f.tipo];
+    abrirAccion(JSON.stringify({ titulo: `${T.n}: ${f.n || f.sku}`, detalle: `${f.por} ${T.accion}`, impacto: f.dinero, metrica: f.tipo === 'abasto' ? 'Piezas negadas por semana' : f.tipo === 'capitalizar' ? 'Clics de Google por semana' : 'Conversión de la ficha' }));
+}
+function renderOportunidades() {
+    const el = document.getElementById('panel-oportunidades'); if (!el) return; const T = DemandaOpor.TIPOS;
+    const msg = (t, c) => `<div class="rounded-2xl border ${c || 'border-slate-200 bg-white'} p-5 text-sm text-slate-700">${t}</div>`;
+    let A; try { A = oportunidadesAnalisis(); } catch (e) { console.error(e); el.innerHTML = msg('<b>No se pudo armar el mapa de oportunidades.</b> Revisa que haya datos cargados e intenta de nuevo.', 'border-rose-200 bg-rose-50'); return; }
+    const F = Object.assign({ tipo: 'todos', resp: 'todos' }, S.opoFiltro || {}), NOM = { seo: 'Search Console (SEO)', ga4: 'GA4 por producto', ventas: 'ventas de Comercial', negados: 'negados' };
+    const kpi = (t, v, sub) => `<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${t}</div><div class="mt-0.5 text-2xl font-extrabold text-slate-900 num-tabular">${v}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div></div>`;
+    const tarjetas = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${DemandaOpor.ORDEN.map(t => { const R = A.resumen[t]; return kpi(T[t].n, `${R.n} producto${R.n === 1 ? '' : 's'}`, `${R.dinero ? fmtM(R.dinero) + ' por semana · ' + T[t].base : 'sin pesos que estimar'}${R.sinDinero && R.n ? ` · ${R.sinDinero} sin estimar` : ''} · responsable: ${T[t].resp}`); }).join('')}</div>`;
+    const falt = A.faltan.length ? `<p class="text-xs text-amber-800">Sin ${A.faltan.map(k => NOM[k]).join(', ')} por ahora: el mapa se calcula con lo demás.${A.faltan.includes('ga4') ? ' «Interés sin compra» necesita GA4 por producto.' : ''}${A.faltan.includes('seo') ? ' «Capitalizar ya» necesita Search Console cruzado con productos.' : ''}</p>` : '';
+    const cargando = (S.seo && S.seo.estado === 'cargando') || (!S.prod && nubeOk());
+    const banner = A.hayDatos ? `<div class="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3"><div class="text-sm font-extrabold text-indigo-900">Qué se puede capitalizar</div><p class="text-xs mt-0.5 text-indigo-900">${esc(A.lectura)} Cada producto aparece en un solo tipo, así que no se cuenta dos veces. Real = lo que ya se negó; estimado y proyectado son cálculos, no ventas ya perdidas.</p></div>` : msg(cargando ? 'Armando el mapa con lo que hay cargado…' : 'Todavía no hay oportunidades con los datos cargados. Carga Search Console, GA4 por producto o negados para verlas.');
+    const chips = (k, op) => op.map(([v, t]) => `<button type="button" onclick="fijarFiltroOpo('${k}','${v}')" aria-pressed="${F[k] === v}" class="px-3 py-1 rounded-full border text-xs font-bold ${F[k] === v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">${t}</button>`).join(' ');
+    const L = A.filas.filter(f => (F.tipo === 'todos' || f.tipo === F.tipo) && (F.resp === 'todos' || f.resp === F.resp)); S._opoLista = L;
+    const filtros = A.hayDatos ? `<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-slate-600">Tipo</span>${chips('tipo', [['todos', 'Todos'], ...DemandaOpor.ORDEN.map(t => [t, T[t].n])])}<span class="text-xs font-bold text-slate-600 ml-2">Responsable</span>${chips('resp', [['todos', 'Todos'], ['Abasto', 'Abasto'], ['SEO / Contenido', 'SEO / Contenido'], ['Comercial', 'Comercial']])}</div>` : '';
+    const flecha = v => v === null || v === undefined ? '' : `<span class="${v >= 0.1 ? 'text-emerald-700' : v <= -0.1 ? 'text-rose-700' : 'text-slate-500'}">${v >= 0.1 ? '▲' : v <= -0.1 ? '▼' : '='} ${(Math.abs(v) * 100).toFixed(0)} %</span>`;
+    const fila = (f, i) => `<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2 min-w-[13rem]"><div class="font-semibold text-slate-800">${esc(f.n || f.sku)}</div><div class="text-xs text-slate-500">${esc(f.sku)}${f.cat ? ' · ' + esc(f.cat) : ''}</div></td>
+        <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full border text-xs font-extrabold ${T[f.tipo].color}">${T[f.tipo].n}</span><div class="text-xs text-slate-500 mt-1">${esc(f.resp)}</div></td>
+        <td class="px-3 py-2 text-xs text-slate-700 min-w-[14rem]">${esc(f.por)}</td>
+        <td class="px-3 py-2 text-xs text-slate-700 num-tabular whitespace-nowrap"><div>Google: ${f.seoImpr > 0 ? fmtN(f.seoImpr) + ' impr/sem' : '—'}</div><div>Vistas: ${f.vis === null ? '—' : fmtN(f.vis)} ${flecha(f.visVar)}</div><div>Unidades: ${f.uAct === null ? '—' : fmtN(f.uAct)} ${flecha(f.uVar)}</div>${f.neg ? `<div>Negados: ${f.neg.sem} sem.</div>` : ''}</td>
+        <td class="px-3 py-2 text-right num-tabular whitespace-nowrap font-bold text-slate-900">${f.dinero === null ? '—' : fmtM(f.dinero)}<div class="text-xs font-normal text-slate-500">${f.dinero === null ? 'sin estimar' : T[f.tipo].base + ' / sem'}</div></td>
+        <td class="px-3 py-2"><button type="button" onclick="accionOportunidad(${i})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-700">Registrar acción</button></td></tr>`;
+    const tabla = A.hayDatos ? `<div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 pt-4"><h3 class="text-sm font-extrabold text-slate-900">Oportunidades por producto</h3><p class="text-xs text-slate-500">Ordenadas por tipo y, dentro de cada tipo, por pesos por semana. ${A.baseConv !== null ? `Conversión típica de la ficha: ${(A.baseConv * 100).toFixed(1)} % (mediana de ${fmtN(A.nBase)} productos con vistas suficientes).` : ''}</p></div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-sm mt-2"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Producto</th><th class="px-3 py-2">Tipo</th><th class="px-3 py-2">Por qué</th><th class="px-3 py-2">Señales</th><th class="px-3 py-2 text-right">Pesos</th><th class="px-3 py-2"></th></tr></thead><tbody>${L.length ? L.slice(0, 200).map(fila).join('') : '<tr><td colspan="6" class="px-3 py-6 text-center text-xs text-slate-500">Ningún producto con ese filtro.</td></tr>'}</tbody></table></div>${L.length > 200 ? `<p class="px-4 pb-3 text-xs text-slate-500">Se muestran las primeras 200 de ${fmtN(L.length)}.</p>` : ''}</div>` : '';
+    el.innerHTML = banner + tarjetas + falt + filtros + tabla;
 }
 const SEO_COL = { abasto: 'bg-orange-100 text-orange-800 border-orange-300', ya: 'bg-rose-100 text-rose-700 border-rose-200', emergente: 'bg-violet-100 text-violet-700 border-violet-200', vigilar: 'bg-amber-100 text-amber-800 border-amber-300', despues: 'bg-sky-100 text-sky-700 border-sky-200', defender: 'bg-emerald-100 text-emerald-700 border-emerald-200', no: 'bg-slate-100 text-slate-600 border-slate-200' };
 const SEO_DESC = { abasto: 'Hay oportunidad, pero el producto se niega con constancia: primero Abasto, luego optimizar.', ya: 'Hay demanda, están en la posición 4–20 y pierden clics frente a lo normal para su posición.', emergente: 'La demanda sube y están lejos (posición mayor a 20): ninguna página las cubre bien.', vigilar: 'Perdieron clics y posición contra las 4 semanas previas.', despues: 'Hay oportunidad, pero chica.', defender: 'Posición 1–3 o consultas de marca: que no caigan.', no: 'Poca demanda o muy lejos sin crecer: no vale la pena el esfuerzo hoy.' };
@@ -506,7 +545,7 @@ async function cargarGA4() {
     if (!NUBE.activo || S.demo || !S.corte) return;
     try { const [w, c] = await Promise.all([(() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_ga4_ventana', a, () => NUBE.client.rpc('demanda_ga4_ventana', a)); })(), TURSO.calc('demanda_ga4_cobertura', {}, () => NUBE.client.rpc('demanda_ga4_cobertura', {}))]); if (w.error) throw w.error; if (c.error) throw c.error;
         S.ga4Win = (w.data || []).map(r => ({ sku: r.sku, n: r.producto, visAct: Number(r.vis_act), visPrev: Number(r.vis_prev), carAct: Number(r.car_act), carPrev: Number(r.car_prev), compAct: Number(r.comp_act), compPrev: Number(r.comp_prev) })); S.ga4Cob = c.data; }
-    catch (e) { console.error(e); } if (S.vista === 'productos' || S.vista === 'config') renderTodo();
+    catch (e) { console.error(e); } if (S.vista === 'productos' || S.vista === 'config' || S.vista === 'oportunidades') renderTodo();
 }
 function ga4Local() {   // sin nube: se calcula con las filas cargadas en este navegador
     const R = S.ga4Rows || [], n = S.ventana, ini = addDias(S.corte, -(n - 1)), PP = periodoPrev(), m = new Map(), sem = {}, semL = {};
@@ -1606,7 +1645,7 @@ function renderTodo() {
     if (!hay) { if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); } return; }
     if (!S.corte) S.corte = corteDefault();
     const A = analisis(); A_ULTIMO = A;
-    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'seo') renderSEO(); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
+    if (S.vista === 'resumen') renderResumen(A); else if (S.vista === 'canales') renderCanales(A); else if (S.vista === 'alertas') renderAlertas(A); else if (S.vista === 'seo') renderSEO(); else if (S.vista === 'oportunidades') renderOportunidades(); else if (S.vista === 'gente') renderGente(); else if (S.vista === 'productos') renderProductos();
     else if (S.vista === 'busquedas') renderBusquedas(); else if (S.vista === 'negados') renderNegados(); else if (S.vista === 'acciones') renderAcciones(A); else if (S.vista === 'config') { IG.modelo = construirIntegridad(); pintarConfig(); }
     document.getElementById('panel-' + S.vista).classList.remove('hidden');
     if (S.vista === 'resumen' || S.vista === 'canales') dibujarGrafica();   // con el panel ya visible, para que el gráfico mida bien
@@ -1614,7 +1653,7 @@ function renderTodo() {
     IG.modelo = construirIntegridad(); Integridad.pintarChip(document.getElementById('chip-datos'), IG.modelo, IG_HOOKS);
 }
 function corteDefault() { return addDias(hoyISO(), -1); }   // la venta llega a día vencido: al abrir, el corte es ayer
-function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } }
+function cambiarVista(v) { S.vista = v; renderTodo(); if (v === 'productos') { if (!S.prod) cargarProductos(); cargarPrioridad(); } if (v === 'gente') cargarRecurrencia(); if (v === 'seo' || v === 'alertas') { if (v === 'seo') renderTodo(); cargarSEO(); } if (v === 'oportunidades') cargarOportunidades(); }
 async function cambiarCanal(c) { S.canal = c; S.recKey = ''; if (S.vista === 'gente') cargarRecurrencia(); if (S.vista === 'productos') { S.prod = null; S.prio = null; S.prioKey = ''; renderTodo(); await Promise.all([cargarProductos(), cargarPrioridad()]); } else renderTodo(); }
 function reiniciarDerivados() { S.seo = null; S.prod = null; S.fuentes = null; S.ventasSem = null; S.ga4Win = null; S.prio = null; S.prioKey = ''; ajustarSemanas(); if (!nubeOk()) { try { ga4Local(); } catch (e) { /* sin filas de GA4 */ } } }
 async function cambiarVentana(v) {
@@ -1738,7 +1777,7 @@ async function cargarProductos() {
     if (!NUBE.activo || S.demo || !S.corte) return;
     try { const canales = S.canal === 'Todos' ? CANALES : [S.canal]; const { data, error } = await (() => { const a = { p_corte: S.corte, p_dias: S.ventana, p_canales: canales, p_prev_ini: periodoPrev().ini, p_prev_fin: periodoPrev().fin }; return TURSO.calc('demanda_productos', a, () => NUBE.client.rpc('demanda_productos', a)); })(); if (error) throw error;
         S.prod = data.map(r => ({ sku: r.sku, n: r.producto, cat: r.categoria, uAct: Number(r.un_act), uPrev: Number(r.un_prev), vAct: Number(r.v_act), vPrev: Number(r.v_prev) })); } catch (e) { console.error(e); }
-    if (S.vista === 'productos' || S.vista === 'negados' || S.vista === 'seo' || S.vista === 'alertas') renderTodo();
+    if (S.vista === 'productos' || S.vista === 'negados' || S.vista === 'seo' || S.vista === 'alertas' || S.vista === 'oportunidades') renderTodo();
 }
 async function cargarFuentes() {
     if (!NUBE.activo || S.demo || !S.corte) return;

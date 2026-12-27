@@ -407,6 +407,16 @@ Prueba: `navegador/comercial-unidades-precio.js`.
 - Si todo lo guardado es mensual, el panel compara el último mes contra el mes anterior y contra el mismo mes del año anterior. Las ventanas se llevan a los mismos días (31 contra 30 o 28) para no inventar variaciones. No se mezcla con cargas semanales o diarias en la misma tabla.
 - El Worker acepta `ya_ini` y `ya_fin` en `/calc/seo-oportunidades` para fijar el mismo mes del año anterior.
 
+### Demanda: mapa de oportunidades (parte 1)
+
+- Pestaña nueva «Oportunidades» (`herramientas/demanda-oportunidades.js`): junta Search Console cruzado con productos, GA4 por producto, ventas de Comercial y negados, con los mismos datos ya cargados.
+- Tres tipos, un producto en uno solo (precedencia Abasto, luego Capitalizar, luego Interés, para no contar dos veces):
+  - **Primero Abasto** (responsable Abasto): producto en «Pedir» de negados. Pesos = monto por semana de las sucursales con patrón. **Real.**
+  - **Capitalizar ya** (SEO / Contenido): consultas «Optimizar ya» con cruce confiable (no «amplia», no producto en «avisar»). Clics perdidos por semana repartidos entre sus productos × conversión de la ficha (compras ÷ vistas de GA4) × ticket (venta ÷ unidades). **Estimado.**
+  - **Interés sin compra** (Comercial): vistas ≥ 200 y conversión menor a la mitad de la mediana de productos con vistas suficientes (mínimo 20 productos de base). Pesos = vistas × (mediana − conversión) × ticket ÷ semanas. **Proyectado.**
+- Si falta una fuente se calcula con las demás y se avisa cuál falta; sin ticket o conversión no se inventan pesos («sin estimar»).
+- Pendiente (partes 2 y 3): demanda emergente, catálogo faltante, estrella sin visibilidad y medir antes y después de cada acción.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.

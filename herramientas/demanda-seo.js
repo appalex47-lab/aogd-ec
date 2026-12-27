@@ -86,7 +86,7 @@
         const ex = extras || {}, idx = ex.productos && ex.productos.length ? indexar(ex.productos) : null, bm = ex.busquedas ? busquedasMapa(ex.busquedas, v.ini && v.ini.slice(0, 10), v.corte) : null;
         filas.forEach(f => {
             if (idx) {
-                const m = productosDe(f.consulta, idx); f.prods = m.slice(0, 5).map(x => x.it); f.nProds = m.length;
+                const m = productosDe(f.consulta, idx); f.prods = m.slice(0, 5).map(x => x.it); f.nProds = m.length; f.skus = m.map(x => x.it.sku);
                 const conNeg = m.filter(x => x.it.pri), altas = m.filter(x => x.it.pri === 'a'); f.nNeg = conNeg.length; f.nAlta = altas.length;
                 f.cruce = !m.length ? 'sin' : m.length > 12 ? 'amplia' : 'ok';   // una consulta que cae en más de 12 productos es demasiado general para juzgar su abasto
                 f.venta = m.reduce((x, y) => x + (y.it.venta || 0), 0);
