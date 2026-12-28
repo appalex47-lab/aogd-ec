@@ -38,6 +38,25 @@ A = C.alertas([V], [{ id: 'v1', nivel: 'Categoría', categoria: 'ConValle', acci
 const sk = []; meses.forEach(ym => { const m = +ym.slice(5, 7); sk.push({ sku: 'S1', producto: 'Protector', categoria: 'Dermatología', mes: ym, unidades: m === 7 ? 60 : 5, venta: 100 }, { sku: 'S2', producto: 'Plano', categoria: 'Cardiología', mes: ym, unidades: 20, venta: 100 }, { sku: 'S3', producto: 'Poco', categoria: 'Otra', mes: ym, unidades: 1, venta: 1 }); });
 const PT = C.productosTemporada(sk, rango), s1 = PT.find(x => x.sku === 'S1'), s2 = PT.find(x => x.sku === 'S2');
 t('SKU de temporada: pico en julio y marcado como temporada', s1 && s1.mesPico === 7 && s1.temporada === true && s1.confianza === 'media', s1); t('SKU plano no es de temporada', s2 && s2.temporada === false, s2); t('SKU con muy pocas unidades se omite', !PT.some(x => x.sku === 'S3'));
+// Qué se puede vender en un mes
+const rv = { primera: '2025-01-01', ultima: '2026-12-31' }, mv = []; for (let a = 2025; a <= 2026; a++) for (let m = 1; m <= 12; m++) mv.push(a + '-' + String(m).padStart(2, '0'));
+const fv = []; mv.forEach(ym => { const m = +ym.slice(5, 7), a = ym.slice(0, 4);
+  fv.push({ sku: 'E1', producto: 'Protector invierno', categoria: 'Estacional', mes: ym, unidades: m === 1 ? 60 : 5, venta: m === 1 ? (a === '2026' ? 6000 : 4000) : 500 },
+          { sku: 'E2', producto: 'Plano marzo', categoria: 'Estacional', mes: ym, unidades: m === 3 ? 60 : m === 1 ? 20 : 5, venta: m === 1 ? 900 : 300 },
+          { sku: 'E3', producto: 'Constante', categoria: 'Otra', mes: ym, unidades: 10, venta: 200 },
+          { sku: 'E4', producto: 'Sube una vez', categoria: 'Otra', mes: ym, unidades: ym === '2026-01' ? 40 : 4, venta: 100 }); });
+const PTv = C.productosTemporada(fv, rv), IND = C.indices(fv.filter(x => x.categoria).map(x => ({ categoria: x.categoria, mes: x.mes, venta: x.venta })), rv);
+const VV = C.vendiblesDelMes(fv, rv, 1, IND, PTv);
+t('vendibles: usa el último enero completo y el anterior', VV.ref === '2026-01' && VV.previo === '2025-01', VV);
+t('lo más vendido en enero: E1 primero, con venta real', VV.delMes[0].sku === 'E1' && VV.delMes[0].venta === 6000 && VV.delMes[0].unidades === 60, VV.delMes[0]);
+t('compara contra enero del año anterior (+50 %)', Math.abs(VV.delMes[0].vsPrevio - 0.5) < 1e-9 && VV.delMes[0].previoVenta === 4000, VV.delMes[0]);
+t('E2 sube en enero aunque su mejor mes es marzo, y se repite (firme)', (x => x && x.firme === true && x.mesPico === 3)(VV.suben.find(x => x.sku === 'E2')), VV.suben);
+t('lo que sube una sola vez no es firme', (x => x && x.firme === false)(VV.suben.find(x => x.sku === 'E4')), VV.suben);
+t('E1 (pico en enero) no se repite en «suben»; el plano E3 tampoco', !VV.suben.some(x => x.sku === 'E1' || x.sku === 'E3'), VV.suben);
+t('firmes antes que los de una sola vez', VV.suben.findIndex(x => x.sku === 'E2') < VV.suben.findIndex(x => x.sku === 'E4'), VV.suben);
+t('por categoría en pico: Estacional con sus productos de más venta', (x => x && x.productos[0].sku === 'E1')(VV.porCategoria.find(c => c.categoria === 'Estacional')), VV.porCategoria);
+t('sin datos del mes: listas vacías sin error', (r => r.ref === null && r.delMes.length === 0 && r.suben.length === 0)(C.vendiblesDelMes([], { primera: '2026-03-01', ultima: '2026-03-31' }, 1, [], [])));
+t('un mes sin año anterior no inventa comparación', (r => r.previo === null && r.delMes.every(x => x.previoVenta === null && x.vsPrevio === null))(C.vendiblesDelMes(fv.filter(f => f.mes.startsWith('2026')), { primera: '2026-01-01', ultima: '2026-12-31' }, 1, IND, PTv)));
 // Exclusivas
 const fx = []; for (let d = 0; d < 30; d++) { const f = require(RAIZ + '/herramientas/ofertas-calculo.js').suma('2026-10-01', d), en = f >= '2026-10-16'; fx.push({ fecha: f, canal: 'Web', sku: 'A', unidades: en ? 6 : 2 }, { fecha: f, canal: 'WhatsApp', sku: 'A', unidades: 2 }); }
 let X = C.medirExclusiva({ sku: 'A', desde: '2026-10-16', hasta: '2026-10-30' }, fx, '2026-12-08'); t('exclusiva: Web +200 % contra control 0 % → subió más que el control', X.ge === 2 && X.gc === 0 && X.tono === 'bien' && X.veredicto === 'Subió más que el control', X);
