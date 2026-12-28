@@ -536,3 +536,11 @@ Modificados: `index.html`, las cuatro herramientas (solo su publicación al resu
 - **Datos:** la fecha prometida se guarda como campo `p` en `config.pedidosAbasto`, el mismo registro que ya guardaba el estado. Sin tablas, endpoints ni fuentes nuevas; no cambia Turso, Supabase ni el Worker.
 - **Límites:** el estatus y la fecha dependen de que la persona los capture; no se infieren. «Recuperable» es un techo. Con los negados reales al 20/12 salen 16 en Pedir y 123 en Avisar.
 - **Archivos:** `herramientas/Demanda.html`, `.claude/skills/verificacion-tableros/navegador/demanda-semana-negados.js`, `docs/AOGD/evolucion_integral.md`.
+
+## 13. Demanda · «Borrar…» de negados: negados y clientes juntos o ninguno (28/12/2026)
+
+- **Problema:** al borrar un rango de negados, el tablero borraba los clientes de ese rango sin comprobar que los negados sí se hubieran borrado. Con la política de seguridad de Supabase (solo dispositivos autorizados pueden borrar), un borrado sin permiso devuelve 0 filas sin error, y el espejo en Turso iba en una cola sin esperar su resultado: los negados se quedaban y los clientes se iban.
+- **Qué cambia:** se cuenta lo que borró Supabase; si fueron 0 filas se corta con un mensaje claro y no se toca Turso ni los clientes. Si borró, se espera el borrado en Turso y solo entonces se borran los clientes. El aviso final dice cuántas filas de negados y cuántos registros de clientes se borraron, y si falló un paso lo dice (no el genérico «no se aplicó ningún cambio»).
+- **Revisado en solo lectura:** hoy Supabase y Turso tienen los mismos negados por mes (35,961 filas) y la política de borrado de `demanda_negados` exige dispositivo autorizado. No se probó el borrado contra datos reales.
+- **Límite:** no es una transacción entre Supabase, Turso y clientes; si falla un paso intermedio queda dicho en el aviso y se repite desde «Borrar…».
+- **Archivos:** `herramientas/Demanda.html`, `.claude/skills/verificacion-tableros/navegador/demanda-borrar-negados.js`, `docs/AOGD/evolucion_integral.md`.

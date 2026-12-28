@@ -12,12 +12,12 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612280023"></script>
-    <script src="demanda-clientes.js?v=202612280023"></script>
-    <script src="demanda-oportunidades.js?v=202612280023"></script>
-    <script src="demanda-seo.js?v=202612280023"></script>
-    <script src="demanda-seo-anual.js?v=202612280023"></script>
-    <script src="demanda-seo-evolucion.js?v=202612280023"></script>
+    <script src="demanda-turso.js?v=202612280038"></script>
+    <script src="demanda-clientes.js?v=202612280038"></script>
+    <script src="demanda-oportunidades.js?v=202612280038"></script>
+    <script src="demanda-seo.js?v=202612280038"></script>
+    <script src="demanda-seo-anual.js?v=202612280038"></script>
+    <script src="demanda-seo-evolucion.js?v=202612280038"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="filtros-movil.js"></script>
@@ -1831,17 +1831,22 @@ async function respaldoDatos(t, a, z) {
     if (!filas.length) return; const cab = Object.keys(filas[0]).filter(k => k !== 'id' && k !== 'created_at'); bajarCSV(`Respaldo_${FUENTES_DATOS[t][1].replace(/\s+/g, '_')}_${a === '1900-01-01' ? 'todo' : a + '_a_' + z}.csv`, [cab, ...filas.map(f => cab.map(k => f[k]))]);
 }
 async function confirmarBorrar() {
-    const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…';
+    const B = S.bor; if (!B || !B.rango || !(B.n > 0) || B.texto.trim().toUpperCase() !== 'BORRAR') return; const [a, z] = B.rango, btn = document.getElementById('bor-confirmar'), t = B.tipo; btn.disabled = true; btn.textContent = 'Borrando…'; let tocado = false, nCli = null, cliFallo = false;   // «tocado»: ya se borró algo, para decir la verdad si falla un paso posterior
     try {
         if (B.resp) await respaldoDatos(t, a, z);
-        if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) { const d = await NUBE.client.from(ESQ[t].tabla).delete().gte('fecha', a).lte('fecha', z); if (d.error) throw d.error; TURSO.espejoBorrar(t, a, z); }
-        if (t === 'negados' && TURSO.disponible()) { try { await TURSO.borrar('negados_cli', a, z); S.negCli = null; } catch (x) { console.warn('Clientes de negados no borrados:', x); } }   // los códigos de cliente se van con sus negados
+        if (enTurso(t)) await TURSO.borrar(t, a, z); else if (nubeOk()) {
+            // Con permisos insuficientes Supabase puede borrar 0 filas sin dar error: se cuenta lo borrado y, si no fue nada, se corta antes de tocar clientes u otra copia.
+            const d = await NUBE.client.from(ESQ[t].tabla).delete({ count: 'exact' }).gte('fecha', a).lte('fecha', z); if (d.error) throw d.error;
+            if (!(d.count > 0)) throw new Error('La nube no borró ninguna fila (revisa que este dispositivo esté autorizado). No se tocó nada más.');
+            tocado = true; if (t === 'negados' && TURSO.disponible()) await TURSO.borrar('negados', a, z); else TURSO.espejoBorrar(t, a, z);   // en negados se espera la copia de Turso: los clientes solo se borran si los negados ya se borraron
+        }
+        if (t === 'negados' && TURSO.disponible() && tocado) { try { const rc = await TURSO.borrar('negados_cli', a, z); nCli = rc && rc.borradas !== undefined ? rc.borradas : null; S.negCli = null; } catch (x) { console.warn('Clientes de negados no borrados:', x); cliFallo = true; } }   // los códigos de cliente se van con sus negados
         const fuera = r => !(r.fecha >= a && r.fecha <= z);
         if (enTurso(t)) { if (t === 'seo') { S.seo = null; S.seoEvo = null; S.seoAnio = null; } /* no hay copia local */ } else if (t === 'negados') S.neg = S.neg.filter(fuera); else if (t === 'busquedas') S.busq = S.busq.filter(fuera); else S.ga4Rows = (S.ga4Rows || []).filter(fuera);
         delete COB[t]; S.ga4Cob = null; S.negSel = 0; const n = B.n; cerrarBorrar();
         if (t === 'ga4') { if (nubeOk()) { cargarGA4(); cargarVentasNegados(); } else ga4Local(); }
-        renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${B.resp ? '. El respaldo se descargó.' : '.'}`);
-    } catch (e) { console.error(e); toast('❌ No se pudo borrar. No se aplicó ningún cambio.'); btn.disabled = false; validarBorrar(); }
+        renderTodo(); toast(`🗑 ${fmtN(n)} filas borradas${nCli ? ` y ${fmtN(nCli)} registros de clientes` : ''}${B.resp ? '. El respaldo se descargó.' : '.'}${cliFallo ? ' ⚠ No se pudieron borrar sus clientes: repite «Borrar…» para quitarlos.' : ''}`);
+    } catch (e) { console.error(e); toast(tocado ? `❌ Se borró en la nube, pero falló un paso: ${e.message || e}. Revisa «Datos cargados» antes de repetir.` : `❌ No se pudo borrar. No se aplicó ningún cambio.${e && e.message && /no borró/.test(e.message) ? ' ' + e.message : ''}`); btn.disabled = false; validarBorrar(); }
 }
 async function confirmarImport() {
     const I0 = S.imp; if (!I0 || !I0.registros.length) return; const btn = document.getElementById('imp-confirmar');
