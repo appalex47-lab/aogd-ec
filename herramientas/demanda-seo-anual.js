@@ -26,7 +26,7 @@
         cfg = Object.assign({}, CFG_DEF, cfg || {}); const marca = (cfg.marca || []).map(sinAc).filter(Boolean);
         if (!d || !Array.isArray(d.filas) || !d.filas.length || !d.total) return { hayDatos: false, segmentos: {}, orden: ORDEN, titulos: TITULO };
         const R = d.recientes || 2, P = d.previos || 3, meses = d.total.meses || 0, conBase = meses >= R + P;
-        const filas = d.filas.filter(r => r.i > 0).map(r => {
+        const excl = new Set((cfg.excluir || []).map(sinAc)), filas = d.filas.filter(r => r.i > 0 && !excl.has(sinAc(r.consulta))).map(r => {
             const pos = r.p / r.i, f = { consulta: r.consulta, c: r.c, i: r.i, pos, ctr: r.c / r.i, marca: marca.some(m => sinAc(r.consulta).includes(m)),
                 cmPrev: r.c_p / P, cmRec: r.c_r / R, posPrev: r.i_p > 0 ? r.p_p / r.i_p : null, posRec: r.i_r > 0 ? r.p_r / r.i_r : null, imPrev: r.i_p / P, imRec: r.i_r / R, meses: r.meses };
             return f;
@@ -53,13 +53,15 @@
             masMes: k === 'cae' ? -L.reduce((t, x) => t + x.dMes, 0) : 0, recuperar: k === 'ctr' ? L.reduce((t, x) => t + x.perdidos, 0) : 0, techo10: k === 'top3' ? L.slice(0, 10).reduce((t, x) => t + x.techo, 0) : 0, techo1: k === 'p1' ? L.reduce((t, x) => t + x.techo1, 0) : 0, recuperarDef: k === 'def' ? L.reduce((t, x) => t + x.perdidos, 0) : 0 }; });
         // Por tema: palabra clave principal de cada consulta sin marca (la más repetida en la lista). Cruza las secciones: no suma.
         const df = new Map(); filas.forEach(f => { if (f.marca) return; f.pal = [...new Set(palabras(f.consulta).map(raiz))]; f.pal.forEach(w => df.set(w, (df.get(w) || 0) + 1)); });
-        const T = new Map(); filas.forEach(f => { if (f.marca || !f.pal.length) return; const w = f.pal.slice().sort((a, b) => df.get(b) - df.get(a) || b.length - a.length || (a < b ? -1 : 1))[0], o = T.get(w) || { w, n: 0, c: 0, cp: 0, cr: 0, ip: 0, ir: 0, pp: 0, pr: 0, nom: new Map() };
+        const temaDe = f => f.pal && f.pal.length ? f.pal.slice().sort((a, b) => df.get(b) - df.get(a) || b.length - a.length || (a < b ? -1 : 1))[0] : null;
+        const T = new Map(); filas.forEach(f => { if (f.marca || !f.pal.length) return; const w = temaDe(f), o = T.get(w) || { w, n: 0, c: 0, cp: 0, cr: 0, ip: 0, ir: 0, pp: 0, pr: 0, nom: new Map() };
             o.n++; o.c += f.c; o.cp += f.cmPrev; o.cr += f.cmRec; o.ip += f.imPrev * P; o.ir += f.imRec * R; o.pp += (f.posPrev || 0) * f.imPrev * P; o.pr += (f.posRec || 0) * f.imRec * R; palabras(f.consulta).filter(t => raiz(t) === w).forEach(t => o.nom.set(t, (o.nom.get(t) || 0) + f.c)); T.set(w, o); });
         const temas = [...T.values()].filter(o => o.n >= cfg.minTemaN && o.c >= cfg.minTemaClics).map(o => { const dPos = o.ip > 0 && o.ir > 0 ? o.pr / o.ir - o.pp / o.ip : null, v = o.cp > 0 ? o.cr / o.cp - 1 : null;
-            return { tema: [...o.nom.entries()].sort((a, b) => b[1] - a[1])[0][0], n: o.n, c: o.c, cmPrev: o.cp, cmRec: o.cr, var: v, dMes: o.cr - o.cp, posPrev: o.ip > 0 ? o.pp / o.ip : null, posRec: o.ir > 0 ? o.pr / o.ir : null, dPos,
+            return { w: o.w, tema: [...o.nom.entries()].sort((a, b) => b[1] - a[1])[0][0], n: o.n, c: o.c, cmPrev: o.cp, cmRec: o.cr, var: v, dMes: o.cr - o.cp, posPrev: o.ip > 0 ? o.pp / o.ip : null, posRec: o.ir > 0 ? o.pr / o.ir : null, dPos,
                 causa: v === null || !conBase ? null : v <= -0.15 ? (dPos !== null && dPos >= 1 ? 'posicion' : 'demanda') : v >= 0.15 ? 'crece' : 'estable' }; }).sort((a, b) => Math.abs(b.dMes) - Math.abs(a.dMes));
         const sinBase = !conBase ? `Para ver caídas hacen falta al menos ${R + P} meses cargados (hay ${meses}).` : '';
         const cubre = filas.reduce((t, x) => t + x.c, 0) / (d.total.clics || 1);
+        const wTemas = new Set(temas.map(x => x.w)); filas.forEach(f => { f.temaW = f.marca ? null : temaDe(f); if (!wTemas.has(f.temaW)) f.temaW = null; });
         return { hayDatos: true, segmentos, temas, orden: ORDEN, titulos: TITULO, curva: cv, sinBase, meses, mesFin: d.mes_fin, recientes: R, previos: P, totalClics: d.total.clics, totalImpr: d.total.impr, consultas: d.total.consultas, cubre,
             lista: filas.length, tope: d.filas.length >= 1 && d.total.consultas > d.filas.length };
     }
@@ -75,5 +77,39 @@
             f('suplemento de colágeno', 12, 80, 9000, [60, 6500, 12], [20, 1500, 12]), f('vitamina b12 inyectable', 9, 400, 3000, [60, 500, 9], [110, 750, 9]), f('vitamina k2 gotas', 9, 300, 3000, [50, 500, 9], [85, 750, 9]), f('vitaminas para niños', 9, 300, 3000, [45, 500, 9], [90, 750, 9]), f('jarabe para la tos niños', 4.9, 1700, 70000, [330, 12000, 4.9], [500, 18500, 4.9]));
         return { mes_fin: mesFin || '2026-11', recientes: 2, previos: 3, filas, total: { consultas: filas.length * 3, clics: filas.reduce((t, x) => t + x.c, 0) * 2, impr: filas.reduce((t, x) => t + x.i, 0) * 2, posimp: 0, meses: 11 } };
     }
-    return { analizar, curva, demo, CFG_DEF, ORDEN, TITULO, num };
+        // ---- Mazo de acciones: una recomendación lógica por diagnóstico, con quién, cuándo revisar y con qué cifra se cierra ----
+    // tipo: 'seo' (la hace SEO), 'catalogo' (no es de SEO: demanda del mercado o del producto), 'vigilar' (sin tarea; solo mirar), 'grupo' (una sola acción para varias).
+    // La acción se registra con una clave (ref) para que varias consultas del mismo tema compartan una sola acción.
+    const pct = v => (v * 100).toFixed(2) + ' %';
+    function mazo(k, f, R) {
+        const esp = f.esp || 0, b = { pos: f.posRec !== null && f.posRec !== undefined ? f.posRec : f.pos, ctr: f.ctr, clics: f.cmRec };
+        if (k === 'cae') {
+            if (f.causa === 'posicion') return { tipo: 'seo', quien: 'SEO', dias: 28, ref: 'seoanio:cae:' + f.consulta, base: b, metrica: 'Posición de la consulta',
+                texto: 'Revisar qué cambió en la página desde el mes de la caída (título, contenido, enlaces, cambios técnicos) y quién la superó en Google.', cierre: f.posPrev !== null ? `Posición ${(f.posPrev + 0.5).toFixed(1)} o mejor` : 'Recupera su posición anterior', porque: `Perdió ${f.dPos.toFixed(1)} posiciones y sus clics bajaron ${Math.abs(Math.round(f.var * 100))} %.` };
+            const t = f.temaW ? R.temas.find(x => x.w === f.temaW) : null;
+            return { tipo: 'catalogo', quien: 'Catálogo / Comercial', dias: 28, ref: t ? 'seoanio:tema:' + t.w : 'seoanio:cae:' + f.consulta, grupo: t ? t.tema : null, base: b, metrica: 'Clics por mes',
+                texto: 'No es tarea de SEO: la posición no cambió y la demanda bajó. Pasar al responsable de catálogo o comercial y vigilar.', cierre: 'una decisión tomada en la revisión mensual', porque: `Sus clics por mes bajaron ${Math.abs(Math.round(f.var * 100))} % con la posición estable.` };
+        }
+        if (k === 'ctr') return { tipo: 'seo', quien: 'SEO', dias: 28, ref: 'seoanio:ctr:' + f.consulta, base: b, metrica: 'CTR de la consulta',
+            texto: 'Si la página responde esa búsqueda: reescribir título y descripción y medirlo 4 semanas. Si no encaja (otra ciudad, otro idioma): descartar.', cierre: `CTR de ${pct(0.8 * esp)} o más (80 % de lo esperado)`, porque: `CTR ${pct(f.ctr)} contra ${pct(esp)} esperado en la posición ${f.pos.toFixed(1)}.`, descartable: true };
+        if (k === 'top3') {
+            if (f.pocoClic || f.tendencia === 'baja') return { tipo: 'vigilar', quien: 'SEO', dias: 28, ref: 'seoanio:top3:' + f.consulta, base: b, metrica: 'Posición de la consulta', texto: f.pocoClic ? 'Prioridad baja: casi nadie hace clic. Revisar primero si la página responde lo que la gente busca.' : 'Prioridad baja: la demanda baja. No invertir hasta que se estabilice.', cierre: 'Posición 3 o mejor', porque: f.pocoClic ? `CTR de ${pct(f.ctr)}.` : 'La demanda por mes está cayendo.', descartable: true };
+            return { tipo: 'seo', quien: 'SEO', dias: 42, ref: 'seoanio:top3:' + f.consulta, base: b, metrica: 'Posición de la consulta', texto: (f.tendencia === 'alza' ? 'Prioridad alta, la demanda sube: reforzar' : 'Reforzar') + ' el contenido y los enlaces internos hacia la página. Antes de empujar tráfico, confirma que el producto tenga inventario.', cierre: 'Posición 3 o mejor', porque: `Posición ${f.pos.toFixed(1)} con ${Math.round(f.i).toLocaleString('es-MX')} impresiones al año.`, descartable: true };
+        }
+        if (k === 'p1') return { tipo: 'grupo', quien: 'SEO', dias: 56, ref: 'seoanio:p1', base: b, metrica: 'Consultas en primera página', texto: 'Una sola acción de contenido para todo el grupo (no una por consulta), solo si el techo total lo vale.', cierre: 'Las consultas entran a la posición 10', porque: 'El techo por consulta es chico.' };
+        if (k === 'def') {
+            if (f.marca) return { tipo: 'vigilar', quien: 'SEO', dias: 7, ref: 'seoanio:def:' + f.consulta, base: b, metrica: 'Posición de la consulta', texto: 'Solo vigilar la posición cada semana; avisar si pierde 0.5 posiciones.', cierre: 'Sigue en su posición', porque: 'Consulta de marca.' };
+            if (f.perdidos >= 300 && f.ctr < 0.8 * esp) return { tipo: 'seo', quien: 'SEO', dias: 28, ref: 'seoanio:def:' + f.consulta, base: b, metrica: 'CTR de la consulta', texto: 'Probar un título y una descripción nuevos durante 4 semanas: está arriba pero se clica menos de lo que debería.', cierre: `CTR de ${pct(0.9 * esp)} o más`, porque: `≈ ${Math.round(f.perdidos).toLocaleString('es-MX')} clics al año por recuperar (estimado).` };
+            return { tipo: 'vigilar', quien: 'SEO', dias: 28, ref: 'seoanio:def:' + f.consulta, base: b, metrica: 'Posición de la consulta', texto: 'Sin tarea: cuidar la posición.', cierre: 'Sigue en su posición', porque: 'Su CTR está en lo esperado.' };
+        }
+        if (k === 'nue') return { tipo: 'seo', quien: 'SEO + Catálogo', dias: 28, ref: 'seoanio:nue:' + f.consulta, base: b, metrica: 'Impresiones por mes', texto: 'Confirmar si hay producto, inventario y página para esta búsqueda; si no hay página, crearla. Revisar en 4 semanas si la búsqueda persiste antes de invertir.', cierre: 'Persiste y tiene página, o se descarta', porque: `Búsqueda nueva con ${Math.round(f.imRec * R.recientes).toLocaleString('es-MX')} impresiones recientes.`, descartable: true };
+        return null;
+    }
+    function mazoTema(t) {
+        if (!t.causa || t.causa === 'estable') return null; const base = { pos: t.posRec, clics: t.cmRec }, ref = 'seoanio:tema:' + t.w;
+        if (t.causa === 'demanda') return { tipo: 'catalogo', quien: 'Catálogo / Comercial', dias: 28, ref, base, metrica: 'Clics por mes', texto: 'Una acción para todo el tema: la demanda baja con la posición estable, así que no es de SEO. Revisar disponibilidad, precio y noticias del producto.', cierre: 'una decisión tomada en la revisión mensual', porque: `Clics por mes ${Math.round(t.cmPrev).toLocaleString('es-MX')} → ${Math.round(t.cmRec).toLocaleString('es-MX')}.` };
+        if (t.causa === 'posicion') return { tipo: 'seo', quien: 'SEO', dias: 28, ref, base, metrica: 'Posición del tema', texto: 'Una acción de SEO para todo el tema: revisar qué cambió en sus páginas y quién las superó.', cierre: t.posPrev !== null ? `Posición ${(t.posPrev + 0.5).toFixed(1)} o mejor` : 'Recupera su posición', porque: `Perdió ${t.dPos.toFixed(1)} posiciones en promedio.` };
+        return { tipo: 'vigilar', quien: 'SEO', dias: 28, ref, base, metrica: 'Clics por mes', texto: 'Sin tarea: el tema crece. Vigilar que no pierda posición.', cierre: 'Sigue creciendo', porque: `Clics por mes ${Math.round(t.cmPrev).toLocaleString('es-MX')} → ${Math.round(t.cmRec).toLocaleString('es-MX')}.` };
+    }
+    return { analizar, curva, demo, mazo, mazoTema, CFG_DEF, ORDEN, TITULO, num };
 });
