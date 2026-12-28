@@ -54,15 +54,17 @@ const arg = v => v === null || v === undefined ? { type: 'null' }
     : { type: 'text', value: String(v) };
 const dec = c => c.type === 'null' ? null : c.type === 'integer' ? Number(c.value) : c.value;
 
+const BLOQUEO_TURSO = 'Turso bloqueó las lecturas de la base: el plan llegó a su límite mensual. Se libera al iniciar el siguiente periodo de facturación o al subir de plan.';
 async function sql(env, escribe, stmts) {
     const token = escribe ? env.TURSO_WRITE_TOKEN : env.TURSO_READ_TOKEN;
     const r = await fetch(env.TURSO_URL + '/v2/pipeline', {
         method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
         body: JSON.stringify({ requests: [...stmts.map(s => ({ type: 'execute', stmt: { sql: s.sql, args: (s.args || []).map(arg) } })), { type: 'close' }] })
     });
-    if (!r.ok) throw new Err(502, 'La base no respondió (' + r.status + ')');
+    if (!r.ok) { const txt = await r.text().catch(() => ''); if (/blocked|upgrade your plan/i.test(txt)) throw new Err(503, BLOQUEO_TURSO); throw new Err(502, 'La base no respondió (' + r.status + ')'); }
     const j = await r.json();
     return j.results.slice(0, stmts.length).map(x => {
+        if (x.type === 'error' && /blocked|upgrade your plan/i.test(String(x.error && x.error.message))) throw new Err(503, BLOQUEO_TURSO);
         if (x.type === 'error') throw new Err(502, 'Error de base de datos: ' + String(x.error && x.error.message).slice(0, 200));
         const res = x.response.result;
         return { filas: res.rows.map(row => Object.fromEntries(row.map((c, i) => [res.cols[i].name, dec(c)]))), afectadas: res.affected_row_count };
@@ -314,7 +316,7 @@ const CALC = {
                         FROM demanda_seo WHERE ${donde} GROUP BY consulta, pagina)
                         SELECT consulta, substr(max(printf('%012d', ia + ip) || pagina), 13) AS pagina, COUNT(*) AS paginas, SUM(ca) AS clics_act, SUM(ia) AS impr_act, SUM(pa) AS posimp_act, SUM(cp) AS clics_prev, SUM(ip) AS impr_prev, SUM(pp) AS posimp_prev, SUM(cy) AS clics_ya, SUM(iy) AS impr_ya
                         FROM g GROUP BY consulta ORDER BY SUM(ia) DESC, consulta LIMIT ${top}` },
-                { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
+                { sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_seo' }]);
             return { ventana: { corte: w.corte, ini: w.ini, prev_ini: w.pi, prev_fin: w.pf, ya_ini: ya.ini, ya_fin: ya.fin }, total: tot.filas[0], filas: filas.filas, cobertura: cob.filas[0] };
         });
     },
@@ -324,7 +326,7 @@ const CALC = {
         const meses = entero(b.meses ?? 24, 1, 36, 'meses'), marca = (Array.isArray(b.marca) ? b.marca : []).slice(0, 20).map(x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 40)).filter(x => x.length >= 2);
         const hasta = b.hasta ? fechaP(b.hasta, 'hasta') : null;
         return conCache(env, 'seo', 'serie', { meses, marca, hasta }, async () => {
-            const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
+            const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_seo' }]);
             const fin = hasta || cob.filas[0].hasta; if (!fin) return { desde: null, hasta: null, meses: [], marca, cobertura: cob.filas[0] };
             const d = new Date(Date.UTC(+fin.slice(0, 4), +fin.slice(5, 7) - meses, 1)), ini = d.toISOString().slice(0, 10);
             const nq = "replace(replace(replace(replace(replace(replace(replace(lower(consulta),'á','a'),'é','e'),'í','i'),'ó','o'),'ú','u'),'ü','u'),'ñ','n')";
@@ -347,25 +349,28 @@ const CALC = {
         const meses = entero(b.meses ?? 12, 3, 24, 'meses'), rec = entero(b.recientes ?? 2, 1, 6, 'recientes'), prev = entero(b.previos ?? 3, 1, 6, 'previos'), top = entero(b.top ?? 6000, 1, 8000, 'top');
         const mesP = (v, n) => { if (v === undefined || v === null || v === '') return null; if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(v))) throw new Err(400, 'Parámetro inválido: ' + n); return String(v); };
         return conCache(env, 'seo', 'anual', { meses, rec, prev, top, fin: b.mes_fin ?? null, v: 2 }, async () => {
-            const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
+            const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta FROM demanda_seo' }]);
             const fin = mesP(b.mes_fin, 'mes_fin') || (cob.filas[0].hasta ? cob.filas[0].hasta.slice(0, 7) : null); if (!fin) return { mes_fin: null, filas: [], total: null, cobertura: cob.filas[0] };
             const mm = (k) => { const d = new Date(Date.UTC(+fin.slice(0, 4), +fin.slice(5, 7) - 1 - k, 1)); return d.toISOString().slice(0, 7); };
             const ini = mm(meses - 1), recIni = mm(rec - 1), prevIni = mm(rec + prev - 1);
             const en = (c, a, z) => `COALESCE(SUM(CASE WHEN substr(fecha, 1, 7) >= '${a}' AND substr(fecha, 1, 7) <= '${z}' THEN ${c} ELSE 0 END), 0)`;
             const prevFin = mm(rec);   // el mes justo antes de las recientes
-            const [filas, tot, pag] = await sql(env, false, [
-                { sql: `SELECT consulta, SUM(clics) AS c, SUM(impresiones) AS i, SUM(pos_imp) AS p, ${en('clics', recIni, fin)} AS c_r, ${en('impresiones', recIni, fin)} AS i_r, ${en('pos_imp', recIni, fin)} AS p_r,
-                        ${en('clics', prevIni, prevFin)} AS c_p, ${en('impresiones', prevIni, prevFin)} AS i_p, ${en('pos_imp', prevIni, prevFin)} AS p_p, COUNT(DISTINCT substr(fecha, 1, 7)) AS meses
-                        FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}' GROUP BY consulta ORDER BY i DESC, consulta LIMIT ${top}` },
-                { sql: `SELECT COUNT(DISTINCT consulta) AS consultas, COALESCE(SUM(clics), 0) AS clics, COALESCE(SUM(impresiones), 0) AS impr, COALESCE(SUM(pos_imp), 0) AS posimp, COUNT(DISTINCT substr(fecha, 1, 7)) AS meses
-                        FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}'` },
-                // Página principal de cada consulta de la lista: la que más impresiones recibe en la ventana (empate: orden alfabético).
-                { sql: `WITH w AS (SELECT consulta, pagina, SUM(impresiones) AS i FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}' GROUP BY consulta, pagina),
-                        q AS (SELECT consulta, SUM(i) AS ti FROM w GROUP BY consulta ORDER BY ti DESC, consulta LIMIT ${top}),
-                        r AS (SELECT w.consulta AS consulta, w.pagina AS pagina, w.i AS i, q.ti AS ti, ROW_NUMBER() OVER (PARTITION BY w.consulta ORDER BY w.i DESC, w.pagina) AS rn FROM w JOIN q ON q.consulta = w.consulta)
-                        SELECT consulta, pagina, i, ti FROM r WHERE rn = 1` }]);
-            const porC = new Map(pag.filas.map(x => [x.consulta, x])); filas.filas.forEach(f => { const x = porC.get(f.consulta); f.pagina = x && x.pagina ? x.pagina : null; f.pag_pct = x && x.pagina && x.ti > 0 ? x.i / x.ti : null; });
-            return { mes_fin: fin, ini, rec_ini: recIni, prev_ini: prevIni, prev_fin: prevFin, recientes: rec, previos: prev, filas: filas.filas, total: tot.filas[0], cobertura: cob.filas[0] };
+            // Una sola lectura de la tabla: se agrupa por consulta, página y mes, y de ahí salen las consultas con más impresiones (con sus ventanas
+            // reciente y previa), la página principal de cada una y los totales de TODAS. Las filas con t = 'T' son los totales.
+            const [res] = await sql(env, false, [{ sql: `WITH w AS (SELECT consulta, pagina, substr(fecha, 1, 7) AS mes, SUM(clics) AS c, SUM(impresiones) AS i, SUM(pos_imp) AS p FROM demanda_seo
+                        WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}' GROUP BY consulta, pagina, mes),
+                    q AS (SELECT consulta, SUM(c) AS c, SUM(i) AS i, SUM(p) AS p,
+                        COALESCE(SUM(CASE WHEN mes >= '${recIni}' AND mes <= '${fin}' THEN c END), 0) AS c_r, COALESCE(SUM(CASE WHEN mes >= '${recIni}' AND mes <= '${fin}' THEN i END), 0) AS i_r, COALESCE(SUM(CASE WHEN mes >= '${recIni}' AND mes <= '${fin}' THEN p END), 0) AS p_r,
+                        COALESCE(SUM(CASE WHEN mes >= '${prevIni}' AND mes <= '${prevFin}' THEN c END), 0) AS c_p, COALESCE(SUM(CASE WHEN mes >= '${prevIni}' AND mes <= '${prevFin}' THEN i END), 0) AS i_p, COALESCE(SUM(CASE WHEN mes >= '${prevIni}' AND mes <= '${prevFin}' THEN p END), 0) AS p_p,
+                        COUNT(DISTINCT mes) AS meses FROM w GROUP BY consulta ORDER BY i DESC, consulta LIMIT ${top}),
+                    pg AS (SELECT w.consulta AS consulta, w.pagina AS pagina, SUM(w.i) AS pi FROM w JOIN q ON q.consulta = w.consulta GROUP BY w.consulta, w.pagina),
+                    r AS (SELECT consulta, pagina, pi, ROW_NUMBER() OVER (PARTITION BY consulta ORDER BY pi DESC, pagina) AS rn FROM pg)
+                    SELECT 'F' AS t, q.consulta AS consulta, q.c AS c, q.i AS i, q.p AS p, q.c_r AS c_r, q.i_r AS i_r, q.p_r AS p_r, q.c_p AS c_p, q.i_p AS i_p, q.p_p AS p_p, q.meses AS meses, r.pagina AS pagina, r.pi AS pag_i FROM q LEFT JOIN r ON r.consulta = q.consulta AND r.rn = 1
+                    UNION ALL
+                    SELECT 'T', NULL, SUM(c), SUM(i), SUM(p), COUNT(DISTINCT consulta), 0, 0, 0, 0, 0, COUNT(DISTINCT mes), NULL, 0 FROM w` }]);
+            const T = res.filas.find(x => x.t === 'T') || {}, filas = res.filas.filter(x => x.t === 'F').map(x => { const o = { consulta: x.consulta, c: x.c, i: x.i, p: x.p, c_r: x.c_r, i_r: x.i_r, p_r: x.p_r, c_p: x.c_p, i_p: x.i_p, p_p: x.p_p, meses: x.meses, pagina: x.pagina || null, pag_pct: x.pagina && x.i > 0 ? x.pag_i / x.i : null }; return o; });
+            const tot = { filas: [{ consultas: T.c_r || 0, clics: T.c || 0, impr: T.i || 0, posimp: T.p || 0, meses: T.meses || 0 }] };
+            return { mes_fin: fin, ini, rec_ini: recIni, prev_ini: prevIni, prev_fin: prevFin, recientes: rec, previos: prev, filas, total: tot.filas[0], cobertura: cob.filas[0] };
         });
     },
     async fuentes(env, b) {

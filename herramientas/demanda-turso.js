@@ -7,16 +7,17 @@ const TURSO = (() => {
     // Modos: 'turso' (por defecto desde la Etapa 1), 'supabase' (apagado: ?backend=supabase), 'doble' (Supabase + copia en Turso) y 'turso' (copia + los cálculos se leen del Worker; si falla, se usa Supabase).
     const modo = () => { try { const q = new URLSearchParams(location.search).get('backend'); if (q) localStorage.setItem(KEY, q === 'turso' ? 'turso' : q === 'doble' ? 'doble' : 'supabase'); const m = localStorage.getItem(KEY); return m === 'doble' || m === 'supabase' ? m : 'turso'; } catch (e) { return 'turso'; } };
     const activo = () => !!getToken && modo() !== 'supabase';
+    let bloqueo = null;   // aviso de la base cuando Turso bloquea las lecturas por el límite del plan; se borra con la primera respuesta buena
     async function llamar(metodo, ruta, cuerpo) {
         const jwt = await getToken(); if (!jwt) throw new Error('sin sesión');
         const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
-        const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } return d;
+        const d = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 503 && /límite mensual/.test(d.error || '')) bloqueo = d.error; const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } bloqueo = null; return d;
     }
     const avisar = (que, e) => { console.error('Espejo Turso:', que, e); try { toast('⚠️ La copia en Turso falló (' + que + '). Tus datos en Supabase están bien.'); } catch (x) {} };
     // En cola: las operaciones del espejo se aplican una tras otra, en el orden en que ocurrieron.
     const encolar = (que, fn) => { if (!activo()) return Promise.resolve(); cola = cola.then(fn).then(() => console.info('Espejo Turso OK:', que), e => avisar(que, e)); return cola; };
     return {
-        modo, activo,
+        modo, activo, bloqueado: () => bloqueo,
         init(fnToken) { getToken = fnToken; },
         espejoEstado(acciones, config) {
             return encolar('estado', async () => {

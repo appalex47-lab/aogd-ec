@@ -481,6 +481,15 @@ La pestaña SEO tiene ahora un conmutador «Ahora · últimas semanas» / «Todo
 - **Por página:** el Worker devuelve, en `/calc/seo-anual`, la página que más impresiones recibe en cada consulta (en empate, la primera alfabéticamente). Las páginas con 2 o más consultas con acción de SEO (cayendo por posición, CTR bajo, escalar, defender sin marca, emergente) se atienden con una sola acción por página; cada fila lo avisa y la sección «Por página» lista las 10 con más clics. Las acciones de catálogo, abasto y marca no se agrupan por página. Si el servicio es el anterior y no trae la página, todo sigue como antes y la sección lo dice. La primera carga del año tarda unos 8 segundos con el volumen actual; después queda en caché.
 - **Pendiente:** Estacionales (necesita 2 años: se activa al cargar 2025).
 
+### Turso: menos lecturas y aviso claro cuando bloquea
+
+El plan gratuito de Turso bloquea las lecturas al llegar a su límite mensual de filas leídas (las escrituras siguen). Cuando pasó (≈ 561 millones en diciembre), todo Demanda que lee de Turso falló con mensajes genéricos. Cambios:
+
+- **El Worker reconoce el bloqueo** y responde 503 con un aviso claro; el tablero lo muestra en SEO («No se pudo leer Search Console», «año por consulta») y en «Datos cargados»: «Turso bloqueó las lecturas… se libera al iniciar el siguiente periodo de facturación o al subir de plan». Cualquier otro fallo de la base sigue siendo un error normal.
+- **Menos filas leídas.** «Todo el año» lee la tabla de SEO una sola vez (antes 4 veces: consultas, totales, página principal y conteo). Las consultas de SEO ya no cuentan todas las filas solo para devolver la cobertura (`min` y `max` de fecha salen del índice). El tablero solo usa la fecha final de esa cobertura.
+- **Caché.** Los cálculos ya se guardan hasta que cambian los datos de origen; no hay vencimiento por tiempo.
+- **Cómo revisar el consumo:** panel de Turso, uso de la organización (filas leídas del periodo y fecha de fin del periodo). Regla para quien agregue consultas: evitar `count(*)` y recorridos repetidos sobre `demanda_seo` (≈ 646 mil filas); una consulta que recorre la tabla completa cuesta ese número de lecturas cada vez que no está en caché.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
