@@ -18,21 +18,29 @@
 
     // Ideas para probar por categoría de Comercial. tipo: 'activo' (principio activo), 'marca' (nombre comercial) o 'producto' (tipo de producto). buscar: textos para ver si ya aparece en tus productos.
     // excluir: textos que descartan una coincidencia por nombre (p. ej. un medicamento de prescripción que contiene el mismo activo).
-    const a = (nombre, buscar, excluir) => ({ tipo: 'activo', nombre, buscar: buscar || [nombre], excluir: excluir || [] }), m = (nombre, buscar, excluir) => ({ tipo: 'marca', nombre, buscar: buscar || [nombre], excluir: excluir || [] }), pr = (nombre, buscar) => ({ tipo: 'producto', nombre, buscar: buscar || [nombre], excluir: [] });
+    // Activo: `buscar` = el nombre del activo y `marcas` = marcas comerciales que lo contienen (conocimiento general del sector, sin validar contra tu catálogo: Comercial las confirma).
+    // Un producto del catálogo que no dice el activo en su nombre (p. ej. Redoxon para vitamina C) se encuentra por su marca; en la lista se avisa «coincide por la marca».
+    const a = (nombre, buscar, excluir, marcas) => { const propios = buscar || [nombre]; return { tipo: 'activo', nombre, propios, buscar: propios.concat(marcas || []), excluir: excluir || [] }; },
+        m = (nombre, buscar, excluir) => { const b = buscar || [nombre]; return { tipo: 'marca', nombre, propios: b, buscar: b, excluir: excluir || [] }; },
+        pr = (nombre, buscar) => { const b = buscar || [nombre]; return { tipo: 'producto', nombre, propios: b, buscar: b, excluir: [] }; };
     const SUGERENCIAS = {
-        'Respiratorios': [a('Paracetamol + fenilefrina + clorfenamina', ['fenilefrina', 'clorfenamina']), a('Ambroxol'), a('Bromhexina'), a('Guaifenesina'), a('Dextrometorfano'), a('N-acetilcisteína', ['acetilcisteina']), pr('Solución nasal de agua de mar', ['agua de mar', 'solucion salina']),
+        'Respiratorios': [a('Paracetamol + fenilefrina + clorfenamina', ['fenilefrina', 'clorfenamina'], [], ['tabcin', 'desenfriol', 'theraflu']), a('Ambroxol', ['ambroxol'], [], ['mucosolvan']), a('Bromhexina', ['bromhexina'], [], ['bisolvon']), a('Guaifenesina', ['guaifenesina'], [], ['robitussin']), a('Dextrometorfano', ['dextrometorfano'], [], ['robitussin']), a('N-acetilcisteína', ['acetilcisteina'], [], ['fluimucil']), pr('Solución nasal de agua de mar', ['agua de mar', 'solucion salina']),
             m('Vicks'), m('Tabcin'), m('Desenfriol'), m('Theraflu'), m('Bisolvon'), m('Mucosolvan'), m('Sterimar'), m('Strepsils')],
-        'Analgésicos': [a('Paracetamol', ['paracetamol'], ['tramadol']), a('Ibuprofeno'), a('Naproxeno'), a('Ácido acetilsalicílico', ['acetilsalicilico']), m('Tempra'), m('Advil'), m('Aspirina'), m('Flanax')],
-        'Vitaminas , Minerales': [a('Vitamina C', ['vitamina c', 'ascorbico']), a('Vitamina D3', ['vitamina d', 'colecalciferol']), a('Zinc', ['zinc'], ['stresstabs']), a('Complejo B', ['complejo b']), a('Magnesio'), a('Melatonina'),
+        'Analgésicos': [a('Paracetamol', ['paracetamol'], ['tramadol'], ['tempra', 'tylenol', 'panadol']), a('Ibuprofeno', ['ibuprofeno'], [], ['advil', 'motrin']), a('Naproxeno', ['naproxeno'], [], ['flanax', 'apronax']), a('Ácido acetilsalicílico', ['acetilsalicilico'], [], ['aspirina']), m('Tempra'), m('Advil'), m('Aspirina'), m('Flanax')],
+        'Vitaminas , Minerales': [a('Vitamina C', ['vitamina c', 'ascorbico'], [], ['redoxon', 'cebion']), a('Vitamina D3', ['vitamina d', 'colecalciferol']), a('Zinc', ['zinc'], ['stresstabs']), a('Complejo B', ['complejo b'], [], ['neurobion', 'bedoyecta']), a('Magnesio'), a('Melatonina'),
             m('Redoxon'), m('Cebión', ['cebion']), m('Centrum'), m('Supradyn'), m('Berocca')],
-        'Nutrición': [a('Electrolitos'), pr('Suplemento de proteína', ['proteina']), m('Pedialyte'), m('Ensure')],
-        'Dermocosméticos': [a('Ceramidas'), a('Ácido hialurónico', ['hialuronico']), a('Urea'), a('Pantenol'), pr('Protector solar', ['protector solar', 'fps', 'spf']), m('CeraVe'), m('Cetaphil'), m('Eucerin'), m('La Roche-Posay', ['roche']), m('Avène', ['avene'], ['cleanance']), m('ISDIN')],
+        'Nutrición': [a('Electrolitos', ['electrolit'], [], ['pedialyte']), pr('Suplemento de proteína', ['proteina']), m('Pedialyte'), m('Ensure')],
+        'Dermocosméticos': [a('Ceramidas', ['ceramida'], [], ['cerave']), a('Ácido hialurónico', ['hialuronico'], ['nasus', 'nasal']), a('Urea', ['urea'], [], ['urearepair']), a('Pantenol', ['pantenol'], [], ['bepanthen', 'cicaplast']), pr('Protector solar', ['protector solar', 'fps', 'spf']), m('CeraVe'), m('Cetaphil'), m('Eucerin'), m('La Roche-Posay', ['roche']), m('Avène', ['avene'], ['cleanance']), m('ISDIN')],
         'Cuidado Personal': [pr('Bálsamo labial', ['balsamo labial']), pr('Crema de manos', ['crema de manos']), m('Nivea'), m('Blistex'), m('Neutrogena')],
         'Artículos de Medición': [pr('Termómetro digital', ['termometro']), pr('Oxímetro de pulso', ['oximetro']), pr('Nebulizador', ['nebulizador']), pr('Glucómetro', ['glucometro']), pr('Baumanómetro', ['baumanometro']), m('Omron'), m('Accu-Chek', ['accu-chek', 'accu chek']), m('OneTouch')],
-        'Alergología': [a('Loratadina'), a('Cetirizina'), a('Desloratadina'), m('Clarityne'), m('Zyrtec')],
+        'Alergología': [a('Loratadina', ['loratadina'], [], ['clarityne']), a('Cetirizina', ['cetirizina'], [], ['zyrtec']), a('Desloratadina', ['desloratadina'], [], ['aerius']), m('Clarityne'), m('Zyrtec')],
         'Gastroenterología': [a('Hidróxido de aluminio y magnesio', ['hidroxido de aluminio']), a('Carbonato de calcio'), a('Simeticona'), a('Subsalicilato de bismuto', ['bismuto']), pr('Probióticos', ['probiotico']), pr('Sales de rehidratación oral', ['rehidratacion']), m('Pepto-Bismol', ['pepto']), m('Gelusil'), m('Melox'), m('Gaviscon')]
     };
 
+    /* Términos que NO tienen ningún SKU con ventas en el catálogo completo (consulta de solo lectura a las ventas, no solo el top 1,000). Es una foto con fecha: se vuelve a consultar cuando cambie el catálogo.
+       Sirve para decir «sin SKU con ventas» en vez de «no está entre los 1,000 de mayor venta» cuando una idea no se encuentra. */
+    const SIN_VENTAS = { consultada: '2026-12-28', ventana: 'los últimos 13 meses', terminos: ['acetilcisteina', 'fluimucil', 'aerius', 'ambroxol', 'apronax', 'bromhexina', 'cebion', 'cetirizina', 'colecalciferol', 'complejo b', 'desloratadina', 'dextrometorfano',
+        'guaifenesina', 'magnesio', 'melatonina', 'onetouch', 'panadol', 'pantenol', 'robitussin', 'strepsils', 'supradyn', 'urearepair', 'vicks', 'vitamina d', 'crema de manos'] };
     const REGULATORIO = { texto: 'Salud y Fármacos · publicidad de medicamentos de prescripción', url: 'https://www.saludyfarmacos.org/?p=58791', consultada: '2026-12-28' };
     const CONTEXTO = {
         1: {
@@ -65,9 +73,9 @@
     function ideasDelMes(mm, filtro) {
         const out = [], visto = new Set();
         temas(mm).forEach(t => t.categorias.forEach(c => { if (filtro && !filtro(c)) return;
-            sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
+            sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, temas, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, temas, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,10 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612282249"></script>
-    <script src="calendario-calculo.js?v=202612282249"></script>
-    <script src="calendario-contexto.js?v=202612282249"></script>
-    <script src="calendario-copiar.js?v=202612282249"></script>
+    <script src="ofertas-calculo.js?v=202612282330"></script>
+    <script src="calendario-calculo.js?v=202612282330"></script>
+    <script src="calendario-contexto.js?v=202612282330"></script>
+    <script src="calendario-copiar.js?v=202612282330"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -204,12 +204,12 @@
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Con qué aprovechar las categorías en pico</h3><p class="text-xs text-slate-500 mb-2">Los que más venta ganaron en ${esc(etqMes(V.ref))} contra el año anterior.</p>${V.porCategoria.length ? V.porCategoria.map(c => `<p class="text-xs font-bold text-slate-800 mt-2 first:mt-0">${esc(c.categoria)} <span class="font-normal text-slate-500">· ${c.idx.toFixed(2)}× lo normal</span></p>${ul(c.productos, x => fila({ producto: x.producto }, `$${fmtN(x.venta)}${x.delta === null ? '' : ` · ${x.delta === 0 ? 'sin cambio' : (x.delta > 0 ? '+' : '−') + '$' + fmtN(Math.abs(x.delta))} contra ${esc(etqMes(V.previo))}`}`))}`).join('') : '<p class="text-xs text-slate-500">Ninguna categoría está en pico este mes.</p>'}</div></div></div>`;
     }
     // Lista de trabajo para copiar y pegar: lo que sí se movió en el mes + las ideas «Para probar», con SKU y evidencia de ventas
-    const EV_CHIP = { validado: 'bg-emerald-100 text-emerald-800 border-emerald-200', bajo: 'bg-slate-100 text-slate-700 border-slate-300', sinmes: 'bg-slate-100 text-slate-700 border-slate-300', inactivo: 'bg-amber-100 text-amber-800 border-amber-200', sin: 'bg-amber-100 text-amber-800 border-amber-200' };
+    const EV_CHIP = { validado: 'bg-emerald-100 text-emerald-800 border-emerald-200', bajo: 'bg-slate-100 text-slate-700 border-slate-300', sinmes: 'bg-slate-100 text-slate-700 border-slate-300', inactivo: 'bg-amber-100 text-amber-800 border-amber-200', sin: 'bg-amber-100 text-amber-800 border-amber-200', ausente: 'bg-amber-100 text-amber-800 border-amber-200' };
     function filasCopiar(ym, mm) {
         const t = S.temp; if (!t || !t.skus) return null;
         const mismos = CC.mesesCompletos(t.primera, t.ultima).filter(x => +x.slice(5, 7) === mm).sort(), ref = mismos[mismos.length - 1]; if (!ref) return { ref: null };
         const filtro = S.soloPromo ? CX.promocionable : null, ev = CP.evidencia(t.skus, ref, t.ultima);
-        const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro), ev), etqMes(ref));
+        const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro), ev, filtro, CX.SIN_VENTAS.terminos), etqMes(ref));
         filas.forEach(x => { x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
         return { ref, filas };
     }
@@ -221,7 +221,7 @@
             if (x.categoria !== cat) { cat = x.categoria; cuerpo += `<tr><th scope="row" colspan="9" class="text-left pt-4 pb-1 text-xs font-extrabold text-slate-900">${esc(cat)}</th></tr>`; }
             const e = x.ev;
             cuerpo += `<tr><td data-label="Incluir" class="py-1.5 pr-2"><input type="checkbox" data-copiar="${esc(x.id)}" ${x.sel ? 'checked' : ''} aria-label="Incluir ${esc(x.producto || x.ideas.join(' / '))}"></td>
-                <td data-label="Producto" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(x.producto || x.ideas.join(' / '))}</b>${x.producto && x.ideas.length ? `<span class="block text-slate-500">Idea: ${esc(x.ideas.join(' / '))}</span>` : ''}${x.n > 1 ? `<span class="block text-slate-500">${x.n} SKU con ese nombre; se muestra el de mayor venta</span>` : ''}${x.aviso ? `<span class="block text-amber-800">${esc(x.aviso)}</span>` : ''}</div></td>
+                <td data-label="Producto" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(x.producto || x.ideas.join(' / '))}</b>${x.producto && x.ideas.length ? `<span class="block text-slate-500">Idea: ${esc(x.ideas.join(' / '))}</span>` : ''}${x.n > 1 ? `<span class="block text-slate-500">${x.n} SKU con ese nombre; se muestra el de mayor venta</span>` : ''}${x.aviso ? `<span class="block text-amber-800">${esc(x.aviso)}</span>` : ''}${(x.notas || []).map(n => `<span class="block text-amber-800">${esc(n)}</span>`).join('')}</div></td>
                 <td data-label="SKU" class="py-1.5 pr-3 num-tabular">${esc(x.sku) || '—'}</td>
                 <td data-label="Venta del mes" class="py-1.5 pr-3 num-tabular">${e ? `${$$(e.venta)} <span class="text-slate-500">· ${fmtN(e.unidades)} u.</span>` : '—'}</td>
                 <td data-label="Mes típico" class="py-1.5 pr-3 num-tabular">${e ? $$(e.tipico) : '—'}</td>
@@ -233,7 +233,7 @@
         const texto = CP.paraParrilla(filas, `${nm.toUpperCase()} · lista de trabajo (para probar)`);
         return `<div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Para copiar y pegar en ${esc(nm)}</h2><p class="text-xs text-slate-500 max-w-3xl">Una sola lista con SKU: los ${CP.CONST.POR_CATEGORIA} de mayor venta de ${esc(etqMes(ref))} por categoría y las ideas «Para probar» que aparecen en tus productos. Marca lo que quieras llevar y copia para Excel o como texto para la parrilla. La base son tus 1,000 productos de mayor venta.</p></div>
             <div class="flex flex-wrap gap-2"><button type="button" data-a="copiar-excel" class="${BTN_P}">Copiar para Excel</button><button type="button" data-a="copiar-texto" class="${BTN}">Copiar texto para la parrilla</button><button type="button" data-a="copiar-todo" class="${BTN}">Marcar todos</button><button type="button" data-a="copiar-nada" class="${BTN}">Quitar todos</button></div></div>
-            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length}. Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.sin} ideas que no aparecen entre tus 1,000 de mayor venta.</p>
+            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length}. Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.ausente} ideas sin SKU con ventas en 13 meses (consulta del ${esc(fF(CX.SIN_VENTAS.consultada))}) · ${res.sin} que no aparecen entre tus 1,000 de mayor venta.</p>
             <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-2"><span class="sr-only">Incluir</span></th><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">SKU</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(ref))}</th><th class="py-1 pr-3">Mes típico</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(CP.sumaMes(ref, -12)))}</th><th class="py-1 pr-3">Último mes con venta</th><th class="py-1 pr-3">Motivo</th><th class="py-1">Evidencia</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
             <p class="text-xs text-slate-500">Mes típico = promedio mensual de los 12 meses anteriores. Validado = al menos ${CP.CONST.UNIDADES_MIN} unidades y venta del mes ${CP.CONST.UMBRAL_REPUNTE} veces su mes típico o más. Con 1 a 3 unidades por SKU ninguna diferencia es concluyente: la lista sirve para probar, no para demostrar. La coincidencia de las ideas es por nombre de producto: revisa antes de usar. «Venta libre» no se puede saber con tus datos: el Excel trae esa columna vacía para Regulatorio.</p>
             <div><label for="copiar-vista" class="block text-xs font-bold text-slate-600 mb-1">Vista previa del texto para la parrilla (se genera de nuevo al marcar o quitar)</label><textarea id="copiar-vista" rows="10" class="${INP} font-mono text-xs">${esc(texto)}</textarea></div></div>`;
