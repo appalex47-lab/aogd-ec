@@ -66,9 +66,15 @@ async function sql(env, escribe, stmts) {
     return j.results.slice(0, stmts.length).map(x => {
         if (x.type === 'error' && /blocked|upgrade your plan/i.test(String(x.error && x.error.message))) throw new Err(503, BLOQUEO_TURSO);
         if (x.type === 'error') throw new Err(502, 'Error de base de datos: ' + String(x.error && x.error.message).slice(0, 200));
-        const res = x.response.result;
+        const res = x.response.result; if (env._uso) { env._uso.consultas++; env._uso.leidas += Number(res.rows_read) || 0; }   // Turso informa las filas que leyó cada consulta
         return { filas: res.rows.map(row => Object.fromEntries(row.map((c, i) => [res.cols[i].name, dec(c)]))), afectadas: res.affected_row_count };
     });
+}
+// Uso de lecturas por ruta de cálculo y día (UTC): llamadas, filas leídas en total y la mayor de una sola llamada. Se guarda en demanda_cache con prefijo 'uso:' (no lo borra ninguna invalidación).
+async function registrarUso(env, ruta, u) {
+    if (!u.consultas) return;
+    try { await uno(env, true, { sql: "INSERT INTO demanda_cache (clave, calculado, datos) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?) ON CONFLICT(clave) DO UPDATE SET calculado = excluded.calculado, datos = json_set(datos, '$.llamadas', json_extract(datos, '$.llamadas') + 1, '$.filas', json_extract(datos, '$.filas') + ?, '$.max', max(json_extract(datos, '$.max'), ?))",
+        args: ['uso:' + ruta + ':' + new Date().toISOString().slice(0, 10), JSON.stringify({ llamadas: 1, filas: u.leidas, max: u.leidas }), u.leidas, u.leidas] }); } catch (e) { /* medir nunca debe romper un cálculo */ }
 }
 const uno = async (env, escribe, s) => (await sql(env, escribe, [s]))[0];
 
@@ -674,7 +680,11 @@ export default {
             const [r0, r1] = ruta;
             if (r0 === 'estado' && req.method === 'GET') return json(await RUTAS.estado_get(env), 200, h);
             if (r0 === 'estado' && req.method === 'PUT') return json(await RUTAS.estado_put(env, b), 200, h);
-            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const t = await CALC[r1](env, b); return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
+            if (r0 === 'calc' && req.method === 'POST' && CALC[r1]) { const uso = { consultas: 0, leidas: 0 }, e2 = Object.create(env); e2._uso = uso; let t; try { t = await CALC[r1](e2, b); } finally { await registrarUso(env, r1, uso); } return typeof t === 'string' ? new Response(t, { status: 200, headers: { ...h, 'content-type': 'application/json; charset=utf-8' } }) : json(t, 200, h); }
+            if (r0 === 'uso' && req.method === 'GET') {   // filas leídas por ruta y día, para saber qué consume el plan de Turso
+                const r = await uno(env, false, { sql: "SELECT clave, datos FROM demanda_cache WHERE clave LIKE 'uso:%' ORDER BY clave DESC LIMIT 600" });
+                return json({ uso: r.filas.map(f => { const [, ruta, dia] = f.clave.split(':'), d = JSON.parse(f.datos); return { dia, ruta, llamadas: d.llamadas, filas: d.filas, max: d.max }; }) }, 200, h);
+            }
             if (r0 === 'promociones') {
                 if (r1 === 'borrar' && !ruta[2] && req.method === 'POST') return json(await PROMOS.borrarVarias(env, b.ids), 200, h);
                 if (!r1 && req.method === 'GET') return json(await PROMOS.lista(env), 200, h);

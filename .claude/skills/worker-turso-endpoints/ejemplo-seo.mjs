@@ -107,4 +107,14 @@ globalThis.fetch = fetchOrig;
 [s] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' }); ok('después del bloqueo todo vuelve a funcionar', s === 200, s);
 // Menos lecturas: totales de la consulta única de «todo el año» y cobertura sin contar todas las filas
 [, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' }); ok('la cobertura de SEO no cuenta filas (evita recorrer la tabla)', j.cobertura && j.cobertura.hasta && j.cobertura.filas === undefined, j.cobertura);
+// Medición de lecturas: Turso informa rows_read por consulta; el Worker lo suma por ruta y día y lo expone en GET /uso
+globalThis.fetch = async (...a) => { const r = await fetchOrig(...a), d = await r.json(); (d.results || []).forEach(x => { if (x.response && x.response.result) x.response.result.rows_read = 1000; }); return new Response(JSON.stringify(d), { status: r.status }); };
+await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-10' }); await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-10' });   // la segunda sale del caché
+[s, j] = await llamar('GET', '/uso'); const u = (j.uso || []).find(x => x.ruta === 'seo-anual' && x.dia === new Date().toISOString().slice(0, 10));
+ok('GET /uso: cuenta las llamadas por ruta y día', s === 200 && u && u.llamadas >= 2, [s, j]);
+ok('GET /uso: suma las filas leídas que informa Turso', u && u.filas >= 3000 && u.max >= 2000 && u.max < u.filas, u);
+globalThis.fetch = fetchOrig;
+[s, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-09' }); [s, j] = await llamar('GET', '/uso');
+ok('sin rows_read (arnés local) la medición no rompe nada', s === 200 && Array.isArray(j.uso));
+[s] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' }); ok('las lecturas siguen funcionando con la medición', s === 200, s);
 listo();

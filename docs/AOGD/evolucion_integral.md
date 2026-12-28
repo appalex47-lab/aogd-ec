@@ -490,6 +490,12 @@ El plan gratuito de Turso bloquea las lecturas al llegar a su límite mensual de
 - **Caché.** Los cálculos ya se guardan hasta que cambian los datos de origen; no hay vencimiento por tiempo.
 - **Cómo revisar el consumo:** panel de Turso, uso de la organización (filas leídas del periodo y fecha de fin del periodo). Regla para quien agregue consultas: evitar `count(*)` y recorridos repetidos sobre `demanda_seo` (≈ 646 mil filas); una consulta que recorre la tabla completa cuesta ese número de lecturas cada vez que no está en caché.
 
+### Calendario desde Supabase y medición de lecturas de Turso
+
+- **Calendario comercial y Resumen de Promociones leen el histórico de ventas de Supabase**, donde ya vive Comercial (`comercial_registros`), con las funciones `calendario_temporada` y `calendario_ventas_sku` (`docs/supabase_calendario_temporada.sql`). Devuelven el mismo formato que `/calc/temporada` y `/calc/ventas-sku`, así que el cálculo no cambia. Si la función no existe o falla, el tablero usa el Worker como antes; por eso se puede publicar el tablero antes o después de crearlas. Supabase no cobra por filas leídas y el calendario deja de depender del límite de Turso.
+- **Sigue en Turso** (por ahora): el plan comercial, las ofertas y las promociones guardadas.
+- **Medición de lecturas.** El Worker suma las filas que Turso informa haber leído en cada cálculo y las guarda por ruta y día (`demanda_cache`, claves `uso:ruta:día`). `GET /uso` las devuelve (llamadas, filas leídas, y la mayor lectura de una sola llamada). Sirve para decidir con números qué ruta aligerar. Es el desglose que Turso ya no ofrece.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
