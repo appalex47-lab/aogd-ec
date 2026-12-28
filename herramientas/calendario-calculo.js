@@ -70,21 +70,47 @@
 
     /* Qué se puede vender en un mes (mm = 1..12), con las mismas filas de productosTemporada y los índices por categoría:
        delMes: los de más venta en ese mismo mes la última vez que estuvo completo (dato real), con lo que vendieron el año anterior;
-       suben: productos que suben ≥ 1.3 veces en ese mes y no son ya de «temporada» de ese mes: o su mejor mes es otro, o solo subieron una vez (firme = se repite en todos los años, sube ≥ 1.5);
-       porCategoria: para cada categoría en pico ese mes, sus productos de más venta en ese mismo mes. */
-    function vendiblesDelMes(filas, rango, mm, ind, prod) {
+       suben (ordenados por firmeza y luego por cuánto suben): productos que suben ≥ 1.3 veces en ese mes y no son ya de «temporada» de ese mes: o su mejor mes es otro, o solo subieron una vez (firme = se repite en todos los años, sube ≥ 1.5);
+       porCategoria: para cada categoría en pico ese mes, los 3 productos que más venta ganaron contra el mismo mes del año anterior (tendencia en dinero, que no se infla con bases chicas); si no hay año anterior, los de mayor venta. */
+    function vendiblesDelMes(filas, rango, mm, ind, prod, filtro) {
+        const ver = c => !filtro || filtro(c);   // filtro opcional: qué categorías entran (p. ej. solo las que se pueden promocionar)
         const completos = mesesCompletos(rango.primera, rango.ultima), mismos = completos.filter(ym => +ym.slice(5, 7) === mm).sort();
         const ref = mismos.length ? mismos[mismos.length - 1] : null, previo = mismos.length > 1 ? mismos[mismos.length - 2] : null, por = new Map();
         filas.forEach(f => { if (f.mes !== ref && f.mes !== previo) return; let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pu: 0, pv: 0 });
             if (f.mes === ref) { x.u += Number(f.unidades || 0); x.v += Number(f.venta || 0); x.producto = f.producto; x.categoria = f.categoria; } else { x.pu += Number(f.unidades || 0); x.pv += Number(f.venta || 0); } });
-        const lista = [...por.values()].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+        const lista = [...por.values()].filter(x => x.v > 0 && ver(x.categoria)).sort((a, b) => b.v - a.v);
         const delMes = lista.slice(0, 10).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: x.u, venta: x.v, previoVenta: previo ? x.pv : null, vsPrevio: previo && x.pv > 0 ? x.v / x.pv - 1 : null }));
-        const suben = (prod || []).filter(p => !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
+        const suben = (prod || []).filter(p => ver(p.categoria) && !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
             .map(p => ({ sku: p.sku, producto: p.producto, categoria: p.categoria, venta: p.venta, mesPico: p.mesPico, idx: p.meses[mm - 1].idx, firme: p.meses[mm - 1].firme }))
-            .sort((a, b) => (b.firme - a.firme) || (b.venta - a.venta));
-        const porCategoria = (ind || []).filter(c => c.meses[mm - 1] && c.meses[mm - 1].tipo === 'pico').map(c => ({ c, score: ((c.meses[mm - 1].idx ?? 1) - 1) * c.peso })).sort((a, b) => b.score - a.score).slice(0, 4)
-            .map(({ c }) => ({ categoria: c.categoria, idx: c.meses[mm - 1].idx, productos: lista.filter(x => x.categoria === c.categoria).slice(0, 3).map(x => ({ sku: x.sku, producto: x.producto, unidades: x.u, venta: x.v })) }));
+            .sort((a, b) => (b.firme - a.firme) || (b.idx - a.idx) || (b.venta - a.venta));
+        const porCategoria = (ind || []).filter(c => ver(c.categoria) && c.meses[mm - 1] && c.meses[mm - 1].tipo === 'pico').map(c => ({ c, score: ((c.meses[mm - 1].idx ?? 1) - 1) * c.peso })).sort((a, b) => b.score - a.score).slice(0, 4)
+            .map(({ c }) => ({ categoria: c.categoria, idx: c.meses[mm - 1].idx, productos: lista.filter(x => x.categoria === c.categoria).map(x => ({ sku: x.sku, producto: x.producto, unidades: x.u, venta: x.v, previoVenta: previo ? x.pv : null, delta: previo ? x.v - x.pv : null, vsPrevio: previo && x.pv > 0 ? x.v / x.pv - 1 : null }))
+                .sort((a, b) => (b.delta === null ? -Infinity : b.delta) - (a.delta === null ? -Infinity : a.delta) || b.venta - a.venta).slice(0, 3) }));
         return { ref, previo, delMes, suben, porCategoria };
+    }
+
+    /* Índice del mes mm en cada año con ese mes completo: venta del mes ÷ promedio mensual de ese año (meses completos).
+       Devuelve { categoria: [{ anio, idx }] }. Sirve para contrastar una hipótesis de temporada con lo que de verdad pasó en cada año. */
+    function indicesPorAnio(filas, rango, mm) {
+        const completos = mesesCompletos(rango.primera, rango.ultima), set = new Set(completos), por = {};
+        filas.forEach(f => { if (!set.has(f.mes)) return; (por[f.categoria] = por[f.categoria] || {})[f.mes] = (por[f.categoria][f.mes] || 0) + Number(f.venta || 0); });
+        const out = {}, mm2 = String(mm).padStart(2, '0');
+        Object.keys(por).forEach(cat => {
+            const anios = [...new Set(completos.map(ym => ym.slice(0, 4)))].sort(), r = [];
+            anios.forEach(a => { const ym = a + '-' + mm2, meses = completos.filter(x => x.startsWith(a)); if (!set.has(ym)) return;
+                const prom = meses.reduce((t, x) => t + (por[cat][x] || 0), 0) / meses.length; if (prom > 0) r.push({ anio: a, idx: (por[cat][ym] || 0) / prom }); });
+            out[cat] = r;
+        });
+        return out;
+    }
+    /* Qué dicen los años sobre un mes: sube / baja / sin diferencia en todos, mixto (un año sí y otro no), una sola observación o sin datos. */
+    function lecturaAnios(arr) {
+        if (!arr || !arr.length) return { tipo: 'sin', texto: 'Sin ventas de esa categoría en ese mes: candidato para probar' };
+        if (arr.length === 1) return { tipo: 'una', texto: 'Una sola observación' };
+        if (arr.every(x => x.idx >= 1 + UMBRAL)) return { tipo: 'sube', texto: 'Tus ventas lo confirman: subió todos los años' };
+        if (arr.every(x => x.idx <= 1 - UMBRAL)) return { tipo: 'baja', texto: 'Las ventas estuvieron por debajo todos los años: promocionarlo serviría de prueba' };
+        if (arr.every(x => Math.abs(x.idx - 1) < UMBRAL)) return { tipo: 'plano', texto: 'Sin diferencia: un mes típico todos los años' };
+        return { tipo: 'mixto', texto: 'Sin patrón: un año sí y otro no' };
     }
 
     // ---------- Plan ----------
@@ -192,6 +218,6 @@
         return out;
     }
 
-    const API = { hallazgosHoy, indices, productosTemporada, vendiblesDelMes, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+    const API = { hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

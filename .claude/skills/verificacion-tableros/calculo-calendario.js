@@ -57,6 +57,45 @@ t('firmes antes que los de una sola vez', VV.suben.findIndex(x => x.sku === 'E2'
 t('por categoría en pico: Estacional con sus productos de más venta', (x => x && x.productos[0].sku === 'E1')(VV.porCategoria.find(c => c.categoria === 'Estacional')), VV.porCategoria);
 t('sin datos del mes: listas vacías sin error', (r => r.ref === null && r.delMes.length === 0 && r.suben.length === 0)(C.vendiblesDelMes([], { primera: '2026-03-01', ultima: '2026-03-31' }, 1, [], [])));
 t('un mes sin año anterior no inventa comparación', (r => r.previo === null && r.delMes.every(x => x.previoVenta === null && x.vsPrevio === null))(C.vendiblesDelMes(fv.filter(f => f.mes.startsWith('2026')), { primera: '2026-01-01', ultima: '2026-12-31' }, 1, IND, PTv)));
+// Filtro de categorías (solo lo que se puede promocionar) y lectura por año
+const fvx = fv.concat(mv.map(ym => ({ sku: 'X1', producto: 'Alta especialidad', categoria: 'Oncología', mes: ym, unidades: ym.endsWith('-01') ? 90 : 5, venta: ym.endsWith('-01') ? 50000 : 900 })));
+const PTx = C.productosTemporada(fvx, rv), INDx = C.indices(fvx.map(x => ({ categoria: x.categoria, mes: x.mes, venta: x.venta })), rv);
+const sinF = C.vendiblesDelMes(fvx, rv, 1, INDx, PTx), conF = C.vendiblesDelMes(fvx, rv, 1, INDx, PTx, cat => cat !== 'Oncología');
+t('sin filtro, la alta especialidad encabeza lo más vendido', sinF.delMes[0].sku === 'X1', sinF.delMes[0]);
+t('con filtro, no aparece en lo más vendido ni en categorías en pico ni en «suben»', !conF.delMes.some(x => x.categoria === 'Oncología') && !conF.porCategoria.some(x => x.categoria === 'Oncología') && !conF.suben.some(x => x.categoria === 'Oncología'), conF);
+t('con filtro, el siguiente producto ocupa su lugar (el filtro va antes del corte de 10)', conF.delMes[0].sku === 'E1', conF.delMes[0]);
+const PA = C.indicesPorAnio(fv, rv, 1), eA = PA.Estacional;
+t('índice por año: dos años y E1+E2 en enero muy sobre su promedio', eA.length === 2 && eA.every(x => x.idx > 1.3), eA);
+t('índice por año: categoría plana ≈ 1.00 en ambos años', PA.Otra.every(x => Math.abs(x.idx - 1) < 1e-9), PA.Otra);
+t('índice por año ignora años sin ese mes completo', C.indicesPorAnio(fv.filter(f => f.mes < '2026-01'), { primera: '2025-01-01', ultima: '2025-12-31' }, 1).Estacional.length === 1);
+t('lectura: sube en todos los años', C.lecturaAnios([{ anio: '2025', idx: 1.5 }, { anio: '2026', idx: 1.2 }]).tipo === 'sube');
+t('lectura: baja en todos los años', C.lecturaAnios([{ anio: '2025', idx: 0.6 }, { anio: '2026', idx: 0.85 }]).tipo === 'baja');
+t('lectura: un año sí y otro no = sin patrón', C.lecturaAnios([{ anio: '2025', idx: 0.78 }, { anio: '2026', idx: 1.33 }]).tipo === 'mixto');
+t('lectura: una observación y sin datos', C.lecturaAnios([{ anio: '2026', idx: 2 }]).tipo === 'una' && C.lecturaAnios([]).tipo === 'sin' && C.lecturaAnios(undefined).tipo === 'sin');
+t('lectura: dentro del umbral (±12 %) en todos los años = sin diferencia, no subida', C.lecturaAnios([{ anio: '2025', idx: 1.1 }, { anio: '2026', idx: 1.0 }]).tipo === 'plano');
+t('lectura: un año dentro del umbral y otro fuera = sin patrón', C.lecturaAnios([{ anio: '2025', idx: 1.0 }, { anio: '2026', idx: 1.4 }]).tipo === 'mixto');
+// Contexto del mes
+const CXm = require(RAIZ + '/herramientas/calendario-contexto.js');
+t('contexto: enero trae temas y cada uno declara su certeza', CXm.temas(1).length >= 5 && CXm.temas(1).every(x => ['verificado', 'general', 'hipotesis'].includes(x.certeza)), CXm.temas(1).map(x => x.certeza));
+t('contexto: lo «verificado» siempre lleva fuente con fecha de consulta', CXm.temas(1).filter(x => x.certeza === 'verificado').every(x => x.fuente && /^https:\/\//.test(x.fuente.url) && /^\d{4}-\d{2}-\d{2}$/.test(x.fuente.consultada)));
+t('contexto: lo de prescripción o mixto pide validar con Regulatorio', CXm.temas(1).filter(x => x.categorias.some(c => /Endocrinolog|Gastroenterolog/.test(c))).every(x => x.canal === 'validar' && x.aviso));
+t('contexto: un mes sin contexto devuelve lista vacía', CXm.temas(7).length === 0);
+t('promocionable: venta libre sí; alta especialidad no (con espacios y acentos distintos)', CXm.promocionable('Vitaminas , Minerales') && CXm.promocionable('vitaminas, minerales') && CXm.promocionable('Dermocosmeticos') && !CXm.promocionable('Oncología y Hematología') && !CXm.promocionable('Endocrinología') && !CXm.promocionable('Vacunas'));
+t('contexto: las sugerencias tienen tipo válido y nombre, y cada categoría promocionable del contexto tiene ideas', CXm.temas(1).filter(x => x.canal === 'publico').every(x => x.categorias.every(cat => CXm.sugerencias(cat).length > 0 && CXm.sugerencias(cat).every(s => ['activo', 'marca', 'producto'].includes(s.tipo) && s.nombre && s.buscar.length))), CXm.temas(1).map(x => x.categorias));
+t('contexto: no se sugieren marcas ni activos de Endocrinología (prescripción)', CXm.sugerencias('Endocrinología').length === 0 && CXm.sugerencias('endocrinologia').length === 0);
+t('contexto: las sugerencias se encuentran aunque el nombre cambie de acentos o espacios', CXm.sugerencias('vitaminas, minerales').length > 0 && CXm.sugerencias('Dermocosmeticos').length > 0);
+t('contexto: lo que se sugiere por categoría es de venta libre o producto (no hay categorías de prescripción)', Object.keys(CXm.SUGERENCIAS).every(k => k === 'Gastroenterología' || CXm.promocionable(k)));
+t('lectura: sin ventas o con ventas bajas invita a probar, no a descartar', /probar/.test(C.lecturaAnios([]).texto) && /prueba/.test(C.lecturaAnios([{ anio: '2025', idx: 0.6 }, { anio: '2026', idx: 0.7 }]).texto));
+// Tendencia: en las categorías en pico, primero el que más venta ganó contra el año anterior, no el de mayor volumen
+const ft = []; mv.forEach(ym => { const m = +ym.slice(5, 7), a = ym.slice(0, 4);
+  ft.push({ sku: 'G1', producto: 'Grande estable', categoria: 'Tend', mes: ym, unidades: m === 1 ? 50 : 5, venta: m === 1 ? 9000 : 800 },
+          { sku: 'C1', producto: 'Chico que crece', categoria: 'Tend', mes: ym, unidades: m === 1 ? 30 : 5, venta: m === 1 ? (a === '2026' ? 5000 : 1000) : 300 },
+          { sku: 'N1', producto: 'Nuevo este año', categoria: 'Tend', mes: ym, unidades: m === 1 && a === '2026' ? 40 : 0, venta: m === 1 && a === '2026' ? 7000 : 0 }); });
+const PTt = C.productosTemporada(ft, rv), INDt = C.indices(ft.map(x => ({ categoria: x.categoria, mes: x.mes, venta: x.venta })), rv), VT = C.vendiblesDelMes(ft, rv, 1, INDt, PTt), pc = (VT.porCategoria.find(x => x.categoria === 'Tend') || { productos: [] }).productos;
+t('tendencia: el que más venta ganó va primero aunque no sea el de mayor volumen', pc[0] && pc[0].sku === 'N1' && pc[1] && pc[1].sku === 'C1' && pc[2] && pc[2].sku === 'G1', pc);
+t('tendencia: trae el cambio en dinero contra el año anterior', pc[1].delta === 4000 && pc[1].vsPrevio === 4 && pc[0].delta === 7000, pc);
+t('tendencia: sin año anterior se ordena por venta', (r => { const x = (r.porCategoria.find(y => y.categoria === 'Tend') || { productos: [] }).productos; return x.length > 0 && x.every(y => y.delta === null) && x[0].venta >= x[x.length - 1].venta; })(C.vendiblesDelMes(ft.filter(f => f.mes.startsWith('2026')), { primera: '2026-01-01', ultima: '2026-12-31' }, 1, INDt, PTt)));
+t('tendencia: «suben» va de los que más suben a los que menos dentro de cada grupo', (r => r.suben.every((x, k, arr) => k === 0 || arr[k - 1].firme !== x.firme || arr[k - 1].idx >= x.idx))(VV), VV.suben);
 // Exclusivas
 const fx = []; for (let d = 0; d < 30; d++) { const f = require(RAIZ + '/herramientas/ofertas-calculo.js').suma('2026-10-01', d), en = f >= '2026-10-16'; fx.push({ fecha: f, canal: 'Web', sku: 'A', unidades: en ? 6 : 2 }, { fecha: f, canal: 'WhatsApp', sku: 'A', unidades: 2 }); }
 let X = C.medirExclusiva({ sku: 'A', desde: '2026-10-16', hasta: '2026-10-30' }, fx, '2026-12-08'); t('exclusiva: Web +200 % contra control 0 % → subió más que el control', X.ge === 2 && X.gc === 0 && X.tono === 'bien' && X.veredicto === 'Subió más que el control', X);

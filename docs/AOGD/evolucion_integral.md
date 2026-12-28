@@ -496,15 +496,25 @@ El plan gratuito de Turso bloquea las lecturas al llegar a su límite mensual de
 - **Sigue en Turso** (por ahora): el plan comercial, las ofertas y las promociones guardadas.
 - **Medición de lecturas.** El Worker suma las filas que Turso informa haber leído en cada cálculo y las guarda por ruta y día (`demanda_cache`, claves `uso:ruta:día`). `GET /uso` las devuelve (llamadas, filas leídas, y la mayor lectura de una sola llamada). Sirve para decidir con números qué ruta aligerar. Es el desglose que Turso ya no ofrece.
 
-### Calendario: «Qué podríamos vender» en cada mes
+### Calendario: «Lo que sí se mueve» en cada mes
 
-En «¿Qué promocionamos en…?», además de las categorías y los productos de temporada, cada mes muestra tres listas con las mismas ventas ya cargadas (sin pedir datos nuevos):
+En «¿Qué promocionamos en…?», sin mover lo que ya estaba (categorías, acciones del año pasado, productos de temporada), cada mes suma dos bloques, en este orden: **«Lo que sí se mueve»** (dato de tus ventas) y **«Posible por la temporada»** (para probar; ver la nota siguiente). El primero muestra tres listas con las mismas ventas ya cargadas (sin pedir datos nuevos):
 
 - **Lo que más vendió el mismo mes del año pasado.** Dato real: los 10 de mayor venta en el último mes completo con ese nombre, con venta, unidades y el cambio contra el mismo mes del año anterior (si no hay año anterior, no se calcula).
 - **También suben en el mes.** Productos que llegan a 1.3 veces su mes típico en ese mes y aún no son «de temporada» del mes (su mejor mes es otro, o solo subieron una vez). «Firme» = se repite en todos los años y sube 1.5 o más; si no, «se vio una vez».
 - **Con qué aprovechar las categorías en pico.** Para cada categoría en pico del mes (hasta 4), sus 3 productos de mayor venta en ese mismo mes.
 
 El calendario analiza hasta 1,000 productos (antes 400); al leer de Supabase no hay costo por filas leídas. Con solo dos años de historial, lo «firme» es una señal inicial: se fortalece conforme se acumulen años.
+
+### Calendario: contexto del mes fuera de las ventas y solo lo promocionable
+
+- **Solo lo que se puede promocionar.** «Qué podríamos vender» ya no sugiere alta especialidad ni prescripción por defecto: una casilla («Solo categorías que se pueden promocionar») limita las tres listas a venta libre y cuidado personal. La lista de categorías es un supuesto editable (`PROMOCIONABLES` en `calendario-contexto.js`, con los nombres como aparecen en Comercial). Endocrinología queda fuera de las listas porque solo algunos productos tienen indicación de control metabólico aprobada para publicidad y el sistema no sabe cuáles; aparece en el contexto con aviso.
+- **«Posible por la temporada» (contexto de enero fuera de tus ventas).** Siete puntos del mes (temporada respiratoria, defensas y energía, piel seca, monitoreo en casa, alergias, digestivo, salud metabólica), cada uno con su nivel de certeza: *verificado con fuente* (con enlace y fecha de consulta), *criterio general* o *hipótesis por comprobar*, y con aviso de validar con Regulatorio donde aplica.
+- **Contraste con tus ventas.** Bajo cada punto, el índice del mes en cada año de cada categoría relacionada (venta del mes ÷ promedio mensual de ese año; 1.00× = mes típico) y su lectura: subió todos los años, estuvo por debajo todos los años, sin diferencia, sin patrón (un año sí y otro no), una sola observación o sin ventas de esa categoría. El contexto externo propone una hipótesis; las ventas dicen si se cumple.
+- **Para probar.** Debajo de cada categoría, ideas de principios activos, tipos de producto y marcas (nombre comercial) de conocimiento general del sector, marcando «ya tienes N» cuando el nombre aparece entre tus 1,000 productos de mayor venta. No están verificadas contra el catálogo, su disponibilidad ni su clasificación de venta libre: Comercial y Regulatorio las confirman. Endocrinología no lleva sugerencias. Estar presente cuenta aunque la categoría venda poco: lo flojo en ventas se lee como candidato a prueba, no como descarte.
+- **Tendencia en «Qué podríamos vender».** «También suben» va de los que más suben a los que menos (primero los firmes), y en las categorías en pico se muestran los 3 productos que más venta ganaron contra el mismo mes del año anterior (diferencia en dinero, que no se infla con bases chicas); sin año anterior, por venta. «Lo que más vendió» sigue siendo por volumen, porque es dato real.
+- **Mantenimiento.** El contexto vive en `herramientas/calendario-contexto.js` y se revisa cada trimestre; los demás meses se agregan con la misma estructura. No se consulta internet en vivo ni se usa ningún servicio nuevo.
+- **Pendiente de confirmar.** El artículo exacto del Reglamento de la Ley General de Salud en materia de publicidad sobre medicamentos de prescripción; las fuentes consultadas son secundarias.
 
 ## 5. Indicadores y fórmulas revisadas
 

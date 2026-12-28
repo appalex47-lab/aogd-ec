@@ -1,0 +1,65 @@
+/* Contexto de cada mes FUERA de las ventas (clima, temporada respiratoria, hábitos, regulación) para el Calendario comercial.
+   No es dato de ventas: cada punto declara qué tan comprobado está, trae su fuente y se cruza en pantalla con lo que dicen las ventas.
+   Mantenimiento: se revisa cada trimestre; una entrada nueva debe llevar certeza y, si es «verificado», fuente y fecha de consulta.
+   Certeza: 'verificado' = hay fuente consultada · 'general' = conocimiento general del sector, sin fuente puntual · 'hipotesis' = por comprobar.
+   Sugerencias (principios activos, marcas, tipos de producto) por categoría: son ideas de portafolio para PROBAR, de conocimiento general del sector. No están verificadas contra tu catálogo,
+   su disponibilidad ni su clasificación de venta libre: Comercial y Regulatorio las confirman antes de promocionar. Estar presente cuenta aunque la categoría venda poco: es la prueba. */
+(function (root) {
+    'use strict';
+    const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim();
+
+    /* Categorías cuyos productos se pueden promocionar al público (venta libre y cuidado personal). Alta especialidad y prescripción NO entran:
+       su publicidad va dirigida a profesionales de la salud. Es un supuesto editable: agrega o quita nombres tal como aparecen en Comercial. */
+    const PROMOCIONABLES = ['Vitaminas , Minerales', 'Dermocosméticos', 'Cuidado Personal', 'Respiratorios', 'Analgésicos', 'Artículos de Medición', 'Material de Curación',
+        'Cuidado Oral', 'Cuidado del Bebé', 'Bienestar Sexual', 'Nutrición', 'Sueros', 'Alergología'];
+    const setPromo = new Set(PROMOCIONABLES.map(norm));
+    const promocionable = cat => setPromo.has(norm(cat));
+
+
+    // Ideas para probar por categoría de Comercial. tipo: 'activo' (principio activo), 'marca' (nombre comercial) o 'producto' (tipo de producto). buscar: textos para ver si ya aparece en tus productos.
+    const a = (nombre, buscar) => ({ tipo: 'activo', nombre, buscar: buscar || [nombre] }), m = nombre => ({ tipo: 'marca', nombre, buscar: [nombre] }), pr = (nombre, buscar) => ({ tipo: 'producto', nombre, buscar: buscar || [nombre] });
+    const SUGERENCIAS = {
+        'Respiratorios': [a('Paracetamol + fenilefrina + clorfenamina', ['fenilefrina', 'clorfenamina']), a('Ambroxol'), a('Bromhexina'), a('Guaifenesina'), a('Dextrometorfano'), a('N-acetilcisteína', ['acetilcisteina']), pr('Solución nasal de agua de mar', ['agua de mar', 'solucion salina']),
+            m('Vicks'), m('Tabcin'), m('Desenfriol'), m('Theraflu'), m('Bisolvon'), m('Mucosolvan'), m('Sterimar'), m('Strepsils')],
+        'Analgésicos': [a('Paracetamol'), a('Ibuprofeno'), a('Naproxeno'), a('Ácido acetilsalicílico', ['acetilsalicilico']), m('Tempra'), m('Advil'), m('Aspirina'), m('Flanax')],
+        'Vitaminas , Minerales': [a('Vitamina C', ['vitamina c', 'ascorbico']), a('Vitamina D3', ['vitamina d', 'colecalciferol']), a('Zinc'), a('Complejo B', ['complejo b']), a('Magnesio'), a('Melatonina'),
+            m('Redoxon'), m('Cebión', ['cebion']), m('Centrum'), m('Supradyn'), m('Berocca')],
+        'Nutrición': [a('Electrolitos'), pr('Suplemento de proteína', ['proteina']), m('Pedialyte'), m('Ensure')],
+        'Dermocosméticos': [a('Ceramidas'), a('Ácido hialurónico', ['hialuronico']), a('Urea'), a('Pantenol'), pr('Protector solar', ['protector solar', 'fps', 'spf']), m('CeraVe'), m('Cetaphil'), m('Eucerin'), m('La Roche-Posay', ['roche']), m('Avène', ['avene']), m('ISDIN')],
+        'Cuidado Personal': [pr('Bálsamo labial', ['balsamo labial']), pr('Crema de manos', ['crema de manos']), m('Nivea'), m('Blistex'), m('Neutrogena')],
+        'Artículos de Medición': [pr('Termómetro digital', ['termometro']), pr('Oxímetro de pulso', ['oximetro']), pr('Nebulizador', ['nebulizador']), pr('Glucómetro', ['glucometro']), pr('Baumanómetro', ['baumanometro']), m('Omron'), m('Accu-Chek', ['accu-chek', 'accu chek']), m('OneTouch')],
+        'Alergología': [a('Loratadina'), a('Cetirizina'), a('Desloratadina'), m('Clarityne'), m('Zyrtec')],
+        'Gastroenterología': [a('Hidróxido de aluminio y magnesio', ['hidroxido de aluminio']), a('Carbonato de calcio'), a('Simeticona'), a('Subsalicilato de bismuto', ['bismuto']), pr('Probióticos', ['probiotico']), pr('Sales de rehidratación oral', ['rehidratacion']), m('Pepto-Bismol', ['pepto']), m('Gelusil'), m('Melox'), m('Gaviscon')]
+    };
+
+    const REGULATORIO = { texto: 'Salud y Fármacos · publicidad de medicamentos de prescripción', url: 'https://www.saludyfarmacos.org/?p=58791', consultada: '2026-12-28' };
+    const CONTEXTO = {
+        1: {
+            nombre: 'enero',
+            temas: [
+                { id: 'ene-resp', titulo: 'La temporada respiratoria sigue activa', certeza: 'verificado', canal: 'publico', categorias: ['Respiratorios', 'Analgésicos'],
+                  texto: 'La temporada oficial de influenza va de la semana 40 a la 20. En la CDMX 2025-26 el pico fue en la semana 51 y la transmisión más intensa llegó hasta los primeros días de enero: en enero aún hay casos, aunque el pico suele estar pasando.',
+                  fuente: { texto: 'N+ · influenza en la CDMX, temporada 2025-2026', url: 'https://www.nmas.com.mx/ciudad-de-mexico/salud/cuando-pega-mas-la-influenza-en-cdmx-asi-se-comporto-en-la-temporada-2025-2026/', consultada: '2026-12-28' } },
+                { id: 'ene-def', titulo: 'Defensas, energía y descanso al volver a la rutina', certeza: 'general', canal: 'publico', categorias: ['Vitaminas , Minerales', 'Nutrición'],
+                  texto: 'Vitaminas y minerales de uso diario (C, D3, zinc, complejo B) por el frío y el regreso al trabajo y a la escuela; también melatonina o magnesio para retomar el sueño.',
+                  aviso: 'Redacción de apoyo, sin prometer prevenir ni curar; valida el texto con Regulatorio.', fuente: null },
+                { id: 'ene-piel', titulo: 'Piel seca por el frío', certeza: 'general', canal: 'publico', categorias: ['Dermocosméticos', 'Cuidado Personal'],
+                  texto: 'Resequedad e irritación por el aire frío y el agua caliente: hidratantes, limpiadores suaves y protector solar (la radiación UV sigue en invierno).', fuente: null },
+                { id: 'ene-casa', titulo: 'Monitoreo en casa', certeza: 'general', canal: 'publico', categorias: ['Artículos de Medición'],
+                  texto: 'Termómetros, oxímetros, nebulizadores, glucómetros y baumanómetros: temporada respiratoria y chequeos de inicio de año.', fuente: null },
+                { id: 'ene-alerg', titulo: 'Rinitis y alergias de invierno', certeza: 'general', canal: 'publico', categorias: ['Alergología'],
+                  texto: 'En el frío se pasa más tiempo en interiores y aumentan el polvo y los ácaros, que agravan la rinitis alérgica.', fuente: null },
+                { id: 'ene-dig', titulo: 'Digestivo tras las fiestas', certeza: 'general', canal: 'validar', categorias: ['Gastroenterología'],
+                  texto: 'Gastritis, reflujo e indigestión por las cenas de diciembre: antiácidos y probióticos de venta libre.',
+                  aviso: 'Gastroenterología es en su mayoría de prescripción: promociona solo lo de venta libre.', fuente: null },
+                { id: 'ene-met', titulo: 'Salud metabólica de año nuevo', certeza: 'hipotesis', canal: 'validar', categorias: ['Endocrinología'],
+                  texto: 'Enero concentra propósitos de salud y chequeos. Se promociona solo lo que tiene indicación de control metabólico aprobada para publicidad al público; el resto de Endocrinología es de prescripción y va por canal profesional. Que enero sea el mes de mayor búsqueda no está comprobado.',
+                  aviso: 'Valida el texto con Regulatorio antes de publicarlo. La publicidad de prescripción se dirige a profesionales de la salud (fuente secundaria; el artículo exacto no se confirmó).', fuente: REGULATORIO }
+            ]
+        }
+    };
+    const temas = mm => (CONTEXTO[mm] && CONTEXTO[mm].temas) || [];
+    const sugerencias = cat => SUGERENCIAS[Object.keys(SUGERENCIAS).find(k => norm(k) === norm(cat))] || [];
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, temas, sugerencias };
+    if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
+})(typeof window !== 'undefined' ? window : globalThis);
