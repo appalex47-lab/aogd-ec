@@ -1,0 +1,66 @@
+// Lista «Para copiar y pegar» del Calendario: evidencia por SKU, top por categoría, coincidencias por nombre, textos para Excel y parrilla.
+const RAIZ = require('path').resolve(__dirname, '../../..');
+const CP = require(RAIZ + '/herramientas/calendario-copiar.js'), CX = require(RAIZ + '/herramientas/calendario-contexto.js');
+let ok = 0, mal = 0; const t = (n, c, x) => { c ? ok++ : (mal++, console.log('FALLA', n, x === undefined ? '' : JSON.stringify(x))); };
+const meses = []; for (let i = 0; i < 24; i++) meses.push(CP.sumaMes('2025-01', i));   // 2025-01 .. 2026-12
+const ultima = '2026-12-27', ref = '2026-01', filas = [];
+const f = (sku, producto, categoria, mes, unidades, venta) => filas.push({ sku, producto, categoria, mes, unidades, venta });
+meses.forEach(m => {
+    f('A', 'REDOXON 1GR TUB C/10', 'Vitaminas , Minerales', m, m === ref ? 8 : 1, m === ref ? 1000 : 100);   // repunte x10 con 8 unidades: validado
+    f('B', 'CETAPHIL CREMA 453G', 'Dermocosméticos', m, m === ref ? 2 : 2, 100);                            // sin repunte
+    f('C', 'THERAFLU EX VERDE', 'Respiratorios', m, 1, m > '2026-08' ? 0 : 50);                              // dejó de vender en agosto: inactivo
+    f('D', 'TRAMADOL/PARACETAMOL 37.5 mg', 'Analgésicos', m, 1, 40);
+    f('E', 'ADVIL MAX 400MG', 'Analgésicos', m, m === ref ? 0 : 1, m === ref ? 0 : 60);                       // no vendió en enero
+    f('X', 'ANTIRRETROVIRAL ALTA ESPECIALIDAD', 'Infectología', m, 10, 90000);
+});
+// 12 productos más para comprobar el tope de 10 por categoría
+for (let i = 0; i < 12; i++) meses.forEach(m => f('N' + i, 'NUTRICION PRODUCTO ' + i, 'Nutrición', m, m === ref ? 1 : 0, m === ref ? 500 - i : 0));
+const ev = CP.evidencia(filas, ref, ultima), G = s => ev.get(s);
+t('A: repunte con 8 unidades = validado', G('A').nivel === 'validado' && G('A').venta === 1000 && G('A').unidades === 8, G('A'));
+t('A: mes típico = promedio de los 12 meses previos (100)', Math.abs(G('A').tipico - 100) < 1e-9, G('A').tipico);
+t('A: año anterior = venta de enero 2025', G('A').previoVenta === 100, G('A').previoVenta);
+t('B: sin repunte = bajo', G('B').nivel === 'bajo', G('B'));
+t('C: sin ventas en los últimos 3 meses = inactivo', G('C').nivel === 'inactivo' && G('C').ultimoMes === '2026-08', G('C'));
+t('E: no vendió en el mes = sinmes', G('E').nivel === 'sinmes', G('E'));
+t('con 4 unidades y repunte NO es validado (mínimo 5)', (() => { const e = CP.evidencia([{ sku: 'Q', producto: 'q', categoria: 'c', mes: '2026-01', unidades: 4, venta: 1000 }, { sku: 'Q', producto: 'q', categoria: 'c', mes: '2025-06', unidades: 1, venta: 100 }], '2026-01', '2026-12-27'); return e.get('Q').nivel !== 'validado'; })());
+// Top por categoría
+const top = CP.topPorCategoria(ev, CX.promocionable, 10);
+t('alta especialidad queda fuera con el filtro de promocionables', !top.some(x => x.sku === 'X'), top.map(x => x.sku));
+t('tope de 10 por categoría', top.filter(x => x.categoria === 'Nutrición').length === 10, top.filter(x => x.categoria === 'Nutrición').length);
+t('dentro de la categoría va de mayor a menor venta', (() => { const n = top.filter(x => x.categoria === 'Nutrición'); return n.every((x, i) => i === 0 || n[i - 1].venta >= x.venta); })());
+t('sin filtro la alta especialidad sí entra', CP.topPorCategoria(ev, null, 10).some(x => x.sku === 'X'));
+// Coincidencias por nombre
+const ideas = [{ nombre: 'Redoxon', tipo: 'marca', buscar: ['redoxon'], excluir: [], categoria: 'Vitaminas , Minerales', motivo: 'Defensas' },
+    { nombre: 'Paracetamol', tipo: 'activo', buscar: ['paracetamol'], excluir: ['tramadol'], categoria: 'Analgésicos', motivo: 'Resp' },
+    { nombre: 'Vicks', tipo: 'marca', buscar: ['vicks'], excluir: [], categoria: 'Respiratorios', motivo: 'Resp' },
+    { nombre: 'Advil', tipo: 'marca', buscar: ['advil'], excluir: [], categoria: 'Analgésicos', motivo: 'Resp' }];
+const co = CP.coincidencias(ideas, ev);
+t('Redoxon → SKU A', co[0].sku === 'A' && co[0].n === 1, co[0]);
+t('Paracetamol con «tramadol» excluido no coincide', co[1].sku === null && co[1].n === 0, co[1]);
+t('Vicks sin coincidencia', co[2].sku === null, co[2]);
+// Combinar: sin SKU repetidos, motivos unidos y marcado por defecto
+const fl = CP.combinar(ev, top, co, 'Enero 2026');
+t('un SKU aparece una sola vez aunque salga en dos listas', fl.filter(x => x.sku === 'A').length === 1, fl.filter(x => x.sku === 'A').length);
+const A = fl.find(x => x.sku === 'A');
+t('A trae el motivo de lo vendido y el de la idea', A.motivos.length === 2 && A.ideas.join() === 'Redoxon' && A.origen.includes('vendido') && A.origen.includes('probar'), A);
+t('validado queda marcado y el inactivo (C) no', A.sel === true && fl.find(x => x.sku === 'C').nivel === 'inactivo' && fl.find(x => x.sku === 'C').sel === false, fl.map(x => [x.sku, x.nivel, x.sel]));
+t('las ideas sin coincidencia quedan sin marcar y sin SKU', fl.filter(x => x.nivel === 'sin').every(x => !x.sel && x.sku === ''), fl.filter(x => x.nivel === 'sin'));
+t('resumen cuenta cada nivel', (() => { const r = CP.resumen(fl); return r.validado >= 1 && r.sin === 2; })(), CP.resumen(fl));
+// Textos
+const ex = CP.paraExcel(fl, ref).split('\n'), cab = ex[0].split('\t');
+t('Excel: encabezado con evidencia y columna para Regulatorio', cab.length === 12 && cab[2] === 'SKU' && cab[11] === 'Venta libre (Regulatorio)', cab);
+t('Excel: solo filas marcadas, 12 columnas, última vacía', ex.slice(1).length === fl.filter(x => x.sel).length && ex.slice(1).every(l => l.split('\t').length === 12 && l.split('\t')[11] === ''), ex.length);
+t('Excel: la fila de Redoxon trae SKU, venta y unidades', (() => { const l = ex.find(x => x.includes('\tA\t')); if (!l) return false; const c = l.split('\t'); return c[2] === 'A' && c[5] === '1000' && c[6] === '8' && /Validado/.test(c[10]); })(), ex.find(x => x.includes('\tA\t')));
+t('Excel: un nombre con tabulador o salto no rompe columnas', (() => { const g = [{ sku: 'T', producto: 'a\tb\nc', categoria: 'k', ideas: [], motivos: [], origen: [], ev: null, nivel: 'bajo', n: 1, sel: true, aviso: '' }]; return CP.paraExcel(g, ref).split('\n').length === 2 && CP.paraExcel(g, ref).split('\n')[1].split('\t').length === 12; })());
+const tx = CP.paraParrilla(fl, 'ENERO · lista');
+t('parrilla: título, categorías en mayúsculas y SKU por línea', /^ENERO · lista/.test(tx) && /VITAMINAS , MINERALES/.test(tx) && /- Redoxon · SKU A · REDOXON 1GR TUB C\/10/.test(tx), tx);
+t('parrilla: lo no encontrado va como «por revisar» solo si está marcado', !/Por revisar/.test(tx));
+const fl2 = fl.map(x => ({ ...x, sel: true })), tx2 = CP.paraParrilla(fl2, 'ENERO');
+t('parrilla: al marcarlo aparece «Por revisar en el catálogo: Vicks»', /Por revisar en el catálogo: Vicks/.test(tx2), tx2);
+// Ideas del mes desde el contexto
+const id = CX.ideasDelMes(1, CX.promocionable);
+t('ideas de enero: solo categorías promocionables y sin repetir', id.length > 30 && id.every(x => CX.promocionable(x.categoria)) && new Set(id.map(x => x.categoria + '|' + x.nombre)).size === id.length, id.length);
+t('ideas de enero: cada una trae motivo, y las de Gastroenterología no entran con el filtro', id.every(x => x.motivo) && !id.some(x => x.categoria === 'Gastroenterología'));
+t('ideas de enero: sin filtro entra Gastroenterología', CX.ideasDelMes(1, null).some(x => x.categoria === 'Gastroenterología'));
+t('exclusiones: paracetamol descarta tramadol, Avène descarta Cleanance, zinc descarta Stresstabs', (() => { const g = n => id.find(x => x.nombre === n); return g('Paracetamol').excluir.includes('tramadol') && g('Avène').excluir.includes('cleanance') && g('Zinc').excluir.includes('stresstabs'); })());
+console.log(`calendario-copiar: ${ok} OK` + (mal ? `, ${mal} FALLAN` : '')); process.exit(mal ? 1 : 0);

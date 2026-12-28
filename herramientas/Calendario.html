@@ -10,9 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612282216"></script>
-    <script src="calendario-calculo.js?v=202612282216"></script>
-    <script src="calendario-contexto.js?v=202612282216"></script>
+    <script src="ofertas-calculo.js?v=202612282249"></script>
+    <script src="calendario-calculo.js?v=202612282249"></script>
+    <script src="calendario-contexto.js?v=202612282249"></script>
+    <script src="calendario-copiar.js?v=202612282249"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -78,13 +79,13 @@
     const CC = window.CalendarioCalculo, OC = window.OfertasCalculo;
     const VISTAS = [['anual', 'Calendario anual'], ['mes', '¿Qué promocionamos en…?'], ['productos', 'Productos por temporada'], ['exclusivas', 'Exclusivas e-commerce'], ['plan', 'Plan']];
     const CACHE_PLAN = 'calendario_plan_cache_v1';
-    const S = { soloPromo: true, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
+    const S = { copiarSel: {}, soloPromo: true, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, planOk: false, ids: new Set(), timer: null, guardando: false };
     const API = 'https://demanda-api.appalex47.workers.dev';
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
     const fmtPct = (v, d = 0) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(d)}%`;
-    const CX = window.CalendarioContexto;
+    const CX = window.CalendarioContexto, CP = window.CalendarioCopiar;
     const fF = iso => { const [y, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}/${y.slice(2)}` : '—'; };
     const rangoF = it => it.hasta && it.hasta !== it.desde ? `${fF(it.desde)} – ${fF(it.hasta)}` : fF(it.desde);
     const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
@@ -167,6 +168,7 @@
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Productos que suelen subir en ${esc(nomMes(ym))}</h3><p class="text-xs text-slate-500 mb-2">Su mejor mes se repite en más de un año.</p>${lista(prods, p => `<li><b>${esc(p.producto)}</b> <span class="text-slate-500">· ${esc(p.categoria)} · ${p.idx.toFixed(1)}× su mes típico</span></li>`, 10)}</div></div>
             ${bloqueVender(ym, mm)}
             ${bloqueContexto(ym, mm)}
+            <div id="copiar-caja">${bloqueCopiar(ym, mm)}</div>
             <div class="flex flex-wrap gap-2"><button type="button" data-a="nuevo" data-ym="${ym}" class="${BTN_P}">Agregar acción para ${esc(nomMes(ym))}</button></div></section>` + ayudaMetodo();
     }
     // Contexto del mes fuera de las ventas, cruzado con lo que dicen las ventas de cada año
@@ -201,6 +203,47 @@
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">También suben en ${esc(nm)}</h3><p class="text-xs text-slate-500 mb-2">Al menos 1.3 veces su mes típico y aún sin ser de temporada del mes, de los que más suben a los que menos. «Firme» = se repite cada año.</p>${ul(V.suben.slice(0, 10), x => fila(x, `${x.idx.toFixed(1)}× su mes típico · ${x.firme ? 'firme' : 'se vio una vez'}`))}${V.suben.length > 10 ? `<p class="text-xs text-slate-500 mt-1">y ${V.suben.length - 10} más</p>` : ''}</div>
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Con qué aprovechar las categorías en pico</h3><p class="text-xs text-slate-500 mb-2">Los que más venta ganaron en ${esc(etqMes(V.ref))} contra el año anterior.</p>${V.porCategoria.length ? V.porCategoria.map(c => `<p class="text-xs font-bold text-slate-800 mt-2 first:mt-0">${esc(c.categoria)} <span class="font-normal text-slate-500">· ${c.idx.toFixed(2)}× lo normal</span></p>${ul(c.productos, x => fila({ producto: x.producto }, `$${fmtN(x.venta)}${x.delta === null ? '' : ` · ${x.delta === 0 ? 'sin cambio' : (x.delta > 0 ? '+' : '−') + '$' + fmtN(Math.abs(x.delta))} contra ${esc(etqMes(V.previo))}`}`))}`).join('') : '<p class="text-xs text-slate-500">Ninguna categoría está en pico este mes.</p>'}</div></div></div>`;
     }
+    // Lista de trabajo para copiar y pegar: lo que sí se movió en el mes + las ideas «Para probar», con SKU y evidencia de ventas
+    const EV_CHIP = { validado: 'bg-emerald-100 text-emerald-800 border-emerald-200', bajo: 'bg-slate-100 text-slate-700 border-slate-300', sinmes: 'bg-slate-100 text-slate-700 border-slate-300', inactivo: 'bg-amber-100 text-amber-800 border-amber-200', sin: 'bg-amber-100 text-amber-800 border-amber-200' };
+    function filasCopiar(ym, mm) {
+        const t = S.temp; if (!t || !t.skus) return null;
+        const mismos = CC.mesesCompletos(t.primera, t.ultima).filter(x => +x.slice(5, 7) === mm).sort(), ref = mismos[mismos.length - 1]; if (!ref) return { ref: null };
+        const filtro = S.soloPromo ? CX.promocionable : null, ev = CP.evidencia(t.skus, ref, t.ultima);
+        const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro), ev), etqMes(ref));
+        filas.forEach(x => { x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
+        return { ref, filas };
+    }
+    function bloqueCopiar(ym, mm) {
+        const R = filasCopiar(ym, mm); if (!R || !R.ref) return '';
+        const nm = nomMes(ym).toLowerCase(), { ref, filas } = R, res = CP.resumen(filas), marcadas = filas.filter(x => x.sel).length, conSku = filas.filter(x => x.sku).length, $$ = v => '$' + fmtN(v);
+        let cat = '', cuerpo = '';
+        filas.slice().sort((a, b) => (a.categoria > b.categoria) - (a.categoria < b.categoria) || (b.ev ? b.ev.venta : -1) - (a.ev ? a.ev.venta : -1)).forEach(x => {
+            if (x.categoria !== cat) { cat = x.categoria; cuerpo += `<tr><th scope="row" colspan="9" class="text-left pt-4 pb-1 text-xs font-extrabold text-slate-900">${esc(cat)}</th></tr>`; }
+            const e = x.ev;
+            cuerpo += `<tr><td data-label="Incluir" class="py-1.5 pr-2"><input type="checkbox" data-copiar="${esc(x.id)}" ${x.sel ? 'checked' : ''} aria-label="Incluir ${esc(x.producto || x.ideas.join(' / '))}"></td>
+                <td data-label="Producto" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(x.producto || x.ideas.join(' / '))}</b>${x.producto && x.ideas.length ? `<span class="block text-slate-500">Idea: ${esc(x.ideas.join(' / '))}</span>` : ''}${x.n > 1 ? `<span class="block text-slate-500">${x.n} SKU con ese nombre; se muestra el de mayor venta</span>` : ''}${x.aviso ? `<span class="block text-amber-800">${esc(x.aviso)}</span>` : ''}</div></td>
+                <td data-label="SKU" class="py-1.5 pr-3 num-tabular">${esc(x.sku) || '—'}</td>
+                <td data-label="Venta del mes" class="py-1.5 pr-3 num-tabular">${e ? `${$$(e.venta)} <span class="text-slate-500">· ${fmtN(e.unidades)} u.</span>` : '—'}</td>
+                <td data-label="Mes típico" class="py-1.5 pr-3 num-tabular">${e ? $$(e.tipico) : '—'}</td>
+                <td data-label="Año anterior" class="py-1.5 pr-3 num-tabular">${e ? $$(e.previoVenta) : '—'}</td>
+                <td data-label="Último mes con venta" class="py-1.5 pr-3 ${e && x.nivel === 'inactivo' ? 'font-bold text-amber-800' : 'text-slate-600'}">${e && e.ultimoMes ? esc(etqMes(e.ultimoMes)) : '—'}</td>
+                <td data-label="Motivo" class="py-1.5 pr-3 text-slate-600">${esc(x.motivos.join(' · '))}</td>
+                <td data-label="Evidencia" class="py-1.5">${chip(CP.ETQ[x.nivel], EV_CHIP[x.nivel])}</td></tr>`;
+        });
+        const texto = CP.paraParrilla(filas, `${nm.toUpperCase()} · lista de trabajo (para probar)`);
+        return `<div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Para copiar y pegar en ${esc(nm)}</h2><p class="text-xs text-slate-500 max-w-3xl">Una sola lista con SKU: los ${CP.CONST.POR_CATEGORIA} de mayor venta de ${esc(etqMes(ref))} por categoría y las ideas «Para probar» que aparecen en tus productos. Marca lo que quieras llevar y copia para Excel o como texto para la parrilla. La base son tus 1,000 productos de mayor venta.</p></div>
+            <div class="flex flex-wrap gap-2"><button type="button" data-a="copiar-excel" class="${BTN_P}">Copiar para Excel</button><button type="button" data-a="copiar-texto" class="${BTN}">Copiar texto para la parrilla</button><button type="button" data-a="copiar-todo" class="${BTN}">Marcar todos</button><button type="button" data-a="copiar-nada" class="${BTN}">Quitar todos</button></div></div>
+            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length}. Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.sin} ideas que no aparecen entre tus 1,000 de mayor venta.</p>
+            <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-2"><span class="sr-only">Incluir</span></th><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">SKU</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(ref))}</th><th class="py-1 pr-3">Mes típico</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(CP.sumaMes(ref, -12)))}</th><th class="py-1 pr-3">Último mes con venta</th><th class="py-1 pr-3">Motivo</th><th class="py-1">Evidencia</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+            <p class="text-xs text-slate-500">Mes típico = promedio mensual de los 12 meses anteriores. Validado = al menos ${CP.CONST.UNIDADES_MIN} unidades y venta del mes ${CP.CONST.UMBRAL_REPUNTE} veces su mes típico o más. Con 1 a 3 unidades por SKU ninguna diferencia es concluyente: la lista sirve para probar, no para demostrar. La coincidencia de las ideas es por nombre de producto: revisa antes de usar. «Venta libre» no se puede saber con tus datos: el Excel trae esa columna vacía para Regulatorio.</p>
+            <div><label for="copiar-vista" class="block text-xs font-bold text-slate-600 mb-1">Vista previa del texto para la parrilla (se genera de nuevo al marcar o quitar)</label><textarea id="copiar-vista" rows="10" class="${INP} font-mono text-xs">${esc(texto)}</textarea></div></div>`;
+    }
+    function copiarTexto(txt, msg) {
+        const listo = () => toast(msg);
+        const alterno = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let bien = false; try { bien = document.execCommand('copy'); } catch (e) { bien = false; } document.body.removeChild(ta); if (bien) listo(); else toast('No se pudo copiar: selecciona el texto de la vista previa y cópialo.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, alterno); else alterno();
+    }
+    function refrescaCopiar() { const ym = S.mes, c = $('copiar-caja'); if (c && ym) c.innerHTML = bloqueCopiar(ym, +ym.slice(5, 7)); }
     function vProductos() {
         if (!S.ind.length) return vacio();
         const cats = [...new Set(S.prod.map(p => p.categoria))].sort(), f = S.prodFiltro, filas = S.prod.filter(p => (!f.soloTemp || p.temporada) && (f.cat === 'todas' || p.categoria === f.cat)).slice(0, 200);
@@ -353,6 +396,12 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         else if (a === 'salirdemo') salirDemo();
         else if (a === 'reintentar') cargarDatos();
         else if (a === 'reventas') { S.ventasLlave = ''; pedirVentas(); }
+        else if (a.startsWith('copiar-')) {
+            const ym = S.mes, mm = +ym.slice(5, 7), R = filasCopiar(ym, mm); if (!R || !R.ref) return;
+            if (a === 'copiar-excel') copiarTexto(CP.paraExcel(R.filas, R.ref), 'Copiado para Excel: pégalo en una celda.');
+            else if (a === 'copiar-texto') copiarTexto($('copiar-vista') ? $('copiar-vista').value : CP.paraParrilla(R.filas, nomMes(ym).toUpperCase()), 'Texto copiado.');
+            else { R.filas.forEach(x => { S.copiarSel[ym + '|' + x.id] = a === 'copiar-todo'; }); refrescaCopiar(); }
+        }
     });
     document.addEventListener('keydown', ev => {
         if (ev.target.getAttribute && ev.target.getAttribute('role') === 'tab' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) {
@@ -363,6 +412,7 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         const t = ev.target;
         if (t.id === 'sel-mes') { S.mes = t.value; render(); $('sel-mes').focus(); }
         else if (t.id === 'sel-cat') { S.prodFiltro.cat = t.value; render(); $('sel-cat').focus(); }
+        else if (t.dataset && t.dataset.copiar !== undefined) { S.copiarSel[S.mes + '|' + t.dataset.copiar] = t.checked; refrescaCopiar(); }
         else if (t.id === 'chk-promo') { S.soloPromo = t.checked; render(); $('chk-promo').focus(); }
         else if (t.id === 'chk-temp') { S.prodFiltro.soloTemp = t.checked; render(); $('chk-temp').focus(); }
         else if (t.id === 'fil-estado') { S.filtro.estado = t.value; $('plan-tabla').innerHTML = tablaPlan(); }
