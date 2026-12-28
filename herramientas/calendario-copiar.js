@@ -42,28 +42,31 @@
 
     /* Busca cada idea en los nombres de producto. Devuelve { idea, tipo, categoria, motivo, sku|null, n, aviso } por idea.
        idea.excluir: textos que descartan una coincidencia (p. ej. «tramadol» para Paracetamol). Entre varias coincidencias elige el SKU de mayor venta en el mes y, si empata, de mayor venta total. */
-    function coincidencias(ideas, ev) {
-        const lista = [...ev.values()].map(x => ({ x, n: norm(x.producto) }));
+    function coincidencias(ideas, ev, filtro, ausentes) {
+        const lista = [...ev.values()].filter(x => !filtro || filtro(x.categoria)).map(x => ({ x, n: norm(x.producto) })), aus = new Set((ausentes || []).map(norm));   // filtro: solo categorías que se pueden promocionar; ausentes: términos sin ventas en todo el catálogo
         return ideas.map(it => {
             const bs = (it.buscar || [it.nombre]).map(norm), ex = (it.excluir || []).map(norm);
             const c = lista.filter(({ n }) => bs.some(b => n.includes(b)) && !ex.some(e => n.includes(e))).map(o => o.x).sort((a, b) => (b.venta - a.venta) || (b.totalVenta - a.totalVenta));
-            return { idea: it.nombre, tipo: it.tipo, categoria: it.categoria, motivo: it.motivo, sku: c[0] ? c[0].sku : null, n: c.length, aviso: it.aviso || '' };
+            // «Por la marca»: el activo no está en el nombre del producto y se encontró por una marca que lo contiene; hay que confirmar que ese SKU lleve el activo.
+            const propios = (it.propios || it.buscar || [it.nombre]).map(norm), porMarca = !!(c[0] && it.tipo === 'activo' && !propios.some(b => norm(c[0].producto).includes(b)));
+            const marca = porMarca ? (it.buscar || []).map(norm).find(b => !propios.includes(b) && norm(c[0].producto).includes(b)) : '';
+            return { idea: it.nombre, tipo: it.tipo, categoria: it.categoria, motivo: it.motivo, sku: c[0] ? c[0].sku : null, n: c.length, ausente: !c[0] && aus.size > 0 && (it.buscar || [it.nombre]).map(norm).every(b => aus.has(b)), aviso: it.aviso || '', nota: porMarca ? 'Coincide por la marca (' + marca + '): confirma que lleve ' + it.nombre.toLowerCase() : '' };
         });
     }
 
     function combinar(ev, masVendidos, coinc, etqRef) {
         const por = new Map();
-        const meter = (x, motivo, idea, origen) => { let r = por.get(x.sku); if (!r) por.set(x.sku, r = { sku: x.sku, producto: x.producto, categoria: x.categoria, ideas: [], motivos: [], origen: [], ev: x, nivel: x.nivel, n: 1, aviso: '' });
+        const meter = (x, motivo, idea, origen) => { let r = por.get(x.sku); if (!r) por.set(x.sku, r = { sku: x.sku, producto: x.producto, categoria: x.categoria, ideas: [], motivos: [], origen: [], ev: x, nivel: x.nivel, n: 1, aviso: '', notas: [] });
             if (idea && !r.ideas.includes(idea)) r.ideas.push(idea); if (motivo && !r.motivos.includes(motivo)) r.motivos.push(motivo); if (!r.origen.includes(origen)) r.origen.push(origen); return r; };
         masVendidos.forEach(x => meter(x, 'De lo más vendido en ' + etqRef, '', 'vendido'));
         const sin = [];
-        coinc.forEach(c => { if (c.sku) { const r = meter(ev.get(c.sku), c.motivo, c.idea, 'probar'); r.n = Math.max(r.n, c.n); if (c.aviso) r.aviso = c.aviso; } else sin.push({ sku: '', producto: '', categoria: c.categoria, ideas: [c.idea], motivos: [c.motivo], origen: ['probar'], ev: null, nivel: 'sin', n: 0, aviso: '' }); });
+        coinc.forEach(c => { if (c.sku) { const r = meter(ev.get(c.sku), c.motivo, c.idea, 'probar'); r.n = Math.max(r.n, c.n); if (c.aviso) r.aviso = c.aviso; if (c.nota && !r.notas.includes(c.nota)) r.notas.push(c.nota); } else sin.push({ sku: '', producto: '', categoria: c.categoria, ideas: [c.idea], motivos: [c.motivo], origen: ['probar'], ev: null, nivel: c.ausente ? 'ausente' : 'sin', n: 0, aviso: '', notas: [] }); });
         const filas = [...por.values(), ...sin];
         filas.forEach(r => { r.sel = !r.aviso && (r.nivel === 'validado' || r.nivel === 'bajo' || r.nivel === 'sinmes'); });
         return filas;
     }
 
-    const ETQ = { validado: 'Validado con tus ventas', bajo: 'En catálogo · sin repunte', sinmes: 'En catálogo · sin ventas en el mes', inactivo: 'Sin ventas recientes', sin: 'No está entre tus 1,000 de mayor venta' };
+    const ETQ = { validado: 'Validado con tus ventas', bajo: 'En catálogo · sin repunte', sinmes: 'En catálogo · sin ventas en el mes', inactivo: 'Sin ventas recientes', sin: 'No está entre tus 1,000 de mayor venta', ausente: 'Sin SKU con ventas en 13 meses · por agregar' };
     const idea = r => r.ideas.length ? r.ideas.join(' / ') : '';
     const mesEtq = ym => { const M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']; return M[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); };
     const redondea = v => Math.round(v);
@@ -73,17 +76,18 @@
         const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
         const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
         return [enc.join('\t')].concat(filas.filter(r => r.sel).map(r => { const e = r.ev;
-            return [r.categoria, idea(r), r.sku, r.producto, r.motivos.join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
+            return [r.categoria, idea(r), r.sku, r.producto, r.motivos.concat(r.notas).join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
     }
     /* Texto para la parrilla: por categoría, una línea por producto y, aparte, lo que no está entre los 1,000 de mayor venta. */
     function paraParrilla(filas, titulo) {
         const por = new Map(); filas.filter(r => r.sel).forEach(r => { if (!por.has(r.categoria)) por.set(r.categoria, []); por.get(r.categoria).push(r); });
         let t = titulo; por.forEach((rs, cat) => { t += '\n\n' + String(cat).toUpperCase();
             rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}`; });
-            const sin = rs.filter(r => !r.sku).map(idea); if (sin.length) t += `\n  Por revisar en el catálogo: ${sin.join(', ')}`; });
+            const sin = rs.filter(r => !r.sku && r.nivel !== 'ausente').map(idea), aus = rs.filter(r => r.nivel === 'ausente').map(idea);
+            if (sin.length) t += `\n  Por revisar en el catálogo: ${sin.join(', ')}`; if (aus.length) t += `\n  Por agregar al catálogo (sin ventas en 13 meses): ${aus.join(', ')}`; });
         return t.trim();
     }
-    function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
+    function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
     const API = { evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;

@@ -45,7 +45,7 @@ const A = fl.find(x => x.sku === 'A');
 t('A trae el motivo de lo vendido y el de la idea', A.motivos.length === 2 && A.ideas.join() === 'Redoxon' && A.origen.includes('vendido') && A.origen.includes('probar'), A);
 t('validado queda marcado y el inactivo (C) no', A.sel === true && fl.find(x => x.sku === 'C').nivel === 'inactivo' && fl.find(x => x.sku === 'C').sel === false, fl.map(x => [x.sku, x.nivel, x.sel]));
 t('las ideas sin coincidencia quedan sin marcar y sin SKU', fl.filter(x => x.nivel === 'sin').every(x => !x.sel && x.sku === ''), fl.filter(x => x.nivel === 'sin'));
-t('resumen cuenta cada nivel', (() => { const r = CP.resumen(fl); return r.validado >= 1 && r.sin === 2; })(), CP.resumen(fl));
+t('resumen cuenta cada nivel', (() => { const r = CP.resumen(fl); return r.validado >= 1 && r.sin + r.ausente === 2; })(), CP.resumen(fl));
 // Textos
 const ex = CP.paraExcel(fl, ref).split('\n'), cab = ex[0].split('\t');
 t('Excel: encabezado con evidencia y columna para Regulatorio', cab.length === 12 && cab[2] === 'SKU' && cab[11] === 'Venta libre (Regulatorio)', cab);
@@ -57,6 +57,26 @@ t('parrilla: título, categorías en mayúsculas y SKU por línea', /^ENERO · l
 t('parrilla: lo no encontrado va como «por revisar» solo si está marcado', !/Por revisar/.test(tx));
 const fl2 = fl.map(x => ({ ...x, sel: true })), tx2 = CP.paraParrilla(fl2, 'ENERO');
 t('parrilla: al marcarlo aparece «Por revisar en el catálogo: Vicks»', /Por revisar en el catálogo: Vicks/.test(tx2), tx2);
+// Relación activo → marca: el producto no dice el activo en su nombre y se encuentra por su marca
+const real = CX.ideasDelMes(1, CX.promocionable), coR = CP.coincidencias(real, ev), g = n => coR.find(x => x.idea === n);
+t('Vitamina C se encuentra por la marca Redoxon (el nombre no lo dice) y lo avisa', g('Vitamina C').sku === 'A' && /Coincide por la marca \(redoxon\)/.test(g('Vitamina C').nota), g('Vitamina C'));
+t('Paracetamol: tramadol sigue excluido y sin marca en el catálogo no hay coincidencia', g('Paracetamol').sku === null, g('Paracetamol'));
+t('una marca que coincide por su propio nombre no lleva nota', coR.filter(x => x.tipo === 'marca' && x.sku).every(x => x.nota === ''), coR.filter(x => x.tipo === 'marca' && x.sku));
+const ev2 = CP.evidencia(filas.concat(meses.map(m => ({ sku: 'T', producto: 'TEMPRA PED 100 mg/ml', categoria: 'Analgésicos', mes: m, unidades: 1, venta: 70 }))), ref, ultima), g2 = CP.coincidencias(real, ev2).find(x => x.idea === 'Paracetamol');
+t('Paracetamol → Tempra por la marca, con nota para confirmar el activo', g2.sku === 'T' && /Coincide por la marca \(tempra\)/.test(g2.nota), g2);
+const fl3 = CP.combinar(ev2, [], CP.coincidencias(real, ev2), 'Enero 2026'), T = fl3.find(x => x.sku === 'T');
+t('la nota llega a la fila y al Excel', T.notas.length === 1 && CP.paraExcel(fl3.map(x => ({ ...x, sel: true })), ref).includes('Coincide por la marca (tempra)'), T);
+t('cada activo del mes trae sus marcas en buscar y sus propios nombres aparte', real.filter(x => x.tipo === 'activo').every(x => Array.isArray(x.propios) && x.buscar.length >= x.propios.length) && real.find(x => x.nombre === 'Vitamina C').buscar.includes('redoxon') && !real.find(x => x.nombre === 'Vitamina C').propios.includes('redoxon'));
+// Filtro de categorías y términos sin ventas en el catálogo
+const evF = CP.evidencia(filas.concat(meses.map(m => ({ sku: 'B1', producto: 'BEDOYECTA TRI INYECTABLE', categoria: 'Oncología y Hematología', mes: m, unidades: 1, venta: 300 })), meses.map(m => ({ sku: 'NB1', producto: 'NEUROBION GRAGEAS C/60', categoria: 'Vitaminas , Minerales', mes: m, unidades: 1, venta: 80 }))), ref, ultima);
+const cb = { nombre: 'Complejo B', tipo: 'activo', buscar: ['complejo b', 'neurobion', 'bedoyecta'], propios: ['complejo b'], excluir: [], categoria: 'Vitaminas , Minerales', motivo: 'x' };
+t('con el filtro de promocionables, Bedoyecta (Oncología, prescripción) no se sugiere y Neurobión sí, por la marca', (() => { const c = CP.coincidencias([cb], evF, CX.promocionable, [])[0]; return c.sku === 'NB1' && /por la marca \(neurobion\)/.test(c.nota); })());
+t('sin filtro, Bedoyecta (mayor venta) sí puede salir', CP.coincidencias([cb], evF, null, [])[0].sku === 'B1', CP.coincidencias([cb], evF, null, [])[0]);
+const cv = { nombre: 'Vicks', tipo: 'marca', buscar: ['vicks'], propios: ['vicks'], excluir: [], categoria: 'Respiratorios', motivo: 'x' }, cu = { nombre: 'Ambroxol', tipo: 'activo', buscar: ['ambroxol', 'mucosolvan'], propios: ['ambroxol'], excluir: [], categoria: 'Respiratorios', motivo: 'x' };
+t('término sin ventas en todo el catálogo = ausente; uno que no está en el top pero no es ausente = no', (() => { const c = CP.coincidencias([cv, cu], ev, CX.promocionable, CX.SIN_VENTAS.terminos); return c[0].ausente === true && c[1].ausente === false; })(), CP.coincidencias([cv, cu], ev, CX.promocionable, CX.SIN_VENTAS.terminos));
+t('lo ausente lleva su etiqueta y su línea «Por agregar al catálogo» en el texto', (() => { const f2 = CP.combinar(ev, [], CP.coincidencias([cv], ev, CX.promocionable, CX.SIN_VENTAS.terminos), 'Enero 2026').map(x => ({ ...x, sel: true })); return f2[0].nivel === 'ausente' && /Sin SKU con ventas en 13 meses/.test(CP.ETQ.ausente) && /Por agregar al catálogo \(sin ventas en 13 meses\): Vicks/.test(CP.paraParrilla(f2, 'T')); })());
+t('el catálogo sin ventas trae fecha de consulta y no incluye marcas que sí tienen SKU', CX.SIN_VENTAS.consultada === '2026-12-28' && !CX.SIN_VENTAS.terminos.includes('tylenol') && !CX.SIN_VENTAS.terminos.includes('neurobion') && CX.SIN_VENTAS.terminos.includes('vicks'));
+t('Mejoral ya no es marca del ácido acetilsalicílico (Mejoralito es pediátrico de paracetamol)', !CX.ideasDelMes(1, null).find(x => x.nombre === 'Ácido acetilsalicílico').buscar.includes('mejoral'));
 // Ideas del mes desde el contexto
 const id = CX.ideasDelMes(1, CX.promocionable);
 t('ideas de enero: solo categorías promocionables y sin repetir', id.length > 30 && id.every(x => CX.promocionable(x.categoria)) && new Set(id.map(x => x.categoria + '|' + x.nombre)).size === id.length, id.length);

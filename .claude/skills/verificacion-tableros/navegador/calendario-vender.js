@@ -50,7 +50,7 @@ const { chromium } = require('playwright');
   ok('E1 vendió 60 unidades en enero y 8 veces su mes típico: validado con tus ventas', await pg.evaluate(() => { const tr = [...document.querySelectorAll('#copiar-caja tr')].find(x => /Protector invierno/.test(x.innerText)); return !!tr && /Validado con tus ventas/.test(tr.innerText) && /60 u\./.test(tr.innerText); }));
   ok('la alta especialidad no entra a la lista con el filtro de promocionables', !/X9|Antirretroviral/.test(txc), txc.slice(0, 300));
   ok('la idea Redoxon se encuentra en tus productos (SKU V1) y las ideas sin coincidencia lo dicen', /V1/.test(txc) && /Idea: [^\n]*Redoxon/.test(txc) && /No está entre tus 1,000 de mayor venta/.test(txc), txc.slice(0, 500));
-  ok('el resumen declara cuántos validados, cuántos sin repunte y cuántas ideas sin coincidencia', /validados con tus ventas/.test(txc) && /sin repunte/.test(txc) && /ideas que no aparecen entre tus 1,000 de mayor venta/.test(txc), txc.slice(0, 500));
+  ok('el resumen declara cuántos validados, cuántos sin repunte y cuántas ideas sin coincidencia', /validados con tus ventas/.test(txc) && /sin repunte/.test(txc) && /ideas sin SKU con ventas en 13 meses \(consulta del 28\/12\/26\)/.test(txc) && /que no aparecen entre tus 1,000 de mayor venta/.test(txc), txc.slice(0, 500));
   ok('aclara que con pocas unidades no concluye y que «venta libre» queda para Regulatorio', /no para demostrar/.test(txc) && /Regulatorio/.test(txc));
   await pg.click('[data-a="copiar-excel"]'); await pg.waitForTimeout(150);
   const excel = await pg.evaluate(() => window.__copiado[window.__copiado.length - 1] || '');
