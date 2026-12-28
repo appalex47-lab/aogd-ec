@@ -65,7 +65,7 @@ t('una marca que coincide por su propio nombre no lleva nota', coR.filter(x => x
 const ev2 = CP.evidencia(filas.concat(meses.map(m => ({ sku: 'T', producto: 'TEMPRA PED 100 mg/ml', categoria: 'Analgésicos', mes: m, unidades: 1, venta: 70 }))), ref, ultima), g2 = CP.coincidencias(real, ev2).find(x => x.idea === 'Paracetamol');
 t('Paracetamol → Tempra por la marca, con nota para confirmar el activo', g2.sku === 'T' && /Coincide por la marca \(tempra\)/.test(g2.nota), g2);
 const fl3 = CP.combinar(ev2, [], CP.coincidencias(real, ev2), 'Enero 2026'), T = fl3.find(x => x.sku === 'T');
-t('la nota llega a la fila y al Excel', T.notas.length === 1 && CP.paraExcel(fl3.map(x => ({ ...x, sel: true })), ref).includes('Coincide por la marca (tempra)'), T);
+t('la nota de marca llega a la fila y al Excel (junto con la etiqueta pediátrico)', T.notas.length === 2 && T.notas.some(n => /por la marca/.test(n)) && CP.paraExcel(fl3.map(x => ({ ...x, sel: true })), ref).includes('Coincide por la marca (tempra)'), T);
 t('cada activo del mes trae sus marcas en buscar y sus propios nombres aparte', real.filter(x => x.tipo === 'activo').every(x => Array.isArray(x.propios) && x.buscar.length >= x.propios.length) && real.find(x => x.nombre === 'Vitamina C').buscar.includes('redoxon') && !real.find(x => x.nombre === 'Vitamina C').propios.includes('redoxon'));
 // Filtro de categorías y términos sin ventas en el catálogo
 const evF = CP.evidencia(filas.concat(meses.map(m => ({ sku: 'B1', producto: 'BEDOYECTA TRI INYECTABLE', categoria: 'Oncología y Hematología', mes: m, unidades: 1, venta: 300 })), meses.map(m => ({ sku: 'NB1', producto: 'NEUROBION GRAGEAS C/60', categoria: 'Vitaminas , Minerales', mes: m, unidades: 1, venta: 80 }))), ref, ultima);
@@ -77,6 +77,12 @@ t('término sin ventas en todo el catálogo = ausente; uno que no está en el to
 t('lo ausente lleva su etiqueta y su línea «Por agregar al catálogo» en el texto', (() => { const f2 = CP.combinar(ev, [], CP.coincidencias([cv], ev, CX.promocionable, CX.SIN_VENTAS.terminos), 'Enero 2026').map(x => ({ ...x, sel: true })); return f2[0].nivel === 'ausente' && /Sin SKU con ventas en 13 meses/.test(CP.ETQ.ausente) && /Por agregar al catálogo \(sin ventas en 13 meses\): Vicks/.test(CP.paraParrilla(f2, 'T')); })());
 t('el catálogo sin ventas trae fecha de consulta y no incluye marcas que sí tienen SKU', CX.SIN_VENTAS.consultada === '2026-12-28' && !CX.SIN_VENTAS.terminos.includes('tylenol') && !CX.SIN_VENTAS.terminos.includes('neurobion') && CX.SIN_VENTAS.terminos.includes('vicks'));
 t('Mejoral ya no es marca del ácido acetilsalicílico (Mejoralito es pediátrico de paracetamol)', !CX.ideasDelMes(1, null).find(x => x.nombre === 'Ácido acetilsalicílico').buscar.includes('mejoral'));
+// Etiqueta «Pediátrico»: solo informa, no excluye ni desmarca
+t('detecta pediátricos por el nombre (PED, INF, infantil, PDA) y no confunde otros', ['TEMPRA PED 100 mg/ml', 'MOTRIN INF 2 g/100 ml', 'JARABE INFANTIL', 'BEPANTHEN 5% PDA BOT'].every(CP.esPediatrico) && !['REDOXON 1GR', 'INFLAMAX 50 MG', 'PEDIALYTE SR 60', 'IMPEDANCIA MONITOR'].some(CP.esPediatrico));
+const evP = CP.evidencia(filas.concat(meses.map(m => ({ sku: 'P1', producto: 'TEMPRA PED 100 mg/ml', categoria: 'Analgésicos', mes: m, unidades: 1, venta: 70 }))), ref, ultima);
+const flP = CP.combinar(evP, CP.topPorCategoria(evP, null, 50), [], 'Enero 2026'), P1 = flP.find(x => x.sku === 'P1');
+t('el pediátrico lleva la nota y sigue marcado igual que cualquier otro', P1.notas.includes('Pediátrico (por el nombre del producto)') && P1.sel === true && flP.find(x => x.sku === 'A').notas.length === 0, P1);
+t('la nota viaja al Excel', CP.paraExcel(flP.map(x => ({ ...x, sel: true })), ref).includes('Pediátrico (por el nombre del producto)'));
 // Ideas del mes desde el contexto
 const id = CX.ideasDelMes(1, CX.promocionable);
 t('ideas de enero: solo categorías promocionables y sin repetir', id.length > 30 && id.every(x => CX.promocionable(x.categoria)) && new Set(id.map(x => x.categoria + '|' + x.nombre)).size === id.length, id.length);
