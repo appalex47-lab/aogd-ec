@@ -26,7 +26,7 @@ create or replace function public.calendario_ventas_sku(skus text[], desde date)
 returns jsonb language sql stable security invoker set search_path = public as $$
   select jsonb_build_object('filas', coalesce(jsonb_agg(to_jsonb(x) order by x.fecha, x.canal, x.sku), '[]'::jsonb))
   from (select fecha::text as fecha, canal, sku, unidades::float8 as unidades, venta::float8 as venta
-        from comercial_registros where sku = any((select array(select left(s, 40) from unnest(skus) s limit 500))) and fecha >= desde
+        from comercial_registros where sku = any(array(select left(s, 40) from unnest(skus) s limit 500)) and fecha >= desde
         order by fecha, canal, sku limit 60000) x;
 $$;
 
