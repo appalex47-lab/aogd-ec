@@ -16,17 +16,34 @@ const { chromium } = require('playwright');
     o.resumen = el.querySelectorAll('table').length >= 6 && el.querySelectorAll('a[href^="#seo-sec-"]').length === 6;
     o.pantallaAnio = !/Evolución del año/.test(t) && !/Optimizar ya/.test(t);
     o.cayendo = /paracetamol 500 mg/.test(t) && /Perdió posición/.test(t) && /Cae la demanda/.test(t);
-    o.ctr = /Revisar título y descripción de la página/.test(t) && /Estimado/.test(t);
+    o.ctr = /reescribir título y descripción/.test(t) && /Estimado/.test(t);
     o.techo = /Techo estimado/.test(t) && /Si llega a la posición 3/.test(t);
     o.unaVez = (() => { const nombres = [...el.querySelectorAll('section[id^="seo-sec-"] tbody tr td:first-child')].map(x => x.innerText.trim()); return nombres.length > 0 && new Set(nombres).size === nombres.length; })();
     guardarMarcaSEO('acme'); await esp(250); t = el.innerText;
-    o.nuevas = ['Subir a primera página', 'Defender', 'Demanda emergente', 'Por tema'].every(x => new RegExp(x).test(t)) && /vitamina c efervescente/.test(t) && /Marca/.test(t) && /suplemento de colágeno/.test(t) && /Confirma que la página responde|Crear o reforzar una página/.test(t);
+    o.nuevas = ['Subir a primera página', 'Defender', 'Demanda emergente', 'Por tema'].every(x => new RegExp(x).test(t)) && /vitamina c efervescente/.test(t) && /Marca/.test(t) && /suplemento de colágeno/.test(t) && /Confirmar si hay producto, inventario y página/.test(t);
     o.tema = /vitamina/.test(document.querySelector('#seo-sec-temas').innerText) && /Lectura/.test(document.querySelector('#seo-sec-temas').innerText);
     o.honesto = /Cómo se leen las cifras/.test(t) && /una sola vez/.test(t);
     o.sinRotos = !/NaN|undefined|Infinity/.test(el.innerHTML);
     // acción prellenada
     document.querySelector('#seo-sec-cae button').click(); await esp(150); const modal = document.querySelector('#modal-accion, [id*="modal-acc"]'); o.accion = !!document.body.innerText.match(/SEO · /) || !!modal;
     document.querySelectorAll('[onclick*="cerrar"], .modal-cerrar').forEach(x => { try { x.click(); } catch (e) {} });
+    // ---- mazo de acciones ----
+    o.mazoTexto = /Revisar qué cambió en la página/.test(t) && /No es tarea de SEO/.test(t) && /Se cierra con:/.test(t) && /Revisar en 28 días/.test(t) && /Solo vigilar/.test(t) && /Solo vigilar la posición cada semana/.test(t);
+    o.mazoSinPlaceholders = !/undefined|NaN/.test(document.querySelector('#seo-sec-cae').innerText + document.querySelector('#seo-sec-defender, #seo-sec-def').innerText);
+    document.querySelectorAll('#seo-sec-cae tbody button').forEach(b => { if (/Registrar acción/.test(b.textContent) && !window._b1) window._b1 = b; }); window._b1.click(); await esp(150);
+    const v = id => document.getElementById(id).value; o.prellenada = /^SEO · /.test(v('acc-titulo')) && /Se cierra con:/.test(v('acc-detalle')) && ['SEO', 'Catálogo / Comercial'].includes(v('acc-resp')) && /^\d{4}-\d\d-\d\d$/.test(v('acc-fecha')) && v('acc-metrica') !== '' && !!window.accRefPendiente && /^seoanio:/.test(window.accRefPendiente.ref);
+    const refGuardada = window.accRefPendiente && window.accRefPendiente.ref; guardarAccion({ preventDefault() {} }); await esp(250);
+    o.guardaConRef = S.acciones.some(a => a.ref === refGuardada && a.estatus === 'Pendiente') && /Acción abierta/.test(el.innerText);
+    // descartar
+    window.prompt = () => 'La búsqueda no encaja'; const bd = [...document.querySelectorAll('#seo-sec-ctr tbody button')].find(b => /Descartar/.test(b.textContent)), nomD = bd && bd.closest('tr').querySelector('td').innerText.trim();
+    bd.click(); await esp(250); o.descarta = !!nomD && S.acciones.some(a => a.ref === 'seoanio-desc:' + nomD && a.estatus === 'Completada' && /Descartada/.test(a.resultado)) && !document.querySelector('#seo-sec-ctr').innerText.includes(nomD);
+    // tema
+    const st = document.querySelector('#seo-sec-temas'); o.temaAccion = /Qué hacer/.test(st.innerText) && !!st.querySelector('tbody button') && /Una acción para todo el tema|Sin tarea/.test(st.innerText);
+    // tope de 5 abiertas
+    const abiertasAntes = S.acciones.filter(a => /^seoanio:/.test(a.ref || '') && a.estatus !== 'Completada').length;
+    for (let k = abiertasAntes; k < 5; k++) S.acciones.unshift({ id: 'z' + k, titulo: 'x', estatus: 'Pendiente', ref: 'seoanio:relleno:' + k }); renderSEO(); await esp(200);
+    o.tope = /5 de 5/.test(el.innerText) && /Cierra una de las 5 abiertas primero/.test(el.innerText) && ![...document.querySelectorAll('#seo-sec-top3 tbody button')].some(b => /Registrar (acción|vigilancia)/.test(b.textContent));
+    S.acciones = S.acciones.filter(a => !/^seoanio:relleno/.test(a.ref || '')); renderSEO(); await esp(150);
     // datos reales simulados
     S.demo = false; S.seoVista = 'ahora'; S.seoEvo = null; S.seoAnio = null; TURSO.disponible = () => true; window.turOk = () => true; S.seo = { estado: 'ok', datos: seoDemo() };
     const fila = (mes, c, i, pos, x = {}) => Object.assign({ mes, clics: c, impr: i, posimp: pos * i, clics_marca: 0, impr_marca: 0, posimp_marca: 0, consultas: 20, dias: 1, ult: mes + '-01', i_t1: 0, c_t1: 0, q_t1: 0, i_t2: i, c_t2: c, q_t2: 0, i_t3: 0, c_t3: 0, q_t3: 0, i_t4: 0, c_t4: 0, q_t4: 0 }, x);
