@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
     o.orden = L.map(x => 'amb'.indexOf(x.pri)).every((v, i, A) => !i || A[i - 1] <= v);
     // pantalla
     S.vista = 'negados'; S._negLista = null; renderTodo(); const t = document.getElementById('panel-negados').innerText;
-    o.grupos = /Pedir a Abasto · ya está pasando · 2 productos/.test(t) && /Avisar a Abasto · se está formando, repartido o con surtido mínimo · 3 productos/.test(t) && /Avisar a Abasto y Planeación, sin pedir refuerzo/i.test(t) && /Avisar a Abasto y Planeación: 3 productos/.test(t) && /2 con surtido mínimo/.test(t) && /tener al menos 9 en Centro/.test(t) && /sin reforzar inventario/.test(t);
+    o.grupos = /Pedir a Abasto · ya está pasando · 2 productos/.test(t) && /Avisar a Abasto · se está formando, repartido o con surtido mínimo · 3 productos/.test(t) && /Avisar a Abasto y Planeación: 3 productos/.test(t) && /Surtido mínimo · 2/.test(t) && /tener al menos 9 en Centro/i.test(t) && /Se está formando · 1/.test(t) && /no reforzar inventario/.test(t);
     o.pedidoSoloAlta = (() => { let csv = ''; const o0 = window.bajarCSV; window.bajarCSV = (n, f) => { csv = JSON.stringify(f); }; try { pedidoSucursalCSV(); } catch (e) { } window.bajarCSV = o0; return /ALTA1/.test(csv) && /LIMITE/.test(csv) && !/MEDIA1/.test(csv) && !/BAJA1/.test(csv); })();
     // Mínimo visible en la pantalla de negados: con un mínimo alto avisa por qué no hay prioridad alta y deja probar otros mínimos
     semAb().pzMin = 50; S.vista = 'negados'; S.negVista = 'producto'; renderTodo(); const tn = document.getElementById('panel-negados').innerText;

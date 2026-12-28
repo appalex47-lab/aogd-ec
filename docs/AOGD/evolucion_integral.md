@@ -523,3 +523,14 @@ Modificados: `index.html`, las cuatro herramientas (solo su publicación al resu
 - **Limitaciones:** los casos se repiten entre semanas; más clientes suele ir con más piezas y no se separó ese efecto; los conteos son aproximados (homónimos cuentan como uno, errores de captura como otro); «acierto» es persistencia del negado, no resultado del pedido.
 - **Datos:** sin tablas, endpoints ni fuentes nuevas; usa los conteos que el Worker ya devuelve. Solo conteos, nunca nombres ni códigos.
 - **Archivos:** `herramientas/Demanda.html`, `.claude/skills/verificacion-tableros/navegador/demanda-clientes.js`, `docs/AOGD/evolucion_integral.md`.
+
+## 12. Demanda · Negados: «Qué hacer esta semana» con lista completa y seguimiento de lo solicitado (27/12/2026)
+
+- **Qué cambia:** las tres tarjetas resumen pasan a tres secciones con la lista completa. **1 · Pedir:** una fila por producto con razón, sucursales y piezas (`SUCURSAL: N pzs`), piezas a cubrir, dinero negado por semana, dinero por cubrir, clientes distintos y estado. **2 · Avisar:** separado por lo que se pide (en cola, surtido mínimo, repartido, formándose), con el dinero negado de cada grupo y los 6 primeros visibles. **3 · Dar seguimiento:** embudo (por solicitar, solicitados, vencidos, cubiertos), fecha de solicitud, días esperando, fecha prometida por Abasto (capturada por la persona) y estado en plazo, vencido o sin fecha.
+- **Dinero:** «negado» es lo que se dejó de vender (real, o estimado con «~»); «por cubrir» es la parte negada en sucursales con constancia y es un **techo estimado de lo recuperable**, no una promesa: no todo cliente compra después.
+- **Solicitado a Abasto:** el chip pasa a «Solicitado a Abasto · dd/mm» al marcarlo; cada fila tiene «Marcar solicitado» y «Cambiar estado…». El botón del bloque marca de una vez los «Pendiente» de Pedir, sin tocar los solicitados o cubiertos y dejando pendientes los de «Confirmar antes» (menos de 10 clientes); se puede deshacer mientras no se recargue la página.
+- **Acciones:** «+ Acción» en cada fila abre la ventana de Acciones ya llena (`ref` `neg:<sku>`; si hay una abierta, abre esa y no duplica). «Una acción para Abasto con la lista» crea una sola (`ref` `neg-lote:<corte>`).
+- **Datos cargados (solo Negados):** la tarjeta pasa a un chip con el rango y el aviso «faltan días»; abre un popup con las mismas funciones (rango, filas, meses, agregar y borrar).
+- **Datos:** la fecha prometida se guarda como campo `p` en `config.pedidosAbasto`, el mismo registro que ya guardaba el estado. Sin tablas, endpoints ni fuentes nuevas; no cambia Turso, Supabase ni el Worker.
+- **Límites:** el estatus y la fecha dependen de que la persona los capture; no se infieren. «Recuperable» es un techo. Con los negados reales al 20/12 salen 16 en Pedir y 123 en Avisar.
+- **Archivos:** `herramientas/Demanda.html`, `.claude/skills/verificacion-tableros/navegador/demanda-semana-negados.js`, `docs/AOGD/evolucion_integral.md`.
