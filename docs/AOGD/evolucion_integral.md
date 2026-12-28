@@ -472,7 +472,10 @@ La pestaña SEO tiene ahora un conmutador «Ahora · últimas semanas» / «Todo
 - **Escalar a posición 1–3:** posiciones 4 a 10, desde 20 mil impresiones y 200 clics de techo; el techo supone llegar a la posición 3 y no es una promesa. Marca «poco clic» cuando el CTR es menor a 0.05 %.
 - **Reglas.** Cada consulta aparece una sola vez, en la primera sección que cumple (cayendo, CTR bajo, escalar). La curva de CTR esperado sale de las consultas sin marca (palabras de marca de la pestaña), por posición entera, hereda la anterior con pocas impresiones (mínimo 20 mil) y nunca sube al alejarse de la posición 1. Las consultas de marca no entran a estas secciones. El último mes incompleto se deja fuera. Cada fila tiene «Registrar acción» prellenada.
 - **Con los mismos datos y sin tablas nuevas.** Ruta nueva de solo lectura en el Worker: `/calc/seo-anual` (año por consulta con ventanas recientes y previas; devuelve las 6,000 consultas con más impresiones y los totales de todas). Si la lista no cubre todo, el texto dice qué porcentaje de los clics cubre.
-- **Pendiente (siguientes entregas):** Defender, Demanda emergente del año, Por tema y Estacionales (necesita 2 años).
+- **Entrega 2:** se suman **Subir a primera página** (posiciones 11–20 con 10 mil impresiones o más; el techo supone llegar a la posición 10), **Defender** (posición menor a 3.5 y 2 mil clics o más en el año; es la única sección que incluye las consultas de marca, con su etiqueta; señala los clics por recuperar si el CTR está debajo de la curva), **Demanda emergente** (5 mil o más impresiones en los últimos 2 meses y no más de una cuarta parte de ese ritmo antes; sin tendencia, solo para revisarla pronto) y **Por tema**.
+- **Por tema:** agrupa las consultas sin marca por su palabra clave principal (la más repetida de la lista; plurales juntos; se ignoran palabras genéricas como «precio» o «farmacia»). Pide 5 consultas y 1,000 clics al año. Muestra clics por mes antes → ahora, cambio, posición y si cae la demanda (posición estable) o perdió posición. Cruza las demás secciones y **no suma** con ellas.
+- **Orden de asignación** (una consulta cuenta una vez): cayendo, demanda emergente, CTR bajo, escalar, primera página, defender.
+- **Pendiente:** Estacionales (necesita 2 años: se activa al cargar 2025).
 
 ## 5. Indicadores y fórmulas revisadas
 
