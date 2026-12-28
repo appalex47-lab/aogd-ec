@@ -54,9 +54,12 @@
         });
     }
 
+    // Solo una etiqueta informativa (no excluye ni desmarca): se detecta por el texto del nombre, así que un pediátrico con otro nombre no se marca.
+    const PEDIATRICO = /\b(ped|pediatric[oa]s?|inf|infantil(es)?|pda|baby|bebe)\b/;
+    const esPediatrico = producto => PEDIATRICO.test(norm(producto));
     function combinar(ev, masVendidos, coinc, etqRef) {
         const por = new Map();
-        const meter = (x, motivo, idea, origen) => { let r = por.get(x.sku); if (!r) por.set(x.sku, r = { sku: x.sku, producto: x.producto, categoria: x.categoria, ideas: [], motivos: [], origen: [], ev: x, nivel: x.nivel, n: 1, aviso: '', notas: [] });
+        const meter = (x, motivo, idea, origen) => { let r = por.get(x.sku); if (!r) por.set(x.sku, r = { sku: x.sku, producto: x.producto, categoria: x.categoria, ideas: [], motivos: [], origen: [], ev: x, nivel: x.nivel, n: 1, aviso: '', notas: esPediatrico(x.producto) ? ['Pediátrico (por el nombre del producto)'] : [] });
             if (idea && !r.ideas.includes(idea)) r.ideas.push(idea); if (motivo && !r.motivos.includes(motivo)) r.motivos.push(motivo); if (!r.origen.includes(origen)) r.origen.push(origen); return r; };
         masVendidos.forEach(x => meter(x, 'De lo más vendido en ' + etqRef, '', 'vendido'));
         const sin = [];
@@ -89,6 +92,6 @@
     }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
+    const API = { esPediatrico, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);
