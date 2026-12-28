@@ -79,6 +79,8 @@ const { chromium } = require('playwright');
     // error con reintento, sin ciclo
     S.seoAnio = null; falla = true; renderSEO(); await esp(300); t = el.innerText;
     o.error = /No se pudo leer el año por consulta/.test(t) && /Reintentar/.test(t); const n0 = llamadas.length; renderSEO(); await esp(200); o.sinCiclo = llamadas.length === n0;
+    o.sinAvisoDeBloqueo = !/Turso bloqueó/.test(el.innerText);
+    TURSO.bloqueado = () => 'Turso bloqueó'; renderSEO(); await esp(100); o.avisoBloqueo = /Turso bloqueó las lecturas/.test(el.innerText) && /límite mensual/.test(el.innerText) && /Reintentar/.test(el.innerText); TURSO.bloqueado = () => null;
     falla = false; cargarSEOAnual(true); await esp(300); o.reintenta = /Cayendo/.test(el.innerText) && !/No se pudo leer el año/.test(el.innerText);
     // sin mes completo
     S.seoEvo = { estado: 'ok', key: seoCfg().marca.join('|'), datos: { desde: '2026-12-01', hasta: '2026-12-01', marca: [], meses: [fila('2026-12', 1, 10, 5)] } }; S.seoAnio = null; renderSEO(); await esp(150); o.sinMes = /Aún no hay un mes completo/.test(el.innerText);

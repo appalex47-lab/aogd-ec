@@ -67,3 +67,12 @@ El arnés copia `worker/src/index.js` a un `.mjs` temporal porque el repo no dec
 - No ampliar el esquema de una tabla existente de Demanda sin un documento de diseño previo.
 
 Otro ejemplo, con carga por lotes (`PUT /ofertas` de hasta 500 filas, todo o nada): `node --no-warnings .claude/skills/worker-turso-endpoints/ejemplo-ofertas.mjs`. Para cálculos de lectura (`/calc/temporada`, `/calc/ventas-sku`) junto con un CRUD (`/plan`): `ejemplo-calendario.mjs`.
+
+## Cuida las filas leídas (plan gratuito de Turso)
+
+Turso cobra por filas **leídas**, no devueltas, y al llegar al límite mensual del plan gratuito bloquea todas las lecturas (el Worker responde 503 con aviso). Antes de agregar una consulta:
+
+- Evita `count(*)` y `count(DISTINCT …)` sobre tablas grandes (`demanda_seo` tiene ≈ 646 mil filas) cuando el dato no se usa; `min(fecha)` y `max(fecha)` sí salen del índice.
+- Una consulta con varias partes (consultas, totales, página principal) debe leer la tabla **una sola vez**: usa un `WITH` que se reutilice y verifica con `EXPLAIN QUERY PLAN` que `demanda_seo` aparece una vez.
+- Todo cálculo caro pasa por `conCache`; el resultado se guarda hasta que cambian los datos de origen.
+

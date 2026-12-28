@@ -21,7 +21,7 @@ ok('previa y año anterior', sol.clics_prev === 10 && sol.impr_prev === 1500 && 
 ok('posición ponderada por impresiones', Math.abs(sol.posimp_act / sol.impr_act - (6 * 2000 + 12 * 100) / 2100) < 1e-9, sol);
 ok('no trae consultas fuera de las tres ventanas', !j.filas.some(r => r.consulta === 'muy viejo'), j.filas.map(r => r.consulta));
 ok('totales de todas las filas', j.total.impr_act === 2609 && j.total.clics_act === 62 && j.total.impr_prev === 1500 && j.total.semanas_act === 2, j.total);
-ok('cobertura', j.cobertura.desde === '2025-12-08' && j.cobertura.hasta === '2026-12-07' && j.cobertura.filas === 8, j.cobertura);
+ok('cobertura', j.cobertura.desde === '2025-12-08' && j.cobertura.hasta === '2026-12-07', j.cobertura);
 [, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28, top: 1 }); ok('top limita las filas pero no los totales', j.filas.length === 1 && j.total.impr_act === 2609, j);
 await llamar('POST', '/lote/seo', { t0, registros: [f('2026-12-07', 'protector solar', '/p/solar', 90, 1000, 6)] });
 [, j] = await llamar('POST', '/calc/seo-oportunidades', { corte, dias: 28 }); ok('recargar la misma semana reemplaza y no duplica (también la caché)', j.filas.find(r => r.consulta === 'protector solar').clics_act === 111, j.filas[0]);
@@ -95,4 +95,16 @@ ok('página principal: sin página queda nula', pf('sin pagina').pagina === null
 ok('la página no cambia las cifras de la consulta', pf('dos paginas').c === 15 && pf('dos paginas').i === 500, pf('dos paginas'));
 ok('las consultas fuera de la ventana no aparecen', !pf('fuera de ventana'), j.filas.map(r => r.consulta));
 [, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11', top: 1 }); ok('con top solo trae la página de las consultas de la lista', j.filas.length === 1 && j.filas[0].consulta === 'dos paginas' && j.filas[0].pagina === '/b', j.filas);
+// Turso bloquea las lecturas cuando el plan llega a su límite: aviso claro (503), no un error genérico
+const fetchOrig = globalThis.fetch, MSG = 'Operation was blocked: SQL read operations are forbidden (reads are blocked, do you need to upgrade your plan?)';
+globalThis.fetch = async () => new Response(JSON.stringify({ error: MSG }), { status: 403 });
+[s, j] = await llamar('POST', '/calc/seo-anual', { meses: 6 }); ok('bloqueo por HTTP: 503 con aviso del límite del plan', s === 503 && /límite mensual/.test(j.error) && /subir de plan/.test(j.error), [s, j]);
+globalThis.fetch = async () => new Response(JSON.stringify({ results: [{ type: 'error', error: { message: MSG } }] }), { status: 200 });
+[s, j] = await llamar('POST', '/calc/seo-serie', { meses: 6 }); ok('bloqueo dentro del resultado: 503 con el mismo aviso', s === 503 && /límite mensual/.test(j.error), [s, j]);
+globalThis.fetch = async () => new Response('boom', { status: 500 });
+[s, j] = await llamar('POST', '/calc/seo-anual', { meses: 6 }); ok('otro fallo de la base sigue siendo 502', s === 502 && !/límite mensual/.test(j.error), [s, j]);
+globalThis.fetch = fetchOrig;
+[s] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' }); ok('después del bloqueo todo vuelve a funcionar', s === 200, s);
+// Menos lecturas: totales de la consulta única de «todo el año» y cobertura sin contar todas las filas
+[, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' }); ok('la cobertura de SEO no cuenta filas (evita recorrer la tabla)', j.cobertura && j.cobertura.hasta && j.cobertura.filas === undefined, j.cobertura);
 listo();
