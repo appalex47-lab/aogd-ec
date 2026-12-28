@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     o.vistaActualIntacta = /Evolución del año/.test(t) && /Optimizar ya/.test(t);
     el.querySelectorAll('button[aria-pressed]')[1].click(); await esp(250); t = el.innerText;
     o.secciones = ['Cayendo', 'CTR bajo para su posición', 'Escalar a posición 1–3'].every(x => new RegExp(x).test(t)) && /Dónde está el dinero/.test(t);
-    o.resumen = el.querySelectorAll('table').length >= 6 && el.querySelectorAll('a[href^="#seo-sec-"]').length === 6;
+    o.resumen = el.querySelectorAll('table').length >= 7 && el.querySelectorAll('a[href^="#seo-sec-"]').length === 7 && /Primero Abasto/.test(t);
     o.pantallaAnio = !/Evolución del año/.test(t) && !/Optimizar ya/.test(t);
     o.cayendo = /paracetamol 500 mg/.test(t) && /Perdió posición/.test(t) && /Cae la demanda/.test(t);
     o.ctr = /reescribir título y descripción/.test(t) && /Estimado/.test(t);
@@ -27,6 +27,21 @@ const { chromium } = require('playwright');
     // acción prellenada
     document.querySelector('#seo-sec-cae button').click(); await esp(150); const modal = document.querySelector('#modal-accion, [id*="modal-acc"]'); o.accion = !!document.body.innerText.match(/SEO · /) || !!modal;
     document.querySelectorAll('[onclick*="cerrar"], .modal-cerrar').forEach(x => { try { x.click(); } catch (e) {} });
+    // ---- cruce con negados: primero Abasto ----
+    const seoExtrasOrig = window.seoExtras; window.seoExtras = () => ({ productos: [{ sku: 'PA', n: 'Pañales etapa 3', pri: 'a' }, { sku: 'JA', n: 'Jarabe para la tos niños', pri: 'm' }, { sku: 'SU', n: 'Suero oral sabor fresa' }], busquedas: null });
+    renderSEO(); await esp(250); const sa = document.querySelector('#seo-sec-aba').innerText, st3 = document.querySelector('#seo-sec-top3').innerText;
+    o.abasto = /pañales etapa 3/.test(sa) && /se niega: pedir abasto/.test(sa) && /Una sola acción por producto/.test(sa) && /Primero Abasto: su producto se niega/.test(sa) && !/pañales etapa 3/.test(st3);
+    o.abastoParcial = /jarabe para la tos niños/.test(st3) && /avisar a Abasto/.test(st3) && /Sus productos no se niegan: se puede empujar/.test(st3);
+    const bA = [...document.querySelectorAll('#seo-sec-aba tbody button')].find(b => /Registrar acción/.test(b.textContent)); bA.click(); await esp(150);
+    const ev = id => document.getElementById(id).value; o.abastoAccion = /Primero Abasto/.test(ev('acc-detalle')) && ev('acc-resp') === 'Abasto' && window.accRefPendiente && window.accRefPendiente.ref === 'seoanio:aba:Pañales etapa 3' ? true : [ev('acc-titulo'), ev('acc-resp'), window.accRefPendiente && window.accRefPendiente.ref]; cerrarAccion();
+    window.seoExtras = () => ({ productos: [], busquedas: null }); renderSEO(); await esp(200); o.sinProductos = !document.querySelector('#seo-sec-aba') && el.querySelectorAll('a[href^="#seo-sec-"]').length === 6;
+    window.seoExtras = seoExtrasOrig; renderSEO(); await esp(150);
+    // ---- por página ----
+    const sp = document.querySelector('#seo-sec-paginas').innerText;
+    o.paginaSeccion = /Por página/.test(sp) && /\/salud\//.test(sp) && /Revisar esta página una sola vez/.test(sp) && /Cayendo 1/.test(sp);
+    o.paginaEnFila = /Va con la página «\/salud\/»/.test(document.querySelector('#seo-sec-cae').innerText + document.querySelector('#seo-sec-ctr').innerText);
+    const bp = [...document.querySelectorAll('#seo-sec-paginas tbody button')].find(b => /Registrar acción/.test(b.textContent)); bp.click(); await esp(150);
+    o.paginaAccion = /^SEO · página \/(salud|bebe)\//.test(document.getElementById('acc-titulo').value) && window.accRefPendiente && /^seoanio:pag:https:\/\/www\.ejemplo\.com\/(salud|bebe)\/$/.test(window.accRefPendiente.ref) && document.getElementById('acc-resp').value === 'SEO'; cerrarAccion();
     // ---- mazo de acciones ----
     o.mazoTexto = /Revisar qué cambió en la página/.test(t) && /No es tarea de SEO/.test(t) && /Se cierra con:/.test(t) && /Revisar en 28 días/.test(t) && /Solo vigilar/.test(t) && /Solo vigilar la posición cada semana/.test(t);
     o.mazoSinPlaceholders = !/undefined|NaN/.test(document.querySelector('#seo-sec-cae').innerText + document.querySelector('#seo-sec-defender, #seo-sec-def').innerText);
@@ -34,9 +49,10 @@ const { chromium } = require('playwright');
     const v = id => document.getElementById(id).value; o.prellenada = /^SEO · /.test(v('acc-titulo')) && /Se cierra con:/.test(v('acc-detalle')) && ['SEO', 'Catálogo / Comercial'].includes(v('acc-resp')) && /^\d{4}-\d\d-\d\d$/.test(v('acc-fecha')) && v('acc-metrica') !== '' && !!window.accRefPendiente && /^seoanio:/.test(window.accRefPendiente.ref);
     const refGuardada = window.accRefPendiente && window.accRefPendiente.ref; guardarAccion({ preventDefault() {} }); await esp(250);
     o.guardaConRef = S.acciones.some(a => a.ref === refGuardada && a.estatus === 'Pendiente') && /Acción abierta/.test(el.innerText);
+    o.paginaCompartida = /^seoanio:pag:/.test(refGuardada) && /Acción abierta/.test(document.querySelector('#seo-sec-ctr').innerText) && /Acción abierta/.test(document.querySelector('#seo-sec-paginas').innerText) && S.acciones.filter(x => /^seoanio:pag:/.test(x.ref || '')).length === 1;
     // descartar
-    window.prompt = () => 'La búsqueda no encaja'; const bd = [...document.querySelectorAll('#seo-sec-ctr tbody button')].find(b => /Descartar/.test(b.textContent)), nomD = bd && bd.closest('tr').querySelector('td').innerText.trim();
-    bd.click(); await esp(250); o.descarta = !!nomD && S.acciones.some(a => a.ref === 'seoanio-desc:' + nomD && a.estatus === 'Completada' && /Descartada/.test(a.resultado)) && !document.querySelector('#seo-sec-ctr').innerText.includes(nomD);
+    window.prompt = () => 'La búsqueda no encaja'; const bd = [...document.querySelectorAll('#seo-sec-top3 tbody button')].find(b => /Descartar/.test(b.textContent)), nomD = bd && bd.closest('tr').querySelector('td').innerText.trim();
+    bd.click(); await esp(250); o.descarta = !!nomD && S.acciones.some(a => a.ref === 'seoanio-desc:' + nomD && a.estatus === 'Completada' && /Descartada/.test(a.resultado)) && !document.querySelector('#seo-sec-top3').innerText.includes(nomD);
     // tema
     const st = document.querySelector('#seo-sec-temas'); o.temaAccion = /Qué hacer/.test(st.innerText) && !!st.querySelector('tbody button') && /Una acción para todo el tema|Sin tarea/.test(st.innerText);
     // tope de 5 abiertas

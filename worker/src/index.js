@@ -346,19 +346,25 @@ const CALC = {
     async 'seo-anual'(env, b) {
         const meses = entero(b.meses ?? 12, 3, 24, 'meses'), rec = entero(b.recientes ?? 2, 1, 6, 'recientes'), prev = entero(b.previos ?? 3, 1, 6, 'previos'), top = entero(b.top ?? 6000, 1, 8000, 'top');
         const mesP = (v, n) => { if (v === undefined || v === null || v === '') return null; if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(v))) throw new Err(400, 'Parámetro inválido: ' + n); return String(v); };
-        return conCache(env, 'seo', 'anual', { meses, rec, prev, top, fin: b.mes_fin ?? null }, async () => {
+        return conCache(env, 'seo', 'anual', { meses, rec, prev, top, fin: b.mes_fin ?? null, v: 2 }, async () => {
             const [cob] = await sql(env, false, [{ sql: 'SELECT min(fecha) AS desde, max(fecha) AS hasta, count(*) AS filas FROM demanda_seo' }]);
             const fin = mesP(b.mes_fin, 'mes_fin') || (cob.filas[0].hasta ? cob.filas[0].hasta.slice(0, 7) : null); if (!fin) return { mes_fin: null, filas: [], total: null, cobertura: cob.filas[0] };
             const mm = (k) => { const d = new Date(Date.UTC(+fin.slice(0, 4), +fin.slice(5, 7) - 1 - k, 1)); return d.toISOString().slice(0, 7); };
             const ini = mm(meses - 1), recIni = mm(rec - 1), prevIni = mm(rec + prev - 1);
             const en = (c, a, z) => `COALESCE(SUM(CASE WHEN substr(fecha, 1, 7) >= '${a}' AND substr(fecha, 1, 7) <= '${z}' THEN ${c} ELSE 0 END), 0)`;
             const prevFin = mm(rec);   // el mes justo antes de las recientes
-            const [filas, tot] = await sql(env, false, [
+            const [filas, tot, pag] = await sql(env, false, [
                 { sql: `SELECT consulta, SUM(clics) AS c, SUM(impresiones) AS i, SUM(pos_imp) AS p, ${en('clics', recIni, fin)} AS c_r, ${en('impresiones', recIni, fin)} AS i_r, ${en('pos_imp', recIni, fin)} AS p_r,
                         ${en('clics', prevIni, prevFin)} AS c_p, ${en('impresiones', prevIni, prevFin)} AS i_p, ${en('pos_imp', prevIni, prevFin)} AS p_p, COUNT(DISTINCT substr(fecha, 1, 7)) AS meses
                         FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}' GROUP BY consulta ORDER BY i DESC, consulta LIMIT ${top}` },
                 { sql: `SELECT COUNT(DISTINCT consulta) AS consultas, COALESCE(SUM(clics), 0) AS clics, COALESCE(SUM(impresiones), 0) AS impr, COALESCE(SUM(pos_imp), 0) AS posimp, COUNT(DISTINCT substr(fecha, 1, 7)) AS meses
-                        FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}'` }]);
+                        FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}'` },
+                // Página principal de cada consulta de la lista: la que más impresiones recibe en la ventana (empate: orden alfabético).
+                { sql: `WITH w AS (SELECT consulta, pagina, SUM(impresiones) AS i FROM demanda_seo WHERE substr(fecha, 1, 7) >= '${ini}' AND substr(fecha, 1, 7) <= '${fin}' GROUP BY consulta, pagina),
+                        q AS (SELECT consulta, SUM(i) AS ti FROM w GROUP BY consulta ORDER BY ti DESC, consulta LIMIT ${top}),
+                        r AS (SELECT w.consulta AS consulta, w.pagina AS pagina, w.i AS i, q.ti AS ti, ROW_NUMBER() OVER (PARTITION BY w.consulta ORDER BY w.i DESC, w.pagina) AS rn FROM w JOIN q ON q.consulta = w.consulta)
+                        SELECT consulta, pagina, i, ti FROM r WHERE rn = 1` }]);
+            const porC = new Map(pag.filas.map(x => [x.consulta, x])); filas.filas.forEach(f => { const x = porC.get(f.consulta); f.pagina = x && x.pagina ? x.pagina : null; f.pag_pct = x && x.pagina && x.ti > 0 ? x.i / x.ti : null; });
             return { mes_fin: fin, ini, rec_ini: recIni, prev_ini: prevIni, prev_fin: prevFin, recientes: rec, previos: prev, filas: filas.filas, total: tot.filas[0], cobertura: cob.filas[0] };
         });
     },
