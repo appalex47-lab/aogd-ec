@@ -75,4 +75,4 @@ Turso cobra por filas **leídas**, no devueltas, y al llegar al límite mensual 
 - Evita `count(*)` y `count(DISTINCT …)` sobre tablas grandes (`demanda_seo` tiene ≈ 646 mil filas) cuando el dato no se usa; `min(fecha)` y `max(fecha)` sí salen del índice.
 - Una consulta con varias partes (consultas, totales, página principal) debe leer la tabla **una sola vez**: usa un `WITH` que se reutilice y verifica con `EXPLAIN QUERY PLAN` que `demanda_seo` aparece una vez.
 - Todo cálculo caro pasa por `conCache`; el resultado se guarda hasta que cambian los datos de origen.
-
+- `GET /uso` devuelve las filas leídas por ruta de cálculo y día (llamadas, total y máximo de una llamada); úsalo para ver qué ruta consume el plan antes de optimizar.

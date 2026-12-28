@@ -22,7 +22,9 @@
         const c = S.cal; if (S.demo || !CC || c.estado !== 'idle' || !NUBE.activo || !NUBE.client || !S.datos.listo) return;
         c.estado = 'cargando'; render();
         try {
-            const t = await apiR('POST', '/calc/temporada', { top_skus: 400 }); if (!t.primera || !t.categorias) throw new Error('sin histórico');
+            let t = null; try { const r = await NUBE.client.rpc('calendario_temporada', { top_skus: 400 }); if (!r.error && r.data && r.data.categorias && r.data.skus) t = r.data; } catch (e) { console.warn(e); }
+            if (!t) t = await apiR('POST', '/calc/temporada', { top_skus: 400 });   // respaldo: el Worker, como antes
+            if (!t.primera || !t.categorias) throw new Error('sin histórico');
             let plan = []; try { plan = ((await apiR('GET', '/plan')).plan || []).filter(p => p.estado !== 'Cancelado'); } catch (e) { console.error(e); }
             const catSku = {}; (t.skus || []).forEach(r => { catSku[r.sku] = r.categoria; });
             c.alertas = CC.alertas(CC.indices(t.categorias, { primera: t.primera, ultima: t.ultima }), plan, hoyISO(), catSku); c.nPlan = plan.length; c.estado = 'ok';

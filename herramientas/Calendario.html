@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612281721"></script>
-    <script src="calendario-calculo.js?v=202612281721"></script>
+    <script src="ofertas-calculo.js?v=202612281903"></script>
+    <script src="calendario-calculo.js?v=202612281903"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -344,11 +344,16 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
         const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } return d;
     }
+    // Las ventas históricas se leen de Supabase (donde ya vive Comercial); si la función aún no existe o falla, se usa el Worker como antes
+    async function leerNube(rpc, args, ruta, cuerpo, valido) {
+        try { const { data, error } = await NUBE.client.rpc(rpc, args); if (!error && valido(data)) return data; if (error) console.warn(rpc, error.message); } catch (e) { console.warn(rpc, e); }
+        return apiW('POST', ruta, cuerpo);
+    }
     async function cargarDatos() {
         if (S.demo) return;
         if (!NUBE.activo) { S.errDatos = 'Sin conexión a la nube: no se puede leer el histórico de ventas. Puedes ver el tablero con datos de ejemplo.'; render(); return; }
         S.cargando = true; S.errDatos = ''; render();
-        try { S.temp = await apiW('POST', '/calc/temporada', { top_skus: 400 }); }
+        try { S.temp = await leerNube('calendario_temporada', { top_skus: 400 }, '/calc/temporada', { top_skus: 400 }, d => d && d.categorias && d.skus); }
         catch (e) { console.error(e); S.temp = null; S.errDatos = 'No se pudo leer el histórico de ventas (' + (e.message || 'error') + ').'; }
         try { S.ofertas = (await apiW('GET', '/ofertas')).ofertas || []; } catch (e) { console.error(e); S.ofertas = []; }
         try { S.promos = ((await apiW('GET', '/promociones')).promos || []).map(p => ({ nombre: p.nombre, tipo: p.tipo, desde: p.desde, hasta: p.hasta })); } catch (e) { console.error(e); S.promos = []; }
@@ -359,7 +364,7 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         const items = medidas().filter(x => x.it.nivel === 'Producto' && x.it.sku && x.it.desde <= hoyISO()); if (!items.length || S.demo) return;
         const skus = [...new Set(items.map(x => x.it.sku))].slice(0, 500), desde = OC.suma(items.map(x => x.it.desde).sort()[0], -200), llave = skus.join(',') + '|' + desde;
         if (llave === S.ventasLlave || !NUBE.activo) return; S.ventasLlave = llave; S.errVentas = '';
-        try { S.ventas = (await apiW('POST', '/calc/ventas-sku', { skus, desde })).filas || []; } catch (e) { console.error(e); S.errVentas = e.message || 'error'; }
+        try { S.ventas = (await leerNube('calendario_ventas_sku', { skus, desde }, '/calc/ventas-sku', { skus, desde }, d => d && Array.isArray(d.filas))).filas || []; } catch (e) { console.error(e); S.errVentas = e.message || 'error'; }
         if (S.vista === 'exclusivas') render();
     }
     const cuerpoPlan = p => ({ id: p.id, nivel: p.nivel, categoria: p.categoria || '', sku: p.sku || '', producto: p.producto || '', accion: p.accion, mecanica: p.mecanica || '', descuento: p.descuento ?? null, canal: p.canal, desde: p.desde, hasta: p.hasta || '', objetivo: p.objetivo || '', responsable: p.responsable || '', estado: p.estado, notas: p.notas || '', origen: p.origen });
