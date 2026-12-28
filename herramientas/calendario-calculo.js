@@ -62,9 +62,29 @@
             const porMes = Array.from({ length: 12 }, () => []); [...completos].forEach(ym => { const a = ym.slice(0, 4), u = x.u[ym] || 0; if (prAnio[a] > 0) porMes[+ym.slice(5, 7) - 1].push(u / prAnio[a]); });
             const idxs = porMes.map(o => o.length ? prom(o) : null); let mejor = -1; idxs.forEach((v, i) => { if (v !== null && (mejor < 0 || v > idxs[mejor])) mejor = i; });
             if (mejor < 0) return; const obs = porMes[mejor], n = obs.length, consistente = obs.every(v => v >= 1.3);
-            out.push({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: total, venta: x.v, mesPico: mejor + 1, idx: idxs[mejor], n, confianza: n >= 2 ? (consistente ? 'media' : 'baja') : 'una', temporada: n >= 2 && consistente && idxs[mejor] >= 1.5 });
+            out.push({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: total, venta: x.v, mesPico: mejor + 1, idx: idxs[mejor], n, confianza: n >= 2 ? (consistente ? 'media' : 'baja') : 'una', temporada: n >= 2 && consistente && idxs[mejor] >= 1.5,
+                meses: idxs.map((v, i) => { const o = porMes[i]; return { idx: v, n: o.length, firme: v !== null && o.length >= 2 && o.every(w => w >= 1.3) && v >= 1.5 }; }) });
         });
         return out.sort((a, b) => b.venta - a.venta);
+    }
+
+    /* Qué se puede vender en un mes (mm = 1..12), con las mismas filas de productosTemporada y los índices por categoría:
+       delMes: los de más venta en ese mismo mes la última vez que estuvo completo (dato real), con lo que vendieron el año anterior;
+       suben: productos que suben ≥ 1.3 veces en ese mes y no son ya de «temporada» de ese mes: o su mejor mes es otro, o solo subieron una vez (firme = se repite en todos los años, sube ≥ 1.5);
+       porCategoria: para cada categoría en pico ese mes, sus productos de más venta en ese mismo mes. */
+    function vendiblesDelMes(filas, rango, mm, ind, prod) {
+        const completos = mesesCompletos(rango.primera, rango.ultima), mismos = completos.filter(ym => +ym.slice(5, 7) === mm).sort();
+        const ref = mismos.length ? mismos[mismos.length - 1] : null, previo = mismos.length > 1 ? mismos[mismos.length - 2] : null, por = new Map();
+        filas.forEach(f => { if (f.mes !== ref && f.mes !== previo) return; let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pu: 0, pv: 0 });
+            if (f.mes === ref) { x.u += Number(f.unidades || 0); x.v += Number(f.venta || 0); x.producto = f.producto; x.categoria = f.categoria; } else { x.pu += Number(f.unidades || 0); x.pv += Number(f.venta || 0); } });
+        const lista = [...por.values()].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+        const delMes = lista.slice(0, 10).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: x.u, venta: x.v, previoVenta: previo ? x.pv : null, vsPrevio: previo && x.pv > 0 ? x.v / x.pv - 1 : null }));
+        const suben = (prod || []).filter(p => !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
+            .map(p => ({ sku: p.sku, producto: p.producto, categoria: p.categoria, venta: p.venta, mesPico: p.mesPico, idx: p.meses[mm - 1].idx, firme: p.meses[mm - 1].firme }))
+            .sort((a, b) => (b.firme - a.firme) || (b.venta - a.venta));
+        const porCategoria = (ind || []).filter(c => c.meses[mm - 1] && c.meses[mm - 1].tipo === 'pico').map(c => ({ c, score: ((c.meses[mm - 1].idx ?? 1) - 1) * c.peso })).sort((a, b) => b.score - a.score).slice(0, 4)
+            .map(({ c }) => ({ categoria: c.categoria, idx: c.meses[mm - 1].idx, productos: lista.filter(x => x.categoria === c.categoria).slice(0, 3).map(x => ({ sku: x.sku, producto: x.producto, unidades: x.u, venta: x.v })) }));
+        return { ref, previo, delMes, suben, porCategoria };
     }
 
     // ---------- Plan ----------
@@ -172,6 +192,6 @@
         return out;
     }
 
-    const API = { hallazgosHoy, indices, productosTemporada, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+    const API = { hallazgosHoy, indices, productosTemporada, vendiblesDelMes, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

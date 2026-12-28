@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612281903"></script>
-    <script src="calendario-calculo.js?v=202612281903"></script>
+    <script src="ofertas-calculo.js?v=202612282050"></script>
+    <script src="calendario-calculo.js?v=202612282050"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -163,7 +163,22 @@
             ${filas.map(({ c, m }) => { const it = itemsDelMes(ym, c.categoria); return `<tr><td data-label="Categoría" class="py-1.5 pr-3 font-semibold text-slate-800"><div class="min-w-0">${esc(c.categoria)}</div></td><td data-label="Índice" class="py-1.5 pr-3 num-tabular">${m.idx === null ? '—' : m.idx.toFixed(2)} ${m.tipo === 'pico' ? '▲' : m.tipo === 'valle' ? '▼' : ''}</td><td data-label="Lectura" class="py-1.5 pr-3">${m.tipo === 'pico' ? chip('Pico', 'bg-amber-100 text-amber-800 border-amber-200') : m.tipo === 'valle' ? chip('Mes flojo', 'bg-sky-100 text-sky-800 border-sky-200') : chip(m.idx === null ? 'Sin datos' : 'Sin patrón claro', 'bg-slate-100 text-slate-600 border-slate-300')} <span class="text-slate-500">· confianza ${esc(CONF[m.confianza])}</span></td><td data-label="En el plan" class="py-1.5">${it.length ? `<div class="min-w-0">${it.map(x => esc(x.accion)).join(' · ')}</div>` : (m.tipo === 'pico' ? '<span class="font-bold text-amber-800">Sin plan</span>' : '—')}</td></tr>`; }).join('')}</tbody></table></div></div>
             <div class="grid gap-4 md:grid-cols-2"><div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Acciones de ${esc(etqMes(ant.aa))}</h3><p class="text-xs text-slate-500 mb-2">Lo que se hizo el mismo mes del año pasado.</p>${lista([...ant.ofertas.map(o => `Oferta · ${esc(o.producto || o.sku)}${o.descuento ? ' · −' + o.descuento + '%' : ''} · ${rangoF(o)}`), ...ant.promos.map(p => `Onsite · ${esc(p.nombre)} · ${rangoF(p)}`)], t => `<li>${t}</li>`)}</div>
             <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Productos que suelen subir en ${esc(nomMes(ym))}</h3><p class="text-xs text-slate-500 mb-2">Su mejor mes se repite en más de un año.</p>${lista(prods, p => `<li><b>${esc(p.producto)}</b> <span class="text-slate-500">· ${esc(p.categoria)} · ${p.idx.toFixed(1)}× su mes típico</span></li>`, 10)}</div></div>
+            ${bloqueVender(ym, mm)}
             <div class="flex flex-wrap gap-2"><button type="button" data-a="nuevo" data-ym="${ym}" class="${BTN_P}">Agregar acción para ${esc(nomMes(ym))}</button></div></section>` + ayudaMetodo();
+    }
+    // Qué podríamos vender en el mes: lo real del mismo mes del año pasado, lo que suele subir y los productos de las categorías en pico
+    function bloqueVender(ym, mm) {
+        const t = S.temp; if (!t || !t.skus) return '';
+        const V = CC.vendiblesDelMes(t.skus, { primera: t.primera, ultima: t.ultima }, mm, S.ind, S.prod), nm = nomMes(ym).toLowerCase();
+        if (!V.ref) return `<div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Qué podríamos vender en ${esc(nm)}</h2><p class="text-xs text-slate-500">Todavía no hay un ${esc(nm)} completo en el histórico para decirlo.</p></div>`;
+        const fila = (x, extra) => `<li><b>${esc(x.producto)}</b> <span class="text-slate-500">${x.categoria ? '· ' + esc(x.categoria) : ''}${extra ? ' · ' + extra : ''}</span></li>`;
+        const ul = (arr, f) => arr.length ? `<ul class="space-y-1 text-xs text-slate-700">${arr.map(f).join('')}</ul>` : '<p class="text-xs text-slate-500">Nada con base suficiente.</p>';
+        const cmp = x => x.vsPrevio === null ? '' : ` · ${fmtPct(x.vsPrevio)} contra ${esc(etqMes(V.previo))}`;
+        return `<div class="space-y-4"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Qué podríamos vender en ${esc(nm)}</h2><p class="text-xs text-slate-500">Con las ventas ya cargadas. Lo primero es dato real del mes; lo demás es una lectura del historial y se marca como firme solo si se repite cada año.</p></div>
+            <div class="grid gap-4 md:grid-cols-3">
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Lo que más vendió en ${esc(etqMes(V.ref))}</h3><p class="text-xs text-slate-500 mb-2">Dato real: los 10 de mayor venta de ese mes.</p>${ul(V.delMes, x => fila(x, `$${fmtN(x.venta)} · ${fmtN(x.unidades)} u.${cmp(x)}`))}</div>
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">También suben en ${esc(nm)}</h3><p class="text-xs text-slate-500 mb-2">Al menos 1.3 veces su mes típico y aún sin ser de temporada del mes. «Firme» = se repite cada año.</p>${ul(V.suben.slice(0, 10), x => fila(x, `${x.idx.toFixed(1)}× su mes típico · ${x.firme ? 'firme' : 'se vio una vez'}`))}${V.suben.length > 10 ? `<p class="text-xs text-slate-500 mt-1">y ${V.suben.length - 10} más</p>` : ''}</div>
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Con qué aprovechar las categorías en pico</h3><p class="text-xs text-slate-500 mb-2">Sus productos de mayor venta en ${esc(etqMes(V.ref))}.</p>${V.porCategoria.length ? V.porCategoria.map(c => `<p class="text-xs font-bold text-slate-800 mt-2 first:mt-0">${esc(c.categoria)} <span class="font-normal text-slate-500">· ${c.idx.toFixed(2)}× lo normal</span></p>${ul(c.productos, x => fila({ producto: x.producto }, `$${fmtN(x.venta)}`))}`).join('') : '<p class="text-xs text-slate-500">Ninguna categoría está en pico este mes.</p>'}</div></div></div>`;
     }
     function vProductos() {
         if (!S.ind.length) return vacio();
@@ -353,7 +368,7 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         if (S.demo) return;
         if (!NUBE.activo) { S.errDatos = 'Sin conexión a la nube: no se puede leer el histórico de ventas. Puedes ver el tablero con datos de ejemplo.'; render(); return; }
         S.cargando = true; S.errDatos = ''; render();
-        try { S.temp = await leerNube('calendario_temporada', { top_skus: 400 }, '/calc/temporada', { top_skus: 400 }, d => d && d.categorias && d.skus); }
+        try { S.temp = await leerNube('calendario_temporada', { top_skus: 1000 }, '/calc/temporada', { top_skus: 1000 }, d => d && d.categorias && d.skus); }
         catch (e) { console.error(e); S.temp = null; S.errDatos = 'No se pudo leer el histórico de ventas (' + (e.message || 'error') + ').'; }
         try { S.ofertas = (await apiW('GET', '/ofertas')).ofertas || []; } catch (e) { console.error(e); S.ofertas = []; }
         try { S.promos = ((await apiW('GET', '/promociones')).promos || []).map(p => ({ nombre: p.nombre, tipo: p.tipo, desde: p.desde, hasta: p.hasta })); } catch (e) { console.error(e); S.promos = []; }

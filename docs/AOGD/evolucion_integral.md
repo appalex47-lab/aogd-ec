@@ -496,6 +496,16 @@ El plan gratuito de Turso bloquea las lecturas al llegar a su límite mensual de
 - **Sigue en Turso** (por ahora): el plan comercial, las ofertas y las promociones guardadas.
 - **Medición de lecturas.** El Worker suma las filas que Turso informa haber leído en cada cálculo y las guarda por ruta y día (`demanda_cache`, claves `uso:ruta:día`). `GET /uso` las devuelve (llamadas, filas leídas, y la mayor lectura de una sola llamada). Sirve para decidir con números qué ruta aligerar. Es el desglose que Turso ya no ofrece.
 
+### Calendario: «Qué podríamos vender» en cada mes
+
+En «¿Qué promocionamos en…?», además de las categorías y los productos de temporada, cada mes muestra tres listas con las mismas ventas ya cargadas (sin pedir datos nuevos):
+
+- **Lo que más vendió el mismo mes del año pasado.** Dato real: los 10 de mayor venta en el último mes completo con ese nombre, con venta, unidades y el cambio contra el mismo mes del año anterior (si no hay año anterior, no se calcula).
+- **También suben en el mes.** Productos que llegan a 1.3 veces su mes típico en ese mes y aún no son «de temporada» del mes (su mejor mes es otro, o solo subieron una vez). «Firme» = se repite en todos los años y sube 1.5 o más; si no, «se vio una vez».
+- **Con qué aprovechar las categorías en pico.** Para cada categoría en pico del mes (hasta 4), sus 3 productos de mayor venta en ese mismo mes.
+
+El calendario analiza hasta 1,000 productos (antes 400); al leer de Supabase no hay costo por filas leídas. Con solo dos años de historial, lo «firme» es una señal inicial: se fortalece conforme se acumulen años.
+
 ## 5. Indicadores y fórmulas revisadas
 
 Las definiciones viven en cada herramienta y en el glosario del portal; no se cambió ninguna fórmula. Revisado para el Centro: cumplimiento = Σ real ÷ Σ plan; brecha = real − plan; sin plan o sin venta → «sin datos» (nunca 0, NaN ni Infinity); nada se suma entre canales salvo venta y plan, que comparten unidad. Conversión, AOV, UPT y AUR no se agregan entre canales.
