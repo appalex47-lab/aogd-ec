@@ -80,4 +80,19 @@ ok('totales de todas las consultas', j.total.consultas === 3 && j.total.clics ==
 [s] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026/11' }); ok('rechaza un mes mal escrito', s === 400, s);
 [s] = await llamar('POST', '/calc/seo-anual', { meses: 99 }); ok('rechaza meses fuera de rango', s === 400, s);
 [s] = await llamar('POST', '/calc/seo-anual', { meses: 6 }, { sesion: false }); ok('sin sesión da 401', s === 401, s);
+// Página principal de cada consulta (/calc/seo-anual): la que más impresiones recibe
+await llamar('POST', '/borrar/seo', { a: '2020-01-01', z: '2030-12-31' });
+const hp = (fecha, consulta, pagina, clics, impresiones, pos) => ({ fecha, consulta, pagina, clics, impresiones, pos_imp: pos * impresiones });
+await llamar('POST', '/lote/seo', { t0, registros: [
+  hp('2026-10-01', 'dos paginas', '/a', 5, 100, 5), hp('2026-11-01', 'dos paginas', '/b', 9, 300, 5), hp('2026-11-01', 'dos paginas', '/a', 1, 100, 5),   // /a = 200, /b = 300
+  hp('2026-11-01', 'empate', '/z', 1, 100, 4), hp('2026-11-01', 'empate', '/m', 1, 100, 4),                                                          // empate: /m (alfabético)
+  hp('2026-11-01', 'sin pagina', '', 1, 100, 4), hp('2026-01-01', 'fuera de ventana', '/f', 1, 100, 4)] });
+[s, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11' });
+const pf = n => j.filas.find(r => r.consulta === n);
+ok('página principal: la que más impresiones recibe', s === 200 && pf('dos paginas').pagina === '/b' && Math.abs(pf('dos paginas').pag_pct - 0.6) < 1e-9, pf('dos paginas'));
+ok('página principal: en empate gana la alfabética', pf('empate').pagina === '/m' && Math.abs(pf('empate').pag_pct - 0.5) < 1e-9, pf('empate'));
+ok('página principal: sin página queda nula', pf('sin pagina').pagina === null && pf('sin pagina').pag_pct === null, pf('sin pagina'));
+ok('la página no cambia las cifras de la consulta', pf('dos paginas').c === 15 && pf('dos paginas').i === 500, pf('dos paginas'));
+ok('las consultas fuera de la ventana no aparecen', !pf('fuera de ventana'), j.filas.map(r => r.consulta));
+[, j] = await llamar('POST', '/calc/seo-anual', { meses: 6, mes_fin: '2026-11', top: 1 }); ok('con top solo trae la página de las consultas de la lista', j.filas.length === 1 && j.filas[0].consulta === 'dos paginas' && j.filas[0].pagina === '/b', j.filas);
 listo();

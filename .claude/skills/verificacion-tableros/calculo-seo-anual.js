@@ -15,7 +15,7 @@ const marcaBaja = fila('acme sucursal', 100, 80000, 6);                         
 // La curva sale de todas las consultas sin marca de cada posición (incluidas las de prueba), no solo de las «base».
 const D = { mes_fin: '2026-11', recientes: 2, previos: 3, filas: [marcaFila, ...base, caePos, caeDem, caeChico, ctrBajo, escalar, caeYCtr, marcaBaja], total: { consultas: 40, clics: 400000, impr: 2e6, posimp: 1e7, meses: 11 } };
 const R = A.analizar(D, { marca: ['ACME'] }), S = R.segmentos, ids = k => S[k].filas.map(f => f.consulta);
-t('hay datos y las tres secciones', R.hayDatos && A.ORDEN.join() === 'cae,ctr,top3,p1,def,nue');
+t('hay datos y las tres secciones', R.hayDatos && A.ORDEN.join() === 'cae,ctr,top3,p1,def,nue,aba');
 t('la curva no incluye marca y baja al alejarse', Math.abs(R.curva.esp[1] - 0.30) < 1e-9 && R.curva.esp.slice(1, 9).every((v, i, a) => !i || a[i - 1] >= v), R.curva.esp.slice(1, 9));
 t('con pocas impresiones en una posición hereda la anterior', R.curva.obs[8] === true && R.curva.obs[15] === false && R.curva.esp[15] === R.curva.esp[14], [R.curva.obs[15], R.curva.esp[15]]);
 t('cayendo: 30 % o más y mínimo 30 clics por mes antes', ids('cae').includes('cae pos') && ids('cae').includes('cae demanda') && !ids('cae').includes('cae chico'), ids('cae'));
@@ -75,4 +75,29 @@ t('varias consultas que caen por demanda en un mismo tema comparten una sola acc
 t('tema: cae por demanda → catálogo; por posición → SEO; estable → sin tarea', (() => { const base = { w: 'x', tema: 'x', cmPrev: 100, cmRec: 50, posPrev: 5, posRec: 5, dPos: 0 }; const a = A.mazoTema({ ...base, causa: 'demanda' }), b = A.mazoTema({ ...base, causa: 'posicion', dPos: 2, posRec: 7 }), c = A.mazoTema({ ...base, causa: 'estable' }); return a.tipo === 'catalogo' && b.tipo === 'seo' && /Posición 5.5/.test(b.cierre) && c === null; })());
 t('las consultas descartadas no vuelven a aparecer ni cuentan en la curva', (() => { const x = A.analizar(D, { marca: ['acme'], excluir: ['Ctr Bajo'] }); return !x.segmentos.ctr.filas.some(f => f.consulta === 'ctr bajo') && x.lista === R.lista - 1; })());
 t('toda acción dice quién, cuándo revisar y con qué se cierra', A.ORDEN.every(k => R2.segmentos[k].filas.every(f => { const m = A.mazo(k, f, R2); return m && m.quien && m.dias > 0 && m.cierre && m.texto && m.ref && m.metrica; })));
+
+// ---- Cruce con negados: primero Abasto ----
+const prods = { 'escalar': [{ n: 'Producto A', pri: 'a' }], 'ctr bajo': [{ n: 'Producto B', pri: 'a' }, { n: 'Producto C', pri: 'm' }], 'sube a primera': [{ n: 'Producto D', pri: 'a' }, { n: 'Producto E', pri: 'a' }], 'tema nuevo': [{ n: 'Producto F' }] };
+const cruce = c => { const L = prods[c] || []; return { n: L.length, nNeg: L.filter(x => x.pri).length, nAlta: L.filter(x => x.pri === 'a').length, prods: L, ok: L.length >= 1 && L.length <= 12 }; };
+const RC = A.analizar(D2, { marca: ['acme'], cruce }), SC = RC.segmentos, idC = k => SC[k].filas.map(f => f.consulta);
+t('sin cruce no hay sección de Abasto y todo queda como antes', !R2.conCruce && !R2.orden.includes('aba') && R2.segmentos.aba.n === 0 && RC.conCruce && RC.orden.includes('aba'));
+t('si todos sus productos se niegan con constancia, la consulta pasa a «Primero Abasto»', idC('aba').includes('escalar') && !idC('top3').includes('escalar') && idC('aba').includes('sube a primera') && !idC('p1').includes('sube a primera'), idC('aba'));
+t('si solo algunos productos se niegan, se queda en su sección con aviso', idC('ctr').includes('ctr bajo') && !idC('aba').includes('ctr bajo') && /avisar a Abasto/.test(A.mazo('ctr', SC.ctr.filas.find(f => f.consulta === 'ctr bajo'), RC).texto));
+t('si sus productos no se niegan, se queda en su sección sin aviso', idC('nue').includes('tema nuevo') && !/Abasto/.test(A.mazo('nue', SC.nue.filas[0], RC).texto));
+t('abasto: guarda de dónde viene y cuánto estaba en juego', (() => { const f = SC.aba.filas.find(x => x.consulta === 'escalar'); return f.antes === 'top3' && Math.abs(f.pot - f.techo) < 1e-9 && SC.aba.espera > 0; })());
+t('abasto: una sola acción por producto, de 14 días, para Abasto', (() => { const m = A.mazo('aba', SC.aba.filas.find(x => x.consulta === 'escalar'), RC), m2 = A.mazo('aba', { ...SC.aba.filas.find(x => x.consulta === 'escalar'), consulta: 'otra del mismo producto' }, RC); return m.tipo === 'abasto' && m.quien === 'Abasto' && m.dias === 14 && m.ref === m2.ref && /^seoanio:aba:Producto A$/.test(m.ref) && /Primero Abasto/.test(m.texto); })());
+t('escalar: con cruce dice si se puede empujar y sin cruce pide confirmar inventario', (() => { const f = { ...S.top3.filas.find(x => x.consulta === 'escalar'), tendencia: 'estable', pocoClic: false }; return /se puede empujar/.test(A.mazo('top3', { ...f, x: { n: 1, nNeg: 0, nAlta: 0 } }, R).texto) && /confirma que el producto tenga inventario/.test(A.mazo('top3', f, R).texto) && /Sin producto identificado/.test(A.mazo('top3', { ...f, x: { n: 0, nNeg: 0, nAlta: 0 } }, R).texto); })());
+t('una consulta general (más de 12 productos) no se manda a Abasto', (() => { const x = A.analizar(D2, { marca: ['acme'], cruce: c => c === 'escalar' ? { n: 13, nNeg: 13, nAlta: 13, prods: [], ok: false } : cruce(c) }); return !x.segmentos.aba.filas.some(f => f.consulta === 'escalar'); })());
+t('ninguna consulta repite sección con el cruce', (() => { const t7 = A.ORDEN.flatMap(k => idC(k)); return new Set(t7).size === t7.length; })());
+
+// ---- Agrupar por página: una sola acción para varias consultas de la misma página ----
+const conPag = (f, pagina) => ({ ...f, pagina, pag_pct: 0.8 });
+const D5 = { ...D, filas: D.filas.map(x => ['cae pos', 'ctr bajo', 'escalar', 'cae demanda', 'defiende'].includes(x.consulta) ? conPag(x, x.consulta === 'escalar' ? 'https://x.com/b' : x.consulta === 'cae demanda' ? 'https://x.com/c' : 'https://x.com/a') : x) }, R5 = A.analizar(D5, { marca: ['acme'] });
+t('páginas: se agrupan las consultas con acción de SEO que comparten página', R5.paginas['https://x.com/a'] && R5.paginas['https://x.com/a'].n === 2 && R5.paginas['https://x.com/a'].porSeccion.cae === 1 && R5.paginas['https://x.com/a'].porSeccion.ctr === 1, R5.paginas);
+t('páginas: una consulta sola en su página no genera grupo', !R5.paginas['https://x.com/b'] && !R5.paginas['https://x.com/c']);
+t('páginas: lo que no es de SEO (cae por demanda) no cuenta para el grupo', !R5.paginas['https://x.com/c']);
+t('páginas: las consultas del grupo comparten acción y lo dicen', (() => { const a = A.mazo('cae', R5.segmentos.cae.filas.find(f => f.consulta === 'cae pos'), R5), b = A.mazo('ctr', R5.segmentos.ctr.filas.find(f => f.consulta === 'ctr bajo'), R5); return a.ref === b.ref && a.ref === 'seoanio:pag:https://x.com/a' && a.pagina.n === 2 && /se atienden juntas/.test(a.texto); })());
+t('páginas: sin página (Worker anterior) todo sigue como antes', (() => { const m = A.mazo('cae', R.segmentos.cae.filas.find(f => f.consulta === 'cae pos'), R); return Object.keys(R.paginas).length === 0 && m.ref === 'seoanio:cae:cae pos' && !m.pagina; })());
+t('páginas: acción de la página con total de clics y lo que contiene', (() => { const g = R5.paginas['https://x.com/a'], m = A.mazoPagina(g); return m.ref === 'seoanio:pag:https://x.com/a' && /2 consultas/.test(m.texto) && /1 cayendo/.test(m.texto) && /1 CTR bajo/.test(m.texto) && m.quien === 'SEO' && m.dias === 28 && R5.listaPaginas[0] === g; })());
+t('páginas: las de marca y las descartadas no entran', (() => { const x = A.analizar({ ...D5, filas: D5.filas.map(f => f.consulta === 'ctr bajo' ? { ...f, consulta: 'acme ctr bajo' } : f) }, { marca: ['acme'] }); return !x.paginas['https://x.com/a']; })());
 console.log(`${ok} bien, ${mal} fallas`); process.exit(mal ? 1 : 0);
