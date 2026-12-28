@@ -17,15 +17,16 @@
 
 
     // Ideas para probar por categoría de Comercial. tipo: 'activo' (principio activo), 'marca' (nombre comercial) o 'producto' (tipo de producto). buscar: textos para ver si ya aparece en tus productos.
-    const a = (nombre, buscar) => ({ tipo: 'activo', nombre, buscar: buscar || [nombre] }), m = nombre => ({ tipo: 'marca', nombre, buscar: [nombre] }), pr = (nombre, buscar) => ({ tipo: 'producto', nombre, buscar: buscar || [nombre] });
+    // excluir: textos que descartan una coincidencia por nombre (p. ej. un medicamento de prescripción que contiene el mismo activo).
+    const a = (nombre, buscar, excluir) => ({ tipo: 'activo', nombre, buscar: buscar || [nombre], excluir: excluir || [] }), m = (nombre, buscar, excluir) => ({ tipo: 'marca', nombre, buscar: buscar || [nombre], excluir: excluir || [] }), pr = (nombre, buscar) => ({ tipo: 'producto', nombre, buscar: buscar || [nombre], excluir: [] });
     const SUGERENCIAS = {
         'Respiratorios': [a('Paracetamol + fenilefrina + clorfenamina', ['fenilefrina', 'clorfenamina']), a('Ambroxol'), a('Bromhexina'), a('Guaifenesina'), a('Dextrometorfano'), a('N-acetilcisteína', ['acetilcisteina']), pr('Solución nasal de agua de mar', ['agua de mar', 'solucion salina']),
             m('Vicks'), m('Tabcin'), m('Desenfriol'), m('Theraflu'), m('Bisolvon'), m('Mucosolvan'), m('Sterimar'), m('Strepsils')],
-        'Analgésicos': [a('Paracetamol'), a('Ibuprofeno'), a('Naproxeno'), a('Ácido acetilsalicílico', ['acetilsalicilico']), m('Tempra'), m('Advil'), m('Aspirina'), m('Flanax')],
-        'Vitaminas , Minerales': [a('Vitamina C', ['vitamina c', 'ascorbico']), a('Vitamina D3', ['vitamina d', 'colecalciferol']), a('Zinc'), a('Complejo B', ['complejo b']), a('Magnesio'), a('Melatonina'),
+        'Analgésicos': [a('Paracetamol', ['paracetamol'], ['tramadol']), a('Ibuprofeno'), a('Naproxeno'), a('Ácido acetilsalicílico', ['acetilsalicilico']), m('Tempra'), m('Advil'), m('Aspirina'), m('Flanax')],
+        'Vitaminas , Minerales': [a('Vitamina C', ['vitamina c', 'ascorbico']), a('Vitamina D3', ['vitamina d', 'colecalciferol']), a('Zinc', ['zinc'], ['stresstabs']), a('Complejo B', ['complejo b']), a('Magnesio'), a('Melatonina'),
             m('Redoxon'), m('Cebión', ['cebion']), m('Centrum'), m('Supradyn'), m('Berocca')],
         'Nutrición': [a('Electrolitos'), pr('Suplemento de proteína', ['proteina']), m('Pedialyte'), m('Ensure')],
-        'Dermocosméticos': [a('Ceramidas'), a('Ácido hialurónico', ['hialuronico']), a('Urea'), a('Pantenol'), pr('Protector solar', ['protector solar', 'fps', 'spf']), m('CeraVe'), m('Cetaphil'), m('Eucerin'), m('La Roche-Posay', ['roche']), m('Avène', ['avene']), m('ISDIN')],
+        'Dermocosméticos': [a('Ceramidas'), a('Ácido hialurónico', ['hialuronico']), a('Urea'), a('Pantenol'), pr('Protector solar', ['protector solar', 'fps', 'spf']), m('CeraVe'), m('Cetaphil'), m('Eucerin'), m('La Roche-Posay', ['roche']), m('Avène', ['avene'], ['cleanance']), m('ISDIN')],
         'Cuidado Personal': [pr('Bálsamo labial', ['balsamo labial']), pr('Crema de manos', ['crema de manos']), m('Nivea'), m('Blistex'), m('Neutrogena')],
         'Artículos de Medición': [pr('Termómetro digital', ['termometro']), pr('Oxímetro de pulso', ['oximetro']), pr('Nebulizador', ['nebulizador']), pr('Glucómetro', ['glucometro']), pr('Baumanómetro', ['baumanometro']), m('Omron'), m('Accu-Chek', ['accu-chek', 'accu chek']), m('OneTouch')],
         'Alergología': [a('Loratadina'), a('Cetirizina'), a('Desloratadina'), m('Clarityne'), m('Zyrtec')],
@@ -60,6 +61,13 @@
     };
     const temas = mm => (CONTEXTO[mm] && CONTEXTO[mm].temas) || [];
     const sugerencias = cat => SUGERENCIAS[Object.keys(SUGERENCIAS).find(k => norm(k) === norm(cat))] || [];
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, temas, sugerencias };
+    /* Ideas «Para probar» de un mes como lista plana: una por categoría y sugerencia, con el motivo del tema. filtro: qué categorías entran (p. ej. solo las promocionables). */
+    function ideasDelMes(mm, filtro) {
+        const out = [], visto = new Set();
+        temas(mm).forEach(t => t.categorias.forEach(c => { if (filtro && !filtro(c)) return;
+            sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
+        return out;
+    }
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, temas, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

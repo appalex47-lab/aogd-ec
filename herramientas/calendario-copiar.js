@@ -1,0 +1,90 @@
+/* Lista de trabajo «Para copiar y pegar» del Calendario comercial: junta, con SKU, lo que sí se movió en el mes y las ideas «Para probar»,
+   con la evidencia de ventas de cada SKU, y arma el texto para Excel y para la parrilla. Solo usa las ventas por SKU y mes que el Calendario ya carga
+   (los 1,000 productos de mayor venta); no pide datos nuevos.
+   Evidencia por SKU (mes de referencia = el último mes completo igual al elegido, p. ej. enero del año pasado):
+     - validado  = al menos 5 unidades en el mes y venta del mes ≥ 1.3 veces su mes típico
+     - bajo      = vendió algo en el mes, sin repunte
+     - sinmes    = no vendió en el mes
+     - inactivo  = sin ventas en los últimos 3 meses (se excluye de lo marcado por defecto)
+   Mes típico = promedio mensual de los 12 meses completos anteriores al mes de referencia. Con 1 a 3 unidades por SKU ninguna diferencia es concluyente: sirve para probar, no para demostrar. */
+(function (root) {
+    'use strict';
+    const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim();
+    const UMBRAL_REPUNTE = 1.3, UNIDADES_MIN = 5, MESES_INACTIVO = 3, POR_CATEGORIA = 10;
+    const sumaMes = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+    const num = v => Number(v || 0);
+
+    /* Una fila por SKU con su evidencia. filas: [{ sku, producto, categoria, mes, unidades, venta }]; ref: 'YYYY-MM'; ultima: 'YYYY-MM-DD' (última fecha con datos). */
+    function evidencia(filas, ref, ultima) {
+        const por = new Map(), previo = sumaMes(ref, -12), desde = sumaMes(ref, -12), hasta = sumaMes(ref, -1), corte = sumaMes(String(ultima).slice(0, 7), -(MESES_INACTIVO - 1));
+        filas.forEach(f => {
+            let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pv: 0, ventana: 0, ultimoMes: '', totalVenta: 0 });
+            x.totalVenta += num(f.venta);
+            if (f.mes === ref) { x.u += num(f.unidades); x.v += num(f.venta); x.producto = f.producto; x.categoria = f.categoria; }
+            if (f.mes === previo) x.pv += num(f.venta);
+            if (f.mes >= desde && f.mes <= hasta) x.ventana += num(f.venta);
+            if (num(f.venta) > 0 && f.mes > x.ultimoMes) x.ultimoMes = f.mes;
+        });
+        const nVentana = 12;   // meses completos de la ventana; el SKU sin fila ese mes cuenta como 0
+        return new Map([...por.values()].map(x => {
+            const tipico = x.ventana / nVentana, razon = tipico > 0 ? x.v / tipico : null;
+            let nivel; if (x.ultimoMes && x.ultimoMes < corte) nivel = 'inactivo'; else if (x.u >= UNIDADES_MIN && razon !== null && razon >= UMBRAL_REPUNTE) nivel = 'validado'; else nivel = x.v > 0 ? 'bajo' : 'sinmes';
+            return [x.sku, { sku: x.sku, producto: x.producto, categoria: x.categoria, venta: x.v, unidades: x.u, previoVenta: x.pv, tipico, razon, ultimoMes: x.ultimoMes, totalVenta: x.totalVenta, nivel }];
+        }));
+    }
+
+    /* Lista combinada, sin SKU repetidos. ev: resultado de evidencia(); masVendidos: top por categoría; ideas: coincidencias de «Para probar».
+       Cada fila: { sku, producto, categoria, ideas[], motivos[], origen[], ev, nivel, sel } */
+    function topPorCategoria(ev, filtro, n) {
+        const por = {}; [...ev.values()].filter(x => x.venta > 0 && (!filtro || filtro(x.categoria))).sort((a, b) => b.venta - a.venta).forEach(x => { (por[x.categoria] = por[x.categoria] || []).push(x); });
+        const out = []; Object.keys(por).sort((a, b) => por[b].reduce((s, x) => s + x.venta, 0) - por[a].reduce((s, x) => s + x.venta, 0)).forEach(c => por[c].slice(0, n || POR_CATEGORIA).forEach(x => out.push(x))); return out;
+    }
+
+    /* Busca cada idea en los nombres de producto. Devuelve { idea, tipo, categoria, motivo, sku|null, n, aviso } por idea.
+       idea.excluir: textos que descartan una coincidencia (p. ej. «tramadol» para Paracetamol). Entre varias coincidencias elige el SKU de mayor venta en el mes y, si empata, de mayor venta total. */
+    function coincidencias(ideas, ev) {
+        const lista = [...ev.values()].map(x => ({ x, n: norm(x.producto) }));
+        return ideas.map(it => {
+            const bs = (it.buscar || [it.nombre]).map(norm), ex = (it.excluir || []).map(norm);
+            const c = lista.filter(({ n }) => bs.some(b => n.includes(b)) && !ex.some(e => n.includes(e))).map(o => o.x).sort((a, b) => (b.venta - a.venta) || (b.totalVenta - a.totalVenta));
+            return { idea: it.nombre, tipo: it.tipo, categoria: it.categoria, motivo: it.motivo, sku: c[0] ? c[0].sku : null, n: c.length, aviso: it.aviso || '' };
+        });
+    }
+
+    function combinar(ev, masVendidos, coinc, etqRef) {
+        const por = new Map();
+        const meter = (x, motivo, idea, origen) => { let r = por.get(x.sku); if (!r) por.set(x.sku, r = { sku: x.sku, producto: x.producto, categoria: x.categoria, ideas: [], motivos: [], origen: [], ev: x, nivel: x.nivel, n: 1, aviso: '' });
+            if (idea && !r.ideas.includes(idea)) r.ideas.push(idea); if (motivo && !r.motivos.includes(motivo)) r.motivos.push(motivo); if (!r.origen.includes(origen)) r.origen.push(origen); return r; };
+        masVendidos.forEach(x => meter(x, 'De lo más vendido en ' + etqRef, '', 'vendido'));
+        const sin = [];
+        coinc.forEach(c => { if (c.sku) { const r = meter(ev.get(c.sku), c.motivo, c.idea, 'probar'); r.n = Math.max(r.n, c.n); if (c.aviso) r.aviso = c.aviso; } else sin.push({ sku: '', producto: '', categoria: c.categoria, ideas: [c.idea], motivos: [c.motivo], origen: ['probar'], ev: null, nivel: 'sin', n: 0, aviso: '' }); });
+        const filas = [...por.values(), ...sin];
+        filas.forEach(r => { r.sel = !r.aviso && (r.nivel === 'validado' || r.nivel === 'bajo' || r.nivel === 'sinmes'); });
+        return filas;
+    }
+
+    const ETQ = { validado: 'Validado con tus ventas', bajo: 'En catálogo · sin repunte', sinmes: 'En catálogo · sin ventas en el mes', inactivo: 'Sin ventas recientes', sin: 'No está entre tus 1,000 de mayor venta' };
+    const idea = r => r.ideas.length ? r.ideas.join(' / ') : '';
+    const mesEtq = ym => { const M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']; return M[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); };
+    const redondea = v => Math.round(v);
+
+    /* Texto para Excel: columnas separadas por tabulador, con encabezado. «Venta libre (Regulatorio)» queda vacía para que la llene Regulatorio. */
+    function paraExcel(filas, ref) {
+        const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
+        const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
+        return [enc.join('\t')].concat(filas.filter(r => r.sel).map(r => { const e = r.ev;
+            return [r.categoria, idea(r), r.sku, r.producto, r.motivos.join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
+    }
+    /* Texto para la parrilla: por categoría, una línea por producto y, aparte, lo que no está entre los 1,000 de mayor venta. */
+    function paraParrilla(filas, titulo) {
+        const por = new Map(); filas.filter(r => r.sel).forEach(r => { if (!por.has(r.categoria)) por.set(r.categoria, []); por.get(r.categoria).push(r); });
+        let t = titulo; por.forEach((rs, cat) => { t += '\n\n' + String(cat).toUpperCase();
+            rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}`; });
+            const sin = rs.filter(r => !r.sku).map(idea); if (sin.length) t += `\n  Por revisar en el catálogo: ${sin.join(', ')}`; });
+        return t.trim();
+    }
+    function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
+
+    const API = { evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
+    if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
+})(typeof window !== 'undefined' ? window : globalThis);
