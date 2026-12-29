@@ -41,6 +41,25 @@
        Sirve para decir «sin SKU con ventas» en vez de «no está entre los 1,000 de mayor venta» cuando una idea no se encuentra. */
     const SIN_VENTAS = { consultada: '2026-12-28', ventana: 'los últimos 13 meses', terminos: ['acetilcisteina', 'fluimucil', 'aerius', 'ambroxol', 'apronax', 'bromhexina', 'cebion', 'cetirizina', 'colecalciferol', 'complejo b', 'desloratadina', 'dextrometorfano',
         'guaifenesina', 'magnesio', 'melatonina', 'onetouch', 'panadol', 'pantenol', 'robitussin', 'strepsils', 'supradyn', 'urearepair', 'vicks', 'vitamina d', 'crema de manos'] };
+    /* Productos que NO se sugieren aunque su categoría en los datos diga que es promocionable (prescripción o alta especialidad mal clasificada).
+       Lista inicial armada con lo que apareció en la lista del Calendario; la valida Regulatorio. Agrega o quita SKU aquí: {sku, motivo}.
+       EXCLUIR_PATRONES descarta por el texto del nombre (inyectables y ampolletas suelen ser de prescripción). */
+    const MOTIVO_RX = 'Prescripción o alta especialidad (confirmar con Regulatorio)';
+    const EXCLUIR_SKU = [
+        { sku: '7501109930555', motivo: MOTIVO_RX },   // Erleada (oncología)
+        { sku: '7501072350305', motivo: MOTIVO_RX },   // Clexane (enoxaparina inyectable)
+        { sku: '7501493802254', motivo: MOTIVO_RX },   // Finatak (inyectable)
+        { sku: '7506335700156', motivo: MOTIVO_RX },   // Traxacord (inyectable)
+        { sku: '7502209290808', motivo: MOTIVO_RX },   // Palexia Retard (opioide)
+        { sku: '7502209291379', motivo: MOTIVO_RX },   // Versatis (parche de lidocaína)
+        { sku: '8904091146772', motivo: MOTIVO_RX },   // Ryaltris (suspensión nasal de prescripción)
+        { sku: '7501124184995', motivo: MOTIVO_RX },   // Bacmune (inmunoterapia)
+        { sku: '7501124184988', motivo: MOTIVO_RX }    // Uromune (inmunoterapia)
+    ];
+    const EXCLUIR_PATRONES = [{ re: /\b(iny|inyectable|ampolleta|amp)\b/, motivo: 'Inyectable (por el nombre): suele ser de prescripción; confirmar con Regulatorio' }];
+    const setSku = new Map(EXCLUIR_SKU.map(x => [String(x.sku).replace(/\.0$/, ''), x.motivo]));
+    /* Motivo por el que un producto no se sugiere, o '' si puede sugerirse. */
+    const excluido = (sku, producto) => { const k = String(sku || '').replace(/\.0$/, ''); if (setSku.has(k)) return setSku.get(k); const n = norm(producto); const p = EXCLUIR_PATRONES.find(x => x.re.test(n)); return p ? p.motivo : ''; };
     const REGULATORIO = { texto: 'Salud y Fármacos · publicidad de medicamentos de prescripción', url: 'https://www.saludyfarmacos.org/?p=58791', consultada: '2026-12-28' };
     const CONTEXTO = {
         1: {
@@ -76,6 +95,6 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, temas, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, temas, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);
