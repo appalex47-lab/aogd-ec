@@ -34,3 +34,12 @@ Las ideas de tipo activo en `calendario-contexto.js` se declaran con `a(nombre, 
 `calendario_ideas_sku(buscar, excluir, categorias)` (docs/supabase_calendario_ideas.sql, solo lectura) trae las ventas por SKU y mes de los productos que coinciden por nombre con las ideas del mes; `unirFilas` las suma al top 1,000 sin duplicar y `coincidencias(..., completo=true)` marca «ausente» toda idea sin producto. El filtro de sugerencias recibe categoría y producto: `CX.excluido(sku, producto)` devuelve el motivo de exclusión (`EXCLUIR_SKU`, `EXCLUIR_PATRONES`) y se aplica en «Lo que sí se mueve» y en la lista. Cualquier SKU de prescripción que aparezca bajo una categoría promocionable se agrega a `EXCLUIR_SKU` con su motivo; la lista la valida Regulatorio.
 
 La lista propone todo lo que dicte el calendario; `CX.comunicacion(categoria, sku, producto)` decide el tipo: «banner» (categoría de venta libre y fuera de las exclusiones) o «oferta» (lo demás, sin claims). El filtro `soloPromo` está apagado por defecto. Todo producto nuevo propuesto debe llevar su tipo en pantalla, Excel y parrilla.
+
+«Posible por la temporada» y «Para copiar y pegar» son una sola sección («Qué proponer en [mes]»): `encabezadoTema` + filas por tema en `bloqueCopiar`; `CX.temas(mm)` define los grupos y lo demás va a «Otros de mayor venta». `CP.dondeEtq(fila)` da el lugar sugerido por tipo (OTC → banner onsite; No OTC → oferta de producto) y entra al Motivo en pantalla y en el Excel.
+
+## Parrilla del Home («¿Qué promocionamos en…?»)
+
+- Módulo `herramientas/calendario-parrilla.js`: `armar(mes, ctx)` devuelve hero, carruseles, banner doble, cierre y bandejas; `reglas(parrilla, ctx)` revisa las 4 reglas de negocio sobre lo que se dibuja.
+- Enero es curado (textos y SKU de Comercial, cifras vivas); los otros meses son borrador automático con «Revisar texto». Los temas de contexto solo existen para enero: sin tema, el borrador usa títulos genéricos.
+- Zona alta = solo base real. «Solo oferta» y prescripción nunca entran al Home; van a la bandeja de exclusiones. Sin ventas en 13 meses = «Por agregar al catálogo».
+- Pruebas: `calculo-calendario-parrilla.js` y `navegador/calendario-parrilla.js`.
