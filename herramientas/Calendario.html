@@ -10,10 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612282342"></script>
-    <script src="calendario-calculo.js?v=202612282342"></script>
-    <script src="calendario-contexto.js?v=202612282342"></script>
-    <script src="calendario-copiar.js?v=202612282342"></script>
+    <script src="ofertas-calculo.js?v=202612290202"></script>
+    <script src="calendario-calculo.js?v=202612290202"></script>
+    <script src="calendario-contexto.js?v=202612290202"></script>
+    <script src="calendario-copiar.js?v=202612290202"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -79,7 +79,7 @@
     const CC = window.CalendarioCalculo, OC = window.OfertasCalculo;
     const VISTAS = [['anual', 'Calendario anual'], ['mes', '¿Qué promocionamos en…?'], ['productos', 'Productos por temporada'], ['exclusivas', 'Exclusivas e-commerce'], ['plan', 'Plan']];
     const CACHE_PLAN = 'calendario_plan_cache_v1';
-    const S = { copiarSel: {}, soloPromo: true, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
+    const S = { ideasSku: {}, ideasEstado: {}, copiarSel: {}, soloPromo: true, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, planOk: false, ids: new Set(), timer: null, guardando: false };
     const API = 'https://demanda-api.appalex47.workers.dev';
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -192,7 +192,7 @@
     // Qué podríamos vender en el mes: lo real del mismo mes del año pasado, lo que suele subir y los productos de las categorías en pico
     function bloqueVender(ym, mm) {
         const t = S.temp; if (!t || !t.skus) return '';
-        const V = CC.vendiblesDelMes(t.skus, { primera: t.primera, ultima: t.ultima }, mm, S.ind, S.prod, S.soloPromo ? CX.promocionable : null), nm = nomMes(ym).toLowerCase();
+        const V = CC.vendiblesDelMes(t.skus, { primera: t.primera, ultima: t.ultima }, mm, S.ind, S.prod, S.soloPromo ? filtroPromo : null), nm = nomMes(ym).toLowerCase();
         if (!V.ref) return `<div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Lo que sí se mueve en ${esc(nm)}</h2><p class="text-xs text-slate-500">Todavía no hay un ${esc(nm)} completo en el histórico para decirlo.</p></div>`;
         const fila = (x, extra) => `<li><b>${esc(x.producto)}</b> <span class="text-slate-500">${x.categoria ? '· ' + esc(x.categoria) : ''}${extra ? ' · ' + extra : ''}</span></li>`;
         const ul = (arr, f) => arr.length ? `<ul class="space-y-1 text-xs text-slate-700">${arr.map(f).join('')}</ul>` : '<p class="text-xs text-slate-500">Nada con base suficiente.</p>';
@@ -205,17 +205,20 @@
     }
     // Lista de trabajo para copiar y pegar: lo que sí se movió en el mes + las ideas «Para probar», con SKU y evidencia de ventas
     const EV_CHIP = { validado: 'bg-emerald-100 text-emerald-800 border-emerald-200', bajo: 'bg-slate-100 text-slate-700 border-slate-300', sinmes: 'bg-slate-100 text-slate-700 border-slate-300', inactivo: 'bg-amber-100 text-amber-800 border-amber-200', sin: 'bg-amber-100 text-amber-800 border-amber-200', ausente: 'bg-amber-100 text-amber-800 border-amber-200' };
+    // Lo que se puede sugerir: categoría promocionable y que el producto no esté en la lista de exclusiones (prescripción mal clasificada)
+    const filtroPromo = (c, x) => CX.promocionable(c) && !(x && CX.excluido(x.sku, x.producto));
     function filasCopiar(ym, mm) {
         const t = S.temp; if (!t || !t.skus) return null;
         const mismos = CC.mesesCompletos(t.primera, t.ultima).filter(x => +x.slice(5, 7) === mm).sort(), ref = mismos[mismos.length - 1]; if (!ref) return { ref: null };
-        const filtro = S.soloPromo ? CX.promocionable : null, ev = CP.evidencia(t.skus, ref, t.ultima);
-        const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro), ev, filtro, CX.SIN_VENTAS.terminos), etqMes(ref));
+        const filtro = S.soloPromo ? filtroPromo : null, completo = S.ideasEstado[mm] === 'listo', ev = CP.evidencia(CP.unirFilas(t.skus, S.ideasSku[mm]), ref, t.ultima);
+        if (!S.ideasEstado[mm]) pedirIdeasSku(mm);
+        const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro ? c => CX.promocionable(c) : null), ev, filtro, CX.SIN_VENTAS.terminos, completo), etqMes(ref));
         filas.forEach(x => { x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
-        return { ref, filas };
+        return { ref, filas, ev, completo, filtro };
     }
     function bloqueCopiar(ym, mm) {
         const R = filasCopiar(ym, mm); if (!R || !R.ref) return '';
-        const nm = nomMes(ym).toLowerCase(), { ref, filas } = R, res = CP.resumen(filas), marcadas = filas.filter(x => x.sel).length, conSku = filas.filter(x => x.sku).length, $$ = v => '$' + fmtN(v);
+        const nm = nomMes(ym).toLowerCase(), { ref, filas, ev, completo } = R, excl = S.soloPromo ? CP.excluidos(ev, CX.promocionable, CX.excluido) : [], res = CP.resumen(filas), marcadas = filas.filter(x => x.sel).length, conSku = filas.filter(x => x.sku).length, $$ = v => '$' + fmtN(v);
         let cat = '', cuerpo = '';
         filas.slice().sort((a, b) => (a.categoria > b.categoria) - (a.categoria < b.categoria) || (b.ev ? b.ev.venta : -1) - (a.ev ? a.ev.venta : -1)).forEach(x => {
             if (x.categoria !== cat) { cat = x.categoria; cuerpo += `<tr><th scope="row" colspan="9" class="text-left pt-4 pb-1 text-xs font-extrabold text-slate-900">${esc(cat)}</th></tr>`; }
@@ -231,9 +234,9 @@
                 <td data-label="Evidencia" class="py-1.5">${chip(CP.ETQ[x.nivel], EV_CHIP[x.nivel])}</td></tr>`;
         });
         const texto = CP.paraParrilla(filas, `${nm.toUpperCase()} · lista de trabajo (para probar)`);
-        return `<div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Para copiar y pegar en ${esc(nm)}</h2><p class="text-xs text-slate-500 max-w-3xl">Una sola lista con SKU: los ${CP.CONST.POR_CATEGORIA} de mayor venta de ${esc(etqMes(ref))} por categoría y las ideas «Para probar» que aparecen en tus productos. Marca lo que quieras llevar y copia para Excel o como texto para la parrilla. La base son tus 1,000 productos de mayor venta.</p></div>
+        return `<div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Para copiar y pegar en ${esc(nm)}</h2><p class="text-xs text-slate-500 max-w-3xl">Una sola lista con SKU: los ${CP.CONST.POR_CATEGORIA} de mayor venta de ${esc(etqMes(ref))} por categoría y las ideas «Para probar» que aparecen en tus productos. Marca lo que quieras llevar y copia para Excel o como texto para la parrilla. ${completo ? 'Las ideas se buscaron en todo el catálogo, no solo entre tus 1,000 de mayor venta.' : S.ideasEstado[mm] === 'error' ? 'No se pudo buscar en todo el catálogo: solo se ven tus 1,000 productos de mayor venta.' : 'Buscando las ideas en todo el catálogo…'}</p></div>
             <div class="flex flex-wrap gap-2"><button type="button" data-a="copiar-excel" class="${BTN_P}">Copiar para Excel</button><button type="button" data-a="copiar-texto" class="${BTN}">Copiar texto para la parrilla</button><button type="button" data-a="copiar-todo" class="${BTN}">Marcar todos</button><button type="button" data-a="copiar-nada" class="${BTN}">Quitar todos</button></div></div>
-            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length}. Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.ausente} ideas sin SKU con ventas en 13 meses (consulta del ${esc(fF(CX.SIN_VENTAS.consultada))}) · ${res.sin} que no aparecen entre tus 1,000 de mayor venta.</p>
+            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length}. Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.ausente} ideas sin SKU con ventas en 13 meses (${completo ? 'búsqueda en todo el catálogo' : 'consulta del ' + esc(fF(CX.SIN_VENTAS.consultada))}) · ${res.sin} que no aparecen entre tus 1,000 de mayor venta.</p>${excl.length ? `<details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">${excl.length} producto${excl.length === 1 ? '' : 's'} de categorías promocionables no se sugieren (prescripción o alta especialidad)</summary><p class="mt-1">Lista editable en calendario-contexto.js; la valida Regulatorio.</p><ul class="mt-1 space-y-0.5">${excl.slice(0, 40).map(x => `<li>${esc(x.producto)} <span class="text-slate-500">· SKU ${esc(x.sku)} · ${esc(x.categoria)} · ${esc(x.motivo)}</span></li>`).join('')}</ul>${excl.length > 40 ? `<p class="mt-1">y ${excl.length - 40} más</p>` : ''}</details>` : ''}
             <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-2"><span class="sr-only">Incluir</span></th><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">SKU</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(ref))}</th><th class="py-1 pr-3">Mes típico</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(CP.sumaMes(ref, -12)))}</th><th class="py-1 pr-3">Último mes con venta</th><th class="py-1 pr-3">Motivo</th><th class="py-1">Evidencia</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
             <p class="text-xs text-slate-500">Mes típico = promedio mensual de los 12 meses anteriores. Validado = al menos ${CP.CONST.UNIDADES_MIN} unidades y venta del mes ${CP.CONST.UMBRAL_REPUNTE} veces su mes típico o más. Con 1 a 3 unidades por SKU ninguna diferencia es concluyente: la lista sirve para probar, no para demostrar. La coincidencia de las ideas es por nombre de producto: revisa antes de usar. «Venta libre» no se puede saber con tus datos: el Excel trae esa columna vacía para Regulatorio.</p>
             <div><label for="copiar-vista" class="block text-xs font-bold text-slate-600 mb-1">Vista previa del texto para la parrilla (se genera de nuevo al marcar o quitar)</label><textarea id="copiar-vista" rows="10" class="${INP} font-mono text-xs">${esc(texto)}</textarea></div></div>`;
@@ -242,6 +245,14 @@
         const listo = () => toast(msg);
         const alterno = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let bien = false; try { bien = document.execCommand('copy'); } catch (e) { bien = false; } document.body.removeChild(ta); if (bien) listo(); else toast('No se pudo copiar: selecciona el texto de la vista previa y cópialo.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, alterno); else alterno();
+    }
+    // Busca las ideas del mes en todo el catálogo (función de lectura de Supabase). Si no existe o falla, la lista sigue con los 1,000 de mayor venta.
+    async function pedirIdeasSku(mm) {
+        if (S.demo || !NUBE.activo) { S.ideasEstado[mm] = 'error'; return; } S.ideasEstado[mm] = 'pidiendo';
+        const buscar = [...new Set(CX.ideasDelMes(mm, CX.promocionable).flatMap(x => x.buscar.map(CX.norm)))].filter(b => b.length >= 3);
+        try { const { data, error } = await NUBE.client.rpc('calendario_ideas_sku', { buscar, excluir: [], categorias: CX.PROMOCIONABLES }); if (error || !data || !Array.isArray(data.skus)) throw new Error(error ? error.message : 'sin datos'); S.ideasSku[mm] = data.skus; S.ideasEstado[mm] = 'listo'; }
+        catch (e) { console.warn('calendario_ideas_sku', e); S.ideasEstado[mm] = 'error'; }
+        if (S.mes && +S.mes.slice(5, 7) === mm && S.vista === 'mes') refrescaCopiar();
     }
     function refrescaCopiar() { const ym = S.mes, c = $('copiar-caja'); if (c && ym) c.innerHTML = bloqueCopiar(ym, +ym.slice(5, 7)); }
     function vProductos() {

@@ -73,14 +73,14 @@
        suben (ordenados por firmeza y luego por cuánto suben): productos que suben ≥ 1.3 veces en ese mes y no son ya de «temporada» de ese mes: o su mejor mes es otro, o solo subieron una vez (firme = se repite en todos los años, sube ≥ 1.5);
        porCategoria: para cada categoría en pico ese mes, los 3 productos que más venta ganaron contra el mismo mes del año anterior (tendencia en dinero, que no se infla con bases chicas); si no hay año anterior, los de mayor venta. */
     function vendiblesDelMes(filas, rango, mm, ind, prod, filtro) {
-        const ver = c => !filtro || filtro(c);   // filtro opcional: qué categorías entran (p. ej. solo las que se pueden promocionar)
+        const ver = (c, x) => !filtro || filtro(c, x);   // filtro opcional: qué categorías y productos entran (p. ej. solo lo que se puede promocionar)
         const completos = mesesCompletos(rango.primera, rango.ultima), mismos = completos.filter(ym => +ym.slice(5, 7) === mm).sort();
         const ref = mismos.length ? mismos[mismos.length - 1] : null, previo = mismos.length > 1 ? mismos[mismos.length - 2] : null, por = new Map();
         filas.forEach(f => { if (f.mes !== ref && f.mes !== previo) return; let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pu: 0, pv: 0 });
             if (f.mes === ref) { x.u += Number(f.unidades || 0); x.v += Number(f.venta || 0); x.producto = f.producto; x.categoria = f.categoria; } else { x.pu += Number(f.unidades || 0); x.pv += Number(f.venta || 0); } });
-        const lista = [...por.values()].filter(x => x.v > 0 && ver(x.categoria)).sort((a, b) => b.v - a.v);
+        const lista = [...por.values()].filter(x => x.v > 0 && ver(x.categoria, x)).sort((a, b) => b.v - a.v);
         const delMes = lista.slice(0, 10).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: x.u, venta: x.v, previoVenta: previo ? x.pv : null, vsPrevio: previo && x.pv > 0 ? x.v / x.pv - 1 : null }));
-        const suben = (prod || []).filter(p => ver(p.categoria) && !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
+        const suben = (prod || []).filter(p => ver(p.categoria, p) && !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
             .map(p => ({ sku: p.sku, producto: p.producto, categoria: p.categoria, venta: p.venta, mesPico: p.mesPico, idx: p.meses[mm - 1].idx, firme: p.meses[mm - 1].firme }))
             .sort((a, b) => (b.firme - a.firme) || (b.idx - a.idx) || (b.venta - a.venta));
         const porCategoria = (ind || []).filter(c => ver(c.categoria) && c.meses[mm - 1] && c.meses[mm - 1].tipo === 'pico').map(c => ({ c, score: ((c.meses[mm - 1].idx ?? 1) - 1) * c.peso })).sort((a, b) => b.score - a.score).slice(0, 4)
