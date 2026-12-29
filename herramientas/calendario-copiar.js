@@ -75,27 +75,28 @@
     const redondea = v => Math.round(v);
 
     /* Texto para Excel: columnas separadas por tabulador, con encabezado. «Venta libre (Regulatorio)» queda vacía para que la llene Regulatorio. */
+    const tipoEtq = r => r.tipo === 'oferta' ? 'Solo oferta' : r.tipo === 'banner' ? 'Banner específico' : '';
     function paraExcel(filas, ref) {
-        const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
+        const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
         const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
         return [enc.join('\t')].concat(filas.filter(r => r.sel).map(r => { const e = r.ev;
-            return [r.categoria, idea(r), r.sku, r.producto, r.motivos.concat(r.notas).join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
+            return [r.categoria, idea(r), r.sku, r.producto, tipoEtq(r), r.motivos.concat(r.notas).join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
     }
     /* Texto para la parrilla: por categoría, una línea por producto y, aparte, lo que no está entre los 1,000 de mayor venta. */
     function paraParrilla(filas, titulo) {
         const por = new Map(); filas.filter(r => r.sel).forEach(r => { if (!por.has(r.categoria)) por.set(r.categoria, []); por.get(r.categoria).push(r); });
         let t = titulo; por.forEach((rs, cat) => { t += '\n\n' + String(cat).toUpperCase();
-            rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}`; });
+            rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}${r.tipo === 'oferta' ? ' · solo oferta' : ''}`; });
             const sin = rs.filter(r => !r.sku && r.nivel !== 'ausente').map(idea), aus = rs.filter(r => r.nivel === 'ausente').map(idea);
             if (sin.length) t += `\n  Por revisar en el catálogo: ${sin.join(', ')}`; if (aus.length) t += `\n  Por agregar al catálogo (sin ventas en 13 meses): ${aus.join(', ')}`; });
         return t.trim();
     }
-    /* Productos de categorías promocionables que NO se sugieren por la lista de exclusiones (prescripción o alta especialidad mal clasificada). */
+    /* Productos de categorías de venta libre que se comunican como solo oferta por la lista de exclusiones (prescripción o alta especialidad mal clasificada). */
     function excluidos(ev, categoriaOk, motivoDe) { return [...ev.values()].filter(x => categoriaOk(x.categoria) && motivoDe(x.sku, x.producto)).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, motivo: motivoDe(x.sku, x.producto), venta: x.venta })).sort((a, b) => b.venta - a.venta); }
     /* Junta las filas por SKU y mes de la base (top 1,000) con las de la búsqueda de ideas en todo el catálogo, sin duplicar SKU. */
     function unirFilas(base, extra) { const ya = new Set(base.map(f => f.sku)); return base.concat((extra || []).filter(f => !ya.has(f.sku))); }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
+    const API = { tipoEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);

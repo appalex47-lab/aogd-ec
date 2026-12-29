@@ -41,7 +41,7 @@
        Sirve para decir «sin SKU con ventas» en vez de «no está entre los 1,000 de mayor venta» cuando una idea no se encuentra. */
     const SIN_VENTAS = { consultada: '2026-12-28', ventana: 'los últimos 13 meses', terminos: ['acetilcisteina', 'fluimucil', 'aerius', 'ambroxol', 'apronax', 'bromhexina', 'cebion', 'cetirizina', 'colecalciferol', 'complejo b', 'desloratadina', 'dextrometorfano',
         'guaifenesina', 'magnesio', 'melatonina', 'onetouch', 'panadol', 'pantenol', 'robitussin', 'strepsils', 'supradyn', 'urearepair', 'vicks', 'vitamina d', 'crema de manos'] };
-    /* Productos que NO se sugieren aunque su categoría en los datos diga que es promocionable (prescripción o alta especialidad mal clasificada).
+    /* Productos con categoría «promocionable» en los datos que se comunican como solo oferta, no como banner de venta libre (prescripción o alta especialidad mal clasificada).
        Lista inicial armada con lo que apareció en la lista del Calendario; la valida Regulatorio. Agrega o quita SKU aquí: {sku, motivo}.
        EXCLUIR_PATRONES descarta por el texto del nombre (inyectables y ampolletas suelen ser de prescripción). */
     const MOTIVO_RX = 'Prescripción o alta especialidad (confirmar con Regulatorio)';
@@ -60,6 +60,10 @@
     const setSku = new Map(EXCLUIR_SKU.map(x => [String(x.sku).replace(/\.0$/, ''), x.motivo]));
     /* Motivo por el que un producto no se sugiere, o '' si puede sugerirse. */
     const excluido = (sku, producto) => { const k = String(sku || '').replace(/\.0$/, ''); if (setSku.has(k)) return setSku.get(k); const n = norm(producto); const p = EXCLUIR_PATRONES.find(x => x.re.test(n)); return p ? p.motivo : ''; };
+    /* Cómo se comunica un producto: «banner» = venta libre (OTC, dermatología, medición...): banner específico de venta;
+       «oferta» = todo lo demás (especialidad, prescripción, curaciones, nutrición clínica): solo se anuncia que se tiene y se vende, sin remedios ni claims. */
+    const comunicacion = (cat, sku, producto) => promocionable(cat) && !excluido(sku, producto) ? 'banner' : 'oferta';
+    const COMUNICACION_ETQ = { banner: 'Banner específico (venta libre)', oferta: 'Solo oferta (lo tenemos, lo vendemos)' };
     const REGULATORIO = { texto: 'Salud y Fármacos · publicidad de medicamentos de prescripción', url: 'https://www.saludyfarmacos.org/?p=58791', consultada: '2026-12-28' };
     const CONTEXTO = {
         1: {
@@ -95,6 +99,6 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, temas, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);
