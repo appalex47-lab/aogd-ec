@@ -10,10 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612290547"></script>
-    <script src="calendario-calculo.js?v=202612290547"></script>
-    <script src="calendario-contexto.js?v=202612290547"></script>
-    <script src="calendario-copiar.js?v=202612290547"></script>
+    <script src="ofertas-calculo.js?v=202612291630"></script>
+    <script src="calendario-calculo.js?v=202612291630"></script>
+    <script src="calendario-contexto.js?v=202612291630"></script>
+    <script src="calendario-copiar.js?v=202612291630"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -230,7 +230,7 @@
                 <td data-label="Mes típico" class="py-1.5 pr-3 num-tabular">${e ? $$(e.tipico) : '—'}</td>
                 <td data-label="Año anterior" class="py-1.5 pr-3 num-tabular">${e ? $$(e.previoVenta) : '—'}</td>
                 <td data-label="Último mes con venta" class="py-1.5 pr-3 ${e && x.nivel === 'inactivo' ? 'font-bold text-amber-800' : 'text-slate-600'}">${e && e.ultimoMes ? esc(etqMes(e.ultimoMes)) : '—'}</td>
-                <td data-label="Motivo" class="py-1.5 pr-3 text-slate-600"><span class="block font-semibold ${x.tipo === 'oferta' ? 'text-slate-800' : 'text-sky-800'}">${x.tipo === 'oferta' ? 'Solo oferta' : 'Banner específico'}</span>${esc(x.motivos.join(' · '))}</td>
+                <td data-label="Motivo" class="py-1.5 pr-3 text-slate-600"><span class="block font-semibold ${x.tipo === 'oferta' ? 'text-slate-800' : 'text-sky-800'}">${CP.tipoEtq(x)}</span>${esc(x.motivos.join(' · '))}</td>
                 <td data-label="Evidencia" class="py-1.5">${chip(CP.ETQ[x.nivel], EV_CHIP[x.nivel])}</td></tr>`;
         });
         const texto = CP.paraParrilla(filas, `${nm.toUpperCase()} · lista de trabajo (para probar)`);
