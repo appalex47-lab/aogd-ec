@@ -75,7 +75,7 @@
     const redondea = v => Math.round(v);
 
     /* Texto para Excel: columnas separadas por tabulador, con encabezado. «Venta libre (Regulatorio)» queda vacía para que la llene Regulatorio. */
-    const tipoEtq = r => r.tipo === 'oferta' ? 'Solo oferta' : r.tipo === 'banner' ? 'Banner específico' : '';
+    const tipoEtq = r => r.tipo === 'oferta' ? 'No OTC · Solo oferta' : r.tipo === 'banner' ? 'OTC · Banner específico' : '';
     function paraExcel(filas, ref) {
         const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
         const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
@@ -86,7 +86,7 @@
     function paraParrilla(filas, titulo) {
         const por = new Map(); filas.filter(r => r.sel).forEach(r => { if (!por.has(r.categoria)) por.set(r.categoria, []); por.get(r.categoria).push(r); });
         let t = titulo; por.forEach((rs, cat) => { t += '\n\n' + String(cat).toUpperCase();
-            rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}${r.tipo === 'oferta' ? ' · solo oferta' : ''}`; });
+            rs.filter(r => r.sku).forEach(r => { t += `\n- ${idea(r) ? idea(r) + ' · ' : ''}SKU ${r.sku} · ${r.producto}${r.tipo === 'oferta' ? ' · No OTC · solo oferta' : r.tipo === 'banner' ? ' · OTC' : ''}`; });
             const sin = rs.filter(r => !r.sku && r.nivel !== 'ausente').map(idea), aus = rs.filter(r => r.nivel === 'ausente').map(idea);
             if (sin.length) t += `\n  Por revisar en el catálogo: ${sin.join(', ')}`; if (aus.length) t += `\n  Por agregar al catálogo (sin ventas en 13 meses): ${aus.join(', ')}`; });
         return t.trim();
