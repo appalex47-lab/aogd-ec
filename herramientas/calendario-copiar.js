@@ -75,12 +75,15 @@
     const redondea = v => Math.round(v);
 
     /* Texto para Excel: columnas separadas por tabulador, con encabezado. «Venta libre (Regulatorio)» queda vacía para que la llene Regulatorio. */
+    /* Dónde promocionar, según el tipo: las dos herramientas del portal. Es una sugerencia por tipo, no un dato. */
+    const dondeEtq = r => r.tipo === 'oferta' ? 'Oferta de producto' : r.tipo === 'banner' ? 'Banner onsite específico' : '';
+    const motivoTxt = r => r.motivos.concat(r.notas || []).concat(r.tipo ? ['Dónde: ' + dondeEtq(r)] : []).join(' · ');
     const tipoEtq = r => r.tipo === 'oferta' ? 'No OTC · Solo oferta' : r.tipo === 'banner' ? 'OTC · Banner específico' : '';
     function paraExcel(filas, ref) {
         const enc = ['Categoría', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
         const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
         return [enc.join('\t')].concat(filas.filter(r => r.sel).map(r => { const e = r.ev;
-            return [r.categoria, idea(r), r.sku, r.producto, tipoEtq(r), r.motivos.concat(r.notas).join(' · '), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
+            return [r.categoria, idea(r), r.sku, r.producto, tipoEtq(r), motivoTxt(r), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
     }
     /* Texto para la parrilla: por categoría, una línea por producto y, aparte, lo que no está entre los 1,000 de mayor venta. */
     function paraParrilla(filas, titulo) {
@@ -97,6 +100,6 @@
     function unirFilas(base, extra) { const ya = new Set(base.map(f => f.sku)); return base.concat((extra || []).filter(f => !ya.has(f.sku))); }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { tipoEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
+    const API = { tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);
