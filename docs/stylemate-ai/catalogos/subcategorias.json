@@ -1,0 +1,1459 @@
+{
+ "catalog": "subcategories",
+ "catalog_version": "1.0.0",
+ "scale": {
+  "formality": "1 deportivo/muy informal · 2 casual · 3 smart/business casual · 4 formal · 5 etiqueta",
+  "warmth": "0 sin abrigo · 1 ligero · 2 medio · 3 pesado"
+ },
+ "items": [
+  {
+   "code": "DRESS_SHIRT",
+   "name_es": "Camisa de vestir",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "OXFORD_SHIRT",
+   "name_es": "Camisa Oxford",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "CASUAL_SHIRT",
+   "name_es": "Camisa casual",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "LINEN_SHIRT",
+   "name_es": "Camisa de lino",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "light_fabric"
+   ]
+  },
+  {
+   "code": "DENIM_SHIRT",
+   "name_es": "Camisa de mezclilla",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "POLO",
+   "name_es": "Polo",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "HENLEY",
+   "name_es": "Henley",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "TSHIRT",
+   "name_es": "Playera",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "GRAPHIC_TSHIRT",
+   "name_es": "Playera gráfica",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "graphic"
+   ]
+  },
+  {
+   "code": "SPORT_TSHIRT",
+   "name_es": "Playera deportiva",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "sporty"
+   ]
+  },
+  {
+   "code": "TANK",
+   "name_es": "Camiseta sin mangas",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "sleeveless"
+   ]
+  },
+  {
+   "code": "BLOUSE",
+   "name_es": "Blusa",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "DRESSY_BLOUSE",
+   "name_es": "Blusa elegante",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "TOP_CROP",
+   "name_es": "Top",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "CORTA",
+   "tags": []
+  },
+  {
+   "code": "BODYSUIT",
+   "name_es": "Body",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "MEDIA",
+   "tags": []
+  },
+  {
+   "code": "SWEATER_CREW",
+   "name_es": "Suéter cuello redondo",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 2,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "knit"
+   ]
+  },
+  {
+   "code": "SWEATER_TURTLE",
+   "name_es": "Suéter cuello alto",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 2,
+   "volume": "AJUSTADO",
+   "length": "MEDIA",
+   "tags": [
+    "knit"
+   ]
+  },
+  {
+   "code": "SWEATER_THIN",
+   "name_es": "Suéter ligero",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "knit"
+   ]
+  },
+  {
+   "code": "CARDIGAN",
+   "name_es": "Cárdigan",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "knit",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "HOODIE",
+   "name_es": "Sudadera con capucha",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 1,
+   "warmth": 2,
+   "volume": "AMPLIO",
+   "length": "MEDIA",
+   "tags": [
+    "sporty_casual"
+   ]
+  },
+  {
+   "code": "SWEATSHIRT",
+   "name_es": "Sudadera sin capucha",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 2,
+   "warmth": 2,
+   "volume": "AMPLIO",
+   "length": "MEDIA",
+   "tags": [
+    "sporty_casual"
+   ]
+  },
+  {
+   "code": "VEST_DRESS",
+   "name_es": "Chaleco de vestir",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "MEDIA",
+   "tags": [
+    "layer_light"
+   ]
+  },
+  {
+   "code": "VEST_KNIT",
+   "name_es": "Chaleco de punto",
+   "kind": "GARMENT",
+   "category": "TOP",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "knit",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "JEANS",
+   "name_es": "Jeans",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "denim"
+   ]
+  },
+  {
+   "code": "JEANS_DARK",
+   "name_es": "Jeans oscuros",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "denim",
+    "dark_denim"
+   ]
+  },
+  {
+   "code": "JEANS_SLIM",
+   "name_es": "Jeans slim",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "AJUSTADO",
+   "length": "LARGA",
+   "tags": [
+    "denim"
+   ]
+  },
+  {
+   "code": "DRESS_PANTS",
+   "name_es": "Pantalón de vestir",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 4,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "CHINOS",
+   "name_es": "Chinos",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "CASUAL_PANTS",
+   "name_es": "Pantalón casual",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "LINEN_PANTS",
+   "name_es": "Pantalón de lino",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "light_fabric"
+   ]
+  },
+  {
+   "code": "PALAZZO",
+   "name_es": "Pantalón palazzo",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "CARGO",
+   "name_es": "Pantalón cargo",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": [
+    "utility"
+   ]
+  },
+  {
+   "code": "JOGGER",
+   "name_es": "Jogger",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "sporty_casual"
+   ]
+  },
+  {
+   "code": "SPORT_PANTS",
+   "name_es": "Pantalón deportivo",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "sporty"
+   ]
+  },
+  {
+   "code": "LEGGINGS",
+   "name_es": "Leggings",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "LARGA",
+   "tags": [
+    "sporty_casual"
+   ]
+  },
+  {
+   "code": "SHORTS",
+   "name_es": "Shorts",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": [
+    "shorts"
+   ]
+  },
+  {
+   "code": "BERMUDA",
+   "name_es": "Bermudas",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": [
+    "shorts"
+   ]
+  },
+  {
+   "code": "SPORT_SHORTS",
+   "name_es": "Shorts deportivos",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": [
+    "shorts",
+    "sporty"
+   ]
+  },
+  {
+   "code": "SKIRT_MINI",
+   "name_es": "Falda mini",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "CORTA",
+   "tags": [
+    "skirt"
+   ]
+  },
+  {
+   "code": "SKIRT_MIDI",
+   "name_es": "Falda midi",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "skirt"
+   ]
+  },
+  {
+   "code": "SKIRT_LONG",
+   "name_es": "Falda larga",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": [
+    "skirt",
+    "wind_sensitive"
+   ]
+  },
+  {
+   "code": "SKIRT_PENCIL",
+   "name_es": "Falda lápiz",
+   "kind": "GARMENT",
+   "category": "BOTTOM",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "MEDIA",
+   "tags": [
+    "skirt"
+   ]
+  },
+  {
+   "code": "DRESS_CASUAL",
+   "name_es": "Vestido casual",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "dress"
+   ]
+  },
+  {
+   "code": "DRESS_DAY",
+   "name_es": "Vestido de día",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "dress"
+   ]
+  },
+  {
+   "code": "DRESS_SHIRT_STYLE",
+   "name_es": "Vestido camisero",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "dress"
+   ]
+  },
+  {
+   "code": "DRESS_COCKTAIL",
+   "name_es": "Vestido de coctel",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": "AJUSTADO",
+   "length": "MEDIA",
+   "tags": [
+    "dress"
+   ]
+  },
+  {
+   "code": "DRESS_GALA",
+   "name_es": "Vestido de gala",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 5,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "dress",
+    "wind_sensitive"
+   ]
+  },
+  {
+   "code": "JUMPSUIT",
+   "name_es": "Mono",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "OVERALL",
+   "name_es": "Overol",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": []
+  },
+  {
+   "code": "SUIT",
+   "name_es": "Traje (dos piezas)",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 4,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "suit",
+    "pair_set"
+   ]
+  },
+  {
+   "code": "TUXEDO",
+   "name_es": "Esmoquin",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 5,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "suit",
+    "pair_set"
+   ]
+  },
+  {
+   "code": "DRESS_SET",
+   "name_es": "Conjunto de vestir",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 4,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "pair_set"
+   ]
+  },
+  {
+   "code": "CASUAL_SET",
+   "name_es": "Conjunto casual",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "pair_set"
+   ]
+  },
+  {
+   "code": "SPORT_SET",
+   "name_es": "Conjunto deportivo",
+   "kind": "GARMENT",
+   "category": "FULL_BODY",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "pair_set",
+    "sporty"
+   ]
+  },
+  {
+   "code": "BLAZER",
+   "name_es": "Blazer",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 4,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "tailored",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "SUIT_JACKET",
+   "name_es": "Saco de vestir",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 4,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "tailored",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "DENIM_JACKET",
+   "name_es": "Chamarra de mezclilla",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": [
+    "denim",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "LEATHER_JACKET",
+   "name_es": "Chamarra de cuero",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 3,
+   "warmth": 2,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": []
+  },
+  {
+   "code": "BOMBER",
+   "name_es": "Chamarra bomber",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 2,
+   "volume": "REGULAR",
+   "length": "CORTA",
+   "tags": []
+  },
+  {
+   "code": "PUFFER",
+   "name_es": "Chamarra acolchada",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 3,
+   "volume": "AMPLIO",
+   "length": "MEDIA",
+   "tags": [
+    "heavy"
+   ]
+  },
+  {
+   "code": "PUFFER_VEST",
+   "name_es": "Chaleco acolchado",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 2,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "layer_light"
+   ]
+  },
+  {
+   "code": "WOOL_COAT",
+   "name_es": "Abrigo de lana",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 4,
+   "warmth": 3,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "heavy",
+    "tailored"
+   ]
+  },
+  {
+   "code": "TRENCH",
+   "name_es": "Gabardina",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 4,
+   "warmth": 2,
+   "volume": "REGULAR",
+   "length": "LARGA",
+   "tags": [
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "RAINCOAT",
+   "name_es": "Impermeable",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "WINDBREAKER",
+   "name_es": "Cortavientos",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": "REGULAR",
+   "length": "MEDIA",
+   "tags": [
+    "sporty",
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "PARKA",
+   "name_es": "Parka",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 3,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": [
+    "heavy",
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "LONG_CARDIGAN",
+   "name_es": "Cárdigan largo",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": [
+    "knit",
+    "layer_light"
+   ]
+  },
+  {
+   "code": "LIGHT_KIMONO",
+   "name_es": "Kimono ligero",
+   "kind": "GARMENT",
+   "category": "OUTERWEAR",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": "AMPLIO",
+   "length": "LARGA",
+   "tags": [
+    "layer_light",
+    "light_fabric"
+   ]
+  },
+  {
+   "code": "SNEAKERS_SPORT",
+   "name_es": "Tenis deportivos",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sporty",
+    "closed"
+   ]
+  },
+  {
+   "code": "SNEAKERS_CASUAL",
+   "name_es": "Tenis casuales",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed"
+   ]
+  },
+  {
+   "code": "SNEAKERS_MINIMAL",
+   "name_es": "Tenis minimalistas",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "minimal_sneaker"
+   ]
+  },
+  {
+   "code": "OXFORD",
+   "name_es": "Zapatos Oxford",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 5,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "dress_shoe",
+    "leather"
+   ]
+  },
+  {
+   "code": "DERBY",
+   "name_es": "Zapatos derby",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "dress_shoe",
+    "leather"
+   ]
+  },
+  {
+   "code": "LOAFERS",
+   "name_es": "Mocasines",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "dress_shoe"
+   ]
+  },
+  {
+   "code": "PUMPS",
+   "name_es": "Zapatos de salón",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "heel"
+   ]
+  },
+  {
+   "code": "HEELS_GALA",
+   "name_es": "Tacones de gala",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 5,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "heel"
+   ]
+  },
+  {
+   "code": "FLATS",
+   "name_es": "Balerinas",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed"
+   ]
+  },
+  {
+   "code": "ANKLE_BOOTS",
+   "name_es": "Botines",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 3,
+   "warmth": 1,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "boot"
+   ]
+  },
+  {
+   "code": "CASUAL_BOOTS",
+   "name_es": "Botas casuales",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 2,
+   "warmth": 2,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "boot"
+   ]
+  },
+  {
+   "code": "DRESS_BOOTS",
+   "name_es": "Botas de vestir",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 4,
+   "warmth": 2,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "boot",
+    "dress_shoe"
+   ]
+  },
+  {
+   "code": "RAIN_BOOTS",
+   "name_es": "Botas de lluvia",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 1,
+   "warmth": 1,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "boot",
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "HIKING_BOOTS",
+   "name_es": "Botas de montaña",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 1,
+   "warmth": 2,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "boot",
+    "sporty",
+    "rain_ok"
+   ]
+  },
+  {
+   "code": "SANDALS_CASUAL",
+   "name_es": "Sandalias casuales",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "open"
+   ]
+  },
+  {
+   "code": "SANDALS_DRESS",
+   "name_es": "Sandalias de vestir",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "open",
+    "heel"
+   ]
+  },
+  {
+   "code": "MULES",
+   "name_es": "Mules",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "open"
+   ]
+  },
+  {
+   "code": "ESPADRILLES",
+   "name_es": "Alpargatas",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "light_fabric"
+   ]
+  },
+  {
+   "code": "BOAT_SHOES",
+   "name_es": "Zapatos náuticos",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed"
+   ]
+  },
+  {
+   "code": "RUNNING",
+   "name_es": "Calzado de entrenamiento",
+   "kind": "GARMENT",
+   "category": "FOOTWEAR",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "closed",
+    "sporty"
+   ]
+  },
+  {
+   "code": "WATCH_DRESS",
+   "name_es": "Reloj de vestir",
+   "kind": "ACCESSORY",
+   "category": "WATCH",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "metal"
+   ]
+  },
+  {
+   "code": "WATCH_CASUAL",
+   "name_es": "Reloj casual",
+   "kind": "ACCESSORY",
+   "category": "WATCH",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "WATCH_SPORT",
+   "name_es": "Reloj deportivo",
+   "kind": "ACCESSORY",
+   "category": "WATCH",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sporty"
+   ]
+  },
+  {
+   "code": "BELT_DRESS",
+   "name_es": "Cinturón de vestir",
+   "kind": "ACCESSORY",
+   "category": "BELT",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "leather",
+    "metal"
+   ]
+  },
+  {
+   "code": "BELT_CASUAL",
+   "name_es": "Cinturón casual",
+   "kind": "ACCESSORY",
+   "category": "BELT",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "leather"
+   ]
+  },
+  {
+   "code": "CLUTCH",
+   "name_es": "Clutch",
+   "kind": "ACCESSORY",
+   "category": "BAG",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "HANDBAG",
+   "name_es": "Bolsa de mano",
+   "kind": "ACCESSORY",
+   "category": "BAG",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "TOTE",
+   "name_es": "Tote",
+   "kind": "ACCESSORY",
+   "category": "BAG",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "CROSSBODY",
+   "name_es": "Bolso bandolera",
+   "kind": "ACCESSORY",
+   "category": "BAG",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "BRIEFCASE",
+   "name_es": "Portafolio",
+   "kind": "ACCESSORY",
+   "category": "BAG",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "leather"
+   ]
+  },
+  {
+   "code": "BACKPACK_URBAN",
+   "name_es": "Mochila urbana",
+   "kind": "ACCESSORY",
+   "category": "BACKPACK",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "BACKPACK_SPORT",
+   "name_es": "Mochila deportiva",
+   "kind": "ACCESSORY",
+   "category": "BACKPACK",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sporty"
+   ]
+  },
+  {
+   "code": "SUNGLASSES",
+   "name_es": "Lentes de sol",
+   "kind": "ACCESSORY",
+   "category": "GLASSES",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "EYEGLASSES",
+   "name_es": "Lentes de vista",
+   "kind": "ACCESSORY",
+   "category": "GLASSES",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "NECKLACE",
+   "name_es": "Collar",
+   "kind": "ACCESSORY",
+   "category": "JEWELRY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "metal"
+   ]
+  },
+  {
+   "code": "EARRINGS",
+   "name_es": "Aretes",
+   "kind": "ACCESSORY",
+   "category": "JEWELRY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "metal"
+   ]
+  },
+  {
+   "code": "BRACELET",
+   "name_es": "Pulsera",
+   "kind": "ACCESSORY",
+   "category": "JEWELRY",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "metal"
+   ]
+  },
+  {
+   "code": "RING",
+   "name_es": "Anillo",
+   "kind": "ACCESSORY",
+   "category": "JEWELRY",
+   "default_formality": 3,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "metal"
+   ]
+  },
+  {
+   "code": "SCARF_WOOL",
+   "name_es": "Bufanda de lana",
+   "kind": "ACCESSORY",
+   "category": "SCARF",
+   "default_formality": 3,
+   "warmth": 2,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "SCARF_LIGHT",
+   "name_es": "Bufanda ligera / pañuelo",
+   "kind": "ACCESSORY",
+   "category": "SCARF",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "CAP_CASUAL",
+   "name_es": "Gorra casual",
+   "kind": "ACCESSORY",
+   "category": "CAP",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sun"
+   ]
+  },
+  {
+   "code": "CAP_SPORT",
+   "name_es": "Gorra deportiva",
+   "kind": "ACCESSORY",
+   "category": "CAP",
+   "default_formality": 1,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sporty",
+    "sun"
+   ]
+  },
+  {
+   "code": "BEANIE",
+   "name_es": "Gorro de lana",
+   "kind": "ACCESSORY",
+   "category": "CAP",
+   "default_formality": 1,
+   "warmth": 2,
+   "volume": null,
+   "length": null,
+   "tags": []
+  },
+  {
+   "code": "HAT_DRESS",
+   "name_es": "Sombrero de vestir",
+   "kind": "ACCESSORY",
+   "category": "HAT",
+   "default_formality": 4,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sun"
+   ]
+  },
+  {
+   "code": "HAT_STRAW",
+   "name_es": "Sombrero de paja",
+   "kind": "ACCESSORY",
+   "category": "HAT",
+   "default_formality": 2,
+   "warmth": 0,
+   "volume": null,
+   "length": null,
+   "tags": [
+    "sun",
+    "wind_sensitive"
+   ]
+  }
+ ]
+}

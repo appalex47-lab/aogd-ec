@@ -1,0 +1,137 @@
+{
+ "catalog": "trends",
+ "catalog_version": "0.1.0",
+ "updated": "2026-12-12",
+ "region": "MX",
+ "status_note": "Borrador compilado de prensa de moda internacional. Pendiente de revisión por una estilista. Los colores son aproximaciones, no valores oficiales de marca.",
+ "items": [
+  {
+   "id": "fw26-morados", "name_es": "Morados y lilas", "kind": "SEASONAL", "valid_from": "2026-09-01", "valid_to": "2027-02-28",
+   "summary_es": "El morado domina otoño-invierno: del vino ciruela a lilas luminosos.",
+   "colors": [{"name": "Ciruela", "rgb": "5B2A57"}, {"name": "Morado", "rgb": "7A4A9B"}, {"name": "Lila", "rgb": "C8A2D8"}],
+   "sources": [{"title": "Who What Wear: tendencias otoño-invierno 2026", "url": "https://www.whowhatwear.com/fashion/trends/autumn-winter-2026-trends"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "fw26-tierras-vino", "name_es": "Tierras, vino y bronce", "kind": "SEASONAL", "valid_from": "2026-09-01", "valid_to": "2027-02-28",
+   "summary_es": "Paleta cálida y oscura: borgoña, bronce, camel y azul medianoche, en lana, punto y cuero.",
+   "colors": [{"name": "Borgoña", "rgb": "6D1F2C"}, {"name": "Bronce", "rgb": "8C6A3F"}, {"name": "Camel", "rgb": "B07D4B"}, {"name": "Azul medianoche", "rgb": "1B2A49"}],
+   "materials": ["WOOL", "KNIT", "LEATHER"],
+   "sources": [{"title": "Mango: los colores de otoño-invierno 2026-27", "url": "https://shop.mango.com/us/en/discover/trends/women/the-colors-of-autumn-winter-2026-2027_blta3cf591953843f46"}, {"title": "Trendalytics: otoño-invierno 2026", "url": "https://trendalytics.co/insights/fall-winter-2026-fashion-trends-colors-prints-fabrics"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "fw26-cuadros", "name_es": "Cuadros y escocés", "kind": "SEASONAL", "valid_from": "2026-09-01", "valid_to": "2027-02-28",
+   "summary_es": "El cuadro vuelve como estampado base de la temporada.",
+   "patterns": ["CHECK", "PLAID"],
+   "sources": [{"title": "Apparel Resources: estampados y color otoño-invierno 2026", "url": "https://apparelresources.com/fashion-news/trends/trends-in-focus-the-fall-winter-2026-print-pattern-and-colour-playbook/"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "fw26-texturas", "name_es": "Texturas y acabados mate", "kind": "SEASONAL", "valid_from": "2026-09-01", "valid_to": "2027-02-28",
+   "summary_es": "Interés en la tela: punto, textura y acabados mate más que en el estampado.",
+   "textures": ["KNITTED", "TEXTURED", "RIBBED"], "materials": ["KNIT", "WOOL"],
+   "sources": [{"title": "FashionUnited: informe otoño-invierno 2026/27", "url": "https://fashionunited.com/news/fashion/fall-winter-2026-27-trend-report-redirection-radicality-and-regeneration/2025112769376"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-cobalto-acuatico", "name_es": "Cobalto y azules acuáticos", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Azul cobalto y tonos agua para primavera-verano 2027.",
+   "colors": [{"name": "Cobalto", "rgb": "0047AB"}, {"name": "Azul real", "rgb": "2457C5"}, {"name": "Aguamarina", "rgb": "3FB8C8"}],
+   "sources": [{"title": "Who What Wear: tendencias primavera 2027", "url": "https://www.whowhatwear.com/fashion/runway/fashion-week-trends-spring-summer-2027"}, {"title": "Hypebeast: tendencias SS27", "url": "https://hypebeast.com/2026/7/ss27-mens-trends-runway-spring-summer-2027-menswear-info"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-naranja-oro", "name_es": "Naranja solar y dorado", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Naranjas intensos y toques dorados como acento.",
+   "colors": [{"name": "Naranja", "rgb": "F28C28"}, {"name": "Oro", "rgb": "D4AF37"}],
+   "sources": [{"title": "Who What Wear: tendencias primavera 2027", "url": "https://www.whowhatwear.com/fashion/runway/fashion-week-trends-spring-summer-2027"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-khaki-tierra", "name_es": "Caqui claro y café tierra", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Neutros cálidos y naturales para el calor.",
+   "colors": [{"name": "Caqui claro", "rgb": "C3B091"}, {"name": "Café tierra", "rgb": "6B4A2F"}, {"name": "Lila rosado", "rgb": "E8B4D0"}],
+   "sources": [{"title": "FashionUnited: colores WGSN primavera-verano 2027", "url": "https://fashionunited.com/news/fashion/spotted-on-the-catwalk-the-wgsn-spring-summer-2027-colours/2025101568654"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-preppy-sorbete", "name_es": "Preppy en tonos sorbete", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Polos y camisas clásicas en colores sorbete, con sastrería más ligera.",
+   "subcategories": ["POLO", "OXFORD_SHIRT", "CHINOS", "LOAFERS", "BLAZER"],
+   "colors": [{"name": "Rosa sorbete", "rgb": "F4B6C2"}, {"name": "Amarillo suave", "rgb": "F6E27F"}, {"name": "Menta", "rgb": "B8E0C8"}, {"name": "Azul cielo", "rgb": "9CC3E6"}],
+   "styles": ["CLASSIC", "SMART_CASUAL"],
+   "sources": [{"title": "Luxe: el look preppy colorido, la gran tendencia masculina SS27", "url": "https://luxe.outlookindia.com/fashion-beauty/couture/why-the-colorful-preppy-look-is-ss27s-biggest-menswear-trend"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-camiseria-ligera", "name_es": "Camisería ligera y fresca", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Camisas de lino y algodón ligero; telas que responden al calor.",
+   "subcategories": ["LINEN_SHIRT", "CASUAL_SHIRT", "LINEN_PANTS", "SHORTS", "BERMUDA"],
+   "materials": ["LINEN", "COTTON"],
+   "sources": [{"title": "Hypebeast: tendencias SS27", "url": "https://hypebeast.com/2026/7/ss27-mens-trends-runway-spring-summer-2027-menswear-info"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-sandalias", "name_es": "Sandalias abiertas", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "El calzado abierto gana espacio en primavera-verano.",
+   "subcategories": ["SANDALS_CASUAL", "SANDALS_DRESS", "MULES", "ESPADRILLES"],
+   "sources": [{"title": "Out: tendencias de moda masculina primavera-verano 2027", "url": "https://www.out.com/fashion/menswear-trends-spring-summer-2027"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ss27-faldas", "name_es": "La temporada de la falda", "kind": "SEASONAL", "valid_from": "2027-01-15", "valid_to": "2027-09-30",
+   "summary_es": "Faldas como protagonista, con siluetas reinterpretadas.",
+   "subcategories": ["SKIRT_MINI", "SKIRT_MIDI", "SKIRT_LONG", "SKIRT_PENCIL"],
+   "sources": [{"title": "FashionUnited: tendencias primavera-verano 2027", "url": "https://fashionunited.com/specials/spring-summer-2027-fashion-trends"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "color2026-cloud-dancer", "name_es": "Blanco Cloud Dancer", "kind": "SEASONAL", "valid_from": "2026-01-01", "valid_to": "2027-03-31",
+   "summary_es": "Color del año 2026 de Pantone: un blanco aireado y suave, base de looks limpios.",
+   "colors": [{"name": "Cloud Dancer", "rgb": "F0EEE9"}],
+   "sources": [{"title": "Pantone: Color del año 2026, Cloud Dancer", "url": "https://www.pantone.com/articles/press-releases/pantone-announces-color-of-the-year-2026-cloud-dancer"}],
+   "review": "DRAFT"
+  },
+  {
+   "id": "ev-minimalista", "name_es": "Minimalista en neutros", "kind": "EVERGREEN",
+   "summary_es": "Pocas piezas, líneas limpias y paleta de negro, blanco, gris y beige.",
+   "colors": [{"name": "Negro", "rgb": "111111"}, {"name": "Blanco", "rgb": "F5F5F5"}, {"name": "Gris", "rgb": "8C8C8C"}, {"name": "Beige", "rgb": "D2B48C"}],
+   "patterns": ["SOLID"], "styles": ["MINIMALIST"],
+   "sources": [], "review": "DRAFT"
+  },
+  {
+   "id": "ev-smart-casual", "name_es": "Smart casual", "kind": "EVERGREEN",
+   "summary_es": "Mitad formal, mitad relajado: camisa, chinos, mocasines o tenis limpios.",
+   "subcategories": ["OXFORD_SHIRT", "POLO", "CHINOS", "LOAFERS", "SNEAKERS_MINIMAL", "BLAZER", "JEANS_DARK"],
+   "styles": ["SMART_CASUAL", "BUSINESS_CASUAL"],
+   "sources": [], "review": "DRAFT"
+  },
+  {
+   "id": "ev-clasico", "name_es": "Clásico atemporal", "kind": "EVERGREEN",
+   "summary_es": "Azul marino, camel y blanco; gabardina, blazer, Oxford.",
+   "colors": [{"name": "Azul marino", "rgb": "1B2A49"}, {"name": "Camel", "rgb": "B07D4B"}, {"name": "Blanco", "rgb": "FFFFFF"}],
+   "subcategories": ["TRENCH", "WOOL_COAT", "BLAZER", "DRESS_SHIRT", "OXFORD", "DERBY"],
+   "styles": ["CLASSIC", "ELEGANT"],
+   "sources": [], "review": "DRAFT"
+  },
+  {
+   "id": "ev-mezclilla", "name_es": "Mezclilla sobre mezclilla", "kind": "EVERGREEN",
+   "summary_es": "Dos o más prendas de mezclilla en tonos distintos.",
+   "materials": ["DENIM"], "subcategories": ["JEANS", "JEANS_DARK", "JEANS_SLIM", "DENIM_JACKET", "DENIM_SHIRT"],
+   "styles": ["CASUAL"], "sources": [], "review": "DRAFT"
+  },
+  {
+   "id": "ev-relajado", "name_es": "Siluetas relajadas", "kind": "EVERGREEN",
+   "summary_es": "Cortes holgados y oversize, cómodos y con volumen.",
+   "fits": ["RELAXED", "OVERSIZE"], "subcategories": ["HOODIE", "JOGGER", "CARGO", "PALAZZO", "SWEATSHIRT"],
+   "styles": ["STREETWEAR", "URBAN"], "sources": [], "review": "DRAFT"
+  },
+  {
+   "id": "ev-deportivo-urbano", "name_es": "Deportivo urbano", "kind": "EVERGREEN",
+   "summary_es": "Prendas deportivas mezcladas con básicos de calle.",
+   "subcategories": ["SNEAKERS_CASUAL", "SNEAKERS_SPORT", "JOGGER", "HOODIE", "BOMBER", "WINDBREAKER", "SPORT_TSHIRT"],
+   "styles": ["SPORTY", "STREETWEAR"], "sources": [], "review": "DRAFT"
+  }
+ ]
+}

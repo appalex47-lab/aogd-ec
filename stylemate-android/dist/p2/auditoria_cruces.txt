@@ -1,0 +1,42 @@
+malla base del recurso (sin morphs ni pose): total=542, brazo-contra-cuerpo=0
+    cuello y cabeza: 20
+    pies: puntas de los dedos: 160
+    torso: 362
+sin pose: total=522, brazo-contra-cuerpo=0
+    cuello y cabeza: 20
+    manos y dedos: 52
+    pies: puntas de los dedos: 268
+    torso: 182
+pose 19 grados (la de la app): total=582, brazo-contra-cuerpo=0
+    axila y hombro: 40
+    cuello y cabeza: 20
+    manos y dedos: 236
+    pies: puntas de los dedos: 268
+    torso: 18
+pose 40 grados: total=500, brazo-contra-cuerpo=0
+    cuello y cabeza: 20
+    manos y dedos: 168
+    pies: puntas de los dedos: 268
+    torso: 44
+detalle sin pose:
+    cuello y cabeza y=1.5 z+ x=c ; vs cuello y cabeza: 1
+    cuello y cabeza y=1.5 z+ x=l ; vs cuello y cabeza: 14
+    cuello y cabeza y=1.55 z+ x=c ; vs cuello y cabeza: 3
+    cuello y cabeza y=1.55 z+ x=l ; vs cuello y cabeza: 1
+    cuello y cabeza y=1.55 z- x=l ; vs cuello y cabeza: 1
+    torso y=0.9 z+ x=l ; vs manos y dedos: 12
+    torso y=0.9 z+ x=l ; vs torso: 142
+    torso y=0.95 z+ x=l ; vs torso: 10
+    torso y=1.15 z+ x=l ; vs torso: 6
+    torso y=1.2 z+ x=l ; vs torso: 8
+    torso y=1.45 z+ x=l ; vs cuello y cabeza: 1
+    torso y=1.45 z+ x=l ; vs torso: 2
+    torso y=1.45 z- x=c ; vs torso: 1
+detalle con pose (axila/torso):
+    axila y hombro y=1.22 |x|=0.14 contra |x|=0.14: 20
+    axila y hombro y=1.24 |x|=0.14 contra |x|=0.14: 20
+    torso y=1.18 |x|=0.08 contra |x|=0.08: 6
+    torso y=1.2 |x|=0.08 contra |x|=0.08: 8
+    torso y=1.46 |x|=0.0 contra |x|=0.0: 1
+    torso y=1.48 |x|=0.02 contra |x|=0.02: 1
+    torso y=1.48 |x|=0.04 contra |x|=0.04: 2

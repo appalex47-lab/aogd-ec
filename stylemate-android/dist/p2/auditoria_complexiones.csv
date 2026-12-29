@@ -1,0 +1,32 @@
+silueta;complexion;altura_m;hombros_m;cintura_m;cadera_m;fondo_pecho_m
+Neutra;Delgada;1.672;0.464;0.231;0.297;0.170
+Neutra;Media;1.672;0.493;0.253;0.308;0.185
+Neutra;Atlética;1.672;0.495;0.248;0.310;0.179
+Neutra;Robusta;1.672;0.502;0.294;0.333;0.199
+Masculina;Delgada;1.733;0.581;0.236;0.321;0.162
+Masculina;Media;1.733;0.590;0.274;0.329;0.191
+Masculina;Atlética;1.732;0.585;0.286;0.326;0.188
+Masculina;Robusta;1.734;0.598;0.313;0.358;0.215
+Femenina;Delgada;1.612;0.320;0.492;0.278;0.174
+Femenina;Media;1.612;0.329;0.494;0.295;0.183
+Femenina;Atlética;1.613;0.332;0.499;0.290;0.182
+Femenina;Robusta;1.612;0.334;0.499;0.323;0.194
+RMS Neutra Delgada-Media: 0.0058 m
+RMS Neutra Delgada-Atlética: 0.0054 m
+RMS Neutra Delgada-Robusta: 0.0088 m
+RMS Neutra Media-Atlética: 0.0038 m
+RMS Neutra Media-Robusta: 0.0036 m
+RMS Neutra Atlética-Robusta: 0.0057 m
+RMS Masculina Delgada-Media: 0.0067 m
+RMS Masculina Delgada-Atlética: 0.0070 m
+RMS Masculina Delgada-Robusta: 0.0093 m
+RMS Masculina Media-Atlética: 0.0061 m
+RMS Masculina Media-Robusta: 0.0042 m
+RMS Masculina Atlética-Robusta: 0.0072 m
+RMS Femenina Delgada-Media: 0.0064 m
+RMS Femenina Delgada-Atlética: 0.0058 m
+RMS Femenina Delgada-Robusta: 0.0098 m
+RMS Femenina Media-Atlética: 0.0043 m
+RMS Femenina Media-Robusta: 0.0041 m
+RMS Femenina Atlética-Robusta: 0.0068 m
+menor diferencia RMS entre dos variantes cualesquiera: 0.0036 m
