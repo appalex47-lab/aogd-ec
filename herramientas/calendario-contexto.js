@@ -91,6 +91,9 @@
         }
     };
     const temas = mm => (CONTEXTO[mm] && CONTEXTO[mm].temas) || [];
+    /* Título de la oferta o temporalidad a la que pertenece una categoría en el mes (p. ej. «La temporada respiratoria sigue activa»); sin tema del mes, «Otros de mayor venta del mes». */
+    const OTROS_TEMA = 'Otros de mayor venta del mes';
+    const temaDe = (cat, mm) => { const t = temas(mm).find(x => x.categorias.some(c => norm(c) === norm(cat))); return t ? t.titulo : OTROS_TEMA; };
     const sugerencias = cat => SUGERENCIAS[Object.keys(SUGERENCIAS).find(k => norm(k) === norm(cat))] || [];
     /* Ideas «Para probar» de un mes como lista plana: una por categoría y sugerencia, con el motivo del tema. filtro: qué categorías entran (p. ej. solo las promocionables). */
     function ideasDelMes(mm, filtro) {
@@ -99,6 +102,6 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

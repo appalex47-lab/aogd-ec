@@ -25,11 +25,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612291728"></script>
-    <script src="calendario-calculo.js?v=202612291728"></script>
-    <script src="calendario-contexto.js?v=202612291728"></script>
-    <script src="calendario-copiar.js?v=202612291728"></script>
-    <script src="calendario-parrilla.js?v=202612291728"></script>
+    <script src="ofertas-calculo.js?v=202612291745"></script>
+    <script src="calendario-calculo.js?v=202612291745"></script>
+    <script src="calendario-contexto.js?v=202612291745"></script>
+    <script src="calendario-copiar.js?v=202612291745"></script>
+    <script src="calendario-parrilla.js?v=202612291745"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -212,7 +212,7 @@
         const filtro = S.soloPromo ? filtroPromo : null, completo = S.ideasEstado[mm] === 'listo', ev = CP.evidencia(CP.unirFilas(t.skus, S.ideasSku[mm]), ref, t.ultima);
         if (!S.ideasEstado[mm]) pedirIdeasSku(mm);
         const filas = CP.combinar(ev, CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), CP.coincidencias(CX.ideasDelMes(mm, filtro ? c => CX.promocionable(c) : null), ev, filtro, CX.SIN_VENTAS.terminos, completo), etqMes(ref));
-        filas.forEach(x => { x.tipo = CX.comunicacion(x.categoria, x.sku, x.producto); x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
+        filas.forEach(x => { x.tipo = CX.comunicacion(x.categoria, x.sku, x.producto); x.tema = CX.temaDe(x.categoria, mm); x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
         return { ref, filas, ev, completo, filtro };
     }
     // Lectura de las ventas de cada categoría en el mes, año por año (1.00× = un mes típico del año)
