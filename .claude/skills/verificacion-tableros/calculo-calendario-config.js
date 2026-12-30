@@ -58,7 +58,7 @@ t('CONCENTRACION = 80 %: 79.99 % y 80 % siguen siendo demanda (A); 80.01 % es co
 t('CONCENTRACION = 80 %: con datos reales cuya concentración sale exactamente 0.8 (40 000 de 50 000) no es compra puntual', (() => { const fila = (mes, venta, unidades) => ({ sku: 'S', producto: 'P', categoria: 'Nutrición', mes, venta, unidades }), e = [...CP.evidencia([fila('2026-01', 40000, 40), fila('2025-06', 5000, 5), fila('2025-08', 5000, 5)], '2026-01', '2026-12', '2025-01').values()][0]; return e.concentracion === 0.8 && !(CP.clasificar(filaR(e)).falta.some(f => /Venta concentrada/.test(f))); })());
 t('CONCENTRACION = 70 %: 69.99 % es demanda; 70 % lo sigue siendo; 70.01 % es compra puntual', con({ CONCENTRACION_COMPRA_PUNTUAL_PCT: 70 }, () => cc(0.6999) && cc(0.7) && !cc(0.700101) && !cc(0.75)));
 t('CONCENTRACION = 100 % (máximo): ningún mes es compra puntual', con({ CONCENTRACION_COMPRA_PUNTUAL_PCT: 100 }, () => cc(0.99) && cc(1)));
-t('CONCENTRACION: si vendió ese mismo mes el año anterior no es compra puntual aunque supere el umbral', A(filaR(evMan({ concentracion: 0.95, previoVenta: 300, previoUnidades: 3 }))));
+t('CONCENTRACION: si vendió ese mismo mes el año anterior no es compra puntual aunque supere el umbral', A(filaR(evMan({ concentracion: 0.95, previoVenta: 300, previoUnidades: 5 }))));
 t('CONCENTRACION: la compra puntual con unidades suficientes cae en D explicada, nunca en A+D', (() => { const c = CP.clasificar(filaR(evMan({ concentracion: 0.9 }))); return c.codigos.join('') === 'D' && /compra puntual/.test(c.texto) && c.falta.some(f => /Venta concentrada: este mes reúne 90 %/.test(f)); })());
 
 // CAIDA_UNIDADES_PRINCIPAL_PCT (≤ −umbral restringe; −19.99 % no)

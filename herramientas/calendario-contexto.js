@@ -63,9 +63,11 @@
         { sku: '7501124184988', motivo: MOTIVO_RX }    // Uromune (inmunoterapia)
     ];
     const EXCLUIR_PATRONES = [{ re: /\b(iny|inyectable|ampolleta|amp)\b/, motivo: 'Inyectable (por el nombre): suele ser de prescripción; confirmar con Regulatorio' }];
-    const setSku = new Map(EXCLUIR_SKU.map(x => [String(x.sku).replace(/\.0$/, ''), x.motivo]));
+    /* Clave de SKU sin cero inicial ni «.0»: igual que claveSku de calendario-copiar.js (una prueba verifica que coincidan). La exclusión no depende del formato del código. */
+    const claveSku = sku => String(sku === null || sku === undefined ? '' : sku).trim().replace(/\.0$/, '').replace(/^0+(?=.)/, '');
+    const setSku = new Map(EXCLUIR_SKU.map(x => [claveSku(x.sku), x.motivo]));
     /* Motivo por el que un producto no se sugiere, o '' si puede sugerirse. */
-    const excluido = (sku, producto) => { const k = String(sku || '').replace(/\.0$/, ''); if (setSku.has(k)) return setSku.get(k); const n = norm(producto); const p = EXCLUIR_PATRONES.find(x => x.re.test(n)); return p ? p.motivo : ''; };
+    const excluido = (sku, producto) => { const k = claveSku(sku); if (setSku.has(k)) return setSku.get(k); const n = norm(producto); const p = EXCLUIR_PATRONES.find(x => x.re.test(n)); return p ? p.motivo : ''; };
     /* Cómo se comunica un producto: «banner» = venta libre (OTC, dermatología, medición...): banner específico de venta;
        «oferta» = todo lo demás (especialidad, prescripción, curaciones, nutrición clínica): solo se anuncia que se tiene y se vende, sin remedios ni claims. */
     const comunicacion = (cat, sku, producto) => promocionable(cat) && !excluido(sku, producto) ? 'banner' : 'oferta';
@@ -374,6 +376,6 @@
         { n: 'Interacción con carruseles y banners', estado: 'Requiere instrumentación' }, { n: 'Venta atribuida al módulo', estado: 'Pendiente de información' }, { n: 'Incrementalidad y efecto causal de la activación', estado: 'Pendiente de información' }
     ];
     const NOTA_CAUSA = 'Un aumento de venta junto a la activación no prueba que el módulo lo causó: es una correlación hasta medirla con clics y comparación.';
-    const API = { CONFIG: CFG, FECHA_CERT, FECHAS, fechaTema, prioridadTema, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
+    const API = { CONFIG: CFG, claveSku, FECHA_CERT, FECHAS, fechaTema, prioridadTema, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

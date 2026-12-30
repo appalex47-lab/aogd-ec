@@ -15,7 +15,7 @@ Alcance: solo E-commerce (sitio) y App. No incluye pauta, CRM, correo, WhatsApp 
 **Mes típico del SKU.** Promedio de los 12 meses previos al mes de referencia. Si hay menos de 12 meses con datos, no hay mes típico ni repunte (antes dividía entre 12 y todo parecía repunte). Un mes anterior sin cobertura de datos es «sin dato», no cero. Con menos de 3 meses con venta en esa ventana tampoco hay mes típico: es un producto nuevo o relanzado. El mismo código de barras con y sin cero inicial (UPC de 12 dígitos y EAN de 13) se suma como un solo SKU y se anota en la nota de cálculo.
 
 **Clasificación A/B/C/D** (orden de lectura A, B, C, D; D nunca coexiste con A, B o C):
-- A demanda comprobada: ≥5 unidades en el mes, no inactivo, y vendió también el mismo mes del año anterior, o repunta ≥1.3× su mes típico completo, o (si el año anterior no tiene datos, como en diciembre) vende con regularidad (venta en al menos 3 de los meses previos), marcado «un solo año, sin comparación». No cuenta como A el mes que reúne más del 80 % de lo vendido en 13 meses sin haber vendido ese mes el año anterior (compra puntual o lanzamiento), ni el producto con menos de 3 meses con venta.
+- A demanda comprobada: ≥5 unidades en el mes, no inactivo, y tiene antecedente válido (vendió el mismo mes del año anterior al menos 5 unidades, el mismo piso que B; de 1 a 4 unidades es un rastro y no cuenta), o repunta ≥1.3× su mes típico completo, o (si el año anterior no tiene datos, como en diciembre) vende con regularidad (venta en al menos 3 de los meses previos), marcado «un solo año, sin comparación». No cuenta como A el mes que reúne más del 80 % de lo vendido en 13 meses sin haber vendido ese mes el año anterior (compra puntual o lanzamiento), ni el producto con menos de 3 meses con venta.
 - Caída: si las unidades bajan 20 % o más contra el mismo mes del año anterior (base de al menos 5 unidades), conserva A pero no recibe espacio principal hasta entender la causa.
 - B crecimiento: ≥5 unidades en ambos años, pesos ≥ +20 % y unidades que no bajan. Si suben los pesos pero bajan las unidades se dice «precio o mezcla» y no cuenta. Un SKU nuevo o con cambio de SKU no tiene año anterior: no puede ser B.
 - C oportunidad estacional: idea del mes con justificación documentada del tema.
@@ -134,7 +134,7 @@ Archivo único: `herramientas/calendario-config.js`. Lo cargan `Calendario.html`
 
 **`CONCENTRACION_COMPRA_PUNTUAL_PCT`** (80).
 - Qué controla: cuánto de lo vendido en 13 meses puede reunir un solo mes antes de tratarlo como compra puntual o lanzamiento.
-- Cómo se aplica: venta del mes ÷ (venta del mes + venta de los 12 meses previos) × 100. Si es **mayor** que el valor (igual no cuenta) y el SKU no vendió ese mismo mes el año anterior, no es A: pasa a D con la explicación. Si sí vendió ese mes antes, sigue siendo A.
+- Cómo se aplica: venta del mes ÷ (venta del mes + venta de los 12 meses previos) × 100. Si es **mayor** que el valor (igual no cuenta) y el SKU no tiene antecedente válido en ese mismo mes del año anterior (al menos 5 unidades; ver «Antecedente válido»), no es A: pasa a D con la explicación. Si sí vendió ese mes antes, sigue siendo A.
 - Subirlo: se acepta más concentración como demanda real; entran como A (y con espacio principal) SKU con un golpe aislado.
 - Bajarlo: se castiga más; SKU con un mes fuerte pero con historia pasan a D.
 - Módulos: `calendario-copiar.js` (evidencia, clasificación, exposición).
@@ -150,6 +150,16 @@ Archivo único: `herramientas/calendario-config.js`. Lo cargan `Calendario.html`
 - Cómo se aplica: índice del mes de la categoría (venta por día ÷ promedio de todos los meses, sin el crecimiento anual) **mayor o igual** al valor y sin pico confirmado → P2.
 - Subirlo: menos temas P2 y más P3. Bajarlo: más P2; con 1.00 casi la mitad de los meses lo cumple por azar.
 - Módulos: `calendario-contexto.js` (prioridad), parrilla (prioridad de cada bloque), chip y justificación en `Calendario.html`.
+
+### Antecedente válido (regla estructural, no configurable)
+Un mes del año anterior con **al menos 5 unidades** (y venta mayor que cero) es un antecedente válido. Es el mismo piso que exige B y que usa la regla de caída. Cifra fija en el código (`UNIDADES_MIN`).
+- **Con antecedente válido:** el SKU conserva A por «vendió también el mismo mes del año anterior». Esto **no depende** de `MESES_MIN_CON_VENTA` ni de `CONCENTRACION_COMPRA_PUNTUAL_PCT`: un SKU que ya vendió 5 o más unidades ese mismo mes del año pasado muestra demanda de temporada, aunque su mes típico sea corto o este mes concentre la venta.
+- **Sin antecedente válido** (sin venta, de 1 a 4 unidades, o con pesos pero sin unidades registradas): esa venta previa no sostiene A ni exime de la revisión de compra puntual. El SKU solo puede ser A si tiene historia suficiente (`MESES_MIN_CON_VENTA`) y repunta 1.3× su mes típico, o si el año anterior no tiene datos y vende de forma regular. Si no, es D («producto nuevo, relanzado o con compra puntual») cuando la compra está concentrada o la historia es corta. El texto de la fila explica que el año anterior no alcanzó las 5 unidades.
+- **Consistencia:** B exige el mismo piso, por lo que todo SKU con B tiene antecedente válido y por tanto A. Una prueba revisa 800 series aleatorias con 7 configuraciones, incluidas las extremas.
+- **Límite:** un mes anterior con exactamente 5 unidades basta y uno con 4 no. Con datos de unidades incompletos el antecedente no se puede verificar y no cuenta.
+
+### Exclusión regulatoria independiente del formato del SKU
+La lista de SKU excluidos («solo oferta», sin banner) se compara con una clave normalizada (`claveSku`: sin espacios, sin «.0» y sin ceros iniciales), igual que la unificación de SKU de la evidencia. Un SKU excluido no puede volver a ser candidato a banner por escribirse con cero inicial, como número o con espacios. Aplica en `excluido`, `comunicacion`, el filtro de la lista y la lista de excluidos para Regulatorio. La lista misma no cambió (9 SKU). La exclusión por nombre (inyectables) sigue igual. Si Regulatorio agrega un SKU, basta escribirlo en cualquier formato.
 
 ### Cómo se cambia un valor
 1. Comercial define el nuevo valor y su justificación. 2. Desarrollo edita `valor` en `calendario-config.js` (el rango válido lo protege: un valor fuera de rango lanza un error, no se corrige en silencio). 3. Actualiza esta tabla (una prueba exige que el documento nombre cada parámetro con su valor inicial), corre `bash herramientas/version.sh` y la suite completa. Las pruebas de frontera usan los valores con `CFG.usar(...)` y los restablecen; no dependen del valor inicial.

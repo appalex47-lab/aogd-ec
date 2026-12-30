@@ -16,7 +16,10 @@
     const sinHistoria = n => n < CFG.valor('MESES_MIN_CON_VENTA');
     const pocaDe = e => e.mesesActivos !== undefined && e.mesesActivos !== null ? sinHistoria(e.mesesActivos) : !!e.pocaHistoria;
     const concentrada = e => e.concentracion !== null && e.concentracion !== undefined && Math.round(e.concentracion * 1e6) / 1e4 > CFG.valor('CONCENTRACION_COMPRA_PUNTUAL_PCT');
-    const puntualDe = e => concentrada(e) && !(e.previoVenta > 0);   // compra puntual: mes concentrado y sin venta ese mes el año anterior
+    /* Antecedente válido (regla estructural, no configurable): el mismo mes del año anterior con venta y al menos UNIDADES_MIN (5) unidades, el mismo piso que exige B.
+       Una venta previa de 1 a 4 unidades es un rastro, no una base: no sostiene A ni exime de la revisión de compra puntual. Sin unidades registradas no se puede verificar y no cuenta. */
+    const antecedenteDe = e => e.previoVenta > 0 && e.previoUnidades >= UNIDADES_MIN;
+    const puntualDe = e => concentrada(e) && !antecedenteDe(e);   // compra puntual: mes concentrado y sin antecedente válido en el mismo mes del año anterior
     const caidaFuerte = pct => pct !== null && pct !== undefined && pct <= -CFG.valor('CAIDA_UNIDADES_PRINCIPAL_PCT');
     const sumaMes = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
     const num = v => Number(v || 0);
@@ -159,8 +162,9 @@
         const sinDato = !e, inactivo = e && e.nivel === 'inactivo', delMes = b === 'ambos' || b === 'temporada';
         if (e && !inactivo && e.venta > 0 && e.unidades >= UNIDADES_MIN) {
             const vp = variacion(e.venta, e.previoVenta), vu = variacion(e.unidades, e.previoUnidades), poca = pocaDe(e), regular = e.mesesActivos !== undefined && !poca, puntual = puntualDe(e);
-            if (e.previoVenta > 0) { cod.push('A'); por.push('vendió también en el mismo mes del año anterior'); }
-            else if (puntual) falta.push(`Venta concentrada: este mes reúne ${(e.concentracion * 100).toFixed(0)} % de lo vendido en 13 meses y no vendió el mismo mes del año anterior; puede ser compra puntual o lanzamiento, no demanda de temporada`);
+            const antecedente = antecedenteDe(e);
+            if (antecedente) { cod.push('A'); por.push('vendió también en el mismo mes del año anterior (al menos ' + UNIDADES_MIN + ' unidades)'); }
+            else if (puntual) falta.push(`Venta concentrada: este mes reúne ${(e.concentracion * 100).toFixed(0)} % de lo vendido en 13 meses y no tiene antecedente válido en el mismo mes del año anterior; puede ser compra puntual o lanzamiento, no demanda de temporada`);
             else if (!poca && e.razon !== null && e.razon !== undefined && e.razon >= UMBRAL_REPUNTE) { cod.push('A'); por.push(`repunta ${e.razon.toFixed(2)}× su mes típico (12 meses previos completos)`); }
             else if (e.previoVenta === null && regular) { cod.push('A'); por.push(`vende de forma regular (con venta en ${e.mesesActivos} meses previos); solo hay un año de datos para este mes`); falta.push('Sin el mismo mes del año anterior: demanda observada en un solo año, sin comparación'); }
             else if (poca) falta.push(`Producto nuevo o relanzado: vendió en ${e.mesesActivos} de los meses previos; sin historia suficiente para llamarlo demanda de temporada`);
@@ -169,6 +173,7 @@
             else if (vp.pct !== null && vp.pct >= 20 && vu.pct !== null && vu.pct <= 0) falta.push('Sube en pesos pero no en unidades: puede ser precio o mezcla, no se cuenta como crecimiento');
             else if (e.previoVenta === null) falta.push('Sin datos del mismo mes del año anterior: no se puede medir crecimiento');
             else if (e.previoVenta === 0) falta.push('Sin venta el año anterior: no hay base para medir crecimiento');
+            if (e.previoVenta > 0 && !antecedente) falta.push(`Vendió solo ${e.previoUnidades === null || e.previoUnidades === undefined ? 'un número no registrado de' : e.previoUnidades} unidades el mismo mes del año anterior (el antecedente pide al menos ${UNIDADES_MIN}): no se toma como demanda comprobada de temporada`);
             if (e.razon === null && e.mesesVentana !== undefined && e.mesesVentana < 12) falta.push(`Solo ${e.mesesVentana} de 12 meses previos con datos: sin comparación contra el mes típico`);
         } else if (e && e.venta > 0 && !inactivo) falta.push('Menos de 5 unidades en el mes: base baja, no concluyente');
         if (inactivo) falta.push('Sin ventas recientes: no se usa como evidencia de demanda');
