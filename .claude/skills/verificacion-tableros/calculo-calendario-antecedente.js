@@ -69,7 +69,7 @@ t('800 series × 7 configuraciones: ninguna clasificación ni exposición contra
 const fuente = fs.readFileSync(RAIZ + '/herramientas/calendario-contexto.js', 'utf8');
 const lista = [...fuente.match(/const EXCLUIR_SKU = \[[\s\S]*?\];/)[0].matchAll(/sku: '(\d+)'/g)].map(m => m[1]);
 t('la lista de exclusión no cambió: sigue con los 9 SKU originales', lista.length === 9 && new Set(lista).size === 9 && lista.every(s => /^\d{13}$/.test(s)), lista.length);
-t('claveSku de contexto y de copiar son la misma función de normalización', ['0123', '00123', '123', ' 0123 ', '123.0', '0123.0', '', null, undefined, 0, 7501109930555, '07501109930555'].every(s => CX.claveSku(s) === CP.claveSku(s) || /\.0$/.test(String(s))));
+t('claveSku de contexto y de copiar coinciden en TODAS las entradas, incluido el sufijo «.0» (sin excepciones)', ['0123', '00123', '123', ' 0123 ', '123.0', '0123.0', ' 0123.0 ', '', null, undefined, 0, '0', '00', '0.0', 7501109930555, '07501109930555', '7501109930555.0'].every(x => CX.claveSku(x) === CP.claveSku(x)));
 t('claveSku: con y sin cero inicial dan la misma clave', CP.claveSku('0123') === CP.claveSku('123') && CX.claveSku('0123') === CX.claveSku('123'));
 const formas = s => [s, '0' + s, '00' + s, ' ' + s + ' ', '0' + s + '.0', s + '.0', Number(s), String(Number(s))];
 lista.forEach(s => {

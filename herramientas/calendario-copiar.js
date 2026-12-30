@@ -23,9 +23,16 @@
     const caidaFuerte = pct => pct !== null && pct !== undefined && pct <= -CFG.valor('CAIDA_UNIDADES_PRINCIPAL_PCT');
     const sumaMes = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
     const num = v => Number(v || 0);
+    /* Textos: singular y plural, y porcentajes que no esconden lo que decide la regla (99.7 % no se muestra como 100 %; 80.4 % no se muestra como 80 % cuando la regla dice «más de 80 %»). */
+    const plural = (n, uno, varios) => Number(n) === 1 ? '1 ' + uno : Number(n).toLocaleString('en-US') + ' ' + varios;
+    const uds = n => plural(n, 'unidad', 'unidades');
+    function pctTxt(p, o) {   // o.sobre: el valor mostrado debe quedar por encima; o.desde: debe quedar en este valor o por encima
+        for (let d = 0; d <= 4; d++) { const s = p.toFixed(d), n = +s; if ((p < 100 ? n < 100 : true) && (p > 0 ? n > 0 : true) && (!o || o.sobre === undefined || n > o.sobre) && (!o || o.desde === undefined || n >= o.desde)) return s; }
+        return p.toFixed(4);
+    }
 
     /* Una fila por SKU con su evidencia. filas: [{ sku, producto, categoria, mes, unidades, venta }]; ref: 'YYYY-MM'; ultima: 'YYYY-MM-DD' (última fecha con datos). */
-    const claveSku = sku => String(sku === null || sku === undefined ? '' : sku).trim().replace(/^0+(?=.)/, '');
+    const claveSku = ((typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku).claveSku;   // misma función que usa calendario-contexto.js para las exclusiones (calendario-sku.js)
     function evidencia(filas, ref, ultima, desdeMes) {
         const por = new Map(), previo = sumaMes(ref, -12), desde = sumaMes(ref, -12), hasta = sumaMes(ref, -1), corte = sumaMes(String(ultima).slice(0, 7), -(MESES_INACTIVO - 1));
         const minMes = desdeMes || filas.reduce((m, f) => (!m || f.mes < m ? f.mes : m), '');   // primer mes con datos: antes de él no hay ventas registradas (no son «cero»)
@@ -115,9 +122,9 @@
     const mil = v => '$' + Math.round(v).toLocaleString('en-US');
     function lineaVenta(e, ref, nombre) {
         if (!e || !(e.venta > 0)) return `${nombre}: sin ventas en ${mesEtq(ref)}.`;
-        const prev = mesEtq(sumaMes(ref, -12)); let t = `${nombre}: ${mil(e.venta)}${e.unidades === null || e.unidades === undefined || !isFinite(Number(e.unidades)) ? ' (sin dato de unidades)' : ' y ' + Math.round(e.unidades).toLocaleString('en-US') + ' unidades'} en ${mesEtq(ref)}`;
+        const prev = mesEtq(sumaMes(ref, -12)); let t = `${nombre}: ${mil(e.venta)}${e.unidades === null || e.unidades === undefined || !isFinite(Number(e.unidades)) ? ' (sin dato de unidades)' : ' y ' + uds(Math.round(e.unidades))} en ${mesEtq(ref)}`;
         if (e.razon !== null && e.razon !== undefined && e.tipico > 0) t += `; es ${e.razon.toFixed(2)} veces su mes típico (${mil(e.tipico)})`;
-        t += e.previoVenta === null ? `; no hay datos de ${prev} para comparar` : e.previoVenta > 0 ? `; en ${prev} vendió ${mil(e.previoVenta)}, así que vende en ambos meses (regular)` : `; en ${prev} no vendió (producto nuevo, cambio de SKU o sin ventas)`;
+        t += e.previoVenta === null ? `; no hay datos de ${prev} para comparar` : e.previoVenta > 0 ? (antecedenteDe(e) ? `; en ${prev} vendió ${mil(e.previoVenta)}, así que vende en ambos meses (regular)` : `; en ${prev} vendió ${mil(e.previoVenta)} (${e.previoUnidades === null || e.previoUnidades === undefined || !isFinite(Number(e.previoUnidades)) ? 'sin dato de unidades' : uds(e.previoUnidades)}): menos de ${UNIDADES_MIN} unidades, no se toma como antecedente ni como venta regular`) : `; en ${prev} no vendió (producto nuevo, cambio de SKU o sin ventas)`;
         return t + (e.unidades < 5 ? '. Base baja (menos de 5 unidades).' : '.');
     }
     function tendenciaCat(cat, idx) {
@@ -164,16 +171,16 @@
             const vp = variacion(e.venta, e.previoVenta), vu = variacion(e.unidades, e.previoUnidades), poca = pocaDe(e), regular = e.mesesActivos !== undefined && !poca, puntual = puntualDe(e);
             const antecedente = antecedenteDe(e);
             if (antecedente) { cod.push('A'); por.push('vendió también en el mismo mes del año anterior (al menos ' + UNIDADES_MIN + ' unidades)'); }
-            else if (puntual) falta.push(`Venta concentrada: este mes reúne ${(e.concentracion * 100).toFixed(0)} % de lo vendido en 13 meses y no tiene antecedente válido en el mismo mes del año anterior; puede ser compra puntual o lanzamiento, no demanda de temporada`);
+            else if (puntual) falta.push(`Venta concentrada: este mes reúne ${pctTxt(e.concentracion * 100, { sobre: CFG.valor('CONCENTRACION_COMPRA_PUNTUAL_PCT') })} % de lo vendido en 13 meses y no tiene antecedente válido en el mismo mes del año anterior; puede ser compra puntual o lanzamiento, no demanda de temporada`);
             else if (!poca && e.razon !== null && e.razon !== undefined && e.razon >= UMBRAL_REPUNTE) { cod.push('A'); por.push(`repunta ${e.razon.toFixed(2)}× su mes típico (12 meses previos completos)`); }
-            else if (e.previoVenta === null && regular) { cod.push('A'); por.push(`vende de forma regular (con venta en ${e.mesesActivos} meses previos); solo hay un año de datos para este mes`); falta.push('Sin el mismo mes del año anterior: demanda observada en un solo año, sin comparación'); }
-            else if (poca) falta.push(`Producto nuevo o relanzado: vendió en ${e.mesesActivos} de los meses previos; sin historia suficiente para llamarlo demanda de temporada`);
-            if (vu.pct !== null && e.previoUnidades >= UNIDADES_MIN && caidaFuerte(vu.pct)) { caida = vu.pct; falta.push(`Cae ${Math.abs(vu.pct).toFixed(0)} % en unidades contra el mismo mes del año anterior: validar la causa (precio, quiebre de inventario, competencia) antes de darle espacio principal`); }
+            else if (e.previoVenta === null && regular) { cod.push('A'); por.push(`vende de forma regular (con venta en ${plural(e.mesesActivos, 'mes previo', 'meses previos')}); solo hay un año de datos para este mes`); falta.push('Sin el mismo mes del año anterior: demanda observada en un solo año, sin comparación'); }
+            else if (poca) falta.push(`Producto nuevo o relanzado: vendió en ${e.mesesActivos} de los 12 meses previos; sin historia suficiente para llamarlo demanda de temporada`);
+            if (vu.pct !== null && e.previoUnidades >= UNIDADES_MIN && caidaFuerte(vu.pct)) { caida = vu.pct; falta.push(`Cae ${pctTxt(Math.abs(vu.pct), { desde: CFG.valor('CAIDA_UNIDADES_PRINCIPAL_PCT') })} % en unidades contra el mismo mes del año anterior: validar la causa (precio, quiebre de inventario, competencia) antes de darle espacio principal`); }
             if (vp.pct !== null && vu.pct !== null && e.previoUnidades >= UNIDADES_MIN && vp.pct >= 20 && vu.pct > 0) { cod.push('B'); por.push(`pesos ${vp.pct >= 0 ? '+' : ''}${vp.pct.toFixed(1)} % y unidades ${vu.pct >= 0 ? '+' : ''}${vu.pct.toFixed(1)} % contra el mismo mes del año anterior`); }
             else if (vp.pct !== null && vp.pct >= 20 && vu.pct !== null && vu.pct <= 0) falta.push('Sube en pesos pero no en unidades: puede ser precio o mezcla, no se cuenta como crecimiento');
             else if (e.previoVenta === null) falta.push('Sin datos del mismo mes del año anterior: no se puede medir crecimiento');
             else if (e.previoVenta === 0) falta.push('Sin venta el año anterior: no hay base para medir crecimiento');
-            if (e.previoVenta > 0 && !antecedente) falta.push(`Vendió solo ${e.previoUnidades === null || e.previoUnidades === undefined ? 'un número no registrado de' : e.previoUnidades} unidades el mismo mes del año anterior (el antecedente pide al menos ${UNIDADES_MIN}): no se toma como demanda comprobada de temporada`);
+            if (e.previoVenta > 0 && !antecedente) falta.push(e.previoUnidades === null || e.previoUnidades === undefined || !isFinite(Number(e.previoUnidades)) ? `Hay venta el mismo mes del año anterior pero sin unidades registradas (el antecedente pide al menos ${UNIDADES_MIN}): no se puede verificar ni tomar como demanda comprobada de temporada` : `Vendió solo ${uds(e.previoUnidades)} el mismo mes del año anterior (el antecedente pide al menos ${UNIDADES_MIN}): no se toma como demanda comprobada de temporada`);
             if (e.razon === null && e.mesesVentana !== undefined && e.mesesVentana < 12) falta.push(`Solo ${e.mesesVentana} de 12 meses previos con datos: sin comparación contra el mes típico`);
         } else if (e && e.venta > 0 && !inactivo) falta.push('Menos de 5 unidades en el mes: base baja, no concluyente');
         if (inactivo) falta.push('Sin ventas recientes: no se usa como evidencia de demanda');
@@ -208,7 +215,7 @@
         if (c.insuficiente) return out('pendiente', 'Pendiente de validación: evidencia insuficiente', 'No hay evidencia para recomendar una ubicación.');
         const limitada = rg.estatus === 'Requiere revisión regulatoria' || rg.estatus === 'Información insuficiente';
         if ((tiene('A') || tiene('B')) && r.prio === 'P1' && !limitada && c.caida === null && e && e.unidades >= UNIDADES_MIN) return out('principal', MOD.principal, `Evidencia propia (${c.por.slice(0, 2).join('; ')}) y tema P1 (pico confirmado en una categoría relevante).`);
-        if (tiene('A') || tiene('B') || (tiene('C') && e && e.venta > 0 && e.unidades >= UNIDADES_MIN)) return out('secundaria', MOD.secundaria + (limitada ? ' (sujeta a revisión regulatoria)' : ''), `Evidencia propia suficiente (${c.por[0]}) ` + (c.caida !== null ? `pero cae ${Math.abs(c.caida).toFixed(0)} % en unidades contra el año anterior: no se le da espacio principal hasta entender la causa.` : r.prio === 'P1' && limitada ? 'pero la regulación limita el espacio principal.' : 'sin que el tema alcance P1 o sin pico confirmado: no justifica el espacio principal.'));
+        if (tiene('A') || tiene('B') || (tiene('C') && e && e.venta > 0 && e.unidades >= UNIDADES_MIN)) return out('secundaria', MOD.secundaria + (limitada ? ' (sujeta a revisión regulatoria)' : ''), `Evidencia propia suficiente (${c.por[0]}) ` + (c.caida !== null ? `pero cae ${pctTxt(Math.abs(c.caida), { desde: CFG.valor('CAIDA_UNIDADES_PRINCIPAL_PCT') })} % en unidades contra el año anterior: no se le da espacio principal hasta entender la causa.` : r.prio === 'P1' && limitada ? 'pero la regulación limita el espacio principal.' : 'sin que el tema alcance P1 o sin pico confirmado: no justifica el espacio principal.'));
         return out('tactica', MOD.tactica, 'Poca base o solo respaldo de temporada: sirve para descubrimiento y prueba, no para un espacio principal.');
     }
     const exposicionDe = (r, periodo) => exposicion(r, periodo).texto;

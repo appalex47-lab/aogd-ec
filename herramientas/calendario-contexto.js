@@ -63,8 +63,8 @@
         { sku: '7501124184988', motivo: MOTIVO_RX }    // Uromune (inmunoterapia)
     ];
     const EXCLUIR_PATRONES = [{ re: /\b(iny|inyectable|ampolleta|amp)\b/, motivo: 'Inyectable (por el nombre): suele ser de prescripción; confirmar con Regulatorio' }];
-    /* Clave de SKU sin cero inicial ni «.0»: igual que claveSku de calendario-copiar.js (una prueba verifica que coincidan). La exclusión no depende del formato del código. */
-    const claveSku = sku => String(sku === null || sku === undefined ? '' : sku).trim().replace(/\.0$/, '').replace(/^0+(?=.)/, '');
+    /* Clave de SKU: la misma función que usa calendario-copiar.js para unificar historiales (calendario-sku.js). La exclusión no depende del formato del código. */
+    const claveSku = ((typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku).claveSku;
     const setSku = new Map(EXCLUIR_SKU.map(x => [claveSku(x.sku), x.motivo]));
     /* Motivo por el que un producto no se sugiere, o '' si puede sugerirse. */
     const excluido = (sku, producto) => { const k = claveSku(sku); if (setSku.has(k)) return setSku.get(k); const n = norm(producto); const p = EXCLUIR_PATRONES.find(x => x.re.test(n)); return p ? p.motivo : ''; };

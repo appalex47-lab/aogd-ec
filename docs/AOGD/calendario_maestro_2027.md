@@ -158,8 +158,18 @@ Un mes del año anterior con **al menos 5 unidades** (y venta mayor que cero) es
 - **Consistencia:** B exige el mismo piso, por lo que todo SKU con B tiene antecedente válido y por tanto A. Una prueba revisa 800 series aleatorias con 7 configuraciones, incluidas las extremas.
 - **Límite:** un mes anterior con exactamente 5 unidades basta y uno con 4 no. Con datos de unidades incompletos el antecedente no se puede verificar y no cuenta.
 
-### Exclusión regulatoria independiente del formato del SKU
-La lista de SKU excluidos («solo oferta», sin banner) se compara con una clave normalizada (`claveSku`: sin espacios, sin «.0» y sin ceros iniciales), igual que la unificación de SKU de la evidencia. Un SKU excluido no puede volver a ser candidato a banner por escribirse con cero inicial, como número o con espacios. Aplica en `excluido`, `comunicacion`, el filtro de la lista y la lista de excluidos para Regulatorio. La lista misma no cambió (9 SKU). La exclusión por nombre (inyectables) sigue igual. Si Regulatorio agrega un SKU, basta escribirlo en cualquier formato.
+### Clave de SKU única y exclusión regulatoria independiente del formato
+Una sola función, `claveSku`, vive en `herramientas/calendario-sku.js` (se carga antes del resto en `Calendario.html`). La usan por igual la unificación de historiales (`evidencia`), la lista de exclusión (`excluido`, `comunicacion`), el filtro de la lista, la lista de excluidos para Regulatorio y la regla de la parrilla que vigila el Home. Ninguna otra parte repite la normalización (una prueba lo verifica).
+- **Qué normaliza:** espacios en los extremos, el sufijo «.0» y los ceros iniciales. `X`, `0X`, `X.0`, `0X.0`, ` X ` y el número `X` son el mismo SKU.
+- **Qué conserva:** los códigos originales. La fila muestra el código del último mes con venta y la evidencia guarda todos los unidos (`skusUnidos`). No se pierde ni se duplica venta al unir.
+- **Qué no hace:** no une SKU distintos. `123`, `1230` y `12` conservan claves distintas. Por la regla del sufijo, `1.0` y `1` sí son el mismo.
+- **Efecto:** un SKU excluido no puede volver a ser candidato a banner, oferta o comunicación por escribirse distinto. La parrilla además comprueba cada SKU del Home contra la lista de exclusión directamente, aunque no tenga ventas. La lista no cambió (9 SKU) ni la exclusión por nombre (inyectables).
+
+### Coherencia entre clasificación y explicación
+El «por qué» (`lineaVenta`, que alimenta el Excel y las fichas) usa el mismo antecedente válido que la clasificación. «Vende en ambos meses (regular)» solo aparece con al menos 5 unidades el mismo mes del año anterior. Con menos, el texto da las unidades y dice que no se toma como antecedente ni como venta regular; con pesos sin unidades registradas dice «sin dato de unidades».
+
+### Textos: singular, plural y porcentajes
+Se escribe «1 unidad» y «1 mes previo». Un porcentaje no se redondea hacia 100 (99.7 % se muestra «99.7 %») y no se muestra por debajo de lo que decide la regla (una concentración de 80.4 % se muestra «80.4 %» porque la regla pide «más de 80 %»). Solo cambia la presentación; los cálculos usan el valor sin redondear.
 
 ### Cómo se cambia un valor
 1. Comercial define el nuevo valor y su justificación. 2. Desarrollo edita `valor` en `calendario-config.js` (el rango válido lo protege: un valor fuera de rango lanza un error, no se corrige en silencio). 3. Actualiza esta tabla (una prueba exige que el documento nombre cada parámetro con su valor inicial), corre `bash herramientas/version.sh` y la suite completa. Las pruebas de frontera usan los valores con `CFG.usar(...)` y los restablecen; no dependen del valor inicial.
@@ -176,6 +186,17 @@ La lista de SKU excluidos («solo oferta», sin banner) se compara con una clave
 - Las cifras de la capa 1 (≥5 unidades, repunte 1.3×, B con +20 %, 80 % de relevancia, pico a 12 %, 230 SKU, `UMBRAL_BASE` 1.7 de la parrilla) siguen en el código; son candidatas a la configuración si Comercial las quiere revisar.
 - `INDICE_MIN_P2` y el umbral de pico (12 %) nacieron iguales y hoy son dos valores: una prueba verifica que el inicial sea coherente con el pico, pero si se cambia solo uno pueden separarse; no es una contradicción (P1 usa el pico, P2 usa este valor).
 - Los umbrales no se probaron con sensibilidad: cambiar un valor cambia las listas sin que haya un dato oficial que diga cuál es el correcto.
+
+### Pendientes y limitaciones documentadas (sin decisión de Comercial)
+Estos puntos salieron de las auditorías del PR #294. No se corrigieron ni se decidieron; quedan como deuda técnica o decisión pendiente.
+1. **Exposición principal ante repuntes extremos desde una base de 5 unidades.** El antecedente de 5 unidades exime por completo de la revisión de compra puntual y de la historia mínima. Con 5 unidades el año anterior y 300 este año (60 veces, 98 % de concentración, un solo mes con venta), el SKU sale A+B con exposición principal. Es lo acordado; Comercial puede querer un tope de proporción. No hay decisión tomada.
+2. **Prioridad distinta entre la lista y la parrilla.** La lista usa `prioridadTema` (pico confirmado en categoría relevante, o índice mínimo). La parrilla marca P1 cuando el bloque tiene base real (Top 10 o razón ≥ 1.7), sin pico ni categoría relevante. Un mismo tema puede salir P1 en una y P2 o P3 en la otra.
+3. **Inversión de prioridades con `INDICE_MIN_P2` alto.** Con el valor máximo permitido (3), un pico de 1.13× en categoría relevante es P1 y un índice de 2.9× sin pico es P3. Con 1.12 no ocurre.
+4. **Evidencia parcialmente congelada.** `razon`, el nivel y `pocaHistoria` se fijan al armar la evidencia; si se baja `MESES_MIN_CON_VENTA` con la evidencia ya armada, la razón sigue nula. La pantalla rearma la evidencia en cada vista y la configuración se cambia solo en el archivo.
+5. **Cobertura de «fuente única».** Las pruebas verifican que ningún módulo repita los valores y que los módulos comparten la configuración y `claveSku`, pero no impiden que la parrilla o la pantalla agreguen reglas propias.
+6. **Documentación de prioridades incompleta.** Falta detallar que P2 también sale de un pico en categoría no relevante y de una temporada con fuente verificada.
+7. **`CFG.usar()` no acumula.** Reemplaza toda la configuración: `usar({ INDICE_MIN_P2: 1.5 })` devuelve los otros tres a su valor inicial, y `usar(null)` restablece todo.
+8. **Formatos especiales de SKU.** No se normalizan la notación científica (`7.5E+12`), «.00», comillas ni signos. Un SKU que llegue así no se une ni se reconoce como excluido. La limpieza del código debe hacerse en el origen de los datos.
 
 ## F3. Validación
 Pruebas nuevas en `calculo-calendario-copiar.js` (variaciones y casos límite, oportunidad, exposición, regulatorio, Excel de 32 columnas, fechas 2027, prioridad, alcance sin pauta/redes, indicadores) y actualización de las de navegador. Auditoría posterior: prueba de propiedades con 6,000 combinaciones; cobertura de datos; ver el informe de auditoría.

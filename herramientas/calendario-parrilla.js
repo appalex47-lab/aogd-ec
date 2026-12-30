@@ -125,8 +125,8 @@
 
     /* Revisión de las reglas sobre lo que se dibuja. ctx.tipoDe y ctx.unidades (Map sku→venta 13 meses opcional) */
     function reglas(p, ctx) {
-        const R = [], sk = skusDelHome(p), rx = new Set(); Object.values(p.bandejas.excl).forEach(l => l.forEach(x => rx.add(String(x[0]).replace(/\.0$/, ''))));
-        const esOferta = x => { const e = ctx.ev.get(x.sku); return rx.has(x.sku) || (e ? ctx.tipoDe(e.sku, e.producto, e.categoria) === 'oferta' : false); };   // el rótulo de categoría del texto curado no es la categoría de los datos: solo se juzga lo que está en los datos
+        const R = [], sk = skusDelHome(p), rx = new Set(), clave = ctx.CX.claveSku, evPorClave = new Map([...ctx.ev.values()].map(e => [clave(e.sku), e])); Object.values(p.bandejas.excl).forEach(l => l.forEach(x => rx.add(ctx.CX.claveSku(x[0]))));
+        const esOferta = x => { const e = ctx.ev.get(x.sku) || evPorClave.get(clave(x.sku)); return rx.has(clave(x.sku)) || !!ctx.CX.excluido(x.sku, x.nombre) || (e ? ctx.tipoDe(e.sku, e.producto, e.categoria) === 'oferta' : false); };   // el rótulo de categoría del texto curado no es la categoría de los datos: solo se juzga lo que está en los datos
         const choques = [...new Set(sk.filter(esOferta).map(x => x.sku))];
         R.push({ ok: !choques.length, texto: 'Ningún producto «solo oferta» ni de prescripción en el hero, el banner doble ni los carruseles' + (choques.length ? ': ' + choques.join(', ') : '') });
         const alto = p.hero.slice(0, 2).every(s => s.zona === 'base') && p.car[0].zona === 'base';
