@@ -79,11 +79,35 @@
     const dondeEtq = r => r.tipo === 'oferta' ? 'Oferta de producto' : r.tipo === 'banner' ? 'Banner onsite específico' : '';
     const motivoTxt = r => r.motivos.concat(r.notas || []).concat(r.tipo ? ['Dónde: ' + dondeEtq(r)] : []).join(' · ');
     const tipoEtq = r => r.tipo === 'oferta' ? 'No OTC · Solo oferta' : r.tipo === 'banner' ? 'OTC · Banner específico' : '';
+    /* «Por qué» en lenguaje claro: cada cifra dice de qué mes es y contra qué se compara. «Regular» solo si vendió en el mes de este año y en el mismo mes del año anterior. */
+    const mil = v => '$' + Math.round(v).toLocaleString('en-US');
+    function lineaVenta(e, ref, nombre) {
+        if (!e || !(e.venta > 0)) return `${nombre}: sin ventas en ${mesEtq(ref)}.`;
+        const prev = mesEtq(sumaMes(ref, -12)); let t = `${nombre}: ${mil(e.venta)} y ${Math.round(e.unidades).toLocaleString('en-US')} unidades en ${mesEtq(ref)}`;
+        if (e.razon !== null && e.razon !== undefined && e.tipico > 0) t += `; es ${e.razon.toFixed(2)} veces su mes típico (${mil(e.tipico)})`;
+        t += e.previoVenta > 0 ? `; en ${prev} vendió ${mil(e.previoVenta)}, así que vende en ambos meses (regular)` : `; en ${prev} no vendió: despegó este año`;
+        return t + (e.unidades < 5 ? '. Base baja (menos de 5 unidades).' : '.');
+    }
+    function tendenciaCat(cat, idx) {
+        if (idx === null || idx === undefined) return 'Sin lectura de tendencia para esta categoría.';
+        const v = idx.toFixed(2), p = Math.round(Math.abs(1 - idx) * 100);
+        if (idx < 0.95) return `${cat} vendió ${p} % menos que un mes típico (${v} veces). Es una apuesta de prueba, no una base segura.`;
+        if (idx > 1.05) return `${cat} vendió ${p} % más que un mes típico (${v} veces): la demanda va arriba de lo normal.`;
+        return `${cat} vendió como un mes típico (${v} veces).`;
+    }
+    /* Columnas de la ficha por producto: mensaje y dónde vienen del tema (propuesta); el porqué junta temporada, tendencia de la categoría y la venta del producto. */
+    function fichaFila(r, ref) {
+        const f = r.ficha || {}, e = r.ev, partes = [];
+        if (r.temaTxt) partes.push('Temporada: ' + r.temaTxt);
+        partes.push('Tendencia: ' + tendenciaCat(r.categoria, r.idxCat));
+        if (e) partes.push('En ' + mesEtq(ref).split(' ')[0] + ': ' + lineaVenta(e, ref, r.producto || 'Producto'));
+        return { mensaje: f.mensaje || '', donde: (f.donde || []).join(' · '), porque: partes.join(' ') };
+    }
     function paraExcel(filas, ref) {
-        const enc = ['Categoría', 'Oferta / temporalidad', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Venta libre (Regulatorio)'];
+        const enc = ['Categoría', 'Oferta / temporalidad', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Mensaje central (propuesta)', 'Dónde va (propuesta)', 'Por qué (temporada, tendencia y venta)', 'Venta libre (Regulatorio)'];
         const limpia = s => String(s === null || s === undefined ? '' : s).replace(/[\t\r\n]+/g, ' ');
         return [enc.join('\t')].concat(filas.filter(r => r.sel).map(r => { const e = r.ev;
-            return [r.categoria, r.tema || '', idea(r), r.sku, r.producto, tipoEtq(r), motivoTxt(r), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], ''].map(limpia).join('\t'); })).join('\n');
+            const fi = fichaFila(r, ref); return [r.categoria, r.tema || '', idea(r), r.sku, r.producto, tipoEtq(r), motivoTxt(r), e ? redondea(e.venta) : '', e ? redondea(e.unidades) : '', e ? redondea(e.tipico) : '', e ? redondea(e.previoVenta) : '', e ? e.ultimoMes : '', ETQ[r.nivel], fi.mensaje, fi.donde, fi.porque, ''].map(limpia).join('\t'); })).join('\n');
     }
     /* Texto para la parrilla: por categoría, una línea por producto y, aparte, lo que no está entre los 1,000 de mayor venta. */
     function paraParrilla(filas, titulo) {
@@ -100,6 +124,6 @@
     function unirFilas(base, extra) { const ya = new Set(base.map(f => f.sku)); return base.concat((extra || []).filter(f => !ya.has(f.sku))); }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
+    const API = { tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, coincidencias, combinar, paraExcel, paraParrilla, lineaVenta, tendenciaCat, fichaFila, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -83,8 +83,30 @@
         return curada ? { excl: curada.excl, espec: curada.espec, agregar: curada.agregar, vivas: solo } : { excl: solo, espec: [], agregar, vivas: solo };
     }
 
+    /* Ficha para pauta y redes de cada bloque del Home: qué comunicar (propuesta) y por qué (temporada, tendencia y lo que ya se vende). ctx: { temas, ref, ev, indice, CP, CX } */
+    const TEMAS_ENERO = { hero: [null, 'ene-casa', 'ene-resp'], car: [null, 'ene-def'], dos: ['ene-resp', 'ene-piel'], car2: ['ene-piel', 'ene-dig'] };
+    function ficha(b, ctx) {
+        const { CP, CX } = ctx, items = b.items || b.skus || [], t = b.tema ? ctx.temas.find(x => x.id === b.tema) : null, ft = b.tema ? CX.fichaTema(b.tema) : null, base = b.zona === 'base', falta = [];
+        const mes = CP.mesEtq(ctx.ref).split(' ')[0], cats = {}; items.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
+        const cat = Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0];
+        const cifras = items.map(x => ({ x, e: ctx.ev.get(x.sku) })).filter(o => o.e && o.e.venta > 0).sort((p, q) => q.e.venta - p.e.venta).slice(0, 3).map(o => CP.lineaVenta(o.e, ctx.ref, o.x.nombre));
+        if (!base && !ft) falta.push('Falta registrar la temporada de este mes');
+        const certeza = t ? ({ verificado: 'Verificado', general: 'Criterio general del sector, sin fuente puntual', hipotesis: 'Hipótesis por comprobar' }[t.certeza] || '') : '';
+        return { titulo: b.titulo, falta, propuesta: true,
+            mensaje: base ? 'Lo que más piden tus clientes este mes.' : ft ? ft.mensaje : 'Falta registrar el tema del mes.',
+            imagen: base ? 'Los productos de mayor venta, limpios y al frente.' : ft ? ft.imagen : 'Falta registrar el tema del mes.',
+            aQuien: base ? 'Clientes que ya compran estos productos y quienes los buscan.' : ft ? ft.aQuien : 'Falta registrar el tema del mes.',
+            donde: base || !ft ? CX.DONDE : ft.donde, productos: items.map(x => x.nombre), evitar: CX.EVITAR,
+            porque: { temporada: base ? 'No depende de la temporada: es la base de ingresos del año.' : t ? t.texto + ' (' + certeza + (t.fuente ? '. Fuente: ' + t.fuente.texto + ', consultada el ' + t.fuente.consultada : '') + '.)' : 'Falta registrar la temporada de este mes.',
+                tendencia: base ? 'Base de ingresos: lo de mayor venta del mes.' : cat ? CP.tendenciaCat(cat, ctx.indice(cat)) : 'Sin lectura de tendencia.', mes, cifras: cifras.length ? cifras : ['Sin cifras de estos productos en el Calendario.'] } };
+    }
+    function fichaTexto(f) {
+        return [`FICHA: ${f.titulo}`, '', 'QUÉ COMUNICAR (propuesta; valida con Comercial y Regulatorio)', `- Mensaje central: ${f.mensaje}`, `- Imagen sugerida: ${f.imagen}`, `- A quién: ${f.aQuien}`, `- Dónde va: ${f.donde.join(' · ')}`, `- Qué evitar: ${f.evitar}`, '', 'PRODUCTOS A MOSTRAR', f.productos.map(n => '- ' + n).join('\n'), '', 'POR QUÉ ESTÁ AQUÍ', `- Temporada: ${f.porque.temporada}`, `- Tendencia: ${f.porque.tendencia}`, `- Lo que ya se vende en ${f.porque.mes}:`, f.porque.cifras.map(l => '  · ' + l).join('\n')].concat(f.falta.length ? ['', 'FALTA: ' + f.falta.join('; ')] : []).join('\n');
+    }
     function armar(mm, ctx) {
         const c = CURADA[mm], b = c ? { hero: c.hero, car: c.car, dos: c.dos, car2: c.car2, accesos: ACCESOS, borrador: false } : borrador(mm, ctx);
+        const ids = c ? TEMAS_ENERO : { hero: [null, null, (ctx.temas[0] || {}).id], car: [null, (ctx.temas[0] || {}).id], dos: [(ctx.temas[0] || {}).id, (ctx.temas[1] || {}).id], car2: [(ctx.temas[2] || {}).id, (ctx.temas[3] || {}).id] };
+        ['hero', 'car', 'dos', 'car2'].forEach(k => b[k].forEach((x, i) => { x.tema = ids[k][i] || null; }));
         return Object.assign(b, { cierre: CIERRE, bandejas: bandejas(ctx, c) });
     }
 
@@ -106,6 +128,6 @@
         R.push({ ok: !dup.length, texto: 'Los productos «por agregar» (sin ventas en 13 meses) no aparecen en la parrilla' + (dup.length ? ': ' + dup.join(', ') : '') });
         return R;
     }
-    const API = { armar, reglas, dicePro, PROHIBIDAS, CURADA, UMBRAL_BASE, TOP_BASE, skusDelHome, textosDelHome };
+    const API = { armar, reglas, ficha, fichaTexto, dicePro, PROHIBIDAS, CURADA, UMBRAL_BASE, TOP_BASE, skusDelHome, textosDelHome };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioParrilla = API;
 })(typeof window !== 'undefined' ? window : globalThis);
