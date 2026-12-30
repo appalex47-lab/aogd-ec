@@ -34,7 +34,13 @@
         'Cuidado Personal': [pr('Bálsamo labial', ['balsamo labial']), pr('Crema de manos', ['crema de manos']), m('Nivea'), m('Blistex'), m('Neutrogena')],
         'Artículos de Medición': [pr('Termómetro digital', ['termometro']), pr('Oxímetro de pulso', ['oximetro']), pr('Nebulizador', ['nebulizador']), pr('Glucómetro', ['glucometro']), pr('Baumanómetro', ['baumanometro']), m('Omron'), m('Accu-Chek', ['accu-chek', 'accu chek']), m('OneTouch')],
         'Alergología': [a('Loratadina', ['loratadina'], [], ['clarityne']), a('Cetirizina', ['cetirizina'], [], ['zyrtec']), a('Desloratadina', ['desloratadina'], [], ['aerius']), m('Clarityne'), m('Zyrtec')],
-        'Gastroenterología': [a('Hidróxido de aluminio y magnesio', ['hidroxido de aluminio']), a('Carbonato de calcio'), a('Simeticona'), a('Subsalicilato de bismuto', ['bismuto']), pr('Probióticos', ['probiotico']), pr('Sales de rehidratación oral', ['rehidratacion']), m('Pepto-Bismol', ['pepto']), m('Gelusil'), m('Melox'), m('Gaviscon')]
+        'Gastroenterología': [a('Hidróxido de aluminio y magnesio', ['hidroxido de aluminio']), a('Carbonato de calcio'), a('Simeticona'), a('Subsalicilato de bismuto', ['bismuto']), pr('Probióticos', ['probiotico']), pr('Sales de rehidratación oral', ['rehidratacion']), m('Pepto-Bismol', ['pepto']), m('Gelusil'), m('Melox'), m('Gaviscon')],
+        // Ideas de conocimiento general del sector para las categorías que antes no traían: son PROPUESTAS para probar; Comercial confirma disponibilidad y Regulatorio la clasificación.
+        'Sueros': [pr('Suero oral listo para beber', ['suero oral', 'rehidratacion']), pr('Sales de rehidratación oral en polvo', ['sales de rehidratacion', 'polvo rehidratante']), pr('Bebida con electrolitos', ['electrolit']), m('Electrolit'), m('Pedialyte'), m('Suerox')],
+        'Cuidado del Bebé': [pr('Pañales', ['pañal', 'panal']), pr('Toallitas húmedas', ['toallita']), pr('Crema para rozaduras', ['rozadura', 'crema para pañal']), a('Óxido de zinc', ['oxido de zinc'], [], ['hipoglos', 'desitin']), pr('Solución salina nasal en monodosis', ['monodosis', 'solucion salina']), pr('Biberones y chupones', ['biberon', 'chupon']), m('Huggies'), m('Pampers'), m('Hipoglós', ['hipoglos'])],
+        'Cuidado Oral': [pr('Pasta dental', ['pasta dental', 'crema dental']), pr('Cepillo dental', ['cepillo dental']), pr('Cepillo infantil', ['cepillo infantil']), pr('Enjuague bucal', ['enjuague bucal']), pr('Hilo dental', ['hilo dental']), pr('Pasta para dientes sensibles', ['sensibles', 'sensibilidad']), m('Colgate'), m('Oral-B', ['oral-b', 'oral b']), m('Sensodyne'), m('Listerine')],
+        'Material de Curación': [pr('Gasas estériles', ['gasa']), pr('Vendas', ['venda']), pr('Cinta adhesiva micropore', ['micropore', 'cinta adhesiva']), pr('Banditas adhesivas', ['bandita', 'curita', 'banda adhesiva']), pr('Algodón', ['algodon']), a('Yodopovidona', ['yodopovidona'], [], ['isodine', 'dermodine']), pr('Gel antibacterial', ['gel antibacterial']), pr('Guantes de nitrilo', ['guante'])],
+        'Bienestar Sexual': [pr('Preservativos', ['preservativo', 'condon']), pr('Lubricantes íntimos', ['lubricante']), pr('Pruebas de embarazo', ['prueba de embarazo']), m('Durex'), m('Trojan'), m('Sico')]
     };
 
     /* Términos que NO tienen ningún SKU con ventas en el catálogo completo (consulta de solo lectura a las ventas, no solo el top 1,000). Es una foto con fecha: se vuelve a consultar cuando cambie el catálogo.
@@ -151,7 +157,8 @@
         7: { nombre: 'julio', temas: [
             tm('jul-vacas', 'Vacaciones de verano: botiquín de viaje', 'general', 'publico', ['Material de Curación', 'Cuidado Personal', 'Analgésicos', 'Sueros'], 'Temporada de viajes y de familia: botiquín básico, curaciones, hidratación y analgésicos de venta libre.'),
             tm('jul-sol', 'Sol y vacaciones: protección solar', 'general', 'publico', ['Dermocosméticos', 'Cuidado Personal'], 'Más horas de sol en playa y alberca: protector solar, aftersun y cuidado de los labios.'),
-            tm('jul-lluvia', 'Lluvias y mosquitos', 'verificado', 'publico', ['Cuidado Personal', 'Sueros'], 'El dengue sube con las lluvias y suele tener su pico entre septiembre y octubre; los mosquitos usan recipientes con agua.', F_DENGUE, 'Repelentes: confirma con Regulatorio que estén en venta libre en tu catálogo.')] },
+            tm('jul-lluvia', 'Lluvias y mosquitos', 'verificado', 'publico', ['Cuidado Personal', 'Sueros'], 'El dengue sube con las lluvias y suele tener su pico entre septiembre y octubre; los mosquitos usan recipientes con agua.', F_DENGUE, 'Repelentes: confirma con Regulatorio que estén en venta libre en tu catálogo.'),
+            tm('jul-calor', 'El calor sigue: hidratación', 'verificado', 'publico', ['Sueros', 'Nutrición'], 'La temporada de calor (semana 12 a 40) sigue activa en julio: hidratación y sales de rehidratación.', F_CALOR)] },
         8: { nombre: 'agosto', temas: [
             tm('ago-clases', 'Regreso a clases (31 de agosto de 2026)', 'verificado', 'publico', ['Vitaminas , Minerales', 'Nutrición', 'Cuidado Oral', 'Cuidado del Bebé'], 'El ciclo escolar 2026-2027 de educación básica empieza el lunes 31 de agosto: buen momento para vitaminas, cuidado oral y botiquín escolar.', F_SEP),
             tm('ago-resp', 'Con las clases vuelven los contagios entre niños', 'general', 'publico', ['Respiratorios', 'Analgésicos'], 'El regreso a las aulas suele traer gripas y fiebre en casa: botiquín y artículos de medición.'),
@@ -206,6 +213,7 @@
         'jun-gastro': fi('Con calor y lluvias, lo básico para tu botiquín.', 'Una mesa con suero oral y antiácido de venta libre.', 'Familias que quieren botiquín completo.', SOLO_HOME),
         'jul-vacas': fi('Viaja tranquilo con tu botiquín listo.', 'Una maleta abierta con botiquín compacto.', 'Familias que viajan en vacaciones.'),
         'jul-sol': fi('Disfruta el sol con protección.', 'Una persona en la playa con protector solar.', 'Familias y viajeros.'),
+        'jul-calor': fi('El calor sigue: hidrátate bien.', 'Una botella fría sobre una mesa soleada.', 'Familias y personas al aire libre.'),
         'jul-lluvia': fi('Lluvias en casa: cuida tu hogar.', 'Una ventana con lluvia y el producto en la repisa.', 'Familias en zonas de lluvias.'),
         'ago-clases': fi('Regreso a clases: prepara su mochila y su rutina.', 'Una mochila escolar y un desayuno con vitaminas.', 'Madres, padres y cuidadores.'),
         'ago-resp': fi('Con las clases, ten tu botiquín listo.', 'Un botiquín junto a la mochila escolar.', 'Familias con niños en edad escolar.'),
@@ -231,6 +239,37 @@
         'dic-regalo': fi('Un regalo de cuidado para quien más quieres.', 'Un regalo envuelto con producto de cuidado a la vista.', 'Quienes buscan un regalo útil.'),
         'dic-dig': fi('Posadas y cenas: lo básico para tu botiquín.', 'Una mesa de posada con botiquín discreto.', 'Familias que organizan cenas.', SOLO_HOME)
     });
+    /* Textos del Home por tema (febrero a diciembre): PROPUESTA de redacción para la parrilla, en el mismo formato que los de enero. Comercial y Regulatorio los validan.
+       Se usan los 4 primeros temas públicos del mes: T0 = hero (slide 3), banner doble izquierdo y carrusel 04; T1 = banner doble derecho; T2 y T3 = carruseles 06 y 07. */
+    const ho = (hT, hS, hC, bT, bS, bC, car) => ({ hero: { titulo: hT, sub: hS, cta: hC }, banner: { titulo: bT, sub: bS, cta: bC }, carrusel: car }),
+        bn = (t, s, c) => ({ banner: { titulo: t, sub: s, cta: c || 'Ver selección' } }), cr = t => ({ carrusel: t });
+    const HOME = {
+        'feb-resp': ho('Febrero aún es de frío: ten tu botiquín al día', 'Productos de venta libre para la temporada respiratoria.', 'Ver selección', 'Respira mejor este febrero', 'Soluciones nasales y productos de venta libre para la temporada.', 'Ver selección', 'Botiquín para la temporada de frío'),
+        'feb-alerg': bn('Llegan las alergias de primavera', 'Productos de venta libre para la comodidad de tu nariz.'), 'feb-amor': cr('Un detalle por el Día del Amor y la Amistad'), 'feb-piel': cr('Piel y labios: hidratación diaria'),
+        'mar-alerg': ho('Primavera con polen: cuida tu comodidad', 'Productos de venta libre para la temporada de alergias.', 'Ver selección', 'Primavera sin complicaciones', 'Productos para la comodidad de tu nariz en temporada de polen.', 'Ver selección', 'Alergias de primavera'),
+        'mar-calor': bn('Llega el calor: hidrátate', 'Sueros y sales de rehidratación para los días calurosos.'), 'mar-sol': cr('Protección solar todos los días'), 'mar-clima': cr('Cambios de clima: botiquín listo'),
+        'abr-calor': ho('Con el calor, hidrátate bien', 'Sueros, electrolitos y nutrición para los días calurosos.', 'Ver selección', 'Hidratación para el calor', 'Sueros y sales de rehidratación de venta libre.', 'Ver selección', 'Hidratación y calor'),
+        'abr-sol': bn('Sol de primavera: protégete', 'Protectores solares y cuidado de los labios.'), 'abr-alerg': cr('Alergias: llegan las malezas'), 'abr-nino': cr('Día del Niño: cuidado y nutrición'),
+        'may-calor': ho('Mayo caluroso: hidratación y protección', 'Sueros, electrolitos y protector solar.', 'Ver selección', 'Hidratación y protección solar', 'Lo básico para los días de más calor.', 'Ver selección', 'Calor intenso: hidratación'),
+        'may-madres': bn('Un regalo para mamá', 'Cuidado de la piel, cuidado personal y vitaminas.'), 'may-hta': cr('Día Mundial de la Hipertensión: mide tu presión en casa'), 'may-hot': cr('Hot Sale: ofertas en el cuidado de tu hogar'),
+        'jun-lluvia': ho('Llegan las lluvias: cuida tu hogar', 'Cuidado personal e hidratación para la temporada de lluvias.', 'Ver selección', 'Lluvias en casa', 'Cuidado personal e hidratación para la temporada.', 'Ver selección', 'Temporada de lluvias'),
+        'jun-calor': bn('El calor sigue: hidrátate', 'Sueros, electrolitos y protector solar.'), 'jun-padre': cr('Un detalle para papá'), 'jun-alerg': cr('Alergias: polen de gramíneas'),
+        'jul-vacas': ho('Vacaciones de verano: tu botiquín de viaje', 'Curaciones, hidratación y analgésicos de venta libre.', 'Ver selección', 'Viaja con tu botiquín listo', 'Lo básico para la maleta de las vacaciones.', 'Ver selección', 'Botiquín de viaje'),
+        'jul-sol': bn('Sol y vacaciones', 'Protector solar, aftersun y cuidado de los labios.'), 'jul-lluvia': cr('Lluvias en casa'), 'jul-calor': cr('El calor sigue: hidratación'),
+        'ago-clases': ho('Regreso a clases: prepara su rutina', 'Vitaminas, nutrición y cuidado oral para volver a clases.', 'Ver selección', 'Todo listo para el regreso a clases', 'Vitaminas, cuidado oral y botiquín escolar.', 'Ver selección', 'Regreso a clases'),
+        'ago-resp': bn('Botiquín para la escuela', 'Productos de venta libre para tener en casa.'), 'ago-lluvia': cr('Lluvias en casa'), 'ago-def': cr('Energía para la rutina escolar'),
+        'sep-dengue': ho('Temporada de lluvias: cuida tu hogar', 'Cuidado personal e hidratación para la temporada.', 'Ver selección', 'Lluvias en casa', 'Cuidado personal e hidratación para la temporada.', 'Ver selección', 'Temporada de lluvias'),
+        'sep-clases': bn('Ya en clases: botiquín listo', 'Vitaminas y productos de venta libre para toda la familia.'), 'sep-corazon': cr('Día Mundial del Corazón: mide en casa'), 'sep-clima': cr('Cambio de estación'),
+        'oct-flu': ho('Empieza la temporada de frío: botiquín al día', 'Productos de venta libre para la temporada respiratoria.', 'Ver selección', 'Prepárate para el frío', 'Productos de venta libre para tener en casa.', 'Ver selección', 'Temporada de frío'),
+        'oct-def': bn('Defensas antes del frío', 'Vitaminas de uso diario y nutrición.'), 'oct-dengue': cr('Lluvias en casa'), 'oct-piel': cr('Cambio de estación: piel y cabello'),
+        'nov-frio': ho('Llega el frío: prepara tu botiquín', 'Productos de venta libre para la temporada de frío.', 'Ver selección', 'El frío llega a casa', 'Botiquín, vitaminas y analgésicos de venta libre.', 'Ver selección', 'Llega el frío'),
+        'nov-diabetes': bn('Día Mundial de la Diabetes: mide en casa', 'Glucómetros y tiras de venta libre.'), 'nov-buenfin': cr('El Buen Fin: ofertas en tu cuidado'), 'nov-piel': cr('Piel seca por el frío'),
+        'dic-resp': ho('Diciembre: botiquín listo para el frío', 'Termómetros, oxímetros y productos de venta libre.', 'Ver selección', 'Temporada de frío en casa', 'Productos de venta libre para tener a la mano.', 'Ver selección', 'Temporada de frío'),
+        'dic-def': bn('Energía y descanso en las fiestas', 'Vitaminas y nutrición de uso diario.'), 'dic-piel': cr('Piel seca por el frío'), 'dic-regalo': cr('Regalos de salud y cuidado')
+    };
+    const ACC = (n3, n5) => ['Nutrición Clínica', 'Monitoreo en Casa', n3, 'Vitaminas y Suplementos', n5, 'Curación y Cuidado'];
+    const ACCESOS_MES = { 1: ACC('Invierno OTC', 'Piel de Invierno'), 2: ACC('Temporada Respiratoria', 'Piel y Labios'), 3: ACC('Alergias de Primavera', 'Sol y Piel'), 4: ACC('Calor e Hidratación', 'Sol y Piel'), 5: ACC('Calor e Hidratación', 'Regalos para Mamá'), 6: ACC('Temporada de Lluvias', 'Regalos para Papá'), 7: ACC('Botiquín de Viaje', 'Sol y Vacaciones'), 8: ACC('Regreso a Clases', 'Cuidado Oral'), 9: ACC('Temporada de Lluvias', 'Cambio de Estación'), 10: ACC('Temporada de Frío', 'Piel y Cabello'), 11: ACC('Llega el Frío', 'Piel Seca'), 12: ACC('Temporada de Frío', 'Regalos de Salud') };
+    const homeTema = id => HOME[id] || null, accesosMes = mm => ACCESOS_MES[mm] || null, nombreMes = mm => (CONTEXTO[mm] && CONTEXTO[mm].nombre) || '';
     const fichaTema = id => FICHAS[id] || null;
     const sugerencias = cat => SUGERENCIAS[Object.keys(SUGERENCIAS).find(k => norm(k) === norm(cat))] || [];
     /* Ideas «Para probar» de un mes como lista plana: una por categoría y sugerencia, con el motivo del tema. filtro: qué categorías entran (p. ej. solo las promocionables). */
@@ -240,6 +279,6 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, EVITAR, DONDE, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

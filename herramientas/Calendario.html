@@ -25,11 +25,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612300618"></script>
-    <script src="calendario-calculo.js?v=202612300618"></script>
-    <script src="calendario-contexto.js?v=202612300618"></script>
-    <script src="calendario-copiar.js?v=202612300618"></script>
-    <script src="calendario-parrilla.js?v=202612300618"></script>
+    <script src="ofertas-calculo.js?v=202612300702"></script>
+    <script src="calendario-calculo.js?v=202612300702"></script>
+    <script src="calendario-contexto.js?v=202612300702"></script>
+    <script src="calendario-copiar.js?v=202612300702"></script>
+    <script src="calendario-parrilla.js?v=202612300702"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -330,7 +330,7 @@
         const ym = S.mes, mm = +ym.slice(5, 7), D = datosParrilla(ym, mm), nm = nomMes(ym).toLowerCase(), vista = S.pgVista || 'grid';
         const cab = `<div class="flex flex-wrap items-end gap-3"><div class="max-sm:w-full"><label for="sel-mes" class="block text-xs font-bold text-slate-600 mb-1">Mes a planear</label><select id="sel-mes" class="${INP} sm:w-56">${meses.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${etqMes(m)}</option>`).join('')}</select></div><p class="text-xs text-slate-600 flex-1 min-w-[12rem]">Parrilla del Home armada con tus ventas: arriba lo que ya vende, en medio las apuestas de temporada y toda la alta especialidad por el canal institucional.</p></div>`;
         if (!D) return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">${cab}<p class="text-xs text-slate-500">Todavía no hay un ${esc(nm)} completo en el histórico para armar la parrilla.</p></section>`;
-        const { p, reglas } = D, aviso = p.borrador ? `<div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="status">Borrador automático: los productos y las cifras salen de tus ventas, pero los títulos y subtítulos vienen de los temas del mes. Revisa cada texto con Comercial y Regulatorio antes de usarlo.</div>` : `<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900" role="status">Textos y SKU curados por Comercial, con las cifras vivas de tus ventas.</div>`;
+        const { p, reglas } = D, aviso = p.borrador ? `<div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="status">Borrador: los productos y las cifras salen de tus ventas; los títulos y subtítulos son una propuesta basada en los temas del mes. Valídalos con Comercial y Regulatorio antes de usarlos.</div>` : `<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900" role="status">Textos y SKU curados por Comercial, con las cifras vivas de tus ventas.</div>`;
         const tabs = [['grid', 'Vista previa del grid'], ['oper', 'Estructura operativa y SKUs']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${vista === k}" data-a="pg-vista" data-v="${k}" class="px-3 py-2 text-xs font-bold rounded-lg border ${vista === k ? 'border-blue-600 text-blue-700 bg-blue-50' : 'border-slate-200 text-slate-600 bg-white'}">${t}</button>`).join('');
         return `<section class="pg bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">${cab}${aviso}
             <div class="rounded-lg border border-slate-200 px-3 py-2" aria-live="polite"><p class="text-xs font-bold text-slate-900">Reglas de negocio, revisadas sobre esta parrilla</p><ul class="mt-1 grid gap-1 md:grid-cols-2">${reglas.map(r => `<li class="text-xs flex gap-2"><b class="${r.ok ? 'text-emerald-700' : 'text-red-700'}">${r.ok ? 'Cumple' : 'Revisar'}</b><span>${esc(r.texto)}</span></li>`).join('')}</ul></div>

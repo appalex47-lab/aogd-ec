@@ -60,20 +60,23 @@
         const estac = rows.filter(x => catsEst.has(norm(x.categoria))).sort((a, b) => ((b.razon || 0) - (a.razon || 0)) || (b.venta - a.venta));
         const medicion = base.filter(x => /medicion/.test(norm(x.categoria)));
         const sinTema = t => ({ titulo: t.titulo, sub: String(t.texto).split('. ')[0].replace(/\.$/, '') + '.', cta: 'Ver selección', revisar: true });
+        const CXc = ctx.CX, hm = (t, k) => { const h = t && t.id && CXc && CXc.homeTema ? CXc.homeTema(t.id) : null; return h && h[k] ? h[k] : null; };   // texto propuesto del tema, si existe
+        const conTexto = (t, k) => { const h = hm(t, k); return h ? { titulo: h.titulo || h, sub: h.sub || '', cta: h.cta || 'Ver selección' } : sinTema(t); };
+        const mesTxt = CXc && CXc.nombreMes ? CXc.nombreMes(mm) : 'mes';
         const grupoTema = t => rows.filter(x => t.categorias.some(c => norm(c) === norm(x.categoria))).sort((a, b) => b.venta - a.venta);
         const T = [temas[0], temas[1], temas[2], temas[3]].map(t => t || { titulo: 'Selección del mes', texto: 'Productos de venta libre con ventas en el mes.', categorias: [] });
         const h1 = tomar(base, 5), h2 = tomar(medicion.length >= 2 ? medicion : base, 4), h3 = tomar(estac.length ? estac : porVenta, 4);
         usados.clear();   // el hero puede repetir lo más vendido de los carruseles; entre carruseles y banners no se repite ningún SKU
         const c1 = tomar(base, 8), c2 = tomar(estac, 8);
         const dA = tomar(grupoTema(T[0]), 9), dB = tomar(grupoTema(T[1]), 8), c3 = tomar(grupoTema(T[2]).concat(porVenta), 8), c4 = tomar(grupoTema(T[3]).concat(porVenta), 8);
-        return { hero: [Object.assign(sinTema({ titulo: 'Lo más buscado del mes', texto: 'Los productos de venta libre de mayor venta del mes.' }), { zona: 'base', why: 'Lo más vendido del mes (borrador).', skus: h1.map(x => mk(x)) }),
-                        Object.assign(sinTema({ titulo: 'Monitoreo en casa', texto: 'Equipos para seguimiento en casa.' }), { zona: 'base', why: 'Monitoreo de venta libre con ventas en el mes (borrador).', skus: h2.map(x => mk(x)) }),
-                        Object.assign(sinTema(T[0]), { zona: 'estacional', why: 'Apuesta de temporada (borrador): categorías que venden por debajo de un mes típico, con productos que ya subieron.', skus: h3.map(x => mk(x)) })],
-            car: [{ folio: '03', zona: 'base', titulo: 'Los más buscados del mes', why: 'Base de ingresos: Top 10 real o crecimiento de 1.7× o más (borrador).', items: c1.map(x => mk(x)), revisar: true },
-                  { folio: '04', zona: 'estacional', titulo: T[0].titulo, why: 'Prueba estacional (borrador).', items: c2.map(x => mk(x)), revisar: true }],
-            dos: [Object.assign(sinTema(T[0]), { why: 'Prueba estacional (borrador).', skus: dA.map(x => mk(x)) }), Object.assign(sinTema(T[1]), { why: 'Prueba estacional (borrador).', skus: dB.map(x => mk(x)) })],
-            car2: [{ folio: '06', zona: 'cross', titulo: T[2].titulo, why: 'Cross-selling (borrador).', items: c3.map(x => mk(x)), revisar: true }, { folio: '07', zona: 'cross', titulo: T[3].titulo, why: 'Cross-selling (borrador).', items: c4.map(x => mk(x)), revisar: true }],
-            accesos: ACCESOS.slice(0, 6), borrador: true };
+        return { hero: [Object.assign({ titulo: 'Lo más buscado de ' + mesTxt, sub: 'Los productos de venta libre que más se venden.', cta: 'Ver productos' }, { zona: 'base', why: 'Lo más vendido del mes (borrador).', skus: h1.map(x => mk(x)) }),
+                        Object.assign({ titulo: 'Monitoreo en casa', sub: 'Equipos para seguimiento en casa.', cta: 'Explorar monitoreo' }, { zona: 'base', why: 'Monitoreo de venta libre con ventas en el mes (borrador).', skus: h2.map(x => mk(x)) }),
+                        Object.assign(conTexto(T[0], 'hero'), { zona: 'estacional', why: 'Apuesta de temporada (borrador): categorías que venden por debajo de un mes típico, con productos que ya subieron.', skus: h3.map(x => mk(x)) })],
+            car: [{ folio: '03', zona: 'base', titulo: 'Los más buscados de ' + mesTxt, why: 'Base de ingresos: Top 10 real o crecimiento de 1.7× o más (borrador).', items: c1.map(x => mk(x)) },
+                  { folio: '04', zona: 'estacional', titulo: hm(T[0], 'carrusel') || T[0].titulo, why: 'Prueba estacional (borrador).', items: c2.map(x => mk(x)), revisar: !hm(T[0], 'carrusel') }],
+            dos: [Object.assign(conTexto(T[0], 'banner'), { why: 'Prueba estacional (borrador).', skus: dA.map(x => mk(x)) }), Object.assign(conTexto(T[1], 'banner'), { why: 'Prueba estacional (borrador).', skus: dB.map(x => mk(x)) })],
+            car2: [{ folio: '06', zona: 'cross', titulo: hm(T[2], 'carrusel') || T[2].titulo, why: 'Cross-selling (borrador).', items: c3.map(x => mk(x)), revisar: !hm(T[2], 'carrusel') }, { folio: '07', zona: 'cross', titulo: hm(T[3], 'carrusel') || T[3].titulo, why: 'Cross-selling (borrador).', items: c4.map(x => mk(x)), revisar: !hm(T[3], 'carrusel') }],
+            accesos: (CXc && CXc.accesosMes && CXc.accesosMes(mm)) || ACCESOS.slice(0, 6), borrador: true };
     }
 
     /* Bandejas: lo «solo oferta» con ventas en el mes (por categoría) y lo que no se vende desde hace 13 meses (por agregar al catálogo). */
