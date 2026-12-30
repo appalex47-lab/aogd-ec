@@ -159,11 +159,22 @@ Un mes del año anterior con **al menos 5 unidades** (y venta mayor que cero) es
 - **Límite:** un mes anterior con exactamente 5 unidades basta y uno con 4 no. Con datos de unidades incompletos el antecedente no se puede verificar y no cuenta.
 
 ### Clave de SKU única y exclusión regulatoria independiente del formato
-Una sola función, `claveSku`, vive en `herramientas/calendario-sku.js` (se carga antes del resto en `Calendario.html`). La usan por igual la unificación de historiales (`evidencia`), la lista de exclusión (`excluido`, `comunicacion`), el filtro de la lista, la lista de excluidos para Regulatorio y la regla de la parrilla que vigila el Home. Ninguna otra parte repite la normalización (una prueba lo verifica).
-- **Qué normaliza:** espacios en los extremos, el sufijo «.0» y los ceros iniciales. `X`, `0X`, `X.0`, `0X.0`, ` X ` y el número `X` son el mismo SKU.
-- **Qué conserva:** los códigos originales. La fila muestra el código del último mes con venta y la evidencia guarda todos los unidos (`skusUnidos`). No se pierde ni se duplica venta al unir.
-- **Qué no hace:** no une SKU distintos. `123`, `1230` y `12` conservan claves distintas. Por la regla del sufijo, `1.0` y `1` sí son el mismo.
-- **Efecto:** un SKU excluido no puede volver a ser candidato a banner, oferta o comunicación por escribirse distinto. La parrilla además comprueba cada SKU del Home contra la lista de exclusión directamente, aunque no tenga ventas. La lista no cambió (9 SKU) ni la exclusión por nombre (inyectables).
+Una sola función, `claveSku`, vive en `herramientas/calendario-sku.js` (se carga antes del resto en `Calendario.html`). La usan por igual: la unificación de historiales (`evidencia`), los productos con temporada (`productosTemporada`), los vendibles del mes (`vendiblesDelMes`), la unión de filas con la búsqueda de ideas (`unirFilas`), la categoría de cada SKU del plan (`S.catSku` y `alertas`), la búsqueda de evidencia de la parrilla (`evPorSku`), la lista de exclusión (`excluido`, `comunicacion`) y la regla que vigila el Home. Una prueba verifica que ninguna otra parte repita la normalización. El código original se conserva siempre para mostrarlo y exportarlo (la fila muestra el del último mes con venta; `skusUnidos` guarda todos).
+`formatoSku(x)` clasifica cada código en **vacío**, **exacto**, **equivalente** o **ambiguo**. Nunca se convierte el código a número (se perderían ceros iniciales y dígitos).
+| Formato | Tratamiento | Por qué |
+| --- | --- | --- |
+| Espacios en los extremos, ceros iniciales (`0123`) | Equivalente: misma clave | No cambian el código |
+| Sufijo decimal nulo (`123.0`, `123.00`) | Equivalente | Un número que una hoja de cálculo exportó como decimal |
+| Comillas simétricas que envuelven el código (`"0123"`, `'0123'`, `“0123”`) | Equivalente | Texto delimitado, el código es el de adentro |
+| Notación científica (`7.5E+12`) | **Ambiguo**: la clave es el texto, sin interpretarlo | No se sabe qué dígitos se perdieron |
+| Signo inicial (`+123`, `-123`) | **Ambiguo** | No se sabe si es parte del código |
+| Decimales distintos de cero (`123.50`, `123.`) | **Ambiguo** | Puede ser otro código o un error de captura |
+| Comillas sueltas o desparejadas (`'0123`, `"0123`) | **Ambiguo** | No se sabe si la comilla es del código |
+| Número de JavaScript fuera del entero seguro | **Ambiguo** | Pudo perder dígitos antes de llegar |
+Un ambiguo nunca se une con otro SKU ni se reconoce como excluido por parecerse: queda como un código distinto y la traza de evidencia lo avisa (`avisoFormatoSku`). No une SKU distintos: `123`, `1230`, `12` y `1.5` conservan claves distintas, y `10`, `100` y `10.0` no se confunden (una prueba recorre 3,000 SKU con sus 9 variantes y 5 formatos ambiguos cada uno, sin colisiones).
+- **Efecto sobre la exclusión:** un SKU excluido no puede volver a ser candidato a banner, oferta o comunicación por escribirse con ceros, «.0», «.00», comillas o espacios. Antes del cierre técnico, `.00` y las comillas no se reconocían (216 de 756 intrusiones simuladas en el Home pasaban la regla); ahora se detectan todas. La lista no cambió (9 SKU) ni la exclusión por nombre (inyectables).
+- **Pendiente de Regulatorio:** los formatos ambiguos de un SKU excluido (por ejemplo `7501109930555E+0` o `+7501109930555`) no se interpretan como el excluido. Falta confirmar con Regulatorio y con el responsable del origen de datos en qué formatos llegan realmente los códigos. Si llegara alguno de esos formatos, la propuesta (no aplicada) es tratarlo como excluido por cautela, sin unirlo con ningún historial. No se afirma que esos formatos lleguen desde ninguna fuente.
+- **Fuera de esta clave:** `medirExclusiva` compara el SKU del plan de exclusivas contra las ventas diarias por canal (otra fuente, con formato sin confirmar) por código exacto. No se modificó.
 
 ### Coherencia entre clasificación y explicación
 El «por qué» (`lineaVenta`, que alimenta el Excel y las fichas) usa el mismo antecedente válido que la clasificación. «Vende en ambos meses (regular)» solo aparece con al menos 5 unidades el mismo mes del año anterior. Con menos, el texto da las unidades y dice que no se toma como antecedente ni como venta regular; con pesos sin unidades registradas dice «sin dato de unidades».
@@ -176,6 +187,36 @@ El «por qué» (`lineaVenta`, que alimenta el Excel y las fichas) usa el mismo 
 ### Textos: singular, plural y porcentajes
 Se escribe «1 unidad» y «1 mes previo». Un porcentaje no se redondea hacia 100 (99.7 % se muestra «99.7 %») y no se muestra por debajo de lo que decide la regla (una concentración de 80.4 % se muestra «80.4 %» porque la regla pide «más de 80 %»). Solo cambia la presentación: las comparaciones de la regla conservan la precisión del cálculo, con una tolerancia técnica de 1e-6 (un millonésimo) para evitar el ruido de punto flotante; el umbral de 80 % y la regla no cambian.
 
+### Prioridad P1, P2 y P3: un solo contrato
+**Qué significan.** P1: activación estratégica (hay demanda confirmada). P2: oportunidad de crecimiento (señal real pero sin confirmar o en categoría de menor peso). P3: activación táctica (dentro de lo típico, para carruseles y banners secundarios). La popularidad de la fecha no cuenta.
+**Cómo se calcula** (`CX.prioridadTema`, en este orden; el primero que se cumple decide):
+| Orden | Condición | Prioridad |
+| --- | --- | --- |
+| 1 | Alguna categoría del tema tiene **pico confirmado** (≥ 2 años que coinciden, índice ≥ 1.12) y es **relevante** (suma el 80 % de la venta de lo promocionable) | P1 |
+| 2 | Hay pico confirmado, pero en una categoría de menor peso | P2 |
+| 3 | Sin pico confirmado, pero una categoría tiene índice ≥ `INDICE_MIN_P2` (1.12) | P2 |
+| 4 | Sin lo anterior, el tema tiene fuente verificada | P2 |
+| 5 | Todo lo demás | P3 |
+Un índice que no es un número finito (vacío, NaN, texto) no cuenta como dato. Con un solo año de historia nunca hay P1.
+**Parámetro:** solo `INDICE_MIN_P2` (regla 3). El umbral de pico (índice ≥ 1.12, un 12 %) y el 80 % de relevancia son reglas estructurales fuera de la configuración. El pico confirmado de la regla 1 y el umbral de la regla 3 nacieron iguales: hoy un pico confirmado nunca queda en P3 con 1.12.
+**Sin inversión, con una propiedad que conviene conocer.** Con el valor actual no hay casos donde la señal más débil reciba mejor prioridad que la más fuerte (una prueba de 4,000 combinaciones lo verifica: subir un índice nunca empeora la prioridad y subir `INDICE_MIN_P2` nunca la mejora). La confirmación pesa más que la magnitud por diseño: con `INDICE_MIN_P2` = 3, un pico confirmado de 1.5× en categoría menor es P2 y un 2.5× sin confirmar es P3. No es un defecto de la lógica; es la regla «confirmación primero». No se cambió el valor.
+**Quién la calcula.** Tres vistas, un solo contrato en `calendario-contexto.js`:
+| Vista | Función | Criterio |
+| --- | --- | --- |
+| Título del tema en la lista | `prioridadTema` | Reglas 1 a 5 |
+| Fila de la lista y del Excel | `prioridadFila` | La del tema de su categoría; P3 «solo lo más vendido» si el mes no tiene tema |
+| Bloque de la parrilla y su ficha | `prioridadBloque` | P1 si el bloque es «base» (Top 10 real del mes o razón ≥ 1.7); si no, la del tema; P3 «sin tema registrado» sin tema |
+Ninguna vista calcula P1/P2/P3 por su cuenta (una prueba revisa 11 meses de parrilla contra el título y la lista). **Diferencia vigente, pendiente de Comercial:** un bloque «base» es P1 en la parrilla aunque la fila del mismo SKU sea P2 o P3 en la lista, porque la lista mide el tema y la parrilla mide si el producto tiene base de ingresos. Las alternativas (que la parrilla muestre las dos señales, que la lista adopte la de base o que ambas usen solo el tema) cambian resultados comerciales y no se aplicaron.
+**Relación con clasificación y exposición.** La prioridad no cambia A/B/C/D. La exposición principal exige A o B y prioridad P1 en la fila; un bloque principal sin P1 lleva el aviso «valida con Comercial o baja el bloque a carrusel».
+
+### Contrato de evidencia (trazable y reproducible)
+La evidencia es una función de las filas de venta, el mes de referencia y los parámetros vigentes: la misma entrada da exactamente la misma evidencia, aun con las filas en otro orden. Cada SKU lleva `mesRef` y `mesPrevio` (los meses comparados) y `config` (versión del contrato de parámetros, los cuatro valores y una huella, `v1:MESES_MIN_CON_VENTA=3;…`), congelada y no modificable. `CP.vigente(e)` dice si los parámetros siguen siendo los usados; `CP.evPorSku` encuentra la evidencia por código o por clave.
+`CP.traza(registro)` es la estructura que cualquier vista (lista, Excel, ficha, parrilla) puede mostrar: SKU original, formato y aviso, SKU unidos, meses, venta y unidades de cada mes (`null` = sin dato, nunca un cero inventado), antecedente válido, concentración, parámetros y huella, clasificación y motivo, exposición y motivo. Se arma siempre con `clasificar` y `exposicion`: no hay otra lógica (una prueba compara la traza con el Excel). La pantalla rearma la evidencia en cada vista y no guarda nada fuera del navegador.
+**Límite conocido:** `razon`, `pocaHistoria` y `nivel` se fijan al armar la evidencia con los parámetros de ese momento; `clasificar` aplica los vigentes. Si se cambian los parámetros con una evidencia ya armada, `vigente()` y la traza (`configVigente`) lo avisan; la corrección es volver a armarla.
+
+### Contrato de `CFG.usar()`
+`usar(cfg)` **sustituye** la configuración activa; no acumula. Parte de los valores iniciales y aplica solo lo que nombra `cfg`: `usar({ INDICE_MIN_P2: 1.5 })` deja los otros tres en su valor inicial, y una segunda llamada no hereda nada de la primera. `usar({})` equivale a `restablecer()`. Es todo o nada. **Cambio de contrato:** `usar(null)`, un arreglo o un valor simple ya no restablecen en silencio: lanzan un error que remite a `restablecer()`. Los únicos consumidores son las pruebas (siempre restablecen al terminar); los tableros no la llaman, así que no hay migración.
+
 ### Cómo se cambia un valor
 1. Comercial define el nuevo valor y su justificación. 2. Desarrollo edita `valor` en `calendario-config.js` (el rango válido lo protege: un valor fuera de rango lanza un error, no se corrige en silencio). 3. Actualiza esta tabla (una prueba exige que el documento nombre cada parámetro con su valor inicial), corre `bash herramientas/version.sh` y la suite completa. Las pruebas de frontera usan los valores con `CFG.usar(...)` y los restablecen; no dependen del valor inicial.
 
@@ -187,21 +228,47 @@ Se escribe «1 unidad» y «1 mes previo». Un porcentaje no se redondea hacia 1
 
 ### Limitaciones
 - No hay pantalla para cambiar los valores: se cambian en el archivo. No hay valores por usuario ni guardados en la nube.
-- Los valores se leen al calcular. La evidencia se recalcula en cada render; `clasificar` aplica los valores vigentes aunque la evidencia ya exista, pero el índice `razon` y el nivel «validado» de la evidencia se fijan cuando se arma.
+- Los valores se leen al calcular. La evidencia se recalcula en cada render; `clasificar` aplica los valores vigentes aunque la evidencia ya exista, pero el índice `razon` y el nivel «validado» de la evidencia se fijan cuando se arma; `CP.vigente()` y la traza avisan si quedaron con otros parámetros (ver «Contrato de evidencia»).
 - Las cifras de la capa 1 (≥5 unidades, repunte 1.3×, B con +20 %, 80 % de relevancia, pico a 12 %, 230 SKU, `UMBRAL_BASE` 1.7 de la parrilla) siguen en el código; son candidatas a la configuración si Comercial las quiere revisar.
 - `INDICE_MIN_P2` y el umbral de pico (12 %) nacieron iguales y hoy son dos valores: una prueba verifica que el inicial sea coherente con el pico, pero si se cambia solo uno pueden separarse; no es una contradicción (P1 usa el pico, P2 usa este valor).
 - Los umbrales no se probaron con sensibilidad: cambiar un valor cambia las listas sin que haya un dato oficial que diga cuál es el correcto.
 
-### Pendientes y limitaciones documentadas (sin decisión de Comercial)
-Estos puntos salieron de las auditorías del PR #294. No se corrigieron ni se decidieron; quedan como deuda técnica o decisión pendiente.
-1. **Exposición principal ante repuntes extremos desde una base de 5 unidades.** El antecedente de 5 unidades exime por completo de la revisión de compra puntual y de la historia mínima. Con 5 unidades el año anterior y 300 este año (60 veces, 98 % de concentración, un solo mes con venta), el SKU sale A+B con exposición principal. Es lo acordado; Comercial puede querer un tope de proporción. No hay decisión tomada.
-2. **Prioridad distinta entre la lista y la parrilla.** La lista usa `prioridadTema` (pico confirmado en categoría relevante, o índice mínimo). La parrilla marca P1 cuando el bloque tiene base real (Top 10 o razón ≥ 1.7), sin pico ni categoría relevante. Un mismo tema puede salir P1 en una y P2 o P3 en la otra.
-3. **Inversión de prioridades con `INDICE_MIN_P2` alto.** Con el valor máximo permitido (3), un pico de 1.13× en categoría relevante es P1 y un índice de 2.9× sin pico es P3. Con 1.12 no ocurre.
-4. **Evidencia parcialmente congelada.** `razon`, el nivel y `pocaHistoria` se fijan al armar la evidencia; si se baja `MESES_MIN_CON_VENTA` con la evidencia ya armada, la razón sigue nula. La pantalla rearma la evidencia en cada vista y la configuración se cambia solo en el archivo.
-5. **Cobertura de «fuente única».** Las pruebas verifican que ningún módulo repita los valores y que los módulos comparten la configuración y `claveSku`, pero no impiden que la parrilla o la pantalla agreguen reglas propias.
-6. **Documentación de prioridades incompleta.** Falta detallar que P2 también sale de un pico en categoría no relevante y de una temporada con fuente verificada.
-7. **`CFG.usar()` no acumula.** Reemplaza toda la configuración: `usar({ INDICE_MIN_P2: 1.5 })` devuelve los otros tres a su valor inicial, y `usar(null)` restablece todo.
-8. **Formatos especiales de SKU.** No se normalizan la notación científica (`7.5E+12`), «.00», comillas ni signos. Un SKU que llegue así no se une ni se reconoce como excluido. La limpieza del código debe hacerse en el origen de los datos.
+### Estado de cada hallazgo y decisiones pendientes
+Estados: CORREGIDO, VERIFICADO SIN CAMBIOS, PENDIENTE DE COMERCIAL, PENDIENTE DE REGULATORIO, PENDIENTE TÉCNICO JUSTIFICADO. Una prueba aprobada no es una regla comercial validada.
+| Hallazgo | Estado | Qué hay |
+| --- | --- | --- |
+| 1. Exposición principal ante repuntes extremos desde 5 unidades | PENDIENTE DE COMERCIAL | Riesgo identificado y cuantificado (abajo). El comportamiento vigente se conserva y una prueba lo fija. |
+| 2. Prioridad distinta entre lista y parrilla | CORREGIDO la parte técnica; PENDIENTE DE COMERCIAL el criterio | Un contrato único (`prioridadFila`, `prioridadBloque`); los resultados no cambiaron. La diferencia «base = P1» sigue vigente y fijada por prueba. |
+| 3. Inversión P1/P2 con índices altos | VERIFICADO SIN CAMBIOS | No hay defecto estructural: es «confirmación primero». 4,000 combinaciones de propiedades y los bordes (igual, NaN, negativos, extremos). |
+| 4. Evidencia parcialmente congelada | CORREGIDO | Contrato con meses, configuración y huella, `vigente()` y `traza()`; reproducibilidad probada. `razon` y `nivel` siguen fijándose al armar (declarado). |
+| 5. Cobertura de fuente única | CORREGIDO; PENDIENTE TÉCNICO JUSTIFICADO en dos puntos | Una clave de SKU y un contrato de prioridad en todos los puntos listados. Quedan por exactitud de código: `medirExclusiva` (otra fuente, formato sin confirmar) y las constantes estructurales 1.3 y 1.7, que miden cosas distintas (índice de categoría, razón del SKU y base de la parrilla). |
+| 6. Documentación de prioridades | CORREGIDO | Ver «Prioridad P1, P2 y P3: un solo contrato». |
+| 7. `CFG.usar()` | CORREGIDO | Sustituye, no acumula; rechaza entradas que no son un objeto. |
+| 8. Formatos especiales de SKU | CORREGIDO los equivalentes; PENDIENTE DE REGULATORIO los ambiguos | Ver «Clave de SKU única». |
+| N6. Unidades vacías | VERIFICADO SIN CAMBIOS | Vacío no es cero (ver «Unidades vacías no son cero»); 45 pruebas. |
+| N7. Normalización en temporada y uniones | CORREGIDO | Mismas funciones con la clave única. |
+| N8. Cobertura de la parrilla | CORREGIDO | Todos los contenedores del Home en los 12 meses. |
+| N9. Redondeo | VERIFICADO SIN CAMBIOS | La redacción ya describe la precisión completa con tolerancia 1e-6 y el umbral de 80 %. |
+
+**Pendiente 1, cuantificado con escenarios sintéticos** (antecedente de 5 a 30 unidades; mes actual de 10 a 1,000; un solo mes con venta o venta regular). De 42 escenarios, 39 salen hoy con exposición principal, incluidos 10→300 (30×) y 30→1,000. Cuántos restringiría cada alternativa:
+| Alternativa | Restringiría (de 39) | Qué deja fuera |
+| --- | --- | --- |
+| Tope de proporción 10× | 16 | 5→100 y mayores |
+| Tope de proporción 20× | 11 | 5→300 y mayores |
+| Antecedente mínimo de 10 unidades | 18 | Todo lo que parte de 5, incluso 5→10 (2×), que parece legítimo |
+| Suficiencia estadística (cota inferior del antecedente) | 16 | Parecido al tope de 10× |
+| Indicador de baja confianza (solo etiqueta) | 0 | Nada: la exposición no cambia |
+Recomendación técnica, **no activada**: etiqueta de baja confianza visible más un tope de proporción. Comercial decide el valor del tope y si restringe o solo avisa. No se cambió la regla de 5 unidades.
+
+**Decisiones de Comercial:** (1) el tope de proporción; (2) el criterio de prioridad entre lista y parrilla. **Decisiones de Regulatorio:** los formatos reales de origen de los SKU y si un formato ambiguo coincidente con un excluido debe tratarse como excluido por cautela.
+
+### Qué reglas son de cada tipo
+- **Implementadas y probadas:** clasificación A/B/C/D, antecedente de 5 unidades, exposición, clave de SKU, prioridad, contrato de evidencia y configuración (pruebas sintéticas).
+- **Reglas comerciales aprobadas:** ninguna tiene aprobación registrada de Comercial. Los cuatro valores iniciales (3, 80, 20 y 1.12) son puntos de partida que Comercial debe revisar.
+- **Propuestas pendientes de Comercial:** tope de proporción (pendiente 1), criterio de prioridad entre vistas (pendiente 2).
+- **Restricciones regulatorias:** los nueve SKU excluidos y las exclusiones por nombre se conservan; Regulatorio valida toda comunicación al público.
+- **Limitaciones técnicas:** `medirExclusiva` por código exacto; `razon` y `nivel` fijados al armar la evidencia; la configuración se cambia solo en el archivo.
+- **No comprobado con datos reales:** que la exposición recomendada genere más venta, que A/B/C/D predigan 2027, la sensibilidad de los umbrales y los formatos reales de los SKU de origen. La validación con datos reales de la sección anterior es del 30 de diciembre de 2026 y no se repitió.
 
 ## F3. Validación
 Pruebas nuevas en `calculo-calendario-copiar.js` (variaciones y casos límite, oportunidad, exposición, regulatorio, Excel de 32 columnas, fechas 2027, prioridad, alcance sin pauta/redes, indicadores) y actualización de las de navegador. Auditoría posterior: prueba de propiedades con 6,000 combinaciones; cobertura de datos; ver el informe de auditoría.

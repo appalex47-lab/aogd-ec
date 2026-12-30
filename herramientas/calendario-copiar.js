@@ -32,8 +32,19 @@
         return p.toFixed(4);
     }
 
+    /* Configuración con la que se armó una evidencia: versión del contrato de parámetros y valores. La evidencia es función de (filas, mes, parámetros): si cambian los parámetros, se reconstruye. */
+    const huellaDe = p => 'v' + CFG.VERSION + ':' + CFG.NOMBRES.map(n => n + '=' + p[n]).join(';');
+    const configUsada = () => { const p = CFG.actual(); return Object.freeze({ version: CFG.VERSION, parametros: Object.freeze(p), huella: huellaDe(p) }); };
+    const vigente = e => !e || !e.config || e.config.huella === huellaDe(CFG.actual());   // una evidencia sin configuración (armada a mano en pruebas) no se marca como vencida
+    /* Evidencia de un SKU buscándolo por su código o, si no está, por su clave (el mismo producto escrito en otro formato). */
+    const INDICE = new WeakMap();
+    function evPorSku(ev, sku) {
+        if (!ev) return undefined; const e = ev.get(sku); if (e) return e;
+        let ix = INDICE.get(ev); if (!ix || ix.n !== ev.size) { ix = { n: ev.size, m: new Map() }; ev.forEach(x => { if (!ix.m.has(claveSku(x.sku))) ix.m.set(claveSku(x.sku), x); }); INDICE.set(ev, ix); }
+        return ix.m.get(claveSku(sku));
+    }
     /* Una fila por SKU con su evidencia. filas: [{ sku, producto, categoria, mes, unidades, venta }]; ref: 'YYYY-MM'; ultima: 'YYYY-MM-DD' (última fecha con datos). */
-    const claveSku = ((typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku).claveSku;   // misma función que usa calendario-contexto.js para las exclusiones (calendario-sku.js)
+    const SKUM = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku, claveSku = SKUM.claveSku;   // misma función que usa calendario-contexto.js para las exclusiones (calendario-sku.js)
     function evidencia(filas, ref, ultima, desdeMes) {
         const por = new Map(), previo = sumaMes(ref, -12), desde = sumaMes(ref, -12), hasta = sumaMes(ref, -1), corte = sumaMes(String(ultima).slice(0, 7), -(MESES_INACTIVO - 1));
         const minMes = desdeMes || filas.reduce((m, f) => (!m || f.mes < m ? f.mes : m), '');   // primer mes con datos: antes de él no hay ventas registradas (no son «cero»)
@@ -49,10 +60,11 @@
             if (num(f.venta) > 0 && f.mes > x.ultimoMes) x.ultimoMes = f.mes;
         });
         const mesesVentana = Array.from({ length: 12 }, (_, i) => sumaMes(ref, -12 + i)).filter(m => m >= minMes).length, previoCubierto = previo >= minMes;   // meses de la ventana que sí tienen datos; el SKU sin fila en un mes con datos cuenta como 0
+        const config = configUsada();
         return new Map([...por.values()].map(x => {
             const tipico = mesesVentana > 0 ? x.ventana / mesesVentana : 0, mesesActivos = x.activos.size, pocaHistoria = sinHistoria(mesesActivos), razon = mesesVentana === 12 && tipico > 0 && !pocaHistoria ? x.v / tipico : null, concentracion = x.v + x.ventana > 0 ? x.v / (x.v + x.ventana) : null;   // con menos de 12 meses de historia no hay repunte: el promedio saldría bajo y todo parecería repunte
             let nivel; if (x.ultimoMes && x.ultimoMes < corte) nivel = 'inactivo'; else if (x.u >= UNIDADES_MIN && razon !== null && razon >= UMBRAL_REPUNTE) nivel = 'validado'; else nivel = x.v > 0 ? 'bajo' : 'sinmes';
-            return [x.sku, { sku: x.sku, producto: x.producto, categoria: x.categoria, venta: x.v, unidades: x.filasRef && !x.uOk ? null : x.u, previoVenta: previoCubierto ? x.pv : null, previoUnidades: previoCubierto ? (x.filasPrev && !x.puOk ? null : x.pu) : null, mesesVentana, mesesActivos, pocaHistoria, concentracion, tipico, razon, ultimoMes: x.ultimoMes, skusUnidos: [...alias.get(claveSku(x.sku)).todos].sort(), totalVenta: x.totalVenta, nivel }];
+            return [x.sku, { sku: x.sku, producto: x.producto, categoria: x.categoria, venta: x.v, unidades: x.filasRef && !x.uOk ? null : x.u, previoVenta: previoCubierto ? x.pv : null, previoUnidades: previoCubierto ? (x.filasPrev && !x.puOk ? null : x.pu) : null, mesesVentana, mesesActivos, pocaHistoria, concentracion, tipico, razon, ultimoMes: x.ultimoMes, skusUnidos: [...alias.get(claveSku(x.sku)).todos].sort(), totalVenta: x.totalVenta, nivel, mesRef: ref, mesPrevio: previo, config }];
         }));
     }
 
@@ -250,10 +262,21 @@
     }
     /* Productos de categorías de venta libre que se comunican como solo oferta por la lista de exclusiones (prescripción o alta especialidad mal clasificada). */
     function excluidos(ev, categoriaOk, motivoDe) { return [...ev.values()].filter(x => categoriaOk(x.categoria) && motivoDe(x.sku, x.producto)).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, motivo: motivoDe(x.sku, x.producto), venta: x.venta })).sort((a, b) => b.venta - a.venta); }
+    /* Contrato único de evidencia trazable: lo que cualquier vista (lista, Excel, ficha, parrilla) necesita para explicar un SKU, armado SIEMPRE con las mismas funciones de clasificación y exposición.
+       Origen (códigos y formato), meses comparados, pesos y unidades de cada mes (null = sin dato, nunca 0 inventado), antecedente válido o no, parámetros usados, clasificación y motivo de exposición. */
+    function traza(r, periodo) {
+        const e = r.ev, c = clasificar(r), x = exposicion(r, periodo || ''), f = SKUM.formatoSku(r.sku);
+        return { sku: r.sku || '', formatoSku: f.estado, avisoFormatoSku: f.estado === 'ambiguo' ? f.motivo : '', skusUnidos: e && e.skusUnidos ? e.skusUnidos.slice() : [],
+            mesRef: e ? e.mesRef || null : null, mesPrevio: e ? e.mesPrevio || null : null,
+            venta: e ? e.venta : null, unidades: e ? e.unidades : null, previoVenta: e ? e.previoVenta : null, previoUnidades: e ? e.previoUnidades : null,
+            antecedenteValido: e ? antecedenteDe(e) : false, concentracionPct: e && e.concentracion !== null && e.concentracion !== undefined ? e.concentracion * 100 : null, mesesActivos: e ? e.mesesActivos : null, razon: e ? e.razon : null,
+            parametros: e && e.config ? e.config.parametros : null, huellaConfig: e && e.config ? e.config.huella : null, configVigente: vigente(e),
+            clase: c.codigos.slice(), motivoClase: c.texto, faltas: c.falta.slice(), exposicion: x.nivel, motivoExposicion: x.razon };
+    }
     /* Junta las filas por SKU y mes de la base (top 1,000) con las de la búsqueda de ideas en todo el catálogo, sin duplicar SKU. */
-    function unirFilas(base, extra) { const ya = new Set(base.map(f => f.sku)); return base.concat((extra || []).filter(f => !ya.has(f.sku))); }
+    function unirFilas(base, extra) { const ya = new Set(base.map(f => claveSku(f.sku))); return base.concat((extra || []).filter(f => !ya.has(claveSku(f.sku)))); }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { CONFIG: CFG, variacion, claveSku, clasificar, oportunidadDe, exposicion, exposicionDe, regulatorioDe, evidenciaTxt, tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, topPorCategoria, completar, coincidencias, combinar, bloqueDe, BLOQUE, paraExcel, paraParrilla, lineaVenta, tendenciaCat, fichaFila, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA, META_SKU } };
+    const API = { CONFIG: CFG, variacion, claveSku, clasificar, oportunidadDe, exposicion, exposicionDe, regulatorioDe, evidenciaTxt, tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, evPorSku, vigente, traza, topPorCategoria, completar, coincidencias, combinar, bloqueDe, BLOQUE, paraExcel, paraParrilla, lineaVenta, tendenciaCat, fichaFila, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA, META_SKU } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);

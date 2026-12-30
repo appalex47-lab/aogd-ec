@@ -59,8 +59,11 @@
     }
     function validar(cfg) { return Object.keys(cfg || {}).map(n => errorDe(n, cfg[n])).filter(Boolean); }
     function valor(nombre) { if (!PARAMETROS[nombre]) throw new Error('Parámetro desconocido: ' + nombre); return activa[nombre]; }
-    /* Aplica valores distintos de los iniciales (solo para pruebas o una revisión de Comercial). Todo o nada: si algo es inválido, no cambia nada. */
-    function usar(cfg) { const e = validar(cfg); if (e.length) throw new Error(e.join('; ')); activa = Object.assign(porDefecto(), cfg); return Object.assign({}, activa); }
+    /* Contrato de usar(cfg): SUSTITUYE la configuración activa (no acumula). Parte siempre de los valores iniciales y aplica solo los parámetros que nombra cfg;
+       los que no nombra vuelven a su valor inicial. usar({}) equivale a restablecer(). Una segunda llamada no hereda nada de la primera.
+       Todo o nada: si algo es inválido (parámetro desconocido, tipo o rango), no cambia nada. cfg debe ser un objeto: null, un arreglo o un valor simple se rechazan en lugar de restablecer en silencio.
+       Solo para pruebas o una revisión de Comercial; los tableros no la llaman. Devuelve una copia de lo activo. */
+    function usar(cfg) { if (cfg === null || cfg === undefined || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('usar() espera un objeto { PARAMETRO: valor } (recibió ' + (Array.isArray(cfg) ? 'un arreglo' : String(cfg)) + '); para volver a los valores iniciales usa restablecer()'); const e = validar(cfg); if (e.length) throw new Error(e.join('; ')); activa = Object.assign(porDefecto(), cfg); return Object.assign({}, activa); }
     function restablecer() { activa = porDefecto(); return Object.assign({}, activa); }
     const actual = () => Object.assign({}, activa);
 

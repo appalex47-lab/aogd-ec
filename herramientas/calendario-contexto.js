@@ -361,6 +361,15 @@
         if (t.certeza === 'verificado') return { p: 'P2', why: 'Prioridad de crecimiento: temporada con fuente verificada; ' + (cel.length ? 'las ventas del mes quedan dentro de lo típico: la fuente la respalda, tu historial todavía no.' : 'sin ventas históricas suficientes para medir el pico.') };
         return { p: 'P3', why: 'Activación táctica: ' + (cel.length ? 'las ventas del mes quedan dentro de lo típico (máximo ' + f(Math.max.apply(null, cel.map(x => x.idx))) + ', menos que el umbral de ' + f(CFG.valor('INDICE_MIN_P2')) + ')' : 'sin ventas históricas suficientes') + '; sirve para carruseles, banners secundarios o navegación.' };
     }
+    /* ---- Contrato único de prioridad. Las tres vistas (título del tema, fila de la lista/Excel y bloque de la parrilla) llaman a estas funciones; ninguna calcula P1/P2/P3 por su cuenta.
+       - Tema (título): prioridadTema. - Fila de la lista y del Excel: prioridadFila (la del tema de su categoría; P3 si el mes no tiene tema).
+       - Bloque de la parrilla: prioridadBloque (P1 si el bloque es «base»: Top 10 real o crecimiento firme; si no, la del tema; P3 sin tema).
+       Diferencia vigente y pendiente de decisión de Comercial: un bloque «base» es P1 en la parrilla aunque la fila del mismo SKU sea P2 o P3 en la lista. ---- */
+    const PRIO_SIN_TEMA = Object.freeze({ p: 'P3', why: 'Activación táctica: sin tema de temporada en este mes; solo lo más vendido.' });
+    const PRIO_BASE = Object.freeze({ p: 'P1', why: 'Prioridad estratégica: demanda comprobada, base de ingresos del año (Top 10 real o crecimiento firme).' });
+    const PRIO_BLOQUE_SIN_TEMA = Object.freeze({ p: 'P3', why: 'Activación táctica: sin tema registrado para este mes.' });
+    const prioridadFila = (t, celdaFn) => t ? prioridadTema(t, celdaFn) : Object.assign({}, PRIO_SIN_TEMA);
+    const prioridadBloque = (base, t, celdaFn) => base ? Object.assign({}, PRIO_BASE) : t ? prioridadTema(t, celdaFn) : Object.assign({}, PRIO_BLOQUE_SIN_TEMA);
     const OBJETIVOS = ['Defender demanda existente', 'Incrementar visibilidad', 'Aprovechar crecimiento histórico', 'Desarrollar categorías', 'Facilitar descubrimiento', 'Mejorar navegación', 'Aprovechar estacionalidad', 'Impulsar venta cruzada', 'Facilitar acceso a productos especializados'];
     function objetivoTema(t) {
         if (t.canal === 'validar') return 'Facilitar acceso a productos especializados';
@@ -376,6 +385,6 @@
         { n: 'Interacción con carruseles y banners', estado: 'Requiere instrumentación' }, { n: 'Venta atribuida al módulo', estado: 'Pendiente de información' }, { n: 'Incrementalidad y efecto causal de la activación', estado: 'Pendiente de información' }
     ];
     const NOTA_CAUSA = 'Un aumento de venta junto a la activación no prueba que el módulo lo causó: es una correlación hasta medirla con clics y comparación.';
-    const API = { CONFIG: CFG, claveSku, FECHA_CERT, FECHAS, fechaTema, prioridadTema, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
+    const API = { CONFIG: CFG, claveSku, FECHA_CERT, FECHAS, fechaTema, prioridadTema, prioridadFila, prioridadBloque, PRIO_BASE, PRIO_SIN_TEMA, PRIO_BLOQUE_SIN_TEMA, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

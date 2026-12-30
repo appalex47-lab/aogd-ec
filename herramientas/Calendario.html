@@ -25,13 +25,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202612302129"></script>
-    <script src="calendario-config.js?v=202612302129"></script>
-    <script src="calendario-calculo.js?v=202612302129"></script>
-    <script src="calendario-sku.js?v=202612302129"></script>
-    <script src="calendario-contexto.js?v=202612302129"></script>
-    <script src="calendario-copiar.js?v=202612302129"></script>
-    <script src="calendario-parrilla.js?v=202612302129"></script>
+    <script src="ofertas-calculo.js?v=202612302241"></script>
+    <script src="calendario-config.js?v=202612302241"></script>
+    <script src="calendario-sku.js?v=202612302241"></script>
+    <script src="calendario-calculo.js?v=202612302241"></script>
+    <script src="calendario-contexto.js?v=202612302241"></script>
+    <script src="calendario-copiar.js?v=202612302241"></script>
+    <script src="calendario-parrilla.js?v=202612302241"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -127,11 +127,11 @@
         if (!t || !t.primera || !t.categorias) { S.ind = []; S.prod = []; S.catSku = {}; S.alertas = []; return; }
         const rango = { primera: t.primera, ultima: t.ultima };
         S.ind = CC.indices(t.categorias, rango); S.prod = CC.productosTemporada(t.skus || [], rango);
-        S.catSku = {}; (t.skus || []).forEach(r => { S.catSku[r.sku] = r.categoria; });
+        S.catSku = {}; (t.skus || []).forEach(r => { S.catSku[CX.claveSku(r.sku)] = r.categoria; });   // por clave de SKU: el mismo producto en otro formato cae en la misma categoría
         S.alertas = CC.alertas(S.ind, S.plan, hoyISO(), S.catSku);
     }
     const categoriasConocidas = () => S.ind.map(c => c.categoria);
-    const itemsDelMes = (ym, cat) => planActivo().filter(it => CC.planToca(it, ym) && (!cat || it.categoria === cat || (it.nivel === 'Producto' && S.catSku[it.sku] === cat)));
+    const itemsDelMes = (ym, cat) => planActivo().filter(it => CC.planToca(it, ym) && (!cat || it.categoria === cat || (it.nivel === 'Producto' && S.catSku[CX.claveSku(it.sku)] === cat)));
 
     // =====================================================================
     // 2. VISTAS
@@ -223,7 +223,7 @@
         const base = CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), coinc = CP.coincidencias(CX.ideasDelMes(mm, filtro ? c => CX.promocionable(c) : null), ev, filtro, CX.SIN_VENTAS.terminos, completo);
         const extras = CP.completar(ev, filtro, base, coinc, [...new Set(CX.temas(mm).filter(t => t.canal !== 'validar').flatMap(t => t.categorias))], CP.CONST.META_SKU);
         const filas = CP.combinar(ev, base, coinc, etqMes(ref), extras);
-        filas.forEach(x => { x.tipo = CX.comunicacion(x.categoria, x.sku, x.producto); x.tema = CX.temaDe(x.categoria, mm); { const to = CX.temas(mm).find(t => t.categorias.some(c => CX.norm(c) === CX.norm(x.categoria))); x.ficha = to ? CX.fichaTema(to.id) : null; x.temaTxt = to ? to.texto : ''; x.idxCat = indiceCat(x.categoria, mm); { const pr = to ? CX.prioridadTema(to, c => celdaCat(c, mm)) : { p: 'P3', why: 'Activación táctica: sin tema de temporada en este mes; solo lo más vendido.' }; x.prio = pr.p; x.prioWhy = pr.why; } x.objetivo = to ? CX.objetivoTema(to) : 'Defender demanda existente'; x.canalTema = to ? to.canal : ''; } x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
+        filas.forEach(x => { x.tipo = CX.comunicacion(x.categoria, x.sku, x.producto); x.tema = CX.temaDe(x.categoria, mm); { const to = CX.temas(mm).find(t => t.categorias.some(c => CX.norm(c) === CX.norm(x.categoria))); x.ficha = to ? CX.fichaTema(to.id) : null; x.temaTxt = to ? to.texto : ''; x.idxCat = indiceCat(x.categoria, mm); { const pr = CX.prioridadFila(to, c => celdaCat(c, mm)); x.prio = pr.p; x.prioWhy = pr.why; } x.objetivo = to ? CX.objetivoTema(to) : 'Defender demanda existente'; x.canalTema = to ? to.canal : ''; } x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
         return { ref, filas, ev, completo, filtro };
     }
     // Lectura de las ventas de cada categoría en el mes, año por año (1.00× = un mes típico del año)

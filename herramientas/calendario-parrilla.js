@@ -92,10 +92,10 @@
         const { CP, CX } = ctx, items = b.items || b.skus || [], t = b.tema ? ctx.temas.find(x => x.id === b.tema) : null, ft = b.tema ? CX.fichaTema(b.tema) : null, base = b.zona === 'base', falta = [];
         const mes = CP.mesEtq(ctx.ref).split(' ')[0], cats = {}; items.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
         const cat = Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0];
-        const cifras = items.map(x => ({ x, e: ctx.ev.get(x.sku) })).filter(o => o.e && o.e.venta > 0).sort((p, q) => q.e.venta - p.e.venta).slice(0, 3).map(o => CP.lineaVenta(o.e, ctx.ref, o.x.nombre));
+        const cifras = items.map(x => ({ x, e: CP.evPorSku(ctx.ev, x.sku) })).filter(o => o.e && o.e.venta > 0).sort((p, q) => q.e.venta - p.e.venta).slice(0, 3).map(o => CP.lineaVenta(o.e, ctx.ref, o.x.nombre));
         if (!base && !ft) falta.push('Falta registrar la temporada de este mes');
         const certeza = t ? ({ verificado: 'Verificado', general: 'Criterio general del sector, sin fuente puntual', hipotesis: 'Hipótesis por comprobar' }[t.certeza] || '') : '';
-        const prio = base ? { p: 'P1', why: 'Prioridad estratégica: demanda comprobada, base de ingresos del año (Top 10 real o crecimiento firme).' } : t ? CX.prioridadTema(t, ctx.celda || ctx.indice) : { p: 'P3', why: 'Activación táctica: sin tema registrado para este mes.' };
+        const prio = CX.prioridadBloque(!!base, t, ctx.celda || ctx.indice);
         const fe = t && CX.fechaTema ? CX.fechaTema(t) : null, mmN = +String(ctx.ref).slice(5, 7), principal = /principal/i.test(b.modulo || '');
         if (principal && !base && prio.p !== 'P1') falta.push('Espacio principal sin pico confirmado (tema ' + prio.p + '): valida con Comercial o baja el bloque a carrusel');
         const exposicionPorQue = base ? 'Evidencia de demanda comprobada (base real: Top 10 del mes o crecimiento firme).' : b.zona === 'cross' ? 'Venta cruzada con la categoría del tema; no es una apuesta principal.' : 'Apuesta de temporada con prioridad ' + prio.p + ': ' + prio.why;
