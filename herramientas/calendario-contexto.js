@@ -100,8 +100,8 @@
     /* Título de la oferta o temporalidad a la que pertenece una categoría en el mes (p. ej. «La temporada respiratoria sigue activa»); sin tema del mes, «Otros de mayor venta del mes». */
     const OTROS_TEMA = 'Otros de mayor venta del mes';
     const temaDe = (cat, mm) => { const t = temas(mm).find(x => x.categorias.some(c => norm(c) === norm(cat))); return t ? t.titulo : OTROS_TEMA; };
-    /* Ficha para pauta y redes de cada tema: PROPUESTA de redacción (no es dato): mensaje central, imagen sugerida, a quién y dónde va. Comercial y Regulatorio la validan. */
-    const DONDE = ['Home', 'Redes (orgánico)', 'Pauta (prueba pequeña; sube la inversión solo si los primeros días venden)'];
+    /* Ficha de activación comercial onsite (E-commerce y App) de cada tema: PROPUESTA de redacción (no es dato): mensaje central, imagen sugerida, a quién y en qué módulo del sitio y la App va. Comercial y Regulatorio la validan. */
+    const DONDE = ['Home y App: hero o carrusel de temporada', 'Navegación: acceso rápido o módulo de categoría'];
     const EVITAR = 'No usar «cura», «previene», «garantiza», «control» ni «remedio»; sin cifras de eficacia ni antes y después; no nombrar enfermedades ni prometer alivio. Valida el texto final con Regulatorio.';
     const FICHAS = {
         'ene-resp': { mensaje: 'La temporada de frío sigue: ten a la mano lo de casa.', imagen: 'Un botiquín o un buró con el producto a la vista, sin personas enfermas.', aQuien: 'Familias y adultos que siguen en temporada de frío y quieren tener botiquín en casa.', donde: DONDE },
@@ -109,10 +109,10 @@
         'ene-piel': { mensaje: 'Cuida tu piel del frío: hidrata y protege cada día.', imagen: 'Manos o rostro con crema, luz de invierno; el producto al frente.', aQuien: 'Personas con la piel reseca por el aire frío y el agua caliente.', donde: DONDE },
         'ene-casa': { mensaje: 'Empieza el año con tus mediciones al día, en casa.', imagen: 'Un termómetro, oxímetro o baumanómetro sobre una mesa, sin mostrar resultados.', aQuien: 'Familias y adultos que hacen chequeos de inicio de año o miden en casa.', donde: DONDE },
         'ene-alerg': { mensaje: 'Más tiempo en interiores: cuida tu espacio y tu comodidad.', imagen: 'Una sala ordenada con ventana; el producto discreto.', aQuien: 'Personas con alergias que pasan más tiempo en interiores en invierno.', donde: DONDE },
-        'ene-dig': { mensaje: 'Después de las fiestas, lo básico para tu botiquín.', imagen: 'Una mesa con botiquín básico: antiácido, suero y analgésico.', aQuien: 'Adultos y familias que quieren un botiquín completo tras las cenas de diciembre.', donde: ['Home (solo productos de venta libre)', 'Redes (orgánico)'] },
-        'ene-met': { mensaje: 'Sin mensaje al público hasta que Regulatorio lo valide.', imagen: 'No aplica hasta la validación.', aQuien: 'No aplica hasta la validación.', donde: ['Solo canal profesional hasta la validación'] }
+        'ene-dig': { mensaje: 'Después de las fiestas, lo básico para tu botiquín.', imagen: 'Una mesa con botiquín básico: antiácido, suero y analgésico.', aQuien: 'Adultos y familias que quieren un botiquín completo tras las cenas de diciembre.', donde: ['Home y App (solo productos de venta libre)', 'Navegación: módulo de categoría'] },
+        'ene-met': { mensaje: 'Sin mensaje al público hasta que Regulatorio lo valide.', imagen: 'No aplica hasta la validación.', aQuien: 'No aplica hasta la validación.', donde: ['Solo navegación de alta especialidad hasta la validación; sin mensaje promocional al público'] }
     };
-    /* ---- Febrero a diciembre: mismo método que enero. Cada tema trae certeza, fuente con fecha de consulta (si es «verificado») y su ficha de pauta y redes (propuesta). ---- */
+    /* ---- Febrero a diciembre: mismo método que enero. Cada tema trae certeza, fuente con fecha de consulta (si es «verificado») y su ficha de activación onsite (propuesta). ---- */
     const CONSULTA = '2026-12-30', S_ = (texto, url) => ({ texto, url, consultada: CONSULTA });
     const F_INFLUENZA = S_('SSA CDMX · informe semanal de influenza (temporada: semana 40 a semana 20)', 'https://sersalud.cdmx.gob.mx/sspcdmx/Documentos/direccion/demp/Informe%20semanal%20de%20influenza/2025/INFORME%20SEMANAL%20DE%20INFLUENZA%2049%20del%202025.pdf');
     const F_POLEN = S_('Milenio · temporada de polen en la CDMX (Semarnat): de mediados de febrero a las lluvias', 'https://amp.milenio.com/ciencia-y-salud/temporada-alergias-mexico-sintomas-causas-remedios');
@@ -125,8 +125,8 @@
     const F_FRIO = S_('El Universal · la SSA pide medidas preventivas ante las bajas temperaturas de la temporada invernal', 'https://www.eluniversal.com.mx/nacion/ssa-llama-a-tomar-medidas-preventivas-ante-bajas-temperaturas-pide-proteger-salud-por-temporada-invernal/');
     const tm = (id, titulo, certeza, canal, categorias, texto, fuente, aviso) => { const o = { id, titulo, certeza, canal, categorias, texto, fuente: fuente || null }; if (aviso) o.aviso = aviso; return o; };
     const fi = (mensaje, imagen, aQuien, donde) => ({ mensaje, imagen, aQuien, donde: donde || DONDE });
-    const SOLO_HOME = ['Home (solo productos de venta libre)', 'Redes (orgánico)'];
-    const AVISO_FECHA = 'Fecha comercial: confirma las fechas del año con Marketing antes de planear la pauta.';
+    const SOLO_HOME = ['Home y App (solo productos de venta libre)', 'Navegación: módulo de categoría'];
+    const AVISO_FECHA = 'Fecha comercial: confirma la fecha oficial del año antes de planear la activación en el sitio y la App.';
     const MESES_EXTRA = {
         2: { nombre: 'febrero', temas: [
             tm('feb-resp', 'La temporada respiratoria sigue activa hasta la semana 20', 'verificado', 'publico', ['Respiratorios', 'Analgésicos'], 'La vigilancia de influenza de la Secretaría de Salud va de la semana 40 a la 20 del año siguiente, así que en febrero la temporada sigue activa.', F_INFLUENZA),
@@ -228,7 +228,6 @@
         'oct-def': fi('Prepárate para el frío con tu rutina de bienestar.', 'Una mesa de desayuno con vitaminas y fruta.', 'Adultos y familias.'),
         'oct-dengue': fi('Lluvias aún en casa: cuida tu hogar.', 'Un patio ordenado con el producto al frente.', 'Familias en zonas de lluvias.'),
         'oct-piel': fi('Cambio de estación: hidrata tu piel y tu cabello.', 'Manos con crema y luz de otoño.', 'Personas con la piel o el cabello resecos.'),
-        'oct-mama': fi('Octubre: información que cuida. Sin mensaje de producto hasta validar.', 'Un listón rosa y un mensaje de información, sin producto.', 'Público general; sin promoción de producto.', ['Redes (orgánico, solo información)']),
         'nov-frio': fi('Llega el frío: prepárate con tu botiquín.', 'Una bufanda sobre un botiquín abierto.', 'Familias con niños y adultos mayores.'),
         'nov-diabetes': fi('Mide tu glucosa en casa con equipos confiables.', 'Un glucómetro sobre una mesa, sin mostrar cifras.', 'Adultos que ya miden su glucosa en casa.'),
         'nov-buenfin': fi('El Buen Fin: ofertas en tus productos de cuidado.', 'Banner de oferta limpio con los productos de mayor venta.', 'Clientes recurrentes y quienes comparan precios en línea.'),
@@ -238,6 +237,35 @@
         'dic-piel': fi('Cuida tu piel del frío.', 'Manos con crema; luz de invierno.', 'Personas con la piel reseca por el frío.'),
         'dic-regalo': fi('Un regalo de cuidado para quien más quieres.', 'Un regalo envuelto con producto de cuidado a la vista.', 'Quienes buscan un regalo útil.'),
         'dic-dig': fi('Posadas y cenas: lo básico para tu botiquín.', 'Una mesa de posada con botiquín discreto.', 'Familias que organizan cenas.', SOLO_HOME)
+    });
+    /* ---- Festividades y fechas de salud (marzo a diciembre): se suman al final de los temas del mes, así no mueven los textos del Home. Certeza «general» = fecha conocida; «hipotesis» = fecha móvil o comercial por confirmar. ---- */
+    const FESTIVIDADES = {
+        3: [tm('mar-mujer', 'Día Internacional de la Mujer (8 de marzo)', 'general', 'publico', ['Cuidado Personal', 'Dermocosméticos', 'Vitaminas , Minerales', 'Bienestar Sexual'], 'Fecha de reconocimiento y de regalo: cuidado personal, de la piel y bienestar íntimo.', null, 'Bienestar Sexual: texto sobrio, validado por Regulatorio.'),
+            tm('mar-santa', 'Semana Santa (fecha móvil; en 2027, del 21 al 28 de marzo)', 'hipotesis', 'publico', ['Material de Curación', 'Sueros', 'Dermocosméticos', 'Cuidado Personal'], 'Vacaciones y viajes: botiquín de viaje, hidratación y protección solar.', null, 'La fecha cambia cada año (marzo o abril): confírmala antes de planear la activación en el sitio y la App.')],
+        4: [tm('abr-salud', 'Día Mundial de la Salud (7 de abril)', 'general', 'publico', ['Artículos de Medición', 'Vitaminas , Minerales'], 'Fecha para hablar de revisar tu bienestar en casa: mediciones y suplementos de uso diario.')],
+        5: [tm('may-maestro', 'Día del Maestro (15 de mayo)', 'general', 'publico', ['Cuidado Personal', 'Dermocosméticos', 'Vitaminas , Minerales'], 'Fecha de regalo y de agradecimiento: cuidado personal, de la piel y vitaminas.')],
+        8: [tm('ago-lactancia', 'Semana Mundial de la Lactancia Materna (1 al 7 de agosto)', 'general', 'publico', ['Cuidado del Bebé', 'Nutrición', 'Vitaminas , Minerales'], 'Fecha para acompañar a mamá y al bebé: cuidado de la piel del bebé y vitaminas.', null, 'Solo cuidado de mamá y bebé: sin comparar con fórmulas ni dar consejos de alimentación.'),
+            tm('ago-abuelos', 'Día de los Abuelos (28 de agosto)', 'general', 'publico', ['Artículos de Medición', 'Vitaminas , Minerales', 'Nutrición', 'Cuidado Personal'], 'Fecha familiar: regalos útiles de cuidado, medición en casa y suplementos de uso diario.')],
+        10: [tm('oct-manos', 'Día Mundial del Lavado de Manos (15 de octubre)', 'general', 'publico', ['Material de Curación', 'Cuidado Personal'], 'Fecha de higiene en casa: gel antibacterial, jabón y cuidado de la piel de las manos.'),
+            tm('oct-hallo', 'Halloween (31 de octubre)', 'general', 'publico', ['Cuidado Oral', 'Cuidado Personal'], 'Fecha de dulces: cuidado de la sonrisa e higiene bucal de toda la familia.')],
+        11: [tm('nov-muertos', 'Día de Muertos (1 y 2 de noviembre)', 'general', 'publico', ['Cuidado Personal', 'Dermocosméticos'], 'Fecha de reunión familiar: cuidado personal y de la piel.'),
+            tm('nov-bf', 'Black Friday y Cyber Monday (fin de noviembre)', 'hipotesis', 'publico', ['Artículos de Medición', 'Vitaminas , Minerales', 'Dermocosméticos', 'Cuidado Personal'], 'Fechas comerciales del comercio electrónico al cierre de noviembre; las fechas cambian cada año.', null, AVISO_FECHA)],
+        12: [tm('dic-navidad', 'Navidad y Año Nuevo (24 y 31 de diciembre)', 'general', 'publico', ['Cuidado Personal', 'Dermocosméticos', 'Vitaminas , Minerales', 'Cuidado Oral'], 'Reuniones y regalos: cuidado de la piel, de la sonrisa y bienestar de uso diario.')]
+    };
+    Object.keys(FESTIVIDADES).forEach(m => CONTEXTO[m].temas.push(...FESTIVIDADES[m]));
+    Object.assign(FICHAS, {
+        'mar-mujer': fi('Un momento para ti: cuidado y bienestar.', 'Una mujer con su rutina de cuidado, luz natural; el producto al frente.', 'Mujeres adultas y quienes buscan un regalo de cuidado.'),
+        'mar-santa': fi('Vacaciones listas: lleva tu botiquín de viaje.', 'Una maleta abierta con botiquín, protector solar y una botella.', 'Familias que viajan en Semana Santa.'),
+        'abr-salud': fi('Cuida tu bienestar desde casa.', 'Un termómetro o baumanómetro y vitaminas sobre una mesa, sin mostrar cifras.', 'Adultos y familias que revisan su salud en casa.'),
+        'may-maestro': fi('Gracias, maestra, maestro: un detalle de cuidado.', 'Un regalo sencillo con crema o vitaminas y una tarjeta.', 'Familias y alumnos que buscan un detalle.'),
+        'ago-lactancia': fi('Para mamá y bebé: cuidado suave de todos los días.', 'Una mamá con su bebé, luz cálida; el producto discreto.', 'Madres, padres y cuidadores.'),
+        'ago-abuelos': fi('Para los abuelos: cuidado y compañía.', 'Una persona mayor con su familia y el producto sobre la mesa.', 'Hijos y nietos que buscan un regalo útil.'),
+        'oct-mama': fi('Cuida tu piel y tu bienestar cada día.', 'Una rutina de cuidado de la piel en tonos suaves; el producto al frente.', 'Mujeres adultas.'),
+        'oct-manos': fi('Manos limpias y cuidadas, en casa y fuera.', 'Un lavabo con jabón y crema de manos.', 'Familias y personas que pasan el día fuera de casa.'),
+        'oct-hallo': fi('Después de los dulces, sonrisa cuidada.', 'Un cepillo y pasta dental junto a un tazón de dulces.', 'Familias con niños.'),
+        'nov-muertos': fi('Una fecha para reunirse: cuida de ti y de los tuyos.', 'Una mesa familiar con velas; el producto discreto.', 'Familias.'),
+        'nov-bf': fi('Ofertas en tu cuidado de todos los días.', 'Banner de oferta limpio con los productos de mayor venta.', 'Clientes recurrentes y quienes comparan precios en línea.'),
+        'dic-navidad': fi('Estas fiestas, cuida tu piel y tu sonrisa.', 'Una mesa de fiesta con un regalo de cuidado personal.', 'Familias y quienes buscan un regalo de cuidado.')
     });
     /* Textos del Home por tema (febrero a diciembre): PROPUESTA de redacción para la parrilla, en el mismo formato que los de enero. Comercial y Regulatorio los validan.
        Se usan los 4 primeros temas públicos del mes: T0 = hero (slide 3), banner doble izquierdo y carrusel 04; T1 = banner doble derecho; T2 y T3 = carruseles 06 y 07. */
@@ -279,6 +307,73 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
+
+    /* ---- Auditoría de fechas 2027. Cada tema con fecha lleva su certeza: confirmada oficialmente, calculable por calendario, estimada, pendiente de publicación oficial o referencia histórica de 2026. Consulta: 2026-12-30. ---- */
+    const FECHA_CERT = { confirmada: 'Confirmada oficialmente para 2027', calculable: 'Calculable por calendario', estimada: 'Estimada', pendiente: 'Pendiente de publicación oficial', ref2026: 'Referencia histórica de 2026' };
+    const F_FIJA = 'Fecha fija del calendario', F_SEP27 = S_('DOF · Acuerdo 07/07/26 de la SEP (publicado el 15 de julio de 2026): el ciclo 2026-2027 de educación básica termina el 9 de julio de 2027', 'https://sidof.segob.gob.mx/notas/5793645');
+    const fe = (cert, fecha2027, fuente, nota, consultar) => ({ cert, fecha2027, fuente: fuente || null, nota: nota || '', consultar: consultar || '' });   // consultar: dónde se confirma lo pendiente
+    const FECHAS = {
+        'feb-amor': fe('calculable', '14 de febrero de 2027', F_FIJA), 'mar-mujer': fe('calculable', '8 de marzo de 2027', F_FIJA),
+        'mar-santa': fe('calculable', 'Del 21 al 28 de marzo de 2027 (Domingo de Pascua: 28 de marzo)', 'Cálculo del Domingo de Pascua', 'El receso escolar oficial (DOF, Acuerdo 07/07/26) es del 22 de marzo al 3 de abril de 2027; una fuente estatal lo termina el 2 de abril. Confirma el último día en el DOF.'),
+        'abr-nino': fe('calculable', '30 de abril de 2027', F_FIJA), 'abr-salud': fe('calculable', '7 de abril de 2027', F_FIJA),
+        'may-madres': fe('calculable', '10 de mayo de 2027', F_FIJA), 'may-maestro': fe('calculable', '15 de mayo de 2027', F_FIJA), 'may-hta': fe('calculable', '17 de mayo de 2027', F_FIJA),
+        'may-hot': fe('pendiente', 'Fecha 2027 pendiente de anuncio de la AMVO', null, 'Referencia 2026: del 25 de mayo al 2 de junio. Las tiendas citan el 24 de mayo de 2027, pero no hay anuncio oficial.', 'Sitio oficial del Hot Sale y comunicados de la AMVO'),
+        'jun-padre': fe('calculable', '20 de junio de 2027 (tercer domingo)', F_FIJA),
+        'jul-vacas': fe('confirmada', 'El ciclo escolar 2026-2027 termina el 9 de julio de 2027', F_SEP27),
+        'ago-clases': fe('pendiente', 'Regreso a clases 2027-2028: pendiente del calendario SEP', null, 'Referencia 2026: 31 de agosto de 2026. La SEP aún no publica el ciclo 2027-2028.', 'Diario Oficial de la Federación y sitio de la SEP (calendario escolar 2027-2028)'),
+        'ago-lactancia': fe('calculable', '1 al 7 de agosto de 2027', F_FIJA), 'ago-abuelos': fe('calculable', '28 de agosto de 2027', F_FIJA),
+        'sep-patrias': fe('calculable', '15 y 16 de septiembre de 2027', F_FIJA), 'sep-corazon': fe('calculable', '29 de septiembre de 2027', F_FIJA),
+        'oct-flu': fe('estimada', 'Semana epidemiológica 40 de 2027: alrededor del 4 de octubre', null, 'La regla (semana 40 a 20) viene de la SSA; la fecha exacta del primer informe 2027-2028 no está publicada.', 'Informe semanal de influenza de la SSA'),
+        'oct-mama': fe('calculable', 'Todo octubre de 2027', F_FIJA), 'oct-manos': fe('calculable', '15 de octubre de 2027', F_FIJA), 'oct-hallo': fe('calculable', '31 de octubre de 2027', F_FIJA),
+        'nov-muertos': fe('calculable', '1 y 2 de noviembre de 2027', F_FIJA), 'nov-diabetes': fe('calculable', '14 de noviembre de 2027', F_FIJA),
+        'nov-buenfin': fe('pendiente', 'Fecha 2027 pendiente de anuncio oficial', null, 'Referencia 2026: del 13 al 17 de noviembre. El Buen Fin 2027 se anuncia meses antes; no hay fecha publicada.', 'Comunicados de la Secretaría de Economía y de Profeco'),
+        'nov-bf': fe('calculable', 'Black Friday: 26 de noviembre de 2027; Cyber Monday: 29 de noviembre de 2027', 'Cálculo: viernes siguiente al cuarto jueves de noviembre (25 de noviembre de 2027)', 'Las campañas del sector pueden adelantar o extender los días.'),
+        'dic-navidad': fe('calculable', '24 y 31 de diciembre de 2027', F_FIJA)
+    };
+    const CLIMA_EST = fe('estimada', 'Temporada estimada con fuentes de 2025 y 2026; no hay dato oficial para 2027', null, 'Las fechas de calor, lluvias, polen, dengue y frío cambian cada año con el clima.', 'Servicio Meteorológico Nacional y boletines epidemiológicos de la SSA');
+    /* Fecha de un tema: la auditada o, si el tema tiene fuente y no fecha puntual, «estimada». Los temas sin fecha propia devuelven null. */
+    const fechaTema = t => FECHAS[t.id] || (t.fuente ? CLIMA_EST : null);
+    { const tt = (m, id) => CONTEXTO[m].temas.find(x => x.id === id);   // textos que traían fechas de 2026 como si fueran de 2027
+        const a = tt(8, 'ago-clases'); a.titulo = 'Regreso a clases (ciclo 2027-2028)'; a.certeza = 'hipotesis'; a.texto = 'El regreso a clases es a fines de agosto: buen momento para vitaminas, cuidado oral y botiquín escolar. La fecha del ciclo 2027-2028 no está publicada; en 2026 fue el 31 de agosto.'; a.aviso = 'Fecha pendiente: la SEP aún no publica el calendario escolar 2027-2028. La fuente es la referencia de 2026.';
+        const s = tt(3, 'mar-santa'); s.titulo = 'Semana Santa (en 2027, del 21 al 28 de marzo)'; s.certeza = 'general'; s.aviso = 'Las vacaciones escolares de Semana Santa 2027 difieren entre fuentes: confirma en el calendario oficial de la SEP.'; }
+    /* ---- Prioridad P1 / P2 / P3. Base: el índice estacional del Calendario (venta por día de cada mes completo, sin el crecimiento anual, entre el promedio de todos los meses; 1.00 = mes típico).
+       celdaFn(categoría) devuelve { idx, n (años observados), confianza ('una'|'baja'|'media'|'alta'), tipo ('pico'|'valle'|'normal'|null), relevante (la categoría está entre las que suman el 80 % de tu venta) }, o null sin datos.
+       P1 = pico confirmado (≥2 años que coinciden, idx ≥ 1.12) en una categoría relevante. P2 = por encima de lo típico pero sin patrón confirmado o en una categoría de menor peso, o temporada con fuente verificada sin datos. P3 = lo demás.
+       Límite: con un solo año de historia nunca hay P1. La popularidad de la fecha no cuenta. ---- */
+    /* Categorías relevantes = las que reúnen el 80 % de la venta DE LAS CATEGORÍAS QUE SE PUEDEN PROMOVER EN EL SITIO. Con todas las categorías, el 80 % lo ocupan cuatro de especialidad (Endocrinología pesa 51 %) que no se promueven: ninguna categoría promocionable sería «relevante» y nunca habría P1. */
+    const RELEVANCIA_ACUMULADA = 0.8;   // regla estructural (misma lógica 80/20 del Home); fuera de la configuración comercial
+    function relevantes(ind, umbral) {
+        const lim = umbral || RELEVANCIA_ACUMULADA, lista = (ind || []).filter(i => promocionable(i.categoria)).sort((a, b) => (b.venta || 0) - (a.venta || 0)), total = lista.reduce((s, i) => s + (i.venta || 0), 0), out = new Set(); let acc = 0;
+        lista.forEach(i => { if (total > 0 && acc / total < lim) out.add(norm(i.categoria)); acc += i.venta || 0; }); return out;
+    }
+    /* Parámetro comercial INDICE_MIN_P2: viene de calendario-config.js (único lugar donde vive el valor). */
+    const CFG = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-config.js') : root.CalendarioConfig;
+    function prioridadTema(t, celdaFn) {
+        const cel = t.categorias.map(c => { const x = celdaFn ? celdaFn(c) : null; if (x === null || x === undefined) return null; return typeof x === 'number' ? { cat: c, idx: x, n: null, confianza: 'desconocida', tipo: null, relevante: null } : Object.assign({ cat: c }, x); }).filter(x => x && x.idx !== null && x.idx !== undefined && isFinite(x.idx));
+        const f = v => v.toFixed(2) + '×', picos = cel.filter(x => x.tipo === 'pico' && x.relevante === true).sort((a, b) => b.idx - a.idx);
+        if (picos.length) { const x = picos[0]; return { p: 'P1', why: 'Prioridad estratégica: ' + x.cat + ' tiene un pico confirmado (' + f(x.idx) + ' su mes típico, ' + x.n + ' años que coinciden) y está entre las categorías que suman el 80 % de tu venta.' }; }
+        const pico = cel.filter(x => x.tipo === 'pico').sort((a, b) => b.idx - a.idx)[0];
+        if (pico) return { p: 'P2', why: 'Prioridad de crecimiento: ' + pico.cat + ' tiene pico confirmado (' + f(pico.idx) + '), pero es una categoría de menor peso en tu venta; no llega a P1.' };
+        const sobre = cel.filter(x => x.idx >= CFG.valor('INDICE_MIN_P2')).sort((a, b) => b.idx - a.idx)[0];
+        if (sobre) return { p: 'P2', why: 'Prioridad de crecimiento: ' + sobre.cat + ' vende ' + f(sobre.idx) + ' su mes típico, pero el patrón no está confirmado (' + (sobre.confianza === 'una' ? 'una sola observación' : sobre.confianza === 'desconocida' ? 'sin dato de confianza' : 'confianza ' + sobre.confianza) + '): es una oportunidad por validar, no un pico.' };
+        if (t.certeza === 'verificado') return { p: 'P2', why: 'Prioridad de crecimiento: temporada con fuente verificada; ' + (cel.length ? 'las ventas del mes quedan dentro de lo típico: la fuente la respalda, tu historial todavía no.' : 'sin ventas históricas suficientes para medir el pico.') };
+        return { p: 'P3', why: 'Activación táctica: ' + (cel.length ? 'las ventas del mes quedan dentro de lo típico (máximo ' + f(Math.max.apply(null, cel.map(x => x.idx))) + ', menos que el umbral de ' + f(CFG.valor('INDICE_MIN_P2')) + ')' : 'sin ventas históricas suficientes') + '; sirve para carruseles, banners secundarios o navegación.' };
+    }
+    const OBJETIVOS = ['Defender demanda existente', 'Incrementar visibilidad', 'Aprovechar crecimiento histórico', 'Desarrollar categorías', 'Facilitar descubrimiento', 'Mejorar navegación', 'Aprovechar estacionalidad', 'Impulsar venta cruzada', 'Facilitar acceso a productos especializados'];
+    function objetivoTema(t) {
+        if (t.canal === 'validar') return 'Facilitar acceso a productos especializados';
+        if (/monitoreo/i.test(t.titulo)) return 'Facilitar descubrimiento';
+        if (FECHAS[t.id] && !t.fuente && !/hot sale|buen fin|black friday/i.test(t.titulo)) return 'Incrementar visibilidad';
+        return 'Aprovechar estacionalidad';
+    }
+    /* Indicadores de cada activación. «Disponible» = ya sale de tus datos de venta; «Requiere instrumentación» = hay que registrarlo en el sitio y la App; «Pendiente de información» = no hay registro. */
+    const INDICADORES = [
+        { n: 'Venta en pesos de los productos de la activación', estado: 'Disponible' }, { n: 'Unidades de los productos de la activación', estado: 'Disponible' },
+        { n: 'Variación contra el mismo mes del año anterior (pesos y unidades)', estado: 'Disponible' }, { n: 'Desempeño por categoría y por SKU', estado: 'Disponible' },
+        { n: 'Sesiones y conversión del sitio y la App', estado: 'Requiere instrumentación' }, { n: 'Clics en el módulo (hero, carrusel, banner, acceso rápido)', estado: 'Requiere instrumentación' },
+        { n: 'Interacción con carruseles y banners', estado: 'Requiere instrumentación' }, { n: 'Venta atribuida al módulo', estado: 'Pendiente de información' }, { n: 'Incrementalidad y efecto causal de la activación', estado: 'Pendiente de información' }
+    ];
+    const NOTA_CAUSA = 'Un aumento de venta junto a la activación no prueba que el módulo lo causó: es una correlación hasta medirla con clics y comparación.';
+    const API = { CONFIG: CFG, FECHA_CERT, FECHAS, fechaTema, prioridadTema, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

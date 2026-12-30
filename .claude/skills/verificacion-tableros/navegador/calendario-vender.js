@@ -55,7 +55,7 @@ const { chromium } = require('playwright');
   await pg.click('[data-a="copiar-excel"]'); await pg.waitForTimeout(150);
   const excel = await pg.evaluate(() => window.__copiado[window.__copiado.length - 1] || '');
   ok('Excel: encabezado con SKU, evidencia y columna «Venta libre (Regulatorio)»', /^Categoría\tOferta \/ temporalidad\tIdea\tSKU\tProducto/.test(excel) && /Venta libre \(Regulatorio\)$/m.test(excel.split('\n')[0]), excel.slice(0, 200));
-  ok('Excel: todas las filas con 17 columnas y la fila de E1 con su evidencia', excel.split('\n').every(l => l.split('\t').length === 17) && excel.split('\n').some(l => /\tE1\t/.test(l) && /Validado con tus ventas/.test(l)), excel.slice(0, 400));
+  ok('Excel: todas las filas con 36 columnas y la fila de E1 con su evidencia', excel.split('\n').every(l => l.split('\t').length === 36) && excel.split('\n').some(l => /\tE1\t/.test(l) && /Validado con tus ventas/.test(l)), excel.slice(0, 400));
   ok('Excel: la alta especialidad va como «Solo oferta» y E1 como «Banner específico»', excel.split('\n').some(l => /\tX9\t/.test(l) && /\tNo OTC · Solo oferta\t/.test(l)) && excel.split('\n').some(l => /\tE1\t/.test(l) && /\tOTC · Banner específico\t/.test(l)), excel.slice(0, 500));
   ok('el botón avisa que se copió', /Copiado para Excel/.test(await pg.locator('#toast').innerText()));
   const vista = await pg.inputValue('#copiar-vista');

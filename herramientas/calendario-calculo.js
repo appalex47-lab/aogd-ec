@@ -218,6 +218,6 @@
         return out;
     }
 
-    const API = { hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+    const API = { UMBRAL_PICO: UMBRAL, hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
