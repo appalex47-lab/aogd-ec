@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
   ok('«Copiar ficha» deja el texto listo para pauta y redes', await (async () => { await pg.evaluate(() => { window.__c = ''; navigator.clipboard.writeText = async t => { window.__c = t; }; }); await pg.click('[data-a="pg-ficha"] >> nth=3'); await pg.waitForTimeout(200); const c = await pg.evaluate(() => window.__c); return /^FICHA: /.test(c) && /QUÉ COMUNICAR/.test(c) && /POR QUÉ ESTÁ AQUÍ/.test(c); })());
   await pg.selectOption('#sel-mes', febrero); await pg.waitForTimeout(500); await pg.click('[data-a="pg-vista"][data-v="grid"]'); await pg.waitForTimeout(200);
   const t3 = await pg.locator('main').innerText();
-  ok('febrero: sale como borrador automático con «Revisar texto»', /Borrador automático/.test(t3) && /Revisar texto/.test(t3), t3.slice(0, 300));
+  ok('febrero: sale como borrador con textos propuestos del mes, como enero y sin «Revisar texto»', /Borrador: los productos y las cifras/.test(t3) && /Respira mejor este febrero/.test(t3) && /Botiquín para la temporada de frío/.test(t3) && !/Revisar texto/.test(t3), JSON.stringify({ a: /Borrador: los productos y las cifras/.test(t3), b: /Respira mejor este febrero/.test(t3), c: /Botiquín para la temporada de frío/.test(t3), d: /Revisar texto/.test(t3) }));
   { const tx = await pg.locator('.pg-scroll').innerText(); ok('febrero: Erleada no sale en el Home; lo más vendido OTC sí', !/ERLEADA/i.test(tx) && /SUPPORTAN|JARABE RESPIRA/i.test(tx), tx.slice(0,100)); }
   ok('febrero: las reglas se revisan también en el borrador', (t3.match(/Cumple/g) || []).length === 4, t3.slice(0, 500));
   ok('sin errores de página', !errs.length, errs);
