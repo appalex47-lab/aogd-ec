@@ -44,3 +44,4 @@ La lista propone todo lo que dicte el calendario; `CX.comunicacion(categoria, sk
 - Zona alta = solo base real. «Solo oferta» y prescripción nunca entran al Home; van a la bandeja de exclusiones. Sin ventas en 13 meses = «Por agregar al catálogo».
 - Pruebas: `calculo-calendario-parrilla.js` y `navegador/calendario-parrilla.js`.
 - Fichas para pauta y redes: `CP.lineaVenta` / `CP.tendenciaCat` (el «por qué», con cifras fechadas) y `PA.ficha` / `PA.fichaTexto`; el mensaje, la imagen, a quién y dónde son propuesta (`CX.fichaTema`) y se marcan así. Sin tema del mes, la ficha dice qué falta y no inventa la temporada.
+- Los 12 meses traen temas (`CONTEXTO` en `calendario-contexto.js`): enero curado con sus textos; febrero a diciembre con el mismo formato y fuentes consultadas el 30/12/2026. Un tema «verificado» exige fuente con enlace y fecha; «hipótesis» exige aviso. Las fechas comerciales (Hot Sale, Buen Fin) son hipótesis. Revisar las fuentes cada trimestre.
