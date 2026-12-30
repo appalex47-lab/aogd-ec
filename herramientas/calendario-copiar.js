@@ -23,6 +23,7 @@
     const caidaFuerte = pct => pct !== null && pct !== undefined && pct <= -CFG.valor('CAIDA_UNIDADES_PRINCIPAL_PCT');
     const sumaMes = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
     const num = v => Number(v || 0);
+    const hayU = v => v !== null && v !== undefined && !(typeof v === 'string' && v.trim() === '') && isFinite(Number(v));   // dato de unidades presente: un cero real sí cuenta; vacío, nulo o ausente no
     /* Textos: singular y plural, y porcentajes que no esconden lo que decide la regla (99.7 % no se muestra como 100 %; 80.4 % no se muestra como 80 % cuando la regla dice «más de 80 %»). */
     const plural = (n, uno, varios) => Number(n) === 1 ? '1 ' + uno : Number(n).toLocaleString('en-US') + ' ' + varios;
     const uds = n => plural(n, 'unidad', 'unidades');
@@ -40,10 +41,10 @@
         const alias = new Map(); filas.forEach(f => { const k = claveSku(f.sku), a0 = alias.get(k); if (!a0) alias.set(k, { sku: f.sku, mes: num(f.venta) > 0 ? f.mes : '', todos: new Set([f.sku]) }); else { a0.todos.add(f.sku); if (num(f.venta) > 0 && f.mes > a0.mes) { a0.mes = f.mes; a0.sku = f.sku; } } });
         filas = filas.map(f => { const a0 = alias.get(claveSku(f.sku)); return a0.sku === f.sku ? f : Object.assign({}, f, { sku: a0.sku }); });
         filas.forEach(f => {
-            let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pv: 0, pu: 0, ventana: 0, activos: new Set(), ultimoMes: '', totalVenta: 0 });
+            let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pv: 0, pu: 0, filasRef: false, uOk: false, filasPrev: false, puOk: false, ventana: 0, activos: new Set(), ultimoMes: '', totalVenta: 0 });
             x.totalVenta += num(f.venta);
-            if (f.mes === ref) { x.u += num(f.unidades); x.v += num(f.venta); x.producto = f.producto; x.categoria = f.categoria; }
-            if (f.mes === previo) { x.pv += num(f.venta); x.pu += num(f.unidades); }
+            if (f.mes === ref) { x.u += num(f.unidades); x.filasRef = true; if (hayU(f.unidades)) x.uOk = true; x.v += num(f.venta); x.producto = f.producto; x.categoria = f.categoria; }
+            if (f.mes === previo) { x.pv += num(f.venta); x.pu += num(f.unidades); x.filasPrev = true; if (hayU(f.unidades)) x.puOk = true; }
             if (f.mes >= desde && f.mes <= hasta) { x.ventana += num(f.venta); if (num(f.venta) > 0) x.activos.add(f.mes); }
             if (num(f.venta) > 0 && f.mes > x.ultimoMes) x.ultimoMes = f.mes;
         });
@@ -51,7 +52,7 @@
         return new Map([...por.values()].map(x => {
             const tipico = mesesVentana > 0 ? x.ventana / mesesVentana : 0, mesesActivos = x.activos.size, pocaHistoria = sinHistoria(mesesActivos), razon = mesesVentana === 12 && tipico > 0 && !pocaHistoria ? x.v / tipico : null, concentracion = x.v + x.ventana > 0 ? x.v / (x.v + x.ventana) : null;   // con menos de 12 meses de historia no hay repunte: el promedio saldría bajo y todo parecería repunte
             let nivel; if (x.ultimoMes && x.ultimoMes < corte) nivel = 'inactivo'; else if (x.u >= UNIDADES_MIN && razon !== null && razon >= UMBRAL_REPUNTE) nivel = 'validado'; else nivel = x.v > 0 ? 'bajo' : 'sinmes';
-            return [x.sku, { sku: x.sku, producto: x.producto, categoria: x.categoria, venta: x.v, unidades: x.u, previoVenta: previoCubierto ? x.pv : null, previoUnidades: previoCubierto ? x.pu : null, mesesVentana, mesesActivos, pocaHistoria, concentracion, tipico, razon, ultimoMes: x.ultimoMes, skusUnidos: [...alias.get(claveSku(x.sku)).todos].sort(), totalVenta: x.totalVenta, nivel }];
+            return [x.sku, { sku: x.sku, producto: x.producto, categoria: x.categoria, venta: x.v, unidades: x.filasRef && !x.uOk ? null : x.u, previoVenta: previoCubierto ? x.pv : null, previoUnidades: previoCubierto ? (x.filasPrev && !x.puOk ? null : x.pu) : null, mesesVentana, mesesActivos, pocaHistoria, concentracion, tipico, razon, ultimoMes: x.ultimoMes, skusUnidos: [...alias.get(claveSku(x.sku)).todos].sort(), totalVenta: x.totalVenta, nivel }];
         }));
     }
 
@@ -125,7 +126,7 @@
         const prev = mesEtq(sumaMes(ref, -12)); let t = `${nombre}: ${mil(e.venta)}${e.unidades === null || e.unidades === undefined || !isFinite(Number(e.unidades)) ? ' (sin dato de unidades)' : ' y ' + uds(Math.round(e.unidades))} en ${mesEtq(ref)}`;
         if (e.razon !== null && e.razon !== undefined && e.tipico > 0) t += `; es ${e.razon.toFixed(2)} veces su mes típico (${mil(e.tipico)})`;
         t += e.previoVenta === null ? `; no hay datos de ${prev} para comparar` : e.previoVenta > 0 ? (antecedenteDe(e) ? `; en ${prev} vendió ${mil(e.previoVenta)}, así que vende en ambos meses (regular)` : `; en ${prev} vendió ${mil(e.previoVenta)} (${e.previoUnidades === null || e.previoUnidades === undefined || !isFinite(Number(e.previoUnidades)) ? 'sin dato de unidades' : uds(e.previoUnidades)}): menos de ${UNIDADES_MIN} unidades, no se toma como antecedente ni como venta regular`) : `; en ${prev} no vendió (producto nuevo, cambio de SKU o sin ventas)`;
-        return t + (e.unidades < 5 ? '. Base baja (menos de 5 unidades).' : '.');
+        return t + (hayU(e.unidades) && e.unidades < UNIDADES_MIN ? '. Base baja (menos de 5 unidades).' : '.');
     }
     function tendenciaCat(cat, idx) {
         if (idx === null || idx === undefined) return 'Sin lectura de tendencia para esta categoría.';
@@ -182,7 +183,7 @@
             else if (e.previoVenta === 0) falta.push('Sin venta el año anterior: no hay base para medir crecimiento');
             if (e.previoVenta > 0 && !antecedente) falta.push(e.previoUnidades === null || e.previoUnidades === undefined || !isFinite(Number(e.previoUnidades)) ? `Hay venta el mismo mes del año anterior pero sin unidades registradas (el antecedente pide al menos ${UNIDADES_MIN}): no se puede verificar ni tomar como demanda comprobada de temporada` : `Vendió solo ${uds(e.previoUnidades)} el mismo mes del año anterior (el antecedente pide al menos ${UNIDADES_MIN}): no se toma como demanda comprobada de temporada`);
             if (e.razon === null && e.mesesVentana !== undefined && e.mesesVentana < 12) falta.push(`Solo ${e.mesesVentana} de 12 meses previos con datos: sin comparación contra el mes típico`);
-        } else if (e && e.venta > 0 && !inactivo) falta.push('Menos de 5 unidades en el mes: base baja, no concluyente');
+        } else if (e && e.venta > 0 && !inactivo) falta.push(hayU(e.unidades) ? 'Menos de 5 unidades en el mes: base baja, no concluyente' : 'Sin dato de unidades en el mes: no se puede verificar la base mínima de 5 unidades, no concluyente');
         if (inactivo) falta.push('Sin ventas recientes: no se usa como evidencia de demanda');
         if (delMes) { cod.push('C'); por.push('lo pide la temporada o el evento del mes'); }
         if (!cod.length) {
@@ -228,7 +229,7 @@
     }
     function decisionCols(r, ref) {
         const e = r.ev, vp = e ? variacion(e.venta, e.previoVenta) : variacion(null, null), vu = e ? variacion(e.unidades, e.previoUnidades) : variacion(null, null), rg = regulatorioDe(r), ex = exposicion(r, mesEtq(ref));
-        const nota = [vp.pct === null ? 'Pesos: ' + vp.nota : '', vu.pct === null ? 'Unidades: ' + vu.nota : '', e && e.skusUnidos && e.skusUnidos.length > 1 ? 'Suma los códigos ' + e.skusUnidos.join(' y ') + ' (mismo producto con y sin cero inicial)' : ''].filter(Boolean).join(' · ');
+        const nota = [vp.pct === null ? 'Pesos: ' + vp.nota : '', vu.pct === null ? 'Unidades: ' + (e && (!hayU(e.unidades) || (e.previoVenta !== null && !hayU(e.previoUnidades))) ? 'sin dato de unidades (la venta en pesos sí está registrada)' : vu.nota) : '', e && e.skusUnidos && e.skusUnidos.length > 1 ? 'Suma los códigos ' + e.skusUnidos.join(' y ') + ' (mismo producto con y sin cero inicial)' : ''].filter(Boolean).join(' · ');
         return [e ? cel(e.previoUnidades) : '', nV(vp.abs), nV(vp.pct), nV(vu.abs), nV(vu.pct), nota,
             clasificar(r).texto, r.prio || '', r.prioWhy || '', r.objetivo || '', ex.texto + ' · ' + ex.razon + ' Canal: ambos, porque no hay datos que justifiquen separarlos.', ex.canal, evidenciaTxt(r, ref), rg.clasif + ' · ' + rg.familia, rg.comunicacion, rg.restriccion, rg.estatus, rg.responsable];
     }

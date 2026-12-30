@@ -168,8 +168,13 @@ Una sola función, `claveSku`, vive en `herramientas/calendario-sku.js` (se carg
 ### Coherencia entre clasificación y explicación
 El «por qué» (`lineaVenta`, que alimenta el Excel y las fichas) usa el mismo antecedente válido que la clasificación. «Vende en ambos meses (regular)» solo aparece con al menos 5 unidades el mismo mes del año anterior. Con menos, el texto da las unidades y dice que no se toma como antecedente ni como venta regular; con pesos sin unidades registradas dice «sin dato de unidades».
 
+### Unidades vacías no son cero
+`evidencia` distingue «sin dato de unidades» de un cero real. Una fila con unidades vacías, nulas, ausentes o con solo espacios no suma como 0: si en el mes (actual o del año anterior) no hay ningún dato de unidades, las unidades quedan en «sin dato» y los textos dicen «sin dato de unidades» (nunca «0 unidades»). Un 0 real sigue siendo 0. Si el mes tiene varias filas (por ejemplo dos códigos del mismo producto), se suman las que sí traen dato. Un SKU sin ninguna fila en un mes con datos sigue contando como 0 de venta y de unidades.
+- **Efecto:** solo cambian los textos y las celdas (el Excel deja vacía la celda sin dato y explica «sin dato de unidades» en la nota). La clasificación A/B/C/D, la exposición, el antecedente de 5 unidades, los umbrales y la venta en pesos no cambian: sin dato de unidades no se cumple el mínimo de 5 unidades, igual que antes.
+- **Límite:** si faltan las unidades pero hay pesos, el SKU no puede ser A por antecedente ni B, y la exposición no pasa de táctica cuando falta el dato del mes actual.
+
 ### Textos: singular, plural y porcentajes
-Se escribe «1 unidad» y «1 mes previo». Un porcentaje no se redondea hacia 100 (99.7 % se muestra «99.7 %») y no se muestra por debajo de lo que decide la regla (una concentración de 80.4 % se muestra «80.4 %» porque la regla pide «más de 80 %»). Solo cambia la presentación; los cálculos usan el valor sin redondear.
+Se escribe «1 unidad» y «1 mes previo». Un porcentaje no se redondea hacia 100 (99.7 % se muestra «99.7 %») y no se muestra por debajo de lo que decide la regla (una concentración de 80.4 % se muestra «80.4 %» porque la regla pide «más de 80 %»). Solo cambia la presentación: las comparaciones de la regla conservan la precisión del cálculo, con una tolerancia técnica de 1e-6 (un millonésimo) para evitar el ruido de punto flotante; el umbral de 80 % y la regla no cambian.
 
 ### Cómo se cambia un valor
 1. Comercial define el nuevo valor y su justificación. 2. Desarrollo edita `valor` en `calendario-config.js` (el rango válido lo protege: un valor fuera de rango lanza un error, no se corrige en silencio). 3. Actualiza esta tabla (una prueba exige que el documento nombre cada parámetro con su valor inicial), corre `bash herramientas/version.sh` y la suite completa. Las pruebas de frontera usan los valores con `CFG.usar(...)` y los restablecen; no dependen del valor inicial.
