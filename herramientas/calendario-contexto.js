@@ -94,6 +94,19 @@
     /* Título de la oferta o temporalidad a la que pertenece una categoría en el mes (p. ej. «La temporada respiratoria sigue activa»); sin tema del mes, «Otros de mayor venta del mes». */
     const OTROS_TEMA = 'Otros de mayor venta del mes';
     const temaDe = (cat, mm) => { const t = temas(mm).find(x => x.categorias.some(c => norm(c) === norm(cat))); return t ? t.titulo : OTROS_TEMA; };
+    /* Ficha para pauta y redes de cada tema: PROPUESTA de redacción (no es dato): mensaje central, imagen sugerida, a quién y dónde va. Comercial y Regulatorio la validan. */
+    const DONDE = ['Home', 'Redes (orgánico)', 'Pauta (prueba pequeña; sube la inversión solo si los primeros días venden)'];
+    const EVITAR = 'No usar «cura», «previene», «garantiza», «control» ni «remedio»; sin cifras de eficacia ni antes y después; no nombrar enfermedades ni prometer alivio. Valida el texto final con Regulatorio.';
+    const FICHAS = {
+        'ene-resp': { mensaje: 'La temporada de frío sigue: ten a la mano lo de casa.', imagen: 'Un botiquín o un buró con el producto a la vista, sin personas enfermas.', aQuien: 'Familias y adultos que siguen en temporada de frío y quieren tener botiquín en casa.', donde: DONDE },
+        'ene-def': { mensaje: 'Retoma tu rutina con apoyo para tu día a día.', imagen: 'Una persona de vuelta al trabajo o a la escuela, con el producto en la mesa del desayuno.', aQuien: 'Adultos que vuelven a la oficina o a clases tras las fiestas y buscan vitaminas de uso diario.', donde: DONDE },
+        'ene-piel': { mensaje: 'Cuida tu piel del frío: hidrata y protege cada día.', imagen: 'Manos o rostro con crema, luz de invierno; el producto al frente.', aQuien: 'Personas con la piel reseca por el aire frío y el agua caliente.', donde: DONDE },
+        'ene-casa': { mensaje: 'Empieza el año con tus mediciones al día, en casa.', imagen: 'Un termómetro, oxímetro o baumanómetro sobre una mesa, sin mostrar resultados.', aQuien: 'Familias y adultos que hacen chequeos de inicio de año o miden en casa.', donde: DONDE },
+        'ene-alerg': { mensaje: 'Más tiempo en interiores: cuida tu espacio y tu comodidad.', imagen: 'Una sala ordenada con ventana; el producto discreto.', aQuien: 'Personas con alergias que pasan más tiempo en interiores en invierno.', donde: DONDE },
+        'ene-dig': { mensaje: 'Después de las fiestas, lo básico para tu botiquín.', imagen: 'Una mesa con botiquín básico: antiácido, suero y analgésico.', aQuien: 'Adultos y familias que quieren un botiquín completo tras las cenas de diciembre.', donde: ['Home (solo productos de venta libre)', 'Redes (orgánico)'] },
+        'ene-met': { mensaje: 'Sin mensaje al público hasta que Regulatorio lo valide.', imagen: 'No aplica hasta la validación.', aQuien: 'No aplica hasta la validación.', donde: ['Solo canal profesional hasta la validación'] }
+    };
+    const fichaTema = id => FICHAS[id] || null;
     const sugerencias = cat => SUGERENCIAS[Object.keys(SUGERENCIAS).find(k => norm(k) === norm(cat))] || [];
     /* Ideas «Para probar» de un mes como lista plana: una por categoría y sugerencia, con el motivo del tema. filtro: qué categorías entran (p. ej. solo las promocionables). */
     function ideasDelMes(mm, filtro) {
@@ -102,6 +115,6 @@
             sugerencias(c).forEach(x => { const k = norm(c) + '|' + x.nombre; if (visto.has(k)) return; visto.add(k); out.push({ nombre: x.nombre, tipo: x.tipo, buscar: x.buscar, propios: x.propios || x.buscar, excluir: x.excluir || [], categoria: c, motivo: t.titulo }); }); }));
         return out;
     }
-    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, sugerencias, ideasDelMes };
+    const API = { PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);
