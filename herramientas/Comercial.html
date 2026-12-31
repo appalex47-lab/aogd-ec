@@ -1898,6 +1898,7 @@
         const hayDatos = S.dias.length > 0;
         const centroSku = S.vista === 'conciliacion' && !!window.ConciliacionUI && ConciliacionUI.habilitada();   // el Centro de conciliación no depende del CSV de Comercial: no se muestra encima el aviso de «sin datos»
         document.getElementById('vacio').classList.toggle('hidden', hayDatos || S.demo || centroSku);
+        { const nr = document.getElementById('nav-revision'); if (nr) nr.classList.toggle('hidden', centroSku); }   // en el Centro de conciliación se oculta el aviso de la Revisión Diaria para dejar espacio; al cambiar de vista vuelve
         document.getElementById('banner-demo').classList.toggle('hidden', !S.demo); document.getElementById('banner-demo').classList.toggle('flex', S.demo);
         const meses = mesesDisponibles(); if (!S.mes && meses.length) { const cd = mesesConDatos(); S.mes = cd.length ? cd[cd.length - 1] : meses[meses.length - 1]; }
         const sel = document.getElementById('sel-mes');

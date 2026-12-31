@@ -62,7 +62,7 @@ const { chromium } = require('playwright');
   ok('el estado de Comercial y sus ventas no cambió (S.registros intacto, sin escrituras a la nube)', await p.evaluate(() => (window.__tablas || []).every(t => t === 'comercial_registros') && S.registros.length === 0));
   // aviso de «sin datos comerciales»: el Centro no lo muestra encima y explica que no necesita el CSV de Comercial
   { const q = await ir('?conciliacion=1'); await q.evaluate(() => cambiarVista('conciliacion')); await q.waitForTimeout(500);
-    ok('sin datos de Comercial: el aviso «Todavía no hay datos comerciales» no tapa el Centro y se explica que no hace falta el CSV', await q.locator('#vacio').isHidden() && /No hace falta cargar un CSV de ventas/.test(await q.locator('#panel-conciliacion').innerText()));
+    ok('sin datos de Comercial: el aviso «Todavía no hay datos comerciales» no tapa el Centro y se explica que no hace falta el CSV', await q.locator('#vacio').isHidden() && /No necesitas cargar el CSV de ventas/.test(await q.locator('#panel-conciliacion').innerText()));
     await q.evaluate(() => entrarDemo()); await q.waitForTimeout(800); await q.evaluate(() => cambiarVista('conciliacion')); await q.waitForTimeout(400); await q.click('#cs-cargar'); await q.waitForTimeout(300);
     ok('modo demostración: el mensaje explica por qué no lee ventas', /Modo demostración: el Centro no lee ventas de ejemplo/.test(await q.locator('#panel-conciliacion').innerText())); await q.close(); }
   // 390, 768 y 1280 px: tarjetas en móvil, tablas en escritorio, sin desbordes
