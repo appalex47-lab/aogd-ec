@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal B · Calendario comercial - Temporadas, plan y exclusivas e-commerce</title>
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        .pg{--azul:#0b5cad;--azul-osc:#083f78;--teal:#0e8f8a;--teal-cl:#e3f4f3;--azul-cl:#e8f1fa;--linea:#d9e1e8}
+        .pg-nav{background:#fff;border:1px solid var(--linea);border-radius:8px;overflow:hidden}.pg-barra{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--linea);background:#fbfcfd}.pg-pt{width:9px;height:9px;border-radius:50%;background:#cfd8df}.pg-url{flex:1;background:#fff;border:1px solid var(--linea);border-radius:6px;padding:3px 10px;font-size:12px;color:#4a5a68}
+        .pg-scroll{height:720px;overflow-y:auto;background:#fff}.pg-cab{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--linea)}.pg-logo{font-weight:800;font-size:18px;color:var(--azul)}.pg-logo b{color:var(--teal)}.pg-busca{flex:1;border:1px solid var(--linea);border-radius:6px;padding:8px 12px;color:#4a5a68;font-size:13px;background:#f6f8fa}
+        .pg-hero{position:relative;margin:16px 24px 0;border-radius:8px;overflow:hidden;border:1px solid var(--linea)}.pg-slide{display:none;grid-template-columns:1.1fr .9fr;min-height:250px}.pg-slide.on{display:grid}.pg-tx{padding:30px 34px 30px 56px;display:flex;flex-direction:column;justify-content:center;gap:10px}.pg-tx h2{font-weight:800;font-size:28px;line-height:1.1;margin:0;letter-spacing:-.02em}.pg-tx p{margin:0;font-size:15px;color:#4a5a68;max-width:44ch}
+        .pg-cta{align-self:flex-start;background:var(--azul);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-weight:700}.pg-cta.t{background:var(--teal)}.pg-im{background:var(--azul-cl);display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;flex-wrap:wrap}.pg-s2 .pg-im{background:var(--teal-cl)}.pg-s3 .pg-im{background:#eef3f7}
+        .pg-ph{width:92px;height:116px;border-radius:6px;background:#fff;border:1px solid var(--linea);display:flex;align-items:center;justify-content:center;color:#9fb0bd}.pg-ctl{position:absolute;bottom:12px;left:56px;display:flex;gap:8px}.pg-dot{width:26px;height:4px;border-radius:2px;background:#c3d0db;border:0;padding:0}.pg-dot[aria-current=true]{background:var(--azul)}
+        .pg-fl{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid var(--linea);background:#fff;display:flex;align-items:center;justify-content:center}.pg-fl.l{left:10px}.pg-fl.r{right:10px}
+        .pg-acc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:18px 24px 6px}.pg-ac{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:12px;font-weight:700}.pg-ac i{width:56px;height:56px;border-radius:50%;background:var(--azul-cl);display:flex;align-items:center;justify-content:center;color:var(--azul)}.pg-ac:nth-child(even) i{background:var(--teal-cl);color:var(--teal)}
+        .pg-sec{padding:20px 24px 0}.pg-sec h3{font-weight:800;margin:0;font-size:19px;display:flex;align-items:baseline;gap:10px}.pg-folio{font-size:12px;color:var(--teal);font-weight:800;border:1px solid var(--teal);border-radius:6px;padding:0 6px}
+        .pg-fila{display:flex;gap:12px;overflow-x:auto;padding:12px 24px 10px;scrollbar-width:thin}.pg-card{flex:0 0 178px;border:1px solid var(--linea);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}.pg-card .pg-ph{width:100%;height:100px}.pg-cat{font-size:11px;font-weight:700;color:var(--teal)}.pg-card b{font-size:12.5px;line-height:1.25;min-height:48px}.pg-sku{font-size:11px;color:#4a5a68}.pg-eti{font-size:11px;font-weight:700;color:var(--azul)}.pg-add{border:1px solid var(--azul);color:var(--azul);background:#fff;border-radius:6px;padding:6px;font-weight:700;font-size:12px}
+        .pg-dos{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:22px 24px 0}.pg-ban{border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:8px;min-height:180px;border:1px solid var(--linea)}.pg-ban h3{font-weight:800;font-size:21px;margin:0;line-height:1.15}.pg-ban p{margin:0;color:#4a5a68;font-size:13px}.pg-ban.a{background:var(--azul-cl)}.pg-ban.b{background:var(--teal-cl)}.pg-ban small{color:#4a5a68;font-size:11px;margin-top:auto}
+        .pg-cierre{margin:24px;border-radius:8px;background:var(--azul-osc);color:#fff;padding:26px 30px;display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center}.pg-cierre h3{font-weight:800;font-size:21px;margin:0 0 6px;line-height:1.2}.pg-cierre p{margin:0;color:#cfe0f2;font-size:14px}.pg-ins{display:flex;flex-direction:column;gap:8px}.pg-ins span{display:flex;align-items:center;gap:8px;border:1px solid #3d6ea3;border-radius:6px;padding:8px 12px;font-weight:700;font-size:13px}
+        @media(max-width:820px){.pg-slide{grid-template-columns:1fr}.pg-im{display:none}.pg-acc{grid-template-columns:repeat(3,1fr)}.pg-dos,.pg-cierre{grid-template-columns:1fr}.pg-scroll{height:600px}}
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="portal-b-storage.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="../../herramientas/accesibilidad.js"></script>
+    <script src="../../herramientas/ofertas-calculo.js?v=202612310029"></script>
+    <script src="calendario-config.js?v=202612310029"></script>
+    <script src="calendario-sku.js?v=202612310029"></script>
+    <script src="calendario-calculo.js?v=202612310029"></script>
+    <script src="calendario-contexto.js?v=202612310029"></script>
+    <script src="calendario-copiar.js?v=202612310029"></script>
+    <script src="calendario-parrilla.js?v=202612310029"></script>
+    <script src="../../herramientas/publicar-resumen.js"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .num-tabular { font-variant-numeric: tabular-nums; }
+        input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        main .text-xs, #tabs .text-xs { font-size: .8125rem; line-height: 1.25rem; }
+        @media (max-width: 639px), (pointer: coarse) {
+            header button, header a, #tabs button, main button, main summary, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]), main label.cursor-pointer, #nube-boton { min-height: 44px; }
+            main button, main label.cursor-pointer, header button, header a { display: inline-flex; align-items: center; justify-content: center; }
+            #tabs button { min-width: 44px; }
+        }
+        main td, main th, main li, main p, main h3, main summary { overflow-wrap: break-word; }
+        .mapa th[scope=row] { position: sticky; left: 0; z-index: 1; background: #fff; }
+        .mapa button.celda { width: 100%; min-width: 56px; }
+        @media (max-width: 639px) {
+            .tabla-tarjetas thead { display: none; }
+            .tabla-tarjetas tr { display: block; border-top: 1px solid #e2e8f0; padding: .5rem 0; }
+            .tabla-tarjetas td { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem .75rem; text-align: right; }
+            .tabla-tarjetas td::before { content: attr(data-label); font-weight: 700; color: #64748b; text-align: left; }
+            .tabla-tarjetas td[data-label="Acción"], .tabla-tarjetas td[data-label="Producto"] { justify-content: flex-start; text-align: left; }
+            .tabla-tarjetas td[data-label="Acción"]::before, .tabla-tarjetas td[data-label="Producto"]::before { display: none; }
+            .tabla-tarjetas td > div { min-width: 0; }
+        }
+    </style>
+</head>
+
+<body data-portal="B" data-portal-version="0.1.0" data-portal-codigo="6bcbe98" data-portal-compilado="2026-12-31T00:00:00Z" class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+<div id="portal-version" style="position:fixed;right:8px;bottom:8px;z-index:60;background:#083f78;color:#fff;border-radius:8px;padding:4px 10px;font:600 11px/1.4 Inter,system-ui,sans-serif;opacity:.92;pointer-events:none">Portal B · v0.1.0 · código 6bcbe98 · compilado 2026-12-31</div>
+    <header class="sm:sticky sm:top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Calendario comercial</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Qué meses vende más cada categoría, qué conviene promocionar y cuándo, y qué ofertas son exclusivas del e-commerce.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 max-sm:w-full"><button type="button" id="btn-demo" class="inline-flex items-center px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 max-sm:flex-1 max-sm:justify-center">Ver con datos de ejemplo</button></div>
+            </div>
+            <nav role="tablist" aria-label="Vistas" id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-1"></nav>
+        </div>
+    </header>
+
+    <main id="main" role="tabpanel" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5"></main>
+
+    <div id="nube-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900 p-4">
+        <form id="nube-form" class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4" autocomplete="off">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Acceso</h2>
+                <p class="text-xs text-slate-500 mt-1">Escribe la clave de acceso compartida (es la misma del tablero de Revisión Diaria).</p>
+            </div>
+            <input id="nube-clave" type="password" required placeholder="Clave de acceso" autocomplete="current-password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p id="nube-error" class="hidden text-xs font-semibold text-rose-600"></p>
+            <button id="nube-boton" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">Entrar</button>
+        </form>
+    </div>
+    <div id="nube-estado" class="fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 hidden px-2.5 py-1 rounded-lg bg-white/90 border border-slate-200 text-xs font-semibold text-slate-600 shadow-sm"></div>
+    <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
+
+    <script>
+    // =====================================================================
+    // 1. CONSTANTES, ESTADO Y UTILIDADES
+    // =====================================================================
+    const CC = window.CalendarioCalculo, OC = window.OfertasCalculo, PA = window.CalendarioParrilla;
+    const VISTAS = [['anual', 'Calendario anual'], ['parrilla', '¿Qué promocionamos en…?'], ['mes', 'Lista de trabajo del mes'], ['productos', 'Productos por temporada'], ['exclusivas', 'Exclusivas e-commerce'], ['plan', 'Plan']];
+    const CACHE_PLAN = 'calendario_plan_cache_v1';
+    const S = { ideasSku: {}, ideasEstado: {}, copiarSel: {}, soloPromo: false, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
+    const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, planOk: false, ids: new Set(), timer: null, guardando: false };
+    const API = 'https://demanda-api.appalex47.workers.dev';
+    // Portal B: el plan y el resumen NO se escriben en la nube (Turso y Supabase son compartidos con el Portal A). Solo se lee.
+    const PORTAL_B = { nombre: 'Portal B', soloLectura: true };
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtN = v => (v === null || v === undefined || isNaN(v)) ? '—' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Math.round(v));
+    const fmtPct = (v, d = 0) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(d)}%`;
+    const CX = window.CalendarioContexto, CP = window.CalendarioCopiar;
+    const fF = iso => { const [y, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}/${y.slice(2)}` : '—'; };
+    const rangoF = it => it.hasta && it.hasta !== it.desde ? `${fF(it.desde)} – ${fF(it.hasta)}` : fF(it.desde);
+    const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
+    const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+    const nomMes = ym => cap(CC.MESES[+ym.slice(5, 7) - 1]);
+    const etqMes = ym => `${nomMes(ym)} ${ym.slice(0, 4)}`;
+    const $ = id => document.getElementById(id);
+    function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 4500); }
+    const chip = (t, c) => `<span class="inline-block px-2 py-0.5 rounded-lg border text-xs font-bold ${c}">${esc(t)}</span>`;
+    const TONO = { bien: 'bg-emerald-100 text-emerald-800 border-emerald-200', mal: 'bg-rose-100 text-rose-800 border-rose-200', neutro: 'bg-slate-100 text-slate-700 border-slate-300' };
+    const CONF = { sin: 'sin datos', una: 'una sola observación', baja: 'baja: los años no coinciden', media: 'media: se repite en dos años', alta: 'alta: se repite en tres o más años' };
+    const BTN = 'inline-flex items-center px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50';
+    const BTN_P = 'inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold';
+    const INP = 'w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500';
+    const planActivo = () => S.plan.filter(p => p.estado !== 'Cancelado');
+    const proximosMeses = (n = 12) => Array.from({ length: n }, (_, k) => CC.sumaMes(hoyISO().slice(0, 7), k));
+
+    // Lo derivado (índices, alertas) se recalcula al cambiar los datos o el plan
+    function derivar() {
+        const t = S.temp;
+        if (!t || !t.primera || !t.categorias) { S.ind = []; S.prod = []; S.catSku = {}; S.alertas = []; return; }
+        const rango = { primera: t.primera, ultima: t.ultima };
+        S.ind = CC.indices(t.categorias, rango); S.prod = CC.productosTemporada(t.skus || [], rango);
+        S.catSku = {}; (t.skus || []).forEach(r => { S.catSku[CX.claveSku(r.sku)] = r.categoria; });   // por clave de SKU: el mismo producto en otro formato cae en la misma categoría
+        S.alertas = CC.alertas(S.ind, S.plan, hoyISO(), S.catSku);
+    }
+    const categoriasConocidas = () => S.ind.map(c => c.categoria);
+    const itemsDelMes = (ym, cat) => planActivo().filter(it => CC.planToca(it, ym) && (!cat || it.categoria === cat || (it.nivel === 'Producto' && S.catSku[CX.claveSku(it.sku)] === cat)));
+
+    // =====================================================================
+    // 2. VISTAS
+    // =====================================================================
+    function ayudaMetodo() {
+        const t = S.temp; if (!t || !t.primera) return '';
+        const n = CC.mesesCompletos(t.primera, t.ultima).length;
+        return `<details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-xs text-slate-600"><summary class="cursor-pointer font-bold text-slate-700">Cómo se lee y qué tan confiable es</summary>
+            <div class="mt-3 space-y-2 leading-relaxed"><p>Hay <b>${n} meses completos</b> de venta (de ${fF(t.primera)} a ${fF(t.ultima)}). Cada mes tiene ${n >= 24 ? 'dos' : 'una o dos'} observaciones, así que un patrón es una <b>pista, no una ley</b>.</p>
+            <p>El índice compara la venta por día de ese mes contra el promedio de la categoría (1.00 = mes típico), después de quitar el crecimiento anual. Solo se marca <b>▲ pico</b> o <b>▼ valle</b> si el mes se aleja al menos 12 % <b>y se repite en todos los años</b>; lo demás se muestra atenuado con «?».</p>
+            <p>El calendario describe cuándo se vendió más; no prueba que una promoción lo haya causado. Para saber si una acción funcionó, mírala en <b>Promociones onsite</b> (ofertas de producto) o en <b>Exclusivas e-commerce</b>.</p></div></details>`;
+    }
+    function colorCelda(m) {
+        if (m.idx === null) return 'background:#f8fafc';
+        const fuerte = m.tipo === 'pico' || m.tipo === 'valle', k = Math.min(1, Math.abs(m.idx - 1) / 0.4), a = (0.10 + 0.5 * k) * (fuerte ? 1 : 0.4);
+        return m.idx >= 1 ? `background:rgba(217,119,6,${a.toFixed(2)})` : `background:rgba(2,132,199,${a.toFixed(2)})`;
+    }
+    function vAnual() {
+        if (!S.ind.length) return vacio();
+        const meses = proximosMeses(12), urg = S.alertas.filter(a => a.urgente), resto = S.alertas.filter(a => !a.urgente), lista = S.mostrarAlertas ? S.alertas : [...urg, ...resto].slice(0, 6);
+        const ico = { 'pico-sin-plan': ['Pico sin plan', 'bg-amber-100 text-amber-800 border-amber-200'], 'plan-en-valle': ['Plan en mes flojo', 'bg-sky-100 text-sky-800 border-sky-200'], traslape: ['Se traslapan', 'bg-slate-100 text-slate-700 border-slate-300'] };
+        const alertasHtml = S.alertas.length ? `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-extrabold text-slate-900">Qué revisar ahora</h2><span class="text-xs text-slate-500">${S.alertas.length} aviso${S.alertas.length === 1 ? '' : 's'} sobre los próximos 12 meses${urg.length ? ` · ${urg.length} urgente${urg.length === 1 ? '' : 's'} (el pico empieza en menos de 3 semanas)` : ''}</span></div>
+            <ul class="space-y-2">${lista.map((a, i) => `<li class="flex flex-wrap items-start gap-2 text-xs"><div class="flex flex-wrap gap-1">${a.urgente ? chip('Urgente', 'bg-rose-100 text-rose-800 border-rose-200') : ''}${chip(ico[a.tipo][0], ico[a.tipo][1])}</div><span class="min-w-0 text-slate-700 order-last basis-full sm:order-none sm:basis-0 sm:flex-1">${esc(a.texto)}</span>${a.tipo === 'pico-sin-plan' ? `<button type="button" data-a="planear" data-i="${S.alertas.indexOf(a)}" class="${BTN} max-sm:ml-auto">Planear</button>` : `<button type="button" data-a="irmes" data-ym="${a.ym}" class="${BTN} max-sm:ml-auto">Ver el mes</button>`}</li>`).join('')}</ul>
+            ${S.alertas.length > lista.length || S.mostrarAlertas ? `<button type="button" data-a="alertas" class="${BTN}">${S.mostrarAlertas ? 'Ver menos' : `Ver los ${S.alertas.length}`}</button>` : ''}</section>` : `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-xs text-slate-600">Sin avisos: los picos confiables de los próximos 12 meses ya tienen plan y no hay acciones en meses flojos.</section>`;
+        const mapa = `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-extrabold text-slate-900">Mapa de temporadas · próximos 12 meses</h2><p class="text-xs text-slate-500">Toca un mes para ver qué promocionar. <span class="sm:hidden">Desliza para ver todos los meses →</span></p></div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span><b>▲</b> pico confiable</span><span><b>▼</b> valle confiable</span><span><b>?</b> patrón poco confiable (atenuado)</span><span><b>●n</b> acciones en el plan</span></div>
+            <div class="overflow-x-auto"><table class="mapa w-full text-xs border-separate border-spacing-1"><caption class="sr-only">Índice de venta por categoría y mes; 1.00 es un mes típico</caption><thead><tr><th class="text-left font-bold text-slate-500 px-2 py-1">Categoría</th>${meses.map(ym => `<th scope="col" class="font-bold text-slate-500 px-1 py-1 ${ym === meses[0] ? 'text-blue-700' : ''}">${esc(CC.MES3[+ym.slice(5, 7) - 1])}${ym.slice(5, 7) === '01' || ym === meses[0] ? ` ${ym.slice(2, 4)}` : ''}</th>`).join('')}</tr></thead><tbody>
+            ${S.ind.map(c => `<tr><th scope="row" class="text-left font-semibold text-slate-800 px-2 py-1 rounded-lg min-w-[8rem]">${esc(c.categoria)}<span class="block text-xs font-normal text-slate-500">${fmtPct(c.peso)} de la venta${c.crecimiento !== null ? ` · ${fmtPct(c.crecimiento)} anual` : ''}</span></th>${meses.map(ym => { const m = c.meses[+ym.slice(5, 7) - 1], n = itemsDelMes(ym, c.categoria).length, marca = m.tipo === 'pico' ? '▲' : m.tipo === 'valle' ? '▼' : (m.idx !== null && m.confianza !== 'media' && m.confianza !== 'alta' ? '?' : '');
+                return `<td class="p-0"><button type="button" class="celda rounded-lg px-1 py-1.5 text-center text-slate-900 border border-white/60 hover:ring-2 hover:ring-blue-500" style="${colorCelda(m)}" data-a="irmes" data-ym="${ym}" aria-label="${esc(`${c.categoria}, ${etqMes(ym)}: índice ${m.idx === null ? 'sin datos' : m.idx.toFixed(2)}${m.tipo ? ', ' + m.tipo : ''}, confianza ${CONF[m.confianza]}${n ? `, ${n} acciones en el plan` : ''}`)}"><span class="num-tabular font-bold ${m.tipo ? '' : 'font-medium text-slate-600'}">${m.idx === null ? '—' : m.idx.toFixed(2)}</span> <span aria-hidden="true">${marca}</span>${n ? `<span class="block text-xs font-bold text-blue-800" aria-hidden="true">●${n}</span>` : ''}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+        return alertasHtml + mapa + ayudaMetodo();
+    }
+    function vacio() {
+        const msg = S.cargando ? 'Leyendo el histórico de ventas…' : (S.errDatos || 'Todavía no hay histórico de ventas de Comercial para calcular temporadas.');
+        return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-sm text-slate-600 space-y-3"><p>${esc(msg)}</p>${S.cargando ? '' : `<div class="flex flex-wrap gap-2"><button type="button" data-a="reintentar" class="${BTN_P}">Reintentar</button><button type="button" data-a="demo" class="${BTN}">Ver con datos de ejemplo</button></div>`}</section>`;
+    }
+    function accionesAnioPasado(ym) {
+        const aa = CC.sumaMes(ym, -12), tocaOf = o => o.desde <= aa + '-31' && (o.hasta || o.desde) >= aa + '-01';
+        return { ofertas: S.ofertas.filter(tocaOf), promos: S.promos.filter(p => p.desde && p.desde <= aa + '-31' && (p.hasta || p.desde) >= aa + '-01'), aa };
+    }
+    function vMes() {
+        if (!S.ind.length) return vacio();
+        const meses = proximosMeses(12); if (!meses.includes(S.mes)) S.mes = meses[1] || meses[0];
+        const ym = S.mes, mm = +ym.slice(5, 7), plan = itemsDelMes(ym), ant = accionesAnioPasado(ym);
+        const filas = S.ind.map(c => ({ c, m: c.meses[mm - 1], score: ((c.meses[mm - 1].idx ?? 1) - 1) * c.peso })).sort((a, b) => b.score - a.score);
+        const prods = S.prod.filter(p => p.mesPico === mm && p.temporada).slice(0, 10), inicio = OC.suma(ym + '-01', -CC.CONST.LEAD_SEMANAS * 7);
+        const lista = (arr, f, n = 8) => arr.length ? `<ul class="space-y-1 text-xs text-slate-700">${arr.slice(0, n).map(f).join('')}</ul>${arr.length > n ? `<p class="text-xs text-slate-500 mt-1">y ${arr.length - n} más</p>` : ''}` : '<p class="text-xs text-slate-500">Nada registrado.</p>';
+        return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4"><div class="flex flex-wrap items-end gap-3"><div class="max-sm:w-full"><label for="sel-mes" class="block text-xs font-bold text-slate-600 mb-1">Mes a planear</label><select id="sel-mes" class="${INP} sm:w-56">${meses.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${etqMes(m)}</option>`).join('')}</select></div><p class="text-xs text-slate-600 flex-1 min-w-[12rem]">Para sostener ${esc(nomMes(ym))}, la preparación debería empezar hacia el <b>${fF(inicio)}</b> (3 semanas antes).</p></div>
+            <div><h2 class="text-sm font-extrabold text-slate-900 mb-2">Categorías, de más a menos oportunidad</h2><p class="text-xs text-slate-500 mb-2">Se ordena por cuánto sube el mes sobre lo normal, ponderado por el peso de la categoría en la venta.</p>
+            <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-3">Categoría</th><th class="py-1 pr-3">Índice del mes</th><th class="py-1 pr-3">Lectura</th><th class="py-1">En el plan</th></tr></thead><tbody class="divide-y divide-slate-100">
+            ${filas.map(({ c, m }) => { const it = itemsDelMes(ym, c.categoria); return `<tr><td data-label="Categoría" class="py-1.5 pr-3 font-semibold text-slate-800"><div class="min-w-0">${esc(c.categoria)}</div></td><td data-label="Índice" class="py-1.5 pr-3 num-tabular">${m.idx === null ? '—' : m.idx.toFixed(2)} ${m.tipo === 'pico' ? '▲' : m.tipo === 'valle' ? '▼' : ''}</td><td data-label="Lectura" class="py-1.5 pr-3">${m.tipo === 'pico' ? chip('Pico', 'bg-amber-100 text-amber-800 border-amber-200') : m.tipo === 'valle' ? chip('Mes flojo', 'bg-sky-100 text-sky-800 border-sky-200') : chip(m.idx === null ? 'Sin datos' : 'Sin patrón claro', 'bg-slate-100 text-slate-600 border-slate-300')} <span class="text-slate-500">· confianza ${esc(CONF[m.confianza])}</span></td><td data-label="En el plan" class="py-1.5">${it.length ? `<div class="min-w-0">${it.map(x => esc(x.accion)).join(' · ')}</div>` : (m.tipo === 'pico' ? '<span class="font-bold text-amber-800">Sin plan</span>' : '—')}</td></tr>`; }).join('')}</tbody></table></div></div>
+            <div class="grid gap-4 md:grid-cols-2"><div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Acciones de ${esc(etqMes(ant.aa))}</h3><p class="text-xs text-slate-500 mb-2">Lo que se hizo el mismo mes del año pasado.</p>${lista([...ant.ofertas.map(o => `Oferta · ${esc(o.producto || o.sku)}${o.descuento ? ' · −' + o.descuento + '%' : ''} · ${rangoF(o)}`), ...ant.promos.map(p => `Onsite · ${esc(p.nombre)} · ${rangoF(p)}`)], t => `<li>${t}</li>`)}</div>
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Productos que suelen subir en ${esc(nomMes(ym))}</h3><p class="text-xs text-slate-500 mb-2">Su mejor mes se repite en más de un año.</p>${lista(prods, p => `<li><b>${esc(p.producto)}</b> <span class="text-slate-500">· ${esc(p.categoria)} · ${p.idx.toFixed(1)}× su mes típico</span></li>`, 10)}</div></div>
+            ${bloqueVender(ym, mm)}
+            <div id="copiar-caja">${bloqueCopiar(ym, mm)}</div>
+            <div class="flex flex-wrap gap-2"><button type="button" data-a="nuevo" data-ym="${ym}" class="${BTN_P}">Agregar acción para ${esc(nomMes(ym))}</button></div></section>` + ayudaMetodo();
+    }
+    // Contexto del mes fuera de las ventas, cruzado con lo que dicen las ventas de cada año
+    const CERT = { verificado: ['Verificado con fuente', 'bg-emerald-100 text-emerald-800 border-emerald-200'], general: ['Criterio general', 'bg-slate-100 text-slate-700 border-slate-300'], hipotesis: ['Hipótesis por comprobar', 'bg-amber-100 text-amber-800 border-amber-200'] };
+    // Qué podríamos vender en el mes: lo real del mismo mes del año pasado, lo que suele subir y los productos de las categorías en pico
+    function bloqueVender(ym, mm) {
+        const t = S.temp; if (!t || !t.skus) return '';
+        const V = CC.vendiblesDelMes(t.skus, { primera: t.primera, ultima: t.ultima }, mm, S.ind, S.prod, S.soloPromo ? filtroPromo : null), nm = nomMes(ym).toLowerCase();
+        if (!V.ref) return `<div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Lo que sí se mueve en ${esc(nm)}</h2><p class="text-xs text-slate-500">Todavía no hay un ${esc(nm)} completo en el histórico para decirlo.</p></div>`;
+        const fila = (x, extra) => `<li><b>${esc(x.producto)}</b> <span class="text-slate-500">${x.categoria ? '· ' + esc(x.categoria) : ''}${extra ? ' · ' + extra : ''}</span></li>`;
+        const ul = (arr, f) => arr.length ? `<ul class="space-y-1 text-xs text-slate-700">${arr.map(f).join('')}</ul>` : '<p class="text-xs text-slate-500">Nada con base suficiente.</p>';
+        const cmp = x => x.vsPrevio === null ? '' : ` · ${fmtPct(x.vsPrevio)} contra ${esc(etqMes(V.previo))}`;
+        return `<div class="space-y-4"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Lo que sí se mueve en ${esc(nm)}</h2><p class="text-xs text-slate-500">Con datos de tus ventas ya cargadas. Lo primero es dato real del mes; lo demás es una lectura del historial y se marca como firme solo si se repite cada año.</p><label class="inline-flex items-center gap-2 mt-2 text-xs font-semibold text-slate-700 cursor-pointer min-h-[44px] sm:min-h-0"><input type="checkbox" id="chk-promo" ${S.soloPromo ? 'checked' : ''}> Ver solo venta libre (los demás productos se proponen como oferta)</label></div>
+            <div class="grid gap-4 md:grid-cols-3">
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Lo que más vendió en ${esc(etqMes(V.ref))}</h3><p class="text-xs text-slate-500 mb-2">Dato real: los 10 de mayor venta de ese mes.</p>${ul(V.delMes, x => fila(x, `$${fmtN(x.venta)} · ${fmtN(x.unidades)} u.${cmp(x)}`))}</div>
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">También suben en ${esc(nm)}</h3><p class="text-xs text-slate-500 mb-2">Al menos 1.3 veces su mes típico y aún sin ser de temporada del mes, de los que más suben a los que menos. «Firme» = se repite cada año.</p>${ul(V.suben.slice(0, 10), x => fila(x, `${x.idx.toFixed(1)}× su mes típico · ${x.firme ? 'firme' : 'se vio una vez'}`))}${V.suben.length > 10 ? `<p class="text-xs text-slate-500 mt-1">y ${V.suben.length - 10} más</p>` : ''}</div>
+            <div><h3 class="text-sm font-extrabold text-slate-900 mb-1">Con qué aprovechar las categorías en pico</h3><p class="text-xs text-slate-500 mb-2">Los que más venta ganaron en ${esc(etqMes(V.ref))} contra el año anterior.</p>${V.porCategoria.length ? V.porCategoria.map(c => `<p class="text-xs font-bold text-slate-800 mt-2 first:mt-0">${esc(c.categoria)} <span class="font-normal text-slate-500">· ${c.idx.toFixed(2)}× lo normal</span></p>${ul(c.productos, x => fila({ producto: x.producto }, `$${fmtN(x.venta)}${x.delta === null ? '' : ` · ${x.delta === 0 ? 'sin cambio' : (x.delta > 0 ? '+' : '−') + '$' + fmtN(Math.abs(x.delta))} contra ${esc(etqMes(V.previo))}`}`))}`).join('') : '<p class="text-xs text-slate-500">Ninguna categoría está en pico este mes.</p>'}</div></div></div>`;
+    }
+    // Lista de trabajo para copiar y pegar: lo que sí se movió en el mes + las ideas «Para probar», con SKU y evidencia de ventas
+    const EV_CHIP = { validado: 'bg-emerald-100 text-emerald-800 border-emerald-200', bajo: 'bg-slate-100 text-slate-700 border-slate-300', sinmes: 'bg-slate-100 text-slate-700 border-slate-300', inactivo: 'bg-amber-100 text-amber-800 border-amber-200', sin: 'bg-amber-100 text-amber-800 border-amber-200', ausente: 'bg-amber-100 text-amber-800 border-amber-200' };
+    // Lo que se puede sugerir: categoría promocionable y que el producto no esté en la lista de exclusiones (prescripción mal clasificada)
+    const filtroPromo = (c, x) => CX.promocionable(c) && !(x && CX.excluido(x.sku, x.producto));
+    /* Celda del índice estacional de una categoría en un mes, con su confianza y si la categoría es relevante (entre las que suman el 80 % de la venta, igual que la regla 80/20 del Home). */
+    function celdaCat(c, mm) {
+        const x = S.ind.find(i => CX.norm(i.categoria) === CX.norm(c)), m = x && x.meses[mm - 1]; if (!m || m.idx === null || m.idx === undefined) return null;
+        if (!S._rel || S._relDe !== S.ind) { S._rel = CX.relevantes(S.ind); S._relDe = S.ind; }   // relevancia entre las categorías promocionables (ver CX.relevantes)
+        return { idx: m.idx, n: m.n, confianza: m.confianza, tipo: m.tipo, relevante: S._rel.has(CX.norm(c)) };
+    }
+    function indiceCat(c, mm) { const x = S.ind.find(i => CX.norm(i.categoria) === CX.norm(c)), m = x && x.meses[mm - 1]; return m && m.idx !== null && m.idx !== undefined ? m.idx : null; }
+    function filasCopiar(ym, mm) {
+        const t = S.temp; if (!t || !t.skus) return null;
+        const mismos = CC.mesesCompletos(t.primera, t.ultima).filter(x => +x.slice(5, 7) === mm).sort(), ref = mismos[mismos.length - 1]; if (!ref) return { ref: null };
+        const filtro = S.soloPromo ? filtroPromo : null, completo = S.ideasEstado[mm] === 'listo', ev = CP.evidencia(CP.unirFilas(t.skus, S.ideasSku[mm]), ref, t.ultima, CC.mesesCompletos(t.primera, t.ultima)[0]);
+        if (!S.ideasEstado[mm]) pedirIdeasSku(mm);
+        const base = CP.topPorCategoria(ev, filtro, CP.CONST.POR_CATEGORIA), coinc = CP.coincidencias(CX.ideasDelMes(mm, filtro ? c => CX.promocionable(c) : null), ev, filtro, CX.SIN_VENTAS.terminos, completo);
+        const extras = CP.completar(ev, filtro, base, coinc, [...new Set(CX.temas(mm).filter(t => t.canal !== 'validar').flatMap(t => t.categorias))], CP.CONST.META_SKU);
+        const filas = CP.combinar(ev, base, coinc, etqMes(ref), extras);
+        filas.forEach(x => { x.tipo = CX.comunicacion(x.categoria, x.sku, x.producto); x.tema = CX.temaDe(x.categoria, mm); { const to = CX.temas(mm).find(t => t.categorias.some(c => CX.norm(c) === CX.norm(x.categoria))); x.ficha = to ? CX.fichaTema(to.id) : null; x.temaTxt = to ? to.texto : ''; x.idxCat = indiceCat(x.categoria, mm); { const pr = CX.prioridadFila(to, c => celdaCat(c, mm)); x.prio = pr.p; x.prioWhy = pr.why; } x.objetivo = to ? CX.objetivoTema(to) : 'Defender demanda existente'; x.canalTema = to ? to.canal : ''; } x.id = x.sku || 'idea:' + CX.norm(x.categoria) + '|' + CX.norm(x.ideas.join('/')); const k = ym + '|' + x.id; if (k in S.copiarSel) x.sel = S.copiarSel[k]; });
+        return { ref, filas, ev, completo, filtro };
+    }
+    // Lectura de las ventas de cada categoría en el mes, año por año (1.00× = un mes típico del año)
+    function lecturaTemporada(mm) {
+        const t = S.temp, rango = t && t.categorias ? { primera: t.primera, ultima: t.ultima } : null, porAnio = rango ? CC.indicesPorAnio(t.categorias, rango, mm) : {}, claves = {};
+        Object.keys(porAnio).forEach(k => { claves[CX.norm(k)] = k; });
+        return c => { if (!rango) return ''; const k = claves[CX.norm(c)], arr = k ? porAnio[k] : [], lec = CC.lecturaAnios(arr), tono = lec.tipo === 'sube' ? 'text-emerald-700' : 'text-slate-600';
+            return `<p class="text-xs ${tono}"><b>${esc(c)}</b>${arr.length ? ' · ' + arr.map(x => `${x.anio}: ${x.idx.toFixed(2)}×`).join(' · ') : ''} · ${esc(lec.texto)}</p>`; };
+    }
+    // Encabezado de cada grupo: el porqué del tema (contexto del mes y lectura de tus ventas) y cuántos productos trae
+    function encabezadoTema(g, lectura, mm) {
+        const n = g.rows.length, otc = g.rows.filter(x => x.tipo === 'banner').length, cuenta = n ? `${n} producto${n === 1 ? '' : 's'}${n ? ` (${otc} OTC, ${n - otc} No OTC)` : ''}` : 'sin productos con ventas en tu base';
+        if (!g.t) return `<div class="space-y-1"><p class="text-sm font-extrabold text-slate-900">Otros de mayor venta del mes <span class="text-xs font-normal text-slate-500">· sin un tema de temporada · ${cuenta}</span></p><p class="text-xs font-normal text-slate-700">Lo que más vendió en el mes en categorías sin tema.</p></div>`;
+        const t = g.t, pr = CX.prioridadTema(t, c => celdaCat(c, mm)), fe = CX.fechaTema(t), PRC = { P1: 'bg-emerald-100 text-emerald-800 border-emerald-200', P2: 'bg-blue-100 text-blue-800 border-blue-200', P3: 'bg-slate-100 text-slate-700 border-slate-300' };
+        const feTxt = fe ? `<p class="text-xs font-normal text-slate-700 max-w-3xl"><b>Fecha 2027:</b> ${esc(fe.fecha2027)} · ${chip(CX.FECHA_CERT[fe.cert], fe.cert === 'pendiente' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-300')}${fe.nota ? ' ' + esc(fe.nota) : ''}</p>` : '';
+        return `<div class="space-y-1"><p class="text-sm font-extrabold text-slate-900">${esc(t.titulo)} ${chip(CX.PRIORIDAD_ETIQUETA.tema + ' ' + pr.p, PRC[pr.p])} ${chip(CERT[t.certeza][0], CERT[t.certeza][1])}${t.canal === 'validar' ? ' ' + chip('Validar con Regulatorio', 'bg-amber-100 text-amber-800 border-amber-200') : ''} <span class="text-xs font-normal text-slate-500">· ${t.categorias.map(esc).join(' · ')} · ${cuenta}</span></p>
+            <p class="text-xs font-normal text-slate-700 max-w-3xl">${esc(t.texto)}</p><p class="text-xs font-normal text-slate-600 max-w-3xl"><b>${esc(pr.p)}</b> · ${esc(pr.why)} · Objetivo: ${esc(CX.objetivoTema(t))}</p>${feTxt}${t.aviso ? `<p class="text-xs font-normal text-amber-800 max-w-3xl">${esc(t.aviso)}</p>` : ''}${t.categorias.map(lectura).join('')}
+            ${t.fuente ? `<p class="text-xs font-normal text-slate-500">Fuente: <a class="underline text-blue-700" href="${esc(t.fuente.url)}" target="_blank" rel="noopener noreferrer">${esc(t.fuente.texto)}</a> · consultada ${esc(fF(t.fuente.consultada))}</p>` : ''}</div>`;
+    }
+    function bloqueCopiar(ym, mm) {
+        const R = filasCopiar(ym, mm); if (!R || !R.ref) return '';
+        const nm = nomMes(ym).toLowerCase(), { ref, filas, ev, completo } = R, excl = CP.excluidos(ev, CX.promocionable, CX.excluido), res = CP.resumen(filas), marcadas = filas.filter(x => x.sel).length, conSku = filas.filter(x => x.sku).length, $$ = v => '$' + fmtN(v);
+        let cuerpo = '';
+        const grupos = CX.temas(mm).map(t => ({ t, rows: [] })), otros = [], porVenta = (a, b) => (b.ev ? b.ev.venta : -1) - (a.ev ? a.ev.venta : -1), lectura = lecturaTemporada(mm);
+        filas.forEach(x => { const g = grupos.find(g => g.t.categorias.some(c => CX.norm(c) === CX.norm(x.categoria))); (g ? g.rows : otros).push(x); });
+        if (otros.length) grupos.push({ t: null, rows: otros });
+        grupos.forEach(g => { g.rows.sort(porVenta); cuerpo += `<tr><th scope="rowgroup" colspan="9" class="text-left pt-4 pb-1">${encabezadoTema(g, lectura, mm)}</th></tr>`; g.rows.forEach(x => {
+            const e = x.ev, cf = CP.confianzaDe(e);
+            cuerpo += `<tr><td data-label="Incluir" class="py-1.5 pr-2"><input type="checkbox" data-copiar="${esc(x.id)}" ${x.sel ? 'checked' : ''} aria-label="Incluir ${esc(x.producto || x.ideas.join(' / '))}"></td>
+                <td data-label="Producto" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(x.producto || x.ideas.join(' / '))}</b>${x.producto && x.ideas.length ? `<span class="block text-slate-500">Idea: ${esc(x.ideas.join(' / '))}</span>` : ''}${x.n > 1 ? `<span class="block text-slate-500">${x.n} SKU con ese nombre; se muestra el de mayor venta</span>` : ''}${x.aviso ? `<span class="block text-amber-800">${esc(x.aviso)}</span>` : ''}${(x.notas || []).map(n => `<span class="block text-amber-800">${esc(n)}</span>`).join('')}</div></td>
+                <td data-label="SKU" class="py-1.5 pr-3 num-tabular">${esc(x.sku) || '—'}</td>
+                <td data-label="Venta del mes" class="py-1.5 pr-3 num-tabular">${e ? `${$$(e.venta)} <span class="text-slate-500">· ${fmtN(e.unidades)} u.</span>` : '—'}</td>
+                <td data-label="Mes típico" class="py-1.5 pr-3 num-tabular">${e ? $$(e.tipico) : '—'}</td>
+                <td data-label="Año anterior" class="py-1.5 pr-3 num-tabular">${e ? $$(e.previoVenta) : '—'}</td>
+                <td data-label="Último mes con venta" class="py-1.5 pr-3 ${e && x.nivel === 'inactivo' ? 'font-bold text-amber-800' : 'text-slate-600'}">${e && e.ultimoMes ? esc(etqMes(e.ultimoMes)) : '—'}</td>
+                <td data-label="Motivo" class="py-1.5 pr-3 text-slate-600"><span class="block font-semibold ${x.tipo === 'oferta' ? 'text-slate-800' : 'text-sky-800'}">${CP.tipoEtq(x)}</span>${esc(x.motivos.join(' · '))}<span class="block text-slate-500">Dónde: ${esc(CP.dondeEtq(x))}</span></td>
+                <td data-label="Evidencia" class="py-1.5">${chip(CP.ETQ[x.nivel], EV_CHIP[x.nivel])}${cf.baja ? ' ' + chip('Baja confianza', 'bg-amber-100 text-amber-800 border-amber-200') : ''}<span class="block text-slate-500 mt-1">${esc(CP.BLOQUE[CP.bloqueDe(x)])}</span>${cf.baja ? `<span class="block text-amber-800 mt-1">${esc(cf.texto)}</span>` : ''}${x.prio ? `<span class="block mt-1">${chip(CX.PRIORIDAD_ETIQUETA.producto + ' ' + x.prio, PRIO_CHIP[x.prio] || PRIO_CHIP.P3)}</span>` : ''}</td></tr>`;
+        }); });
+        const texto = CP.paraParrilla(filas, `${nm.toUpperCase()} · lista de trabajo (para probar)`);
+        return `<div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-sm font-extrabold text-slate-900 mb-1">Qué proponer en ${esc(nm)}</h2><p class="text-xs text-slate-500 max-w-3xl">Cada tema o festividad del mes explica por qué, y debajo trae sus productos con SKU (unos ${CP.CONST.META_SKU} por mes): los ${CP.CONST.POR_CATEGORIA} de mayor venta de ${esc(etqMes(ref))} por categoría, las ideas «Para probar» y, para completar, los productos de las categorías del mes que venden en ese mes o en otros meses. Cada fila dice si se vende hoy, si lo pide la temporada o si está por agregar. <b>OTC</b> va como banner específico de venta libre; <b>No OTC</b> va como solo oferta, sin remedios ni claims. Las ideas son de conocimiento general del sector: confirma con Comercial su disponibilidad y con Regulatorio que sean de venta libre. Marca lo que quieras llevar y copia para Excel o como texto para la parrilla. ${completo ? 'Las ideas se buscaron en todo el catálogo, no solo entre tus 1,000 de mayor venta.' : S.ideasEstado[mm] === 'error' ? 'No se pudo buscar en todo el catálogo: solo se ven tus 1,000 productos de mayor venta.' : 'Buscando las ideas en todo el catálogo…'}</p></div>
+            <div class="flex flex-wrap gap-2"><button type="button" data-a="copiar-excel" class="${BTN_P}">Copiar para Excel</button><button type="button" data-a="copiar-texto" class="${BTN}">Copiar texto para la parrilla</button><button type="button" data-a="copiar-todo" class="${BTN}">Marcar todos</button><button type="button" data-a="copiar-nada" class="${BTN}">Quitar todos</button></div></div>
+            <p class="text-xs font-semibold text-slate-800">${marcadas} marcadas de ${filas.length} (${['vende', 'ambos', 'temporada', 'agregar'].map(k => filas.filter(x => CP.bloqueDe(x) === k).length + ' ' + CP.BLOQUE[k].toLowerCase()).join(' · ')}). Evidencia de ${conSku} SKU: ${res.validado} validados con tus ventas · ${res.bajo + res.sinmes} en catálogo sin repunte (${res.bajo} vendieron algo, ${res.sinmes} nada) · ${res.inactivo} sin ventas en los últimos ${CP.CONST.MESES_INACTIVO} meses · ${res.ausente} ideas sin SKU con ventas en 13 meses (${completo ? 'búsqueda en todo el catálogo' : 'consulta del ' + esc(fF(CX.SIN_VENTAS.consultada))}) · ${res.sin} que no aparecen entre tus 1,000 de mayor venta.</p>${excl.length ? `<details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">${excl.length} producto${excl.length === 1 ? '' : 's'} con categoría de venta libre ${S.soloPromo ? 'no se muestran' : 'van como solo oferta'} (prescripción o alta especialidad)</summary><p class="mt-1">Lista editable en calendario-contexto.js; la valida Regulatorio.</p><ul class="mt-1 space-y-0.5">${excl.slice(0, 40).map(x => `<li>${esc(x.producto)} <span class="text-slate-500">· SKU ${esc(x.sku)} · ${esc(x.categoria)} · ${esc(x.motivo)}</span></li>`).join('')}</ul>${excl.length > 40 ? `<p class="mt-1">y ${excl.length - 40} más</p>` : ''}</details>` : ''}
+            <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-2"><span class="sr-only">Incluir</span></th><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">SKU</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(ref))}</th><th class="py-1 pr-3">Mes típico</th><th class="py-1 pr-3">Venta ${esc(CP.mesEtq(CP.sumaMes(ref, -12)))}</th><th class="py-1 pr-3">Último mes con venta</th><th class="py-1 pr-3">Motivo</th><th class="py-1">Evidencia</th></tr></thead><tbody>${cuerpo}</tbody></table></div>
+            <p class="text-xs text-slate-500">Mes típico = promedio mensual de los 12 meses anteriores. Validado = al menos ${CP.CONST.UNIDADES_MIN} unidades y venta del mes ${CP.CONST.UMBRAL_REPUNTE} veces su mes típico o más. Con 1 a 3 unidades por SKU ninguna diferencia es concluyente: la lista sirve para probar, no para demostrar. La coincidencia de las ideas es por nombre de producto: revisa antes de usar. «Venta libre» no se puede saber con tus datos: el Excel trae esa columna vacía para Regulatorio.</p>
+            <div><label for="copiar-vista" class="block text-xs font-bold text-slate-600 mb-1">Vista previa del texto para la parrilla (se genera de nuevo al marcar o quitar)</label><textarea id="copiar-vista" rows="10" class="${INP} font-mono text-xs">${esc(texto)}</textarea></div></div>`;
+    }
+    function copiarTexto(txt, msg) {
+        const listo = () => toast(msg);
+        const alterno = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let bien = false; try { bien = document.execCommand('copy'); } catch (e) { bien = false; } document.body.removeChild(ta); if (bien) listo(); else toast('No se pudo copiar: selecciona el texto de la vista previa y cópialo.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, alterno); else alterno();
+    }
+    // Busca las ideas del mes en todo el catálogo (función de lectura de Supabase). Si no existe o falla, la lista sigue con los 1,000 de mayor venta.
+    async function pedirIdeasSku(mm) {
+        if (S.demo || !NUBE.activo) { S.ideasEstado[mm] = 'error'; return; } S.ideasEstado[mm] = 'pidiendo';
+        const todas = CX.ideasDelMes(mm, null), buscar = [...new Set(todas.flatMap(x => x.buscar.map(CX.norm)))].filter(b => b.length >= 3), categorias = [...new Set(CX.PROMOCIONABLES.concat(todas.map(x => x.categoria)))];
+        try { const { data, error } = await NUBE.client.rpc('calendario_ideas_sku', { buscar, excluir: [], categorias }); if (error || !data || !Array.isArray(data.skus)) throw new Error(error ? error.message : 'sin datos'); S.ideasSku[mm] = data.skus; S.ideasEstado[mm] = 'listo'; }
+        catch (e) { console.warn('calendario_ideas_sku', e); S.ideasEstado[mm] = 'error'; }
+        if (S.mes && +S.mes.slice(5, 7) === mm && S.vista === 'mes') refrescaCopiar();
+    }
+    function refrescaCopiar() { const ym = S.mes, c = $('copiar-caja'); if (c && ym) c.innerHTML = bloqueCopiar(ym, +ym.slice(5, 7)); }
+    // ---------- Parrilla del Home: qué va en cada espacio de la tienda en línea ----------
+    const PG_IC = { ph: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M9 3h6v3H9z"/>', nut: '<path d="M8 3h8M9 3v3l-2 3v11a1 1 0 001 1h8a1 1 0 001-1V9l-2-3V3M7 13h10"/>', mon: '<path d="M3 12h4l2-6 4 12 2-6h6"/>', frio: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9M9 4l3 2 3-2M9 20l3-2 3 2"/>', vit: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l6 7"/>', piel: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>', cur: '<path d="M5 15l10-10a3.5 3.5 0 015 5L10 20a3.5 3.5 0 01-5-5zM9 9l6 6"/>', wa: '<path d="M4 20l1.5-4.5A8 8 0 1112 20a8 8 0 01-3.5-.8L4 20z"/>' };
+    const pgIc = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PG_IC[k]}</svg>`;
+    const PG_ACC_IC = ['nut', 'mon', 'frio', 'vit', 'piel', 'cur'], PG_ZONA = { base: ['Base real', 'bg-emerald-100 text-emerald-800 border-emerald-200'], estacional: ['Apuesta de temporada', 'bg-amber-100 text-amber-800 border-amber-200'], cross: ['Cross-selling', 'bg-sky-100 text-sky-800 border-sky-200'] };
+    function datosParrilla(ym, mm) {
+        const R = filasCopiar(ym, mm); if (!R || !R.ref) return null;
+        const tipoDe = (sku, prod, cat) => CX.comunicacion(cat, sku, prod), indice = c => indiceCat(c, mm);
+        const ausentes = R.filas.filter(x => x.nivel === 'ausente').flatMap(x => x.ideas.map(n => ({ categoria: x.categoria, nombre: n }))), ctx = { ev: R.ev, temas: CX.temas(mm), tipoDe, indice, celda: c => celdaCat(c, mm), ausentes, CP, CX, ref: R.ref };
+        const p = PA.armar(mm, ctx); return { p, ctx, ref: R.ref, reglas: PA.reglas(p, ctx) };
+    }
+    function pgTarjeta(x) { return `<div class="pg-card"><div class="pg-ph">${pgIc('ph', 34)}</div><span class="pg-cat">${esc(x.cat)}</span><b>${esc(x.nombre)}</b><span class="pg-sku num-tabular">SKU ${esc(x.sku)}</span>${x.eti ? `<span class="pg-eti">${esc(x.eti)}</span>` : ''}<span class="pg-add text-center">Agregar</span></div>`; }
+    function pgCarrusel(c) { return `<div class="pg-sec"><h3><span class="pg-folio num-tabular">${esc(c.folio)}</span>${esc(c.titulo)}${c.revisar ? ' ' + chip('Revisar texto', 'bg-amber-100 text-amber-800 border-amber-200') : ''}</h3></div><div class="pg-fila" tabindex="0" aria-label="${esc(c.titulo)}">${c.items.map(pgTarjeta).join('') || '<p class="text-xs text-slate-500">Sin productos con ventas en este mes.</p>'}</div>`; }
+    function pgHome(p) {
+        const sl = Math.min(S.slide || 0, p.hero.length - 1);
+        return `<div class="pg-cab"><span class="pg-logo">farmacia<b>.</b>ejemplo</span><span class="pg-busca">Buscar productos, marcas o principios activos</span></div>
+        <div class="pg-hero">${p.hero.map((s, i) => `<div class="pg-slide pg-s${i + 1}${i === sl ? ' on' : ''}"><div class="pg-tx"><span class="pg-folio num-tabular" style="align-self:flex-start">01 · ${i + 1}/${p.hero.length}</span><h2>${esc(s.titulo)}</h2><p>${esc(s.sub)}</p><span class="pg-cta${i === 1 ? ' t' : ''}">${esc(s.cta)}</span>${s.revisar ? chip('Revisar texto', 'bg-amber-100 text-amber-800 border-amber-200') : ''}</div><div class="pg-im">${s.skus.slice(0, 4).map(() => `<div class="pg-ph">${pgIc('ph', 34)}</div>`).join('')}</div></div>`).join('')}
+            <button type="button" class="pg-fl l" data-a="pg-slide" data-d="-1" aria-label="Slide anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="pg-fl r" data-a="pg-slide" data-d="1" aria-label="Slide siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+            <div class="pg-ctl">${p.hero.map((s, i) => `<button type="button" class="pg-dot" data-a="pg-slide" data-i="${i}" aria-label="Ir al slide ${i + 1}" aria-current="${i === sl}"></button>`).join('')}</div></div>
+        <div class="pg-acc">${p.accesos.map((a, i) => `<span class="pg-ac"><i>${pgIc(PG_ACC_IC[i] || 'ph', 26)}</i>${esc(a)}</span>`).join('')}</div>
+        ${pgCarrusel(p.car[0])}${pgCarrusel(p.car[1])}
+        <div class="pg-dos">${p.dos.map((b, i) => `<div class="pg-ban ${i ? 'b' : 'a'}"><span class="pg-folio num-tabular" style="align-self:flex-start">05 · ${i ? 'B' : 'A'}</span><h3>${esc(b.titulo)}</h3><p>${esc(b.sub)}</p><span class="pg-cta${i ? ' t' : ''}">${esc(b.cta)}</span>${b.revisar ? chip('Revisar texto', 'bg-amber-100 text-amber-800 border-amber-200') : ''}<small class="num-tabular">${b.skus.length} productos en la página de destino</small></div>`).join('')}</div>
+        ${pgCarrusel(p.car2[0])}${pgCarrusel(p.car2[1])}
+        <div class="pg-cierre"><div><span class="pg-folio num-tabular" style="color:#9fd9d5;border-color:#9fd9d5">08</span><h3 style="margin-top:8px">${esc(p.cierre.titulo)}</h3><p>${esc(p.cierre.sub)}</p></div><div class="pg-ins">${p.cierre.ins.map((t, i) => `<span>${pgIc(i ? 'wa' : 'frio', 20)}${esc(t)}</span>`).join('')}</div></div>
+        <p class="px-6 pb-6 text-xs text-slate-500">Maqueta de la parrilla: las imágenes son marcadores de posición y no hay precios, porque no están en tus datos.</p>`;
+    }
+    const PRIO_CHIP = { P1: 'bg-emerald-100 text-emerald-800 border-emerald-200', P2: 'bg-blue-100 text-blue-800 border-blue-200', P3: 'bg-slate-100 text-slate-700 border-slate-300' };
+    function pgFila(x, ev) { const e = ev.get(x.sku); return `<tr><td class="py-1.5 pr-3 num-tabular">${esc(x.sku)}</td><td class="py-1.5 pr-3">${esc(x.nombre)}</td><td class="py-1.5 pr-3">${esc(x.cat)}</td><td class="py-1.5 pr-3 text-right num-tabular">${e ? (e.venta > 0 ? '$' + fmtN(e.venta) + ' <span class="text-slate-500">· ' + fmtN(e.unidades) + ' u.</span>' : 'sin ventas') : '—'}</td><td class="py-1.5 pr-3 text-right num-tabular">${e && e.tipico ? '$' + fmtN(e.tipico) : '—'}</td><td class="py-1.5">${esc(x.eti || '')}</td></tr>`; }
+    function pgTabla(items, ev) { return `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-3">SKU</th><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">Categoría</th><th class="py-1 pr-3 text-right">Venta del mes</th><th class="py-1 pr-3 text-right">Mes típico</th><th class="py-1">Señal</th></tr></thead><tbody class="divide-y divide-slate-100">${items.map(x => pgFila(x, ev)).join('')}</tbody></table></div>`; }
+    function pgFicha(f, i) {
+        const li = (t, v) => `<p class="text-xs"><b class="text-slate-800">${t}</b> ${esc(v)}</p>`;
+        return `<div class="rounded-lg border border-teal-200 bg-teal-50/40 p-3 space-y-2"><div class="flex flex-wrap items-center gap-2"><b class="text-xs text-slate-900">Ficha de activación comercial onsite · E-commerce y App</b>${chip((f.etiquetaPrioridad || 'Prioridad del bloque') + ' ' + f.prioridad, PRIO_CHIP[f.prioridad] || PRIO_CHIP.P3)}${chip('Propuesta, valida con Comercial y Regulatorio', 'bg-amber-100 text-amber-800 border-amber-200')}${f.falta.map(x => chip(x, 'bg-red-100 text-red-800 border-red-200')).join('')}<button type="button" data-a="pg-ficha" data-i="${i}" class="ml-auto text-xs font-bold text-blue-700 border border-blue-200 rounded-lg px-2 py-1 bg-white">Copiar ficha</button></div>
+            <div class="grid gap-3 md:grid-cols-2"><div class="space-y-1"><p class="text-xs font-extrabold text-slate-900">Qué activar</p>${li('Objetivo comercial:', f.objetivo)}${li('Categoría:', f.categoria)}${li('Periodo:', f.periodo)}${li('Exposición recomendada:', f.modulo + '. ' + f.exposicionPorQue)}${li('Canal:', f.canal)}${li((f.etiquetaPrioridad || 'Prioridad del bloque') + ':', f.prioridad + '. ' + f.prioridadWhy)}${(f.prioridadesProductos || []).length ? li('Prioridad de cada producto (como en la lista):', f.prioridadesProductos.map(o => o.nombre + ' ' + o.prioridad).join(' · ') + '. Puede diferir de la del bloque: el bloque se prioriza por su función en el Home y cada producto por la de su tema.') : ''}${li('Fecha:', f.fecha)}${li('Mensaje comercial sugerido:', f.mensaje)}${li('Imagen sugerida:', f.imagen)}${li('A quién:', f.aQuien)}${li('Módulos del sitio y la App:', f.donde.join(' · '))}${li('Lenguaje a cuidar:', f.evitar)}${li('Restricciones regulatorias:', f.restricciones)}${li('Estatus:', f.estatusReg)}${li('Responsable de validación:', f.responsable)}</div>
+            <div class="space-y-1"><p class="text-xs font-extrabold text-slate-900">Por qué está aquí</p>${li('Temporada:', f.porque.temporada)}${li('Tendencia:', f.porque.tendencia)}<p class="text-xs font-bold text-slate-800">Lo que ya se vende en ${esc(f.porque.mes)}:</p><ul class="text-xs text-slate-700 space-y-0.5 list-disc pl-4">${f.porque.cifras.map(l => `<li>${esc(l)}</li>`).join('')}${(f.porque.confianza || []).map(l => `<li class="text-amber-800">${esc(l)}</li>`).join('')}</ul><p class="text-xs font-bold text-slate-800 mt-2">Indicadores de seguimiento:</p><ul class="text-xs text-slate-700 space-y-0.5 list-disc pl-4">${f.indicadores.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="text-xs text-slate-500">${esc(f.nota)}</p></div></div></div>`;
+    }
+    function pgBloque(n, tit, zona, copia, why, items, ev, extra, fh) {
+        const z = PG_ZONA[zona] || PG_ZONA.estacional;
+        return `<article class="rounded-xl border border-slate-200 p-4 space-y-2"><div class="flex flex-wrap items-baseline gap-2"><h3 class="text-sm font-extrabold text-slate-900"><span class="pg-folio num-tabular">${esc(n)}</span> ${esc(tit)}</h3>${chip(z[0], z[1])}${extra || ''}</div>${copia ? `<div class="rounded-lg bg-slate-50 px-3 py-2 text-xs"><b class="block text-slate-900">${esc(copia.titulo)}</b>${esc(copia.sub)} · <b>Botón: ${esc(copia.cta)}</b>${copia.revisar ? ' ' + chip('Revisar texto', 'bg-amber-100 text-amber-800 border-amber-200') : ''}</div>` : ''}<p class="text-xs text-slate-600">${esc(why)}</p>${pgTabla(items, ev)}${fh || ''}</article>`;
+    }
+    function pgOperativo(D) {
+        const { p, ctx } = D, ev = ctx.ev, b = p.bandejas, idx = x => x ? chip(x, 'bg-slate-100 text-slate-700 border-slate-300') : '';
+        S.pgFichas = []; const F = x => { const f = PA.ficha(x, ctx); S.pgFichas.push(f); return pgFicha(f, S.pgFichas.length - 1); };
+        let h = '<div class="flex justify-end"><button type="button" data-a="pg-fichas" class="text-xs font-bold text-blue-700 border border-blue-200 rounded-lg px-3 py-2 bg-white">Copiar todas las fichas</button></div>' + p.hero.map((s, i) => pgBloque('01.' + (i + 1), 'Hero banner, slide ' + (i + 1), s.zona, s, s.why, s.skus, ev, '', F(s))).join('');
+        h += `<article class="rounded-xl border border-slate-200 p-4"><h3 class="text-sm font-extrabold text-slate-900"><span class="pg-folio num-tabular">02</span> Barra de accesos rápidos</h3><p class="text-xs text-slate-600 mt-1">${p.accesos.map((a, i) => (i + 1) + '. ' + esc(a)).join(' · ')}</p></article>`;
+        h += p.car.map(c => pgBloque(c.folio, 'Carrusel: ' + c.titulo, c.zona, c.revisar ? { titulo: c.titulo, sub: '', cta: '—', revisar: true } : null, c.why, c.items, ev, idx(c.indice), F(c))).join('');
+        h += p.dos.map((d, i) => pgBloque('05.' + (i ? 'B' : 'A'), 'Banner doble 50/50, ' + (i ? 'derecho' : 'izquierdo'), 'estacional', d, d.why + ' Productos de la página de destino:', d.skus, ev, idx(d.indice), F(d))).join('');
+        h += p.car2.map(c => pgBloque(c.folio, 'Carrusel: ' + c.titulo, c.zona, c.revisar ? { titulo: c.titulo, sub: '', cta: '—', revisar: true } : null, c.why, c.items, ev, idx(c.indice), F(c))).join('');
+        h += `<article class="rounded-xl border border-slate-200 p-4 space-y-1"><div class="flex flex-wrap items-baseline gap-2"><h3 class="text-sm font-extrabold text-slate-900"><span class="pg-folio num-tabular">08</span> Banner de cierre institucional</h3>${chip('Alta especialidad y receta', 'bg-red-100 text-red-800 border-red-200')}</div><div class="rounded-lg bg-slate-50 px-3 py-2 text-xs"><b class="block text-slate-900">${esc(p.cierre.titulo)}</b>${esc(p.cierre.sub)} · ${p.cierre.ins.map(esc).join(' · ')}</div><p class="text-xs text-slate-600">Único lugar de la parrilla para la alta especialidad: atención por WhatsApp y envío en Red Fría. No lleva productos ni precios.</p></article>`;
+        const grupos = Object.keys(b.excl), agr = Object.keys(b.agregar);
+        h += `<div class="grid gap-3 md:grid-cols-2"><article class="rounded-xl border border-slate-200 p-4 space-y-2"><div class="flex flex-wrap items-baseline gap-2"><h3 class="text-sm font-extrabold text-slate-900">Exclusiones regulatorias</h3>${chip('Solo oferta', 'bg-red-100 text-red-800 border-red-200')}</div><p class="text-xs text-slate-600">No se promocionan en banners ni carruseles. Se aseguran en el buscador y en Red Fría; solo salen por el banner de cierre.</p>${grupos.length ? grupos.map(g => `<div><p class="text-xs font-bold text-slate-800 mt-2">${esc(g)} <span class="font-normal text-slate-500 num-tabular">(${b.excl[g].length} SKU)</span></p><ul class="text-xs text-slate-700 space-y-0.5">${b.excl[g].slice(0, 40).map(x => `<li><span class="num-tabular">${esc(x[0])}</span> · ${esc(x[1])}</li>`).join('')}</ul></div>`).join('') : '<p class="text-xs text-slate-500">Ningún producto «solo oferta» con ventas en el mes.</p>'}${b.espec.length ? `<p class="text-xs font-bold text-slate-800 mt-2">Resto de especialidades solo oferta</p><p class="text-xs text-slate-700">${b.espec.map(esc).join(' · ')}</p>` : ''}</article>
+            <article class="rounded-xl border border-slate-200 p-4 space-y-2"><div class="flex flex-wrap items-baseline gap-2"><h3 class="text-sm font-extrabold text-slate-900">Por agregar al catálogo</h3>${chip('Alertas para Compras', 'bg-amber-100 text-amber-800 border-amber-200')}</div><p class="text-xs text-slate-600">Sin ventas en los últimos 13 meses: no se muestran en el Home. Oportunidades de surtido.</p>${agr.length ? agr.map(g => `<div><p class="text-xs font-bold text-slate-800 mt-2">${esc(g)}</p><ul class="text-xs text-slate-700 space-y-0.5">${b.agregar[g].map(n => `<li><label class="inline-flex items-center gap-2"><input type="checkbox"> ${esc(n)}</label></li>`).join('')}</ul></div>`).join('') : '<p class="text-xs text-slate-500">Ninguna idea del mes está sin ventas.</p>'}</article></div>`;
+        return h;
+    }
+    function vParrilla() {
+        if (!S.ind.length) return vacio();
+        const meses = proximosMeses(12); if (!meses.includes(S.mes)) S.mes = meses[1] || meses[0];
+        const ym = S.mes, mm = +ym.slice(5, 7), D = datosParrilla(ym, mm), nm = nomMes(ym).toLowerCase(), vista = S.pgVista || 'grid';
+        const cab = `<div class="flex flex-wrap items-end gap-3"><div class="max-sm:w-full"><label for="sel-mes" class="block text-xs font-bold text-slate-600 mb-1">Mes a planear</label><select id="sel-mes" class="${INP} sm:w-56">${meses.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${etqMes(m)}</option>`).join('')}</select></div><p class="text-xs text-slate-600 flex-1 min-w-[12rem]">Parrilla del Home armada con tus ventas: arriba lo que ya vende, en medio las apuestas de temporada y toda la alta especialidad por el canal institucional.</p></div>`;
+        if (!D) return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">${cab}<p class="text-xs text-slate-500">Todavía no hay un ${esc(nm)} completo en el histórico para armar la parrilla.</p></section>`;
+        const { p, reglas } = D, aviso = p.borrador ? `<div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="status">Borrador: los productos y las cifras salen de tus ventas; los títulos y subtítulos son una propuesta basada en los temas del mes. Valídalos con Comercial y Regulatorio antes de usarlos.</div>` : `<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900" role="status">Textos y SKU curados por Comercial, con las cifras vivas de tus ventas.</div>`;
+        const tabs = [['grid', 'Vista previa del grid'], ['oper', 'Estructura operativa y SKUs']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${vista === k}" data-a="pg-vista" data-v="${k}" class="px-3 py-2 text-xs font-bold rounded-lg border ${vista === k ? 'border-blue-600 text-blue-700 bg-blue-50' : 'border-slate-200 text-slate-600 bg-white'}">${t}</button>`).join('');
+        return `<section class="pg bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">${cab}${aviso}
+            <div class="rounded-lg border border-slate-200 px-3 py-2" aria-live="polite"><p class="text-xs font-bold text-slate-900">Reglas de negocio, revisadas sobre esta parrilla</p><ul class="mt-1 grid gap-1 md:grid-cols-2">${reglas.map(r => `<li class="text-xs flex gap-2"><b class="${r.ok ? 'text-emerald-700' : 'text-red-700'}">${r.ok ? 'Cumple' : 'Revisar'}</b><span>${esc(r.texto)}</span></li>`).join('')}</ul></div>
+            <div class="flex gap-2" role="tablist">${tabs}</div>
+            ${vista === 'grid' ? `<div class="pg-nav"><div class="pg-barra"><span class="pg-pt"></span><span class="pg-pt"></span><span class="pg-pt"></span><span class="pg-url">farmacia.ejemplo.mx</span></div><div class="pg-scroll" tabindex="0" aria-label="Vista previa del Home, con desplazamiento">${pgHome(p)}</div></div>` : `<div class="space-y-3">${pgOperativo(D)}</div>`}</section>` + ayudaMetodo();
+    }
+    function vProductos() {
+        if (!S.ind.length) return vacio();
+        const cats = [...new Set(S.prod.map(p => p.categoria))].sort(), f = S.prodFiltro, filas = S.prod.filter(p => (!f.soloTemp || p.temporada) && (f.cat === 'todas' || p.categoria === f.cat)).slice(0, 200);
+        return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex flex-wrap items-end gap-3"><div class="max-sm:w-full"><label for="sel-cat" class="block text-xs font-bold text-slate-600 mb-1">Categoría</label><select id="sel-cat" class="${INP} sm:w-64"><option value="todas">Todas</option>${cats.map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer min-h-[44px] sm:min-h-0"><input type="checkbox" id="chk-temp" ${f.soloTemp ? 'checked' : ''}> Solo con temporada repetida</label></div>
+            <p class="text-xs text-slate-500">${filas.length} producto${filas.length === 1 ? '' : 's'}. «Temporada repetida» = su mejor mes vende al menos 1.5× su mes típico y lo hace en más de un año. La ventana recomendada empieza 3 semanas antes del mes pico.</p>
+            ${filas.length ? `<div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-3">Producto</th><th class="py-1 pr-3">Categoría</th><th class="py-1 pr-3">Mes pico</th><th class="py-1 pr-3">Veces su mes típico</th><th class="py-1 pr-3">Empezar</th><th class="py-1 pr-3">Confianza</th><th class="py-1">Próxima vez en el plan</th></tr></thead><tbody class="divide-y divide-slate-100">
+            ${filas.map(p => { const ym = proximoMes(p.mesPico), plan = itemsDelMes(ym).filter(it => (it.nivel === 'Producto' && it.sku === p.sku) || (it.nivel === 'Categoría' && it.categoria === p.categoria)); return `<tr><td data-label="Producto" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(p.producto)}</b><span class="block text-slate-500">SKU ${esc(p.sku)}</span></div></td><td data-label="Categoría" class="py-1.5 pr-3">${esc(p.categoria)}</td><td data-label="Mes pico" class="py-1.5 pr-3 font-semibold">${esc(nomMes(ym))}</td><td data-label="Veces su mes típico" class="py-1.5 pr-3 num-tabular">${p.idx.toFixed(1)}×</td><td data-label="Empezar" class="py-1.5 pr-3 num-tabular">${fF(OC.suma(ym + '-01', -CC.CONST.LEAD_SEMANAS * 7))}</td><td data-label="Confianza" class="py-1.5 pr-3">${esc(CONF[p.confianza])}</td><td data-label="Próxima vez en el plan" class="py-1.5">${plan.length ? `<div class="min-w-0">${plan.map(x => esc(x.accion)).join(' · ')}</div>` : `<span class="font-bold text-amber-800">Sin plan</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-sm text-slate-500">Ningún producto cumple el filtro. Prueba con «Todas» o desmarca la temporada repetida.</p>'}</section>`;
+    }
+    const proximoMes = mm => { const ym0 = hoyISO().slice(0, 7); return proximosMeses(12).find(ym => +ym.slice(5, 7) === mm) || ym0; };
+
+    function medidas() {
+        const ultima = S.temp && S.temp.ultima, items = planActivo().filter(p => p.canal === 'Exclusivo e-commerce');
+        return items.map(it => ({ it, r: it.nivel === 'Producto' && ultima ? CC.medirExclusiva(it, S.ventas, ultima) : null }));
+    }
+    function vExclusivas() {
+        const M = medidas();
+        const ayuda = `<details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-xs text-slate-600"><summary class="cursor-pointer font-bold text-slate-700">Cómo se mide una exclusiva</summary><div class="mt-3 space-y-2 leading-relaxed"><p>Se comparan las unidades por día de <b>Web + App</b> contra los mismos días previos, y se resta lo que le pasó a <b>WhatsApp + Llamadas</b> en esos mismos periodos (el control: absorbe el efecto de la temporada y de otras campañas).</p><p><b>Supuesto:</b> WhatsApp y Llamadas no recibieron la oferta. Si la recibieron, la diferencia se subestima. Con pocas unidades se dice «sin base» en lugar de adivinar. Solo se mide a nivel producto (con SKU); una exclusiva de categoría necesita un SKU para medirse.</p></div></details>`;
+        if (!M.length) return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-sm text-slate-600 space-y-3"><p>Todavía no hay acciones con canal «Exclusivo e-commerce». Agrégalas en <b>Plan</b> (o importa el archivo de marketing con una columna de canal).</p><button type="button" data-a="nuevo" data-canal="1" class="${BTN_P}">Agregar una exclusiva</button></section>` + ayuda;
+        const medibles = M.filter(x => x.r && x.r.estado === 'ok'), mas = medibles.filter(x => x.r.tono === 'bien').length;
+        const resumen = `<p class="text-xs text-slate-600">${M.length} ${M.length === 1 ? 'acción exclusiva' : 'acciones exclusivas'} · ${medibles.length} con medición · ${mas} subieron más que el control.</p>`;
+        const err = S.errVentas ? `<p class="text-xs font-semibold text-rose-700">No se pudo leer la venta por SKU (${esc(S.errVentas)}). <button type="button" data-a="reventas" class="underline">Reintentar</button></p>` : '';
+        return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><h2 class="text-sm font-extrabold text-slate-900">Ofertas exclusivas del e-commerce</h2>${resumen}${err}
+            <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-3">Acción</th><th class="py-1 pr-3">Alcance</th><th class="py-1 pr-3">Fechas</th><th class="py-1 pr-3">Web + App (antes → durante)</th><th class="py-1 pr-3">Control (antes → durante)</th><th class="py-1">Lectura</th></tr></thead><tbody class="divide-y divide-slate-100">
+            ${M.map(({ it, r }) => { const alcance = it.nivel === 'Producto' ? `${esc(it.producto || it.sku)} <span class="text-slate-500">(${esc(it.sku)})</span>` : esc(it.categoria || 'Fecha clave');
+                let lect; if (!r) lect = chip('Sin medición: necesita un SKU', 'bg-slate-100 text-slate-600 border-slate-300'); else lect = chip(r.veredicto, TONO[r.tono] || TONO.neutro) + (r.dif !== undefined ? ` <span class="num-tabular">${fmtPct(r.dif)} vs control (umbral ±${(r.umbral * 100).toFixed(0)}%)</span>` : '');
+                const par = (a, b) => r && a !== undefined ? `${fmtN(a)} → ${fmtN(b)} u` : '—';
+                return `<tr><td data-label="Acción" class="py-1.5 pr-3"><div class="min-w-0"><b class="text-slate-800">${esc(it.accion)}</b>${it.descuento ? `<span class="block text-slate-500">−${it.descuento}% · ${esc(it.mecanica || 'Descuento')} · ${esc(it.estado)}</span>` : `<span class="block text-slate-500">${esc(it.mecanica || '')} ${esc(it.estado)}</span>`}</div></td><td data-label="Alcance" class="py-1.5 pr-3"><div class="min-w-0">${alcance}</div></td><td data-label="Fechas" class="py-1.5 pr-3 num-tabular">${rangoF(it)}</td><td data-label="Web + App" class="py-1.5 pr-3 num-tabular">${par(r && r.e0, r && r.e1)}</td><td data-label="Control" class="py-1.5 pr-3 num-tabular">${par(r && r.c0, r && r.c1)}</td><td data-label="Lectura" class="py-1.5"><div class="min-w-0">${lect}</div></td></tr>`; }).join('')}</tbody></table></div></section>` + ayuda;
+    }
+
+    const FORM0 = () => ({ id: '', nivel: 'Categoría', categoria: '', sku: '', producto: '', accion: '', mecanica: '', descuento: '', canal: 'Todos', desde: '', hasta: '', objetivo: '', responsable: '', estado: 'Planeado', notas: '', origen: 'propio' });
+    const opts = (L, v) => L.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    const campo = (id, etq, html) => `<div><label for="${id}" class="block text-xs font-bold text-slate-600 mb-1">${etq}</label>${html}</div>`;
+    function formHtml() {
+        const f = S.form; if (!f) return '';
+        const cats = categoriasConocidas();
+        return `<form id="plan-form" class="bg-white rounded-2xl border border-blue-200 shadow-sm p-4 space-y-3" novalidate><h2 class="text-sm font-extrabold text-slate-900">${S.edit ? 'Editar acción' : 'Nueva acción'}</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            ${campo('f-nivel', 'Alcance', `<select id="f-nivel" class="${INP}">${opts(CC.NIVELES, f.nivel)}</select>`)}
+            ${campo('f-categoria', 'Categoría', `<input id="f-categoria" list="dl-cat" value="${esc(f.categoria)}" class="${INP}" maxlength="80"><datalist id="dl-cat">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`)}
+            ${campo('f-sku', 'SKU (si es de un producto)', `<input id="f-sku" value="${esc(f.sku)}" class="${INP}" maxlength="40" inputmode="text">`)}
+            ${campo('f-producto', 'Producto', `<input id="f-producto" value="${esc(f.producto)}" class="${INP}" maxlength="120">`)}
+            <div class="sm:col-span-2">${campo('f-accion', 'Acción o campaña', `<input id="f-accion" value="${esc(f.accion)}" class="${INP}" maxlength="160" required>`)}</div>
+            ${campo('f-mecanica', 'Mecánica', `<select id="f-mecanica" class="${INP}"><option value=""></option>${opts(CC.MECANICAS, f.mecanica)}</select>`)}
+            ${campo('f-descuento', 'Descuento %', `<input id="f-descuento" value="${esc(f.descuento)}" class="${INP}" inputmode="decimal">`)}
+            ${campo('f-canal', 'Canal', `<select id="f-canal" class="${INP}">${opts(CC.CANALES, f.canal)}</select>`)}
+            ${campo('f-desde', 'Desde', `<input id="f-desde" type="date" value="${esc(f.desde)}" class="${INP}">`)}
+            ${campo('f-hasta', 'Hasta (opcional)', `<input id="f-hasta" type="date" value="${esc(f.hasta)}" class="${INP}">`)}
+            ${campo('f-estado', 'Estado', `<select id="f-estado" class="${INP}">${opts(CC.ESTADOS, f.estado)}</select>`)}
+            ${campo('f-origen', 'Origen', `<select id="f-origen" class="${INP}">${opts(['propio', 'marketing'], f.origen)}</select>`)}
+            ${campo('f-objetivo', 'Objetivo', `<input id="f-objetivo" value="${esc(f.objetivo)}" class="${INP}" maxlength="80">`)}
+            ${campo('f-responsable', 'Responsable', `<input id="f-responsable" value="${esc(f.responsable)}" class="${INP}" maxlength="40">`)}
+            <div class="sm:col-span-2">${campo('f-notas', 'Notas', `<input id="f-notas" value="${esc(f.notas)}" class="${INP}" maxlength="400">`)}</div></div>
+            <p id="f-error" class="hidden text-xs font-semibold text-rose-600" role="alert"></p>
+            <div class="flex flex-wrap gap-2"><button type="submit" class="${BTN_P}">Guardar</button><button type="button" data-a="cancelar" class="${BTN}">Cancelar</button></div></form>`;
+    }
+    function importHtml() {
+        const I = S.imp;
+        const prev = I ? `<div class="space-y-2 text-xs"><p class="font-bold text-slate-800">${I.filas.length} ${I.filas.length === 1 ? 'acción lista' : 'acciones listas'} para importar${I.errores.length ? ` · ${I.errores.length} con error (no se importan)` : ''}</p>
+            ${I.errores.length ? `<ul class="text-rose-700 list-disc pl-5">${I.errores.slice(0, 8).map(e => `<li>Línea ${e.linea}: ${esc(e.msg)}</li>`).join('')}${I.errores.length > 8 ? `<li>y ${I.errores.length - 8} más</li>` : ''}</ul>` : ''}
+            ${I.avisos.length ? `<ul class="text-amber-800 list-disc pl-5">${I.avisos.slice(0, 5).map(a => `<li>${esc(a)}</li>`).join('')}${I.avisos.length > 5 ? `<li>y ${I.avisos.length - 5} avisos más</li>` : ''}</ul>` : ''}
+            ${I.filas.length ? `<ul class="text-slate-700 list-disc pl-5">${I.filas.slice(0, 6).map(x => `<li>${esc(x.accion)} · ${esc(x.nivel)}${x.categoria ? ' · ' + esc(x.categoria) : ''} · ${rangoF(x)} · ${esc(x.canal)}${x.descuento ? ' · −' + x.descuento + '%' : ''}</li>`).join('')}${I.filas.length > 6 ? `<li>y ${I.filas.length - 6} más</li>` : ''}</ul><button type="button" data-a="importar" class="${BTN_P}">Importar ${I.filas.length}</button>` : ''}</div>` : '';
+        return `<details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4" ${S.imp ? 'open' : ''}><summary class="cursor-pointer text-sm font-extrabold text-slate-900">Importar un archivo (marketing u otro)</summary>
+            <div class="mt-3 space-y-3"><p class="text-xs text-slate-600">Copia las filas de Excel (con encabezado) y pégalas aquí, o sube un CSV. Reconoce nombres de columna comunes (Mes, Categoría, Campaña, % Dcto, Canal, SKU…); si solo trae el mes, toma el mes completo. Volver a importar el mismo archivo actualiza, no duplica.</p>
+            <textarea id="imp-txt" rows="5" class="${INP} font-mono text-xs" placeholder="Mes&#9;Categoría&#9;Campaña&#9;% Dcto&#9;Canal"></textarea>
+            <div class="flex flex-wrap items-end gap-2"><div><label for="imp-origen" class="block text-xs font-bold text-slate-600 mb-1">Origen</label><select id="imp-origen" class="${INP} w-40"><option value="marketing">marketing</option><option value="propio">propio</option></select></div>
+            <label class="${BTN} cursor-pointer">Subir CSV<input id="imp-file" type="file" accept=".csv,.txt,text/csv" class="sr-only"></label><button type="button" data-a="revisar" class="${BTN_P}">Revisar</button><button type="button" data-a="ejemplo" class="${BTN}">Cargar un ejemplo</button></div>${prev}</div></details>`;
+    }
+    function filtrarPlan() {
+        const f = S.filtro, t = OC.norm(f.texto);
+        return S.plan.filter(p => (f.estado === 'todos' || p.estado === f.estado) && (f.canal === 'todos' || p.canal === f.canal) && (!t || OC.norm([p.accion, p.categoria, p.producto, p.sku, p.responsable].join(' ')).includes(t))).sort((a, b) => a.desde.localeCompare(b.desde) || a.accion.localeCompare(b.accion));
+    }
+    function tablaPlan() {
+        const L = filtrarPlan();
+        if (!L.length) return `<p class="text-sm text-slate-500 p-4">${S.plan.length ? 'Ninguna acción cumple los filtros.' : 'El plan está vacío. Agrega una acción o importa el archivo de marketing.'}</p>`;
+        const colE = { Idea: 'bg-slate-100 text-slate-600 border-slate-300', Planeado: 'bg-sky-100 text-sky-800 border-sky-200', Confirmado: 'bg-blue-100 text-blue-800 border-blue-200', Ejecutado: 'bg-emerald-100 text-emerald-800 border-emerald-200', Cancelado: 'bg-rose-100 text-rose-700 border-rose-200' };
+        return `<div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 px-2">Acción</th><th class="py-1 pr-3">Alcance</th><th class="py-1 pr-3">Mecánica</th><th class="py-1 pr-3">Canal</th><th class="py-1 pr-3">Fechas</th><th class="py-1 pr-3">Estado</th><th class="py-1 pr-3">Origen</th><th class="py-1"><span class="sr-only">Acciones</span></th></tr></thead><tbody class="divide-y divide-slate-100">
+            ${L.map(p => `<tr><td data-label="Acción" class="py-1.5 px-2"><div class="min-w-0"><b class="text-slate-800">${esc(p.accion)}</b>${p.notas ? `<span class="block text-slate-500">${esc(p.notas)}</span>` : ''}</div></td><td data-label="Alcance" class="py-1.5 pr-3"><div class="min-w-0">${p.nivel === 'Producto' ? `${esc(p.producto || p.sku)} <span class="text-slate-500">(${esc(p.sku)})</span>` : esc(p.categoria || p.nivel)}</div></td><td data-label="Mecánica" class="py-1.5 pr-3">${esc(p.mecanica || '—')}${p.descuento ? ` −${p.descuento}%` : ''}</td><td data-label="Canal" class="py-1.5 pr-3">${p.canal === 'Exclusivo e-commerce' ? chip('Exclusivo e-commerce', 'bg-violet-100 text-violet-800 border-violet-200') : esc(p.canal)}</td><td data-label="Fechas" class="py-1.5 pr-3 num-tabular">${rangoF(p)}</td><td data-label="Estado" class="py-1.5 pr-3">${chip(p.estado, colE[p.estado] || colE.Idea)}</td><td data-label="Origen" class="py-1.5 pr-3">${esc(p.origen)}</td><td data-label="" class="py-1.5"><div class="flex gap-1 justify-end"><button type="button" data-a="editar" data-id="${esc(p.id)}" class="${BTN}">Editar</button><button type="button" data-a="borrar" data-id="${esc(p.id)}" class="${BTN}" aria-label="Eliminar ${esc(p.accion)}">Eliminar</button></div></td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function vPlan() {
+        const f = S.filtro;
+        return `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-600">${S.plan.length} ${S.plan.length === 1 ? 'acción' : 'acciones'} en el plan${S.demo ? ' (ejemplo: no se guarda)' : ''}.</p><div class="flex flex-wrap gap-2"><button type="button" data-a="nuevo" class="${BTN_P}">Nueva acción</button><button type="button" data-a="csv" class="${BTN}">Descargar CSV</button></div></div>
+            ${formHtml()}${importHtml()}
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm"><div class="p-4 flex flex-wrap items-end gap-3 border-b border-slate-100"><div class="max-sm:w-full"><label for="fil-texto" class="block text-xs font-bold text-slate-600 mb-1">Buscar</label><input id="fil-texto" type="search" value="${esc(f.texto)}" class="${INP} sm:w-64" placeholder="Acción, categoría, producto…"></div>
+            <div class="max-sm:w-full"><label for="fil-estado" class="block text-xs font-bold text-slate-600 mb-1">Estado</label><select id="fil-estado" class="${INP} sm:w-40"><option value="todos">Todos</option>${opts(CC.ESTADOS, f.estado)}</select></div>
+            <div class="max-sm:w-full"><label for="fil-canal" class="block text-xs font-bold text-slate-600 mb-1">Canal</label><select id="fil-canal" class="${INP} sm:w-52"><option value="todos">Todos</option>${opts(CC.CANALES, f.canal)}</select></div></div><div id="plan-tabla">${tablaPlan()}</div></section>`;
+    }
+
+    // =====================================================================
+    // 3. RENDER, NAVEGACIÓN Y EVENTOS
+    // =====================================================================
+    function render() {
+        $('tabs').innerHTML = VISTAS.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${S.vista === k}" tabindex="${S.vista === k ? 0 : -1}" data-a="vista" data-v="${k}" class="shrink-0 whitespace-nowrap px-3 py-2 text-xs font-bold rounded-t-lg border-b-2 ${S.vista === k ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t}</button>`).join('');
+        $('main').setAttribute('aria-labelledby', 'tab-' + S.vista);
+        const banner = S.demo ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex flex-wrap items-center justify-between gap-2" role="status"><span>Estás viendo datos de ejemplo. Nada de esto se guarda ni toca tus datos reales.</span><button type="button" data-a="salirdemo" class="${BTN}">Volver a mis datos</button></div>` : '';
+        const f = { anual: vAnual, parrilla: vParrilla, mes: vMes, productos: vProductos, exclusivas: vExclusivas, plan: vPlan }[S.vista];
+        $('main').innerHTML = banner + f();
+        $('btn-demo').textContent = S.demo ? 'Volver a mis datos' : 'Ver con datos de ejemplo';
+        if (S.vista === 'exclusivas') pedirVentas();
+    }
+    function irVista(v) { S.vista = v; try { history.replaceState(null, '', '#vista=' + v); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
+    function abrirForm(base) {
+        S.form = { ...FORM0(), ...base }; S.formAbierto = true; S.vista = 'plan'; render();
+        const el = $('plan-form'); if (el) { el.scrollIntoView({ block: 'start' }); $('f-accion').focus(); }
+    }
+    function leerForm() {
+        const g = id => $(id).value.trim(), nivel = g('f-nivel'), desc = g('f-descuento') ? OC.descuentoDe(g('f-descuento')) : null;
+        const it = { nivel, categoria: g('f-categoria'), sku: g('f-sku').replace(/^'/, ''), producto: g('f-producto'), accion: g('f-accion'), mecanica: g('f-mecanica'), descuento: desc, canal: g('f-canal'), desde: g('f-desde'), hasta: g('f-hasta'), objetivo: g('f-objetivo'), responsable: g('f-responsable'), estado: g('f-estado'), notas: g('f-notas'), origen: g('f-origen') };
+        const e = []; if (!it.accion) e.push('Escribe el nombre de la acción.'); if (nivel === 'Categoría' && !it.categoria) e.push('Falta la categoría.'); if (nivel === 'Producto' && !it.sku) e.push('Falta el SKU.');
+        if (!OC.fechaValida(it.desde)) e.push('Pon la fecha de inicio.'); if (it.hasta && (!OC.fechaValida(it.hasta) || it.hasta < it.desde)) e.push('La fecha de fin no puede ser anterior al inicio.');
+        if (g('f-descuento') && (desc === null || desc <= 0 || desc > 100)) e.push('El descuento debe estar entre 1 y 100.');
+        return { it, e };
+    }
+    function guardarForm() {
+        const { it, e } = leerForm(), box = $('f-error');
+        if (e.length) { box.textContent = e.join(' '); box.classList.remove('hidden'); return; }
+        if (S.edit) { const i = S.plan.findIndex(p => p.id === S.edit); if (i >= 0) S.plan[i] = { ...S.plan[i], ...it }; } else { it.id = CC.idPlan(it); const i = S.plan.findIndex(p => p.id === it.id); if (i >= 0) S.plan[i] = { ...S.plan[i], ...it }; else S.plan.push(it); }
+        S.form = null; S.edit = null; S.formAbierto = false; derivar(); persistirPlan(); render(); toast('Acción guardada.');
+    }
+    function descargar(nombre, texto) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' })); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+    const csvCelda = v => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const EJEMPLO_MKT = `Mes\tCategoría\tCampaña\t% Dcto\tCanal\tEstado
+marzo\tUrología/Nefrología\tMes de la salud renal\t10%\tExclusivo e-commerce\tPlaneado
+abril\tDermatología\tProtección solar temprana\t15%\tTodos\tConfirmado
+mayo\tCardiología\tDía mundial de la hipertensión\t\tWeb\tIdea
+septiembre\tEndocrinología\tPrevención de diabetes\t12%\tExclusivo e-commerce\tPlaneado
+octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
+
+    document.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+        if (a === 'vista') irVista(b.dataset.v);
+        else if (a === 'pg-slide') { const n = 3; S.slide = b.dataset.i !== undefined ? +b.dataset.i : ((S.slide || 0) + +b.dataset.d + n) % n; render(); }
+        else if (a === 'pg-ficha') { const f = (S.pgFichas || [])[+b.dataset.i]; if (f) copiarTexto(PA.fichaTexto(f), 'Ficha copiada.'); }
+        else if (a === 'pg-fichas') { copiarTexto((S.pgFichas || []).map(PA.fichaTexto).join('\n\n----------------\n\n'), 'Fichas copiadas.'); }
+        else if (a === 'pg-vista') { S.pgVista = b.dataset.v; render(); }
+        else if (a === 'irmes') { S.mes = b.dataset.ym; irVista('mes'); }
+        else if (a === 'alertas') { S.mostrarAlertas = !S.mostrarAlertas; render(); }
+        else if (a === 'planear') { const al = S.alertas[+b.dataset.i]; if (al) abrirForm({ nivel: 'Categoría', categoria: al.categoria, desde: al.ym + '-01', hasta: al.ym + '-' + String(CC.diasDelMes(al.ym)).padStart(2, '0'), accion: 'Campaña de ' + CC.MESES[+al.ym.slice(5, 7) - 1] }); S.edit = null; }
+        else if (a === 'nuevo') { S.edit = null; const ym = b.dataset.ym; abrirForm({ ...(ym ? { desde: ym + '-01', hasta: ym + '-' + String(CC.diasDelMes(ym)).padStart(2, '0') } : {}), ...(b.dataset.canal ? { canal: 'Exclusivo e-commerce', nivel: 'Producto' } : {}) }); }
+        else if (a === 'cancelar') { S.form = null; S.edit = null; render(); }
+        else if (a === 'editar') { const p = S.plan.find(x => x.id === b.dataset.id); if (p) { S.edit = p.id; abrirForm({ ...p, descuento: p.descuento ?? '' }); } }
+        else if (a === 'borrar') { const p = S.plan.find(x => x.id === b.dataset.id); if (p && confirm(`¿Eliminar «${p.accion}» del plan?`)) { S.plan = S.plan.filter(x => x.id !== p.id); derivar(); persistirPlan(); render(); toast('Acción eliminada.'); } }
+        else if (a === 'revisar') { S.imp = CC.parsearPlan($('imp-txt').value, +hoyISO().slice(0, 4), $('imp-origen').value, hoyISO()); const t = $('imp-txt').value, o = $('imp-origen').value; render(); $('imp-txt').value = t; $('imp-origen').value = o; }
+        else if (a === 'importar') {
+            const n = S.imp.filas.length; S.imp.filas.forEach(x => { const i = S.plan.findIndex(p => p.id === x.id); if (i >= 0) S.plan[i] = { ...S.plan[i], ...x }; else S.plan.push(x); });
+            S.imp = null; derivar(); persistirPlan(); render(); toast(`${n} acciones importadas.`);
+        }
+        else if (a === 'ejemplo') { $('imp-txt').value = EJEMPLO_MKT; }
+        else if (a === 'csv') {
+            const cols = ['Mes', 'Alcance', 'Categoría', 'SKU', 'Producto', 'Acción', 'Mecánica', 'Descuento', 'Canal', 'Desde', 'Hasta', 'Estado', 'Origen', 'Responsable', 'Objetivo', 'Notas'];
+            descargar('plan-comercial.csv', [cols.join(','), ...S.plan.map(p => [p.desde.slice(0, 7), p.nivel, p.categoria, p.sku, p.producto, p.accion, p.mecanica, p.descuento ?? '', p.canal, p.desde, p.hasta, p.estado, p.origen, p.responsable, p.objetivo, p.notas].map(csvCelda).join(','))].join('\n'));
+        }
+        else if (a === 'demo') entrarDemo();
+        else if (a === 'salirdemo') salirDemo();
+        else if (a === 'reintentar') cargarDatos();
+        else if (a === 'reventas') { S.ventasLlave = ''; pedirVentas(); }
+        else if (a.startsWith('copiar-')) {
+            const ym = S.mes, mm = +ym.slice(5, 7), R = filasCopiar(ym, mm); if (!R || !R.ref) return;
+            if (a === 'copiar-excel') copiarTexto(CP.paraExcel(R.filas, R.ref), 'Copiado para Excel: pégalo en una celda.');
+            else if (a === 'copiar-texto') copiarTexto($('copiar-vista') ? $('copiar-vista').value : CP.paraParrilla(R.filas, nomMes(ym).toUpperCase()), 'Texto copiado.');
+            else { R.filas.forEach(x => { S.copiarSel[ym + '|' + x.id] = a === 'copiar-todo'; }); refrescaCopiar(); }
+        }
+    });
+    document.addEventListener('keydown', ev => {
+        if (ev.target.getAttribute && ev.target.getAttribute('role') === 'tab' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) {
+            const ks = VISTAS.map(v => v[0]); let i = ks.indexOf(S.vista); i = ev.key === 'Home' ? 0 : ev.key === 'End' ? ks.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + ks.length) % ks.length; ev.preventDefault(); irVista(ks[i]); $('tab-' + ks[i]).focus();
+        }
+    });
+    document.addEventListener('change', ev => {
+        const t = ev.target;
+        if (t.id === 'sel-mes') { S.mes = t.value; render(); $('sel-mes').focus(); }
+        else if (t.id === 'sel-cat') { S.prodFiltro.cat = t.value; render(); $('sel-cat').focus(); }
+        else if (t.dataset && t.dataset.copiar !== undefined) { S.copiarSel[S.mes + '|' + t.dataset.copiar] = t.checked; refrescaCopiar(); }
+        else if (t.id === 'chk-promo') { S.soloPromo = t.checked; render(); $('chk-promo').focus(); }
+        else if (t.id === 'chk-temp') { S.prodFiltro.soloTemp = t.checked; render(); $('chk-temp').focus(); }
+        else if (t.id === 'fil-estado') { S.filtro.estado = t.value; $('plan-tabla').innerHTML = tablaPlan(); }
+        else if (t.id === 'fil-canal') { S.filtro.canal = t.value; $('plan-tabla').innerHTML = tablaPlan(); }
+        else if (t.id === 'imp-file' && t.files[0]) { const r = new FileReader(); r.onload = () => { $('imp-txt').value = String(r.result).replace(/^﻿/, ''); }; r.readAsText(t.files[0]); }
+    });
+    document.addEventListener('input', ev => { if (ev.target.id === 'fil-texto') { S.filtro.texto = ev.target.value; $('plan-tabla').innerHTML = tablaPlan(); } });
+    document.addEventListener('submit', ev => { if (ev.target.id === 'plan-form') { ev.preventDefault(); guardarForm(); } });
+    $('btn-demo').addEventListener('click', () => S.demo ? salirDemo() : entrarDemo());
+
+    // =====================================================================
+    // 4. DATOS DE LA NUBE (venta histórica vía Worker) Y PLAN (Turso)
+    // =====================================================================
+    async function apiW(metodo, ruta, cuerpo) {
+        if (PORTAL_B.soloLectura && metodo !== 'GET') { const e = new Error('Portal B no escribe en la nube.'); e.estado = 'portal-b'; throw e; }
+        const { data: { session } } = await NUBE.client.auth.getSession(); if (!session) throw new Error('sin sesión');
+        const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+        const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.estado = r.status; throw e; } return d;
+    }
+    // Las ventas históricas se leen de Supabase (donde ya vive Comercial); si la función aún no existe o falla, se usa el Worker como antes
+    async function leerNube(rpc, args, ruta, cuerpo, valido) {
+        try { const { data, error } = await NUBE.client.rpc(rpc, args); if (!error && valido(data)) return data; if (error) console.warn(rpc, error.message); } catch (e) { console.warn(rpc, e); }
+        return apiW('POST', ruta, cuerpo);
+    }
+    async function cargarDatos() {
+        if (S.demo) return;
+        if (!NUBE.activo) { S.errDatos = 'Sin conexión a la nube: no se puede leer el histórico de ventas. Puedes ver el tablero con datos de ejemplo.'; render(); return; }
+        S.cargando = true; S.errDatos = ''; render();
+        try { S.temp = await leerNube('calendario_temporada', { top_skus: 1000 }, '/calc/temporada', { top_skus: 1000 }, d => d && d.categorias && d.skus); }
+        catch (e) { console.error(e); S.temp = null; S.errDatos = 'No se pudo leer el histórico de ventas (' + (e.message || 'error') + ').'; }
+        try { S.ofertas = (await apiW('GET', '/ofertas')).ofertas || []; } catch (e) { console.error(e); S.ofertas = []; }
+        try { S.promos = ((await apiW('GET', '/promociones')).promos || []).map(p => ({ nombre: p.nombre, tipo: p.tipo, desde: p.desde, hasta: p.hasta })); } catch (e) { console.error(e); S.promos = []; }
+        S.cargando = false; derivar(); render();
+    }
+    // Ventas por SKU para medir las exclusivas: se piden una vez por conjunto de SKU y fechas (sin reintentos automáticos)
+    async function pedirVentas() {
+        const items = medidas().filter(x => x.it.nivel === 'Producto' && x.it.sku && x.it.desde <= hoyISO()); if (!items.length || S.demo) return;
+        const skus = [...new Set(items.map(x => x.it.sku))].slice(0, 500), desde = OC.suma(items.map(x => x.it.desde).sort()[0], -200), llave = skus.join(',') + '|' + desde;
+        if (llave === S.ventasLlave || !NUBE.activo) return; S.ventasLlave = llave; S.errVentas = '';
+        try { S.ventas = (await leerNube('calendario_ventas_sku', { skus, desde }, '/calc/ventas-sku', { skus, desde }, d => d && Array.isArray(d.filas))).filas || []; } catch (e) { console.error(e); S.errVentas = e.message || 'error'; }
+        if (S.vista === 'exclusivas') render();
+    }
+    const cuerpoPlan = p => ({ id: p.id, nivel: p.nivel, categoria: p.categoria || '', sku: p.sku || '', producto: p.producto || '', accion: p.accion, mecanica: p.mecanica || '', descuento: p.descuento ?? null, canal: p.canal, desde: p.desde, hasta: p.hasta || '', objetivo: p.objetivo || '', responsable: p.responsable || '', estado: p.estado, notas: p.notas || '', origen: p.origen });
+    const sigPlan = p => JSON.stringify(cuerpoPlan(p));
+    const marcarPlan = p => { p._sig = sigPlan(p); return p; };
+    const pendientePlan = () => { try { return localStorage.getItem('plan_comercial_pendiente') === '1'; } catch (e) { return false; } };
+    function nubeEstado(texto, tono) {
+        const el = $('nube-estado'); el.textContent = texto;
+        el.className = 'fixed bottom-2 left-2 z-40 pointer-events-none opacity-80 px-2.5 py-1 rounded-lg bg-white/90 border text-xs font-semibold shadow-sm ' + (tono === 'error' ? 'border-rose-300 text-rose-700' : tono === 'ok' ? 'border-emerald-300 text-emerald-700 max-sm:hidden' : 'border-slate-200 text-slate-600');
+    }
+    const guardarCachePlan = () => { if (S.demo) return; try { localStorage.setItem(CACHE_PLAN, JSON.stringify(S.plan)); } catch (e) {} };
+    function cargarCachePlan() { try { const d = JSON.parse(localStorage.getItem(CACHE_PLAN) || 'null'); if (Array.isArray(d)) S.plan = d; } catch (e) {} }
+    async function cargarPlanNube() {
+        const j = await apiW('GET', '/plan'), local = new Map(S.plan.map(p => [p.id, p])), pend = pendientePlan(); let migrar = false; try { migrar = !localStorage.getItem('plan_comercial_en_turso'); } catch (e) {}
+        const srv = (j.plan || []).map(marcarPlan); NUBE.ids = new Set(srv.map(p => p.id)); let lista = srv;
+        if (migrar || pend) { const ids = new Set(srv.map(p => p.id)); lista = [...srv.map(p => (pend && local.has(p.id)) ? local.get(p.id) : p), ...[...local.values()].filter(p => !ids.has(p.id)).map(p => { p._sig = undefined; return p; })]; }
+        S.plan = lista; try { localStorage.setItem('plan_comercial_en_turso', '1'); } catch (e) {}
+        NUBE.planOk = true; guardarCachePlan(); sincronizarPlan();
+    }
+    function persistirPlan() { if (S.demo) return; guardarCachePlan(); try { localStorage.setItem('plan_comercial_pendiente', '1'); } catch (e) {} if (!NUBE.planOk || PORTAL_B.soloLectura) return; clearTimeout(NUBE.timer); NUBE.timer = setTimeout(sincronizarPlan, 800); }
+    async function sincronizarPlan() {
+        NUBE.timer = null; if (!NUBE.planOk || S.demo || PORTAL_B.soloLectura) return;   // jamás sincronizar el ejemplo: borraría lo real de la nube
+        if (NUBE.guardando) { NUBE.timer = setTimeout(sincronizarPlan, 1500); return; } NUBE.guardando = true;
+        try {
+            const cambiadas = S.plan.filter(p => p._sig !== sigPlan(p)), borradas = [...NUBE.ids].filter(id => !S.plan.some(p => p.id === id));
+            if (cambiadas.length || borradas.length) nubeEstado('Guardando…');
+            for (let i = 0; i < cambiadas.length; i += 200) { const lote = cambiadas.slice(i, i + 200); await apiW('PUT', '/plan', { plan: lote.map(cuerpoPlan) }); lote.forEach(p => { marcarPlan(p); NUBE.ids.add(p.id); }); }
+            for (const id of borradas) { await apiW('DELETE', '/plan/' + encodeURIComponent(id)); NUBE.ids.delete(id); }
+            try { localStorage.removeItem('plan_comercial_pendiente'); } catch (e) {} guardarCachePlan(); nubeEstado('Sincronizado', 'ok');
+        } catch (e) { console.error(e); nubeEstado('No se pudo guardar el plan: se conserva en este equipo y se reintenta', 'error'); }
+        finally { NUBE.guardando = false; }
+    }
+    function nubeOverlay(mostrar, error) { const o = $('nube-overlay'); o.classList.toggle('hidden', !mostrar); o.classList.toggle('flex', mostrar); const e = $('nube-error'); e.textContent = error || ''; e.classList.toggle('hidden', !error); if (mostrar) $('nube-clave').focus(); }
+    async function nubeEntrar() {
+        NUBE.activo = true; nubeOverlay(false);
+        try { await cargarPlanNube(); nubeEstado(PORTAL_B.soloLectura ? 'Portal B · el plan se guarda solo en este equipo' : 'Sincronizado', 'ok'); }
+        catch (e) { console.error(e); NUBE.planOk = false; nubeEstado(e.estado === 404 ? 'La base del plan aún no está lista: se guarda solo en este equipo' : 'Sin conexión: se muestra lo guardado en este equipo', 'error'); }
+        await cargarDatos();
+    }
+    async function nubeArrancar() {
+        if (!window.supabase) { nubeEstado('Modo local (sin conexión a la nube)', 'error'); S.errDatos = 'Sin conexión a la nube.'; render(); return; }
+        try {
+            NUBE.client = window.supabase.createClient(NUBE.url, NUBE.key, { auth: { persistSession: true, autoRefreshToken: true } });
+            const { data: { session } } = await NUBE.client.auth.getSession();
+            if (!session) { const { error } = await NUBE.client.auth.signInAnonymously(); if (error) throw error; }
+            const { data: ok, error: errAut } = await NUBE.client.rpc('tablero_es_dispositivo_autorizado'); if (errAut) throw errAut;
+            if (!ok) { nubeOverlay(true); return; }
+            await nubeEntrar();
+        } catch (e) { console.error(e); nubeEstado('Modo local (sin conexión a la nube)', 'error'); S.errDatos = 'Sin conexión a la nube.'; render(); }
+    }
+    $('nube-form').addEventListener('submit', async ev => {
+        ev.preventDefault(); const b = $('nube-boton'); b.disabled = true;
+        try {
+            const { data, error } = await NUBE.client.rpc('tablero_activar', { codigo: $('nube-clave').value }); if (error) throw error;
+            if (data === 'ok' || data === 'definida') { $('nube-clave').value = ''; await nubeEntrar(); }
+            else nubeOverlay(true, { incorrecta: 'Clave incorrecta.', bloqueado: 'Demasiados intentos. Espera 15 minutos.', corta: 'La clave debe tener al menos 12 caracteres.' }[data] || 'No se pudo validar la clave.');
+        } catch (e) { console.error(e); nubeOverlay(true, 'No se pudo conectar. Revisa tu conexión.'); } finally { b.disabled = false; }
+    });
+
+    // =====================================================================
+    // 5. MODO EJEMPLO (nunca escribe en la nube ni en el equipo)
+    // =====================================================================
+    function crearDemo() {
+        const hoy = hoyISO(), ultima = OC.suma(hoy, -2), ym0 = ultima.slice(0, 7), primeraYm = CC.sumaMes(ym0, -23);
+        let semilla = 7; const rnd = () => { semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+        const CATS = [
+            ['Cardiología', 900, [1.05, 1, 1, .98, .95, .93, .95, .97, 1, 1.02, 1.05, 1.1], ['Antihipertensivo 20 mg', 'Estatina 40 mg', 'Anticoagulante 5 mg', 'Betabloqueador 50 mg']],
+            ['Dermatología', 500, [.88, .9, 1, 1.1, 1.25, 1.3, 1.2, 1.05, .95, .9, .85, .85], ['Protector solar 50+', 'Crema antimicótica', 'Antiacnéico gel', 'Hidratante dermatológico']],
+            ['Endocrinología', 650, [.95, .95, .95, .95, .95, .95, .95, 1, 1, 1.05, 1.3, 1.1], ['Metformina 850 mg', 'Insulina glargina', 'Levotiroxina 100 mcg', 'Tiras reactivas']],
+            ['Infectología', 700, [1.2, 1.1, .95, .85, .8, .85, .95, 1, 1.05, 1, 1.1, 1.25], ['Antibiótico 500 mg', 'Antiviral respiratorio', 'Antiparasitario', 'Antigripal']],
+            ['Neurología', 400, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], ['Anticonvulsivante 200 mg', 'Antimigrañoso', 'Neuroprotector', 'Ansiolítico 0.5 mg']],
+            ['Oncología y Hematología', 800, [1, 1.15, 1, .95, .95, .95, .95, 1, 1, 1.2, 1, .9], ['Quimioterapia oral', 'Antiemético', 'Hierro inyectable', 'Factor estimulante']],
+            ['Ortopedia/Reumatología', 450, [1.18, 1.1, 1, .95, .9, .88, .9, .95, 1, 1, 1.05, 1.1], ['Antiinflamatorio 50 mg', 'Colágeno + calcio', 'Rodillera ajustable', 'Gel analgésico']],
+            ['Urología/Nefrología', 350, [.95, .95, 1, 1, 1.05, 1.1, 1.1, 1.05, 1, .95, .95, .9], ['Alfabloqueador 0.4 mg', 'Antiespasmódico urinario', 'Quelante de fosfato', 'Suplemento renal']]];
+        const categorias = [], skus = [], precio = {}; let n = 0;
+        CATS.forEach(([cat, base, perfil, nombres], ci) => {
+            nombres.forEach((nom, k) => { const sku = 'D' + String(ci * 10 + k + 1).padStart(3, '0'); precio[sku] = 180 + ci * 40 + k * 25; n++; });
+            for (let i = 0, ym = primeraYm; ym <= ym0; i++, ym = CC.sumaMes(ym, 1)) {
+                const dias = ym === ym0 ? +ultima.slice(8) : CC.diasDelMes(ym), mm = +ym.slice(5, 7), g = Math.exp(0.08 * i / 12), ruido = () => 0.96 + 0.08 * rnd();
+                const unid = base * perfil[mm - 1] * g * ruido() * dias / 12; let venta = 0;
+                nombres.forEach((nom, k) => {
+                    const sku = 'D' + String(ci * 10 + k + 1).padStart(3, '0'), cuota = [.4, .28, .2, .12][k], pico = (ci === 1 && k === 0 && mm === 6) || (ci === 3 && k === 3 && (mm === 12 || mm === 1)) || (ci === 2 && k === 3 && mm === 11) ? 2.4 : 1;
+                    const u = Math.max(1, Math.round(unid * cuota * pico * ruido())); skus.push({ sku, producto: nom, categoria: cat, mes: ym, unidades: u, venta: u * precio[sku] }); venta += u * precio[sku];
+                });
+                categorias.push({ categoria: cat, mes: ym, venta, unidades: Math.round(unid), dias });
+            }
+        });
+        const temp = { primera: primeraYm + '-01', ultima, categorias, canales: [], skus };
+        // Venta diaria por canal para tres exclusivas ya iniciadas
+        const E = [['D011', 'Protector solar 50+', 36, 9, 1.9, 1.0], ['D031', 'Metformina 850 mg', 30, 10, 1.25, 1.22], ['D034', 'Tiras reactivas', 1, 0, 1.6, 1.0]];
+        const ventas = [], base = { Web: 6, App: 3, WhatsApp: 2.6, Llamadas: 1.6 };
+        E.forEach(([sku, , ini, fin, mulE, mulC]) => { for (let d = -100; d <= 0; d++) { const fecha = OC.suma(ultima, d), en = fecha >= OC.suma(ultima, -ini) && fecha <= OC.suma(ultima, -fin);
+            Object.keys(base).forEach(canal => { const m = en ? (canal === 'Web' || canal === 'App' ? mulE : mulC) : 1, u = Math.max(0, Math.round(base[canal] * m * (0.8 + 0.4 * rnd()))); if (u) ventas.push({ fecha, canal, sku, unidades: u, venta: u * precio[sku] }); }); } });
+        const prox = (mm, dia = 1) => { const ym = proximoMes(mm); return ym + '-' + String(dia).padStart(2, '0'); }, finMes = ymd => ymd.slice(0, 8) + String(CC.diasDelMes(ymd.slice(0, 7))).padStart(2, '0');
+        const P = (o, i) => ({ ...FORM0(), id: 'demo' + i, ...o });
+        const plan = [
+            P({ nivel: 'Categoría', categoria: 'Dermatología', accion: 'Protección solar temprana', mecanica: 'Descuento', descuento: 15, desde: prox(4, 15), hasta: finMes(prox(5)), estado: 'Confirmado', origen: 'marketing' }, 1),
+            P({ nivel: 'Categoría', categoria: 'Infectología', accion: 'Temporada respiratoria', mecanica: 'Cupón', desde: prox(1, 5), hasta: finMes(prox(1)), estado: 'Planeado', canal: 'Exclusivo e-commerce', origen: 'marketing' }, 2),
+            P({ nivel: 'Categoría', categoria: 'Dermatología', accion: 'Liquidación de línea de verano', mecanica: 'Descuento', descuento: 30, desde: prox(1, 10), hasta: finMes(prox(1)), estado: 'Planeado' }, 3),
+            P({ nivel: 'Categoría', categoria: 'Oncología y Hematología', accion: 'Mes de sensibilización', desde: prox(10), hasta: finMes(prox(10)), estado: 'Idea', origen: 'marketing' }, 4),
+            P({ nivel: 'Categoría', categoria: 'Cardiología', accion: 'Chequeo de presión', mecanica: 'Cupón', desde: prox(3, 1), hasta: prox(3, 20), estado: 'Planeado' }, 5),
+            P({ nivel: 'Categoría', categoria: 'Cardiología', accion: 'Envío gratis en cardiología', mecanica: 'Envío gratis', desde: prox(3, 10), hasta: prox(3, 28), estado: 'Planeado' }, 6),
+            P({ nivel: 'Fecha clave', accion: 'Día de las madres', desde: prox(5, 10), estado: 'Confirmado', origen: 'marketing' }, 7),
+            P({ nivel: 'Producto', sku: 'D011', producto: 'Protector solar 50+', categoria: 'Dermatología', accion: 'Precio web protector solar', mecanica: 'Precio web', descuento: 20, canal: 'Exclusivo e-commerce', desde: OC.suma(ultima, -36), hasta: OC.suma(ultima, -9), estado: 'Ejecutado', origen: 'marketing' }, 8),
+            P({ nivel: 'Producto', sku: 'D031', producto: 'Metformina 850 mg', categoria: 'Endocrinología', accion: 'Cupón web metformina', mecanica: 'Cupón', descuento: 10, canal: 'Exclusivo e-commerce', desde: OC.suma(ultima, -30), hasta: OC.suma(ultima, -10), estado: 'Ejecutado' }, 9),
+            P({ nivel: 'Producto', sku: 'D034', producto: 'Tiras reactivas', categoria: 'Endocrinología', accion: 'Paquete tiras reactivas', mecanica: 'Paquete', canal: 'Exclusivo e-commerce', desde: OC.suma(ultima, -1), hasta: OC.suma(ultima, 20), estado: 'Confirmado', origen: 'marketing' }, 10)];
+        const ym = hoy.slice(0, 7);
+        const ofertas = [[1, 'D011', 'Protector solar 50+', 'Dermatología', 15], [2, 'D021', 'Antibiótico 500 mg', 'Infectología', 10], [3, 'D001', 'Antihipertensivo 20 mg', 'Cardiología', 12], [5, 'D031', 'Metformina 850 mg', 'Endocrinología', 10], [6, 'D051', 'Antiinflamatorio 50 mg', 'Ortopedia/Reumatología', 20]]
+            .map(([k, sku, producto, categoria, d], i) => ({ id: 'demo-of' + i, sku, producto, categoria, descuento: d, desde: CC.sumaMes(ym, k - 12) + '-05', hasta: CC.sumaMes(ym, k - 12) + '-18' }));
+        const promos = [[1, 'Banner Hot Sale invierno', 'Banner principal'], [3, 'Página de campaña salud del corazón', 'Página de campaña'], [5, 'Barra de aviso envío gratis', 'Barra de aviso']].map(([k, nombre, tipo]) => ({ nombre, tipo, desde: CC.sumaMes(ym, k - 12) + '-03', hasta: CC.sumaMes(ym, k - 12) + '-20' }));
+        return { temp, plan, ofertas, promos, ventas };
+    }
+    function entrarDemo() {
+        if (S.demo) return; const d = crearDemo();
+        S.real = { temp: S.temp, plan: S.plan, ofertas: S.ofertas, promos: S.promos, ventas: S.ventas, ventasLlave: S.ventasLlave, errDatos: S.errDatos, errVentas: S.errVentas, vista: S.vista, mes: S.mes, imp: S.imp, form: S.form, edit: S.edit, filtro: { ...S.filtro } };
+        S.demo = true; S.temp = d.temp; S.plan = d.plan; S.ofertas = d.ofertas; S.promos = d.promos; S.ventas = d.ventas; S.ventasLlave = 'demo'; S.errVentas = ''; S.errDatos = ''; S.imp = null; S.form = null; S.edit = null; S.mes = '';
+        derivar(); S.vista = 'anual'; render(); window.scrollTo({ top: 0 });
+    }
+    function salirDemo() {
+        if (!S.demo) return; Object.assign(S, S.real); S.demo = false; S.real = null; derivar(); render(); window.scrollTo({ top: 0 });
+        if (NUBE.activo && !S.temp) cargarDatos();
+    }
+
+    // ---- Resumen para «Hoy»: picos sin plan, plan en mes flojo y traslapes, con la misma metodología que las demás herramientas ----
+    const PUB = { t: null, ultima: '', en: 0, fallo: false };
+    async function publicarParaHoy() {
+        try {
+            if (PORTAL_B.soloLectura || PUB.fallo || !window.PublicarResumen || S.demo || !NUBE.activo || !NUBE.client || !S.temp || !S.ind || !S.ind.length) return;
+            const items = CC.hallazgosHoy(S.alertas, planActivo().length); const firma = JSON.stringify(items);
+            if (firma === PUB.ultima && Date.now() - PUB.en < 6 * 3600e3) return;
+            await window.PublicarResumen.publicar({ client: NUBE.client, tabla: 'calendario_estado', items, filtro: 'Próximos 12 meses contra el plan' });
+            PUB.ultima = firma; PUB.en = Date.now();
+        } catch (e) { PUB.fallo = true; console.warn('Calendario: no se pudo publicar el resumen para Hoy', e && e.message || e); }
+    }
+    (function () { const o = render; render = function () { const r = o.apply(this, arguments); clearTimeout(PUB.t); PUB.t = setTimeout(publicarParaHoy, 4000); return r; }; })();
+    window.addEventListener('load', () => {
+        const h = (location.hash.match(/vista=(\w+)/) || [])[1]; if (VISTAS.some(v => v[0] === h)) S.vista = h;
+        cargarCachePlan(); render(); nubeArrancar();
+        document.addEventListener('visibilitychange', async () => { if (!document.hidden && NUBE.activo && NUBE.planOk && !S.demo && !S.form && !NUBE.timer && !NUBE.guardando) { try { await cargarPlanNube(); derivar(); render(); } catch (e) { console.error(e); } } });
+    });
+    </script>
+</body>
+</html>

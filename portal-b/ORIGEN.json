@@ -1,0 +1,37 @@
+{
+  "codigoOrigen": "6bcbe98553e266c55154a6a24528dfe2d035c64f",
+  "archivos": {
+    "Calendario.html": {
+      "original": "05954c79ed473cda03c74c02270f1aa4877754b0a86b3a66beef3f4d4b06295e",
+      "portalB": "3487c8f9522302d5c2f9620abdf3584cd28e07a18e1d0f48feae95d856250159"
+    },
+    "calendario-calculo.js": {
+      "original": "b2fc73ce58576d4d6462f1a36f8068edd7e1022cdd1da0b94b1f5d09c9d70c36",
+      "portalB": "b2fc73ce58576d4d6462f1a36f8068edd7e1022cdd1da0b94b1f5d09c9d70c36"
+    },
+    "calendario-config.js": {
+      "original": "16356ae5275385a04453a51dc62d450be9c44d686e55c0f670bbae1cd23bd41b",
+      "portalB": "16356ae5275385a04453a51dc62d450be9c44d686e55c0f670bbae1cd23bd41b"
+    },
+    "calendario-contexto.js": {
+      "original": "1584b200d6dfb157c0bd0c28806c3c499777ea31dffed966b9b4780e8584324c",
+      "portalB": "1584b200d6dfb157c0bd0c28806c3c499777ea31dffed966b9b4780e8584324c"
+    },
+    "calendario-copiar.js": {
+      "original": "3b9ff0c274be99411776e1d89e1983a1ffe38ffa67f4e4c158effa25c930533d",
+      "portalB": "3b9ff0c274be99411776e1d89e1983a1ffe38ffa67f4e4c158effa25c930533d"
+    },
+    "calendario-parrilla.js": {
+      "original": "4a54e2e44ee4cbd19d4b87c11ca91d18125cc49398bbbe87c061c3b807d50adb",
+      "portalB": "4a54e2e44ee4cbd19d4b87c11ca91d18125cc49398bbbe87c061c3b807d50adb"
+    },
+    "calendario-sku.js": {
+      "original": "402dd4e81ecf750c6bf479d7004da1f003fb916949efd4c36722c68ae2d7e038",
+      "portalB": "402dd4e81ecf750c6bf479d7004da1f003fb916949efd4c36722c68ae2d7e038"
+    }
+  },
+  "indice": {
+    "original": "06bb899e7e4c33ed5f3e624e97e468f5bfa17ae290e21ca2a28c332a453080a2",
+    "portalB": "a3267e73be21b13ddc457a94a5caa385a074e001a84faf687adfd8147c59f0d2"
+  }
+}
