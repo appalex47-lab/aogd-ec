@@ -2,17 +2,18 @@
 // Se sirve «herramientas/» desde un servidor local con caché larga en los recursos (como GitHub Pages) y sin caché en el HTML, y se simula una publicación nueva:
 //  · sin cambiar la referencia (?v=) el navegador conserva lo viejo (control: así se vería sin versión);
 //  · al cambiar la referencia (lo que hace «bash herramientas/version.sh») se piden de nuevo los tres recursos acoplados, todos con la misma versión.
-// También comprueba que las 7 páginas con indicador y las 6 con glosario cargan sus recursos locales sin error. Solo 127.0.0.1; lo externo se bloquea; nada se escribe.
+// Las otras seis páginas se prueban igual solo con su hoja de estilo. También comprueba que las 7 páginas con indicador y las 6 con glosario cargan sus recursos locales sin error. Solo 127.0.0.1; lo externo se bloquea; nada se escribe.
 const RAIZ = require('path').resolve(__dirname, '../../../..'); const HERR = RAIZ + '/herramientas';
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 (async () => {
   const T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : (typeof x === 'string' ? x : JSON.stringify(x))); };
-  const est = { token: null, cssExtra: '', uiExtra: '' }, golpes = [];   // token: si se define, sustituye el ?v= de los tres recursos acoplados en Comercial.html
+  const est = { token: null, tokenCss: null, cssExtra: '', uiExtra: '' }, golpes = [];   // token: si se define, sustituye el ?v= de los tres recursos acoplados en Comercial.html
   const srv = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x'), nombre = decodeURIComponent(u.pathname.slice(1)), ruta = path.join(HERR, nombre);
     if (!ruta.startsWith(HERR + path.sep) || !fs.existsSync(ruta) || !fs.statSync(ruta).isFile()) { golpes.push({ nombre, v: u.searchParams.get('v'), estado: 404 }); r.writeHead(404); return r.end(); }
     let cuerpo = fs.readFileSync(ruta); const ext = path.extname(ruta);
+    if (ext === '.html' && est.tokenCss) cuerpo = Buffer.from(cuerpo.toString('utf8').replace(/(tailwind\.css)\?v=[0-9A-Za-z]+/g, '$1?v=' + est.tokenCss));   // solo la hoja de estilo (páginas distintas de Comercial)
     if (nombre === 'Comercial.html' && est.token) cuerpo = Buffer.from(cuerpo.toString('utf8').replace(/((?:tailwind\.css|conciliacion-sku\.js|conciliacion-sku-ui\.js))\?v=[0-9A-Za-z]+/g, '$1?v=' + est.token));
     if (nombre === 'tailwind.css') cuerpo = Buffer.concat([cuerpo, Buffer.from(est.cssExtra)]);
     if (nombre === 'conciliacion-sku-ui.js') cuerpo = Buffer.concat([cuerpo, Buffer.from(est.uiExtra)]);
@@ -55,5 +56,18 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
   const ver = await p.evaluate(() => ({ css: [...document.styleSheets].map(h => h.href).filter(Boolean).find(h => /tailwind/.test(h)), ui: [...document.scripts].map(x => x.src).find(h => /conciliacion-sku-ui/.test(h)), lg: [...document.scripts].map(x => x.src).find(h => /conciliacion-sku\.js/.test(h)) }));
   ok('publicación 2 · en la página cargada los tres recursos apuntan a la misma versión', [ver.css, ver.ui, ver.lg].every(h => h && h.endsWith('?v=' + est.token)), ver);
   ok('sin errores de página ni escrituras locales', !errs.length && !escrituras.length, { errs, escrituras }); await ctx.close();
+
+  // 3. las otras seis páginas: la hoja de estilo compartida también se invalida al cambiar su ?v= (y sin cambiarlo se conserva la vieja)
+  est.token = null; est.cssExtra = '\nhtml{--prueba-cache:nuevo}'; est.uiExtra = '';
+  for (const f of PAGS.filter(x => x !== 'Comercial')) {
+    const c2 = await nuevo(), p2 = await c2.newPage(), er2 = []; p2.on('pageerror', e => er2.push(e.message)); const leer = () => p2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--prueba-cache').trim());
+    const carga = async () => { await p2.goto('about:blank'); const ini = golpes.length; await p2.goto(base + f + '.html'); await p2.waitForTimeout(700); return golpes.slice(ini).filter(x => x.nombre === 'tailwind.css'); };
+    est.cssExtra = ''; est.tokenCss = null; let g2 = await carga(), s0 = await leer(); const vIni = (fs.readFileSync(HERR + '/' + f + '.html', 'utf8').match(/tailwind\.css\?v=([0-9A-Za-z]+)/) || [])[1];
+    est.cssExtra = '\nhtml{--prueba-cache:nuevo}'; const g3 = await carga(), s1 = await leer();
+    est.tokenCss = '999912312359'; const g4 = await carga(), s2 = await leer();
+    ok(`${f} · tailwind.css lleva ?v= en la página; sin cambiarlo se conserva el CSS viejo; al cambiarlo llega el nuevo (una sola petición con la versión nueva)`, !!vIni && g2.length === 1 && g2[0].v === vIni && s0 === '' && g3.length === 0 && s1 === '' && g4.length === 1 && g4[0].v === est.tokenCss && s2 === 'nuevo' && !er2.length, { vIni, g2, g3, g4, s0, s1, s2, er2 });
+    await c2.close();
+  }
+  est.tokenCss = null;
   await b.close(); srv.close(); process.exit(T.every(Boolean) ? 0 : 1);
 })();
