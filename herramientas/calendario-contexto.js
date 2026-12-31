@@ -368,6 +368,10 @@
     const PRIO_SIN_TEMA = Object.freeze({ p: 'P3', why: 'Activación táctica: sin tema de temporada en este mes; solo lo más vendido.' });
     const PRIO_BASE = Object.freeze({ p: 'P1', why: 'Prioridad estratégica: demanda comprobada, base de ingresos del año (Top 10 real o crecimiento firme).' });
     const PRIO_BLOQUE_SIN_TEMA = Object.freeze({ p: 'P3', why: 'Activación táctica: sin tema registrado para este mes.' });
+    /* Prioridad contextual (acuerdo comercial): la del producto y la del bloque pueden ser distintas. La del producto (fila de la lista y del Excel) es la de su tema; la del bloque (parrilla)
+       depende de la función del bloque en el Home. Ninguna fuerza a la otra. Estos rótulos son los que muestran las vistas. */
+    const PRIORIDAD_ETIQUETA = Object.freeze({ producto: 'Prioridad del producto', tema: 'Prioridad del tema', bloque: 'Prioridad del bloque' });
+    const temaDeCategoria = (temas, categoria) => (temas || []).find(t => t.categorias.some(c => norm(c) === norm(categoria))) || null;
     const prioridadFila = (t, celdaFn) => t ? prioridadTema(t, celdaFn) : Object.assign({}, PRIO_SIN_TEMA);
     const prioridadBloque = (base, t, celdaFn) => base ? Object.assign({}, PRIO_BASE) : t ? prioridadTema(t, celdaFn) : Object.assign({}, PRIO_BLOQUE_SIN_TEMA);
     const OBJETIVOS = ['Defender demanda existente', 'Incrementar visibilidad', 'Aprovechar crecimiento histórico', 'Desarrollar categorías', 'Facilitar descubrimiento', 'Mejorar navegación', 'Aprovechar estacionalidad', 'Impulsar venta cruzada', 'Facilitar acceso a productos especializados'];
@@ -385,6 +389,6 @@
         { n: 'Interacción con carruseles y banners', estado: 'Requiere instrumentación' }, { n: 'Venta atribuida al módulo', estado: 'Pendiente de información' }, { n: 'Incrementalidad y efecto causal de la activación', estado: 'Pendiente de información' }
     ];
     const NOTA_CAUSA = 'Un aumento de venta junto a la activación no prueba que el módulo lo causó: es una correlación hasta medirla con clics y comparación.';
-    const API = { CONFIG: CFG, claveSku, FECHA_CERT, FECHAS, fechaTema, prioridadTema, prioridadFila, prioridadBloque, PRIO_BASE, PRIO_SIN_TEMA, PRIO_BLOQUE_SIN_TEMA, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
+    const API = { CONFIG: CFG, claveSku, FECHA_CERT, FECHAS, fechaTema, prioridadTema, prioridadFila, prioridadBloque, PRIORIDAD_ETIQUETA, temaDeCategoria, PRIO_BASE, PRIO_SIN_TEMA, PRIO_BLOQUE_SIN_TEMA, relevantes, RELEVANCIA_ACUMULADA, OBJETIVOS, objetivoTema, INDICADORES, NOTA_CAUSA, PROMOCIONABLES, promocionable, norm, CONTEXTO, SUGERENCIAS, SIN_VENTAS, EXCLUIR_SKU, EXCLUIR_PATRONES, excluido, comunicacion, COMUNICACION_ETQ, temas, temaDe, OTROS_TEMA, fichaTema, homeTema, accesosMes, nombreMes, EVITAR, DONDE, sugerencias, ideasDelMes };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioContexto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

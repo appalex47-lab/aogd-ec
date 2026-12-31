@@ -237,8 +237,8 @@ La evidencia es una función de las filas de venta, el mes de referencia y los p
 Estados: CORREGIDO, VERIFICADO SIN CAMBIOS, PENDIENTE DE COMERCIAL, PENDIENTE DE REGULATORIO, PENDIENTE TÉCNICO JUSTIFICADO. Una prueba aprobada no es una regla comercial validada.
 | Hallazgo | Estado | Qué hay |
 | --- | --- | --- |
-| 1. Exposición principal ante repuntes extremos desde 5 unidades | PENDIENTE DE COMERCIAL | Riesgo identificado y cuantificado (abajo). El comportamiento vigente se conserva y una prueba lo fija. |
-| 2. Prioridad distinta entre lista y parrilla | CORREGIDO la parte técnica; PENDIENTE DE COMERCIAL el criterio | Un contrato único (`prioridadFila`, `prioridadBloque`); los resultados no cambiaron. La diferencia «base = P1» sigue vigente y fijada por prueba. |
+| 1. Exposición principal ante repuntes extremos desde 5 unidades | ACUERDO 1 IMPLEMENTADO EN LOCAL (solo etiqueta informativa); topes y antecedente mayor siguen NO aprobados | Se agregó la etiqueta «Baja confianza» (ver «Confianza de la evidencia»). La exposición, la clasificación y los cálculos no cambiaron. |
+| 2. Prioridad distinta entre lista y parrilla | ACUERDO 2 IMPLEMENTADO EN LOCAL (prioridad contextual) | Un contrato único (`prioridadFila`, `prioridadBloque`); los resultados no cambiaron. La diferencia «base = P1» sigue vigente y fijada por prueba. |
 | 3. Inversión P1/P2 con índices altos | VERIFICADO SIN CAMBIOS | No hay defecto estructural: es «confirmación primero». 4,000 combinaciones de propiedades y los bordes (igual, NaN, negativos, extremos). |
 | 4. Evidencia parcialmente congelada | CORREGIDO | Contrato con meses, configuración y huella, `vigente()` y `traza()`; reproducibilidad probada. `razon` y `nivel` siguen fijándose al armar (declarado). |
 | 5. Cobertura de fuente única | CORREGIDO; PENDIENTE TÉCNICO JUSTIFICADO en dos puntos | Una clave de SKU y un contrato de prioridad en todos los puntos listados. Quedan por exactitud de código: `medirExclusiva` (otra fuente, formato sin confirmar) y las constantes estructurales 1.3 y 1.7, que miden cosas distintas (índice de categoría, razón del SKU y base de la parrilla). |
@@ -279,3 +279,38 @@ Pruebas nuevas en `calculo-calendario-copiar.js` (variaciones y casos límite, o
 - Clasificación sanitaria por SKU: solo la regla del equipo; no hay clasificación oficial cargada.
 - Hot Sale, Buen Fin y regreso a clases 2027: pendientes de anuncio oficial.
 - Las fichas de aterrizaje por canal (App contra sitio) no se diferencian: no hay datos que justifiquen diferencias.
+
+## Confianza de la evidencia: etiqueta «Baja confianza» (acuerdo comercial 1)
+
+**Qué significa.** Un producto crece en pesos contra el mismo mes del año anterior, pero ese crecimiento se apoya en una base reducida. La etiqueta avisa; no decide nada.
+
+**Cuándo se muestra.** Se cumplen las tres condiciones:
+1. La venta del mes es mayor que la del mismo mes del año anterior (ambas conocidas y la anterior mayor que cero).
+2. Existe el antecedente válido: al menos 5 unidades vendidas ese mes el año anterior (la regla vigente, sin cambio).
+3. El resto del historial no pasa uno de los dos controles de los que ese antecedente exime: tiene menos meses con venta que `MESES_MIN_CON_VENTA` (hoy 3), o este mes concentra más de `CONCENTRACION_COMPRA_PUNTUAL_PCT` (hoy 80 %) de lo vendido en 13 meses.
+
+Usa solo esos parámetros existentes. **No se creó ningún umbral nuevo.** Un dato vacío, nulo o ausente nunca se cuenta como cero: sin antecedente válido o sin venta previa no hay etiqueta.
+
+**Texto que ve el usuario:** «Baja confianza: crecimiento calculado sobre una base histórica reducida. Lo sostiene el antecedente de N unidades del mismo mes del año anterior; solo X meses con venta en los 12 previos (se piden 3) y/o este mes reúne P % de lo vendido en 13 meses.» Aparece en la lista de trabajo (chip y explicación en la columna Evidencia), en la evidencia de la ficha del bloque de la parrilla, en el Excel (dentro de «Evidencia, potencial y faltantes»; el archivo conserva sus 36 columnas) y en `traza()`.
+
+**Qué NO cambia.** Clasificación A/B/C/D, prioridad P1/P2/P3, exposición (principal, secundaria), cálculo del crecimiento, antecedente de 5 unidades, los cuatro parámetros, composición de la parrilla, los nueve SKU excluidos y el comportamiento aprobado de formatos ambiguos. La etiqueta no excluye ni baja de lugar a ningún producto.
+
+**Límite conocido (decisión pendiente de Comercial, no inventada).** El criterio no mide el tamaño del antecedente por encima de 5 unidades ni la proporción 5→300. Un producto con historial sólido (3 o más meses con venta y sin concentración) que sube de 5 a 300 unidades **no recibe etiqueta**; un producto estacional legítimo con antecedente grande pero historial corto o concentrado **sí** la recibe, y el texto dice exactamente por qué. Un criterio por tamaño o proporción necesita un número comercial: los topes de 10× o 20× y el antecedente de 10 unidades siguen sin aprobarse.
+
+## Prioridad contextual: producto frente a bloque (acuerdo comercial 2)
+
+La prioridad individual y la del bloque son dos cosas distintas y pueden diferir. Ninguna fuerza a la otra.
+
+| Vista | Qué prioridad muestra | Rótulo | Función única |
+| --- | --- | --- | --- |
+| Lista de trabajo, encabezado del tema | La del tema | «Prioridad del tema P#» | `prioridadTema` |
+| Lista de trabajo, columna Evidencia | La del producto (la de su tema) | «Prioridad del producto P#» | `prioridadFila` |
+| Excel, columna «Prioridad» | La del producto | sin cambio | `prioridadFila` |
+| Parrilla, ficha del bloque | La del bloque | «Prioridad del bloque P#» y, aparte, «Prioridad de cada producto (como en la lista)» | `prioridadBloque` y `prioridadFila` |
+
+**Cómo se decide la prioridad del bloque.** Un bloque «base» (Top 10 real del mes o crecimiento firme, razón ≥ 1.7) es P1. Los demás se priorizan por su tema (con las reglas de `prioridadTema`); sin tema, P3. La prioridad del producto sigue sus propias reglas comerciales (picos y confianza del índice de su tema).
+
+**Ejemplo donde difieren.** Un bloque de base real puede ser P1 y contener un producto cuyo tema es P2 y otro cuyo tema es P3. La ficha muestra «Prioridad del bloque P1» y, debajo, «REPUNTE FEBRERO SUSPENSION P2 · SUPPORTAN CAPUCHINO BOT 200 ML P3 · JARABE RESPIRA BOT P2». Antes se veía solo la del bloque y parecía que todos eran P1.
+
+**Reglas técnicas.** Las vistas no tienen reglas propias: `PRIORIDAD_ETIQUETA` y `temaDeCategoria` están en `calendario-contexto.js` y los resultados de `prioridadTema`, `prioridadFila` y `prioridadBloque` no cambiaron. Las pruebas `calculo-calendario-acuerdos.js` y `navegador/calendario-acuerdos.js` cubren ambos acuerdos; la comparación contra `709dbd9` (4,000 series y la parrilla de 12 meses) no encontró diferencias en clasificación, exposición, prioridades, ventas, unidades, crecimiento, evidencia numérica ni Excel, salvo el texto agregado de la etiqueta.
+

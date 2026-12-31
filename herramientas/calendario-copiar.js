@@ -27,6 +27,20 @@
     /* Textos: singular y plural, y porcentajes que no esconden lo que decide la regla (99.7 % no se muestra como 100 %; 80.4 % no se muestra como 80 % cuando la regla dice «más de 80 %»). */
     const plural = (n, uno, varios) => Number(n) === 1 ? '1 ' + uno : Number(n).toLocaleString('en-US') + ' ' + varios;
     const uds = n => plural(n, 'unidad', 'unidades');
+    /* Confianza de la evidencia (INFORMATIVA: no cambia clasificación, prioridad, exposición, cifras, crecimiento ni el antecedente de 5 unidades; no excluye nada).
+       Baja confianza = hay crecimiento en pesos contra el mismo mes del año anterior (venta del mes > venta de ese mes, ambas conocidas) que SOLO se sostiene en ese antecedente:
+       el resto del historial no pasa la historia mínima (MESES_MIN_CON_VENTA) o este mes concentra más de CONCENTRACION_COMPRA_PUNTUAL_PCT de lo vendido en 13 meses; son los dos controles
+       de los que el antecedente válido exime. No introduce ningún umbral nuevo: usa los dos parámetros existentes y el antecedente. Sin unidades o sin venta previa no hay crecimiento comparable
+       y no se etiqueta (el dato faltante no se interpreta como cero). */
+    const confianzaDe = e => {
+        const alta = { baja: false, motivos: [], texto: '' };
+        if (!e || !(e.previoVenta > 0 && e.venta > e.previoVenta) || !antecedenteDe(e)) return alta;
+        const motivos = [];
+        if (pocaDe(e)) motivos.push(e.mesesActivos !== undefined && e.mesesActivos !== null ? `solo ${plural(e.mesesActivos, 'mes con venta', 'meses con venta')} en los 12 previos (se piden ${CFG.valor('MESES_MIN_CON_VENTA')})` : 'historia insuficiente en los 12 meses previos');
+        if (concentrada(e)) motivos.push(`este mes reúne ${pctTxt(e.concentracion * 100, { sobre: CFG.valor('CONCENTRACION_COMPRA_PUNTUAL_PCT') })} % de lo vendido en 13 meses`);
+        if (!motivos.length) return alta;
+        return { baja: true, motivos, texto: 'Baja confianza: crecimiento calculado sobre una base histórica reducida. Lo sostiene el antecedente de ' + uds(e.previoUnidades) + ' del mismo mes del año anterior; ' + motivos.join(' y ') + '.' };
+    };
     function pctTxt(p, o) {   // o.sobre: el valor mostrado debe quedar por encima; o.desde: debe quedar en este valor o por encima
         for (let d = 0; d <= 4; d++) { const s = p.toFixed(d), n = +s; if ((p < 100 ? n < 100 : true) && (p > 0 ? n > 0 : true) && (!o || o.sobre === undefined || n > o.sobre) && (!o || o.desde === undefined || n >= o.desde)) return s; }
         return p.toFixed(4);
@@ -243,7 +257,7 @@
         const e = r.ev, vp = e ? variacion(e.venta, e.previoVenta) : variacion(null, null), vu = e ? variacion(e.unidades, e.previoUnidades) : variacion(null, null), rg = regulatorioDe(r), ex = exposicion(r, mesEtq(ref));
         const nota = [vp.pct === null ? 'Pesos: ' + vp.nota : '', vu.pct === null ? 'Unidades: ' + (e && (!hayU(e.unidades) || (e.previoVenta !== null && !hayU(e.previoUnidades))) ? 'sin dato de unidades (la venta en pesos sí está registrada)' : vu.nota) : '', e && e.skusUnidos && e.skusUnidos.length > 1 ? 'Suma los códigos ' + e.skusUnidos.join(' y ') + ' (mismo producto con y sin cero inicial)' : ''].filter(Boolean).join(' · ');
         return [e ? cel(e.previoUnidades) : '', nV(vp.abs), nV(vp.pct), nV(vu.abs), nV(vu.pct), nota,
-            clasificar(r).texto, r.prio || '', r.prioWhy || '', r.objetivo || '', ex.texto + ' · ' + ex.razon + ' Canal: ambos, porque no hay datos que justifiquen separarlos.', ex.canal, evidenciaTxt(r, ref), rg.clasif + ' · ' + rg.familia, rg.comunicacion, rg.restriccion, rg.estatus, rg.responsable];
+            clasificar(r).texto, r.prio || '', r.prioWhy || '', r.objetivo || '', ex.texto + ' · ' + ex.razon + ' Canal: ambos, porque no hay datos que justifiquen separarlos.', ex.canal, evidenciaTxt(r, ref) + (confianzaDe(r.ev).baja ? ' ' + confianzaDe(r.ev).texto : ''), rg.clasif + ' · ' + rg.familia, rg.comunicacion, rg.restriccion, rg.estatus, rg.responsable];
     }
     function paraExcel(filas, ref) {
         const enc = ['Categoría', 'Oferta / temporalidad', 'Idea', 'SKU', 'Producto', 'Tipo de comunicación', 'Motivo', 'Venta ' + mesEtq(ref), 'Unidades ' + mesEtq(ref), 'Mes típico (12 meses previos)', 'Venta ' + mesEtq(sumaMes(ref, -12)), 'Último mes con venta', 'Evidencia', 'Bloque', 'Unidades ' + mesEtq(sumaMes(ref, -12)), 'Variación en pesos ($)', 'Variación en pesos (%)', 'Variación en unidades', 'Variación en unidades (%)', 'Nota de cálculo de variaciones', 'Clasificación comercial (A/B/C/D)', 'Prioridad', 'Justificación de la prioridad', 'Objetivo comercial', 'Exposición recomendada y por qué', 'Canal', 'Evidencia, potencial y faltantes', 'Clasificación conocida (regla interna)', 'Comunicación sugerida', 'Restricción o riesgo', 'Estatus regulatorio', 'Responsable de validación', 'Mensaje central (propuesta)', 'Dónde va (propuesta)', 'Por qué (temporada, tendencia y venta)', 'Venta libre (Regulatorio)'];
@@ -269,7 +283,7 @@
         return { sku: r.sku || '', formatoSku: f.estado, avisoFormatoSku: f.estado === 'ambiguo' ? f.motivo : '', skusUnidos: e && e.skusUnidos ? e.skusUnidos.slice() : [],
             mesRef: e ? e.mesRef || null : null, mesPrevio: e ? e.mesPrevio || null : null,
             venta: e ? e.venta : null, unidades: e ? e.unidades : null, previoVenta: e ? e.previoVenta : null, previoUnidades: e ? e.previoUnidades : null,
-            antecedenteValido: e ? antecedenteDe(e) : false, concentracionPct: e && e.concentracion !== null && e.concentracion !== undefined ? e.concentracion * 100 : null, mesesActivos: e ? e.mesesActivos : null, razon: e ? e.razon : null,
+            antecedenteValido: e ? antecedenteDe(e) : false, confianza: e ? confianzaDe(e) : { baja: false, motivos: [], texto: '' }, concentracionPct: e && e.concentracion !== null && e.concentracion !== undefined ? e.concentracion * 100 : null, mesesActivos: e ? e.mesesActivos : null, razon: e ? e.razon : null,
             parametros: e && e.config ? e.config.parametros : null, huellaConfig: e && e.config ? e.config.huella : null, configVigente: vigente(e),
             clase: c.codigos.slice(), motivoClase: c.texto, faltas: c.falta.slice(), exposicion: x.nivel, motivoExposicion: x.razon };
     }
@@ -277,6 +291,6 @@
     function unirFilas(base, extra) { const ya = new Set(base.map(f => claveSku(f.sku))); return base.concat((extra || []).filter(f => !ya.has(claveSku(f.sku)))); }
     function resumen(filas) { const c = { validado: 0, bajo: 0, sinmes: 0, inactivo: 0, sin: 0, ausente: 0 }; filas.forEach(r => { c[r.nivel]++; }); return c; }
 
-    const API = { CONFIG: CFG, variacion, claveSku, clasificar, oportunidadDe, exposicion, exposicionDe, regulatorioDe, evidenciaTxt, tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, evPorSku, vigente, traza, topPorCategoria, completar, coincidencias, combinar, bloqueDe, BLOQUE, paraExcel, paraParrilla, lineaVenta, tendenciaCat, fichaFila, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA, META_SKU } };
+    const API = { CONFIG: CFG, variacion, claveSku, clasificar, oportunidadDe, exposicion, exposicionDe, regulatorioDe, evidenciaTxt, tipoEtq, dondeEtq, esPediatrico, excluidos, unirFilas, evidencia, evPorSku, vigente, traza, confianzaDe, topPorCategoria, completar, coincidencias, combinar, bloqueDe, BLOQUE, paraExcel, paraParrilla, lineaVenta, tendenciaCat, fichaFila, resumen, ETQ, mesEtq, sumaMes, CONST: { UMBRAL_REPUNTE, UNIDADES_MIN, MESES_INACTIVO, POR_CATEGORIA, META_SKU } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCopiar = API;
 })(typeof window !== 'undefined' ? window : globalThis);
