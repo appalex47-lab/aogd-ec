@@ -41,11 +41,17 @@
         const a = inp.files && inp.files[0]; if (!a) return; try { const filas = await filasDeArchivo(a), b = bandeja(); const ctxV = { reglas: E.reglas, catalogo: E.catalogo, almacen: E.almacen, bandeja: b, identidad: identidad(), origen: a.name }, v = C.validarImportacion(filas, ctxV); E.vista = { archivo: a.name, filas, v, sim: C.simularImportacion(v, ctxV) }; E.msg = ''; } catch (e) { E.msg = 'No se pudo leer el archivo: ' + e.message; } pintar();
     }
     function confirmar() {
-        const ok = document.getElementById('cs-confirma'); if (!E.vista || !ok || !ok.checked) { E.msg = 'Marca la confirmación para aplicar las filas válidas.'; return pintar(); }
-        const r = C.confirmarImportacion(E.vista.v, { reglas: E.reglas, catalogo: E.catalogo, almacen: E.almacen, bandeja: bandeja(), identidad: identidad(), origen: E.vista.archivo, confirmado: true });
+        const v = E.vista, ok = document.getElementById('cs-confirma');
+        if (!v || !ok || !ok.checked) { E.msg = 'Marca la confirmación para aplicar las filas válidas.'; return pintar(); }
+        /* La confirmación vale para este intento y no para el siguiente: se consume antes de aplicar. Si algo falla (rechazo o excepción), la casilla queda
+           desmarcada y hay que marcarla de nuevo; un doble clic o un reintento no reutilizan la anterior. */
+        v.marcada = false; ok.checked = false;
+        let r;
+        try { r = C.confirmarImportacion(v.v, { reglas: E.reglas, catalogo: E.catalogo, almacen: E.almacen, bandeja: bandeja(), identidad: identidad(), origen: v.archivo, confirmado: true }); }
+        catch (e) { console.error(e); E.msg = 'No se pudo aplicar el lote por un error inesperado (' + (e && e.message ? e.message : 'sin detalle') + '). Revisa la bandeja y vuelve a marcar la confirmación para reintentar.'; return pintar(); }
         const m = r.resumen || {};
         if (r.ok) { E.msg = 'Lote ' + r.lote.id + ' registrado: ' + fmt(m.aplicadas) + (m.aplicadas === 1 ? ' fila aplicada' : ' filas aplicadas') + ' como propuesta' + (m.aplicadas === 1 ? '' : 's') + '. No se aplicaron: ' + fmt(m.requierenIdentidad) + ' por falta de identidad verificada, ' + fmt(m.invalidas) + ' inválidas, ' + fmt(m.bloqueadas) + ' bloqueadas por Regulatorio; ' + fmt(m.sinCambios) + ' sin cambios. No se tocaron las ventas.'; E.vista = null; guardar(); }
-        else E.msg = r.error + (r.resumen ? ' (' + fmt(m.sinCambios) + ' sin cambios, ' + fmt(m.requierenIdentidad) + ' requieren identidad verificada, ' + fmt(m.invalidas) + ' inválidas, ' + fmt(m.bloqueadas) + ' bloqueadas por Regulatorio).' : '.');
+        else E.msg = r.error + (r.resumen ? ' (' + fmt(m.sinCambios) + ' sin cambios, ' + fmt(m.requierenIdentidad) + ' requieren identidad verificada, ' + fmt(m.invalidas) + ' inválidas, ' + fmt(m.bloqueadas) + ' bloqueadas por Regulatorio). Para reintentar, marca la confirmación otra vez.' : '. Para reintentar, marca la confirmación otra vez.');
         pintar();
     }
     const selector = (id, etiqueta, nombre) => `<div class="text-xs font-bold text-slate-600"><span id="${id}-t">${etiqueta}</span><div class="mt-1 flex flex-wrap items-center gap-2"><label class="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-slate-900">Elegir archivo<input id="${id}" type="file" accept=".csv,.xlsx,.xls" aria-labelledby="${id}-t" class="sr-only"></label><span class="break-all font-normal text-slate-500">${nombre ? esc(nombre) : 'Ningún archivo seleccionado'}</span></div></div>`;

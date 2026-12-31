@@ -18,5 +18,12 @@ fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html'))
 fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html')).forEach(f => {
   const h = fs.readFileSync(path.join(RAIZ, 'herramientas', f), 'utf8');
   for (const m of h.matchAll(/<script[^>]+src=["']([^"':]+?)(?:\?[^"']*)?["']/gi)) { n++; if (!fs.existsSync(path.join(RAIZ, 'herramientas', m[1]))) falla(f, `falta el archivo ${m[1]}`); }
+  for (const m of h.matchAll(/<link[^>]+href=["']([^"':]+?\.css)(?:\?[^"']*)?["']/gi)) { n++; if (!fs.existsSync(path.join(RAIZ, 'herramientas', m[1]))) falla(f, `falta la hoja de estilo ${m[1]}`); }
+  // Recursos acoplados: la pantalla del Centro de conciliación usa clases de tailwind.css y el módulo de lógica; si uno viene de caché y otro no, se ve mal. Los tres deben llevar el mismo ?v=.
+  if (/<script[^>]+src=["']conciliacion-sku-ui\.js/i.test(h)) {
+    const v = nombre => { const x = h.match(new RegExp('(?:src|href)=["\']' + nombre.replace('.', '\\.') + '(?:\\?v=([0-9A-Za-z]+))?["\']', 'i')); return x ? (x[1] || '') : null; };
+    const vs = ['tailwind.css', 'conciliacion-sku.js', 'conciliacion-sku-ui.js'].map(v); n++;
+    if (vs.some(x => !x) || new Set(vs).size !== 1) falla(f, `tailwind.css, conciliacion-sku.js y conciliacion-sku-ui.js deben llevar el mismo ?v= (tienen: ${vs.join(' / ')}); usa «bash herramientas/version.sh»`);
+  }
 });
 console.log(`${n - mal} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);
