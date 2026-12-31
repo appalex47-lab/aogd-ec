@@ -37,3 +37,12 @@ Revertir el commit de merge (`git revert -m 1 <merge>`) quita `/portal-b/` y no 
 - Orden recomendado: (1) publicar B (carpeta nueva, A idéntico); (2) validar el Calendario nuevo en B con el equipo; (3) cuando Comercial decida promoverlo, hacer el merge del PR #294 como publicación intencional de A; (4) después retirar `/portal-b/` o regenerarlo.
 - Si #294 se cierra sin merge, B conserva el código (procedencia en `ORIGEN.json`) y los siete commits siguen en la rama.
 - Ambas ramas modifican `ejecutar.sh` y los `SKILL.md`: se espera un conflicto textual menor al integrar la segunda; se resuelve conservando ambas listas de pruebas.
+
+## Correcciones de la revisión visual (ronda 2)
+- **Una sola insignia.** Cada página lleva una insignia en el flujo, al final (ya no flota sobre los controles). El Calendario dentro del marco del índice la oculta; solo se ve la del índice.
+- **Aviso de solo lectura permanente** («el plan que captures se guarda solo en este equipo y no se sincroniza con Portal A»), visible a 390, 768 y 1280 px.
+- **Mensaje claro cuando falla la lectura del histórico:** explica que la función de lectura de Supabase no respondió y que Portal B no usa el respaldo del Worker. Ofrece «Reintentar» y los datos de ejemplo.
+- **Parrilla:** los puntos del carrusel van debajo del botón «Ver productos», no encima; flechas de 44 px y puntos con área de 30×28 px.
+- **Casillas** de 24×24 px.
+- **Pendiente de autorización:** `apiW()` sigue bloqueando todo lo que no es GET. Permitir los POST de lectura (`/calc/temporada`, `/calc/ventas-sku`) implica una escritura de caché en `demanda_cache` (Turso) y no se implementó.
+

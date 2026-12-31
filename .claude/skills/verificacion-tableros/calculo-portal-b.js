@@ -11,7 +11,7 @@ t('ORIGEN.json y VERSION.json apuntan al mismo commit de origen del Calendario',
 t('versión visible: portal B, versión, commit de origen y fecha de compilación', ver.portal === 'B' && /^\d+\.\d+\.\d+$/.test(ver.version) && /^\d{4}-\d\d-\d\dT/.test(ver.compilado));
 for (const f of G.MODULOS_CALENDARIO) t(`${f}: copia idéntica al original del PR (sha256)`, G.sha(leer(path.join(B, 'herramientas', f))) === origen.archivos[f].original, f);
 t('Calendario.html de B: los CAMBIOS enumerados, deshechos, reproducen exactamente el original del PR', (() => {
-    let s = txt(path.join(B, 'herramientas/Calendario.html')).replace(/\n<div id="portal-version"[^\n]*<\/div>/, '').replace(/<body data-portal="B"[^>]*?(?= class| >|>)/, '<body');
+    let s = txt(path.join(B, 'herramientas/Calendario.html')).replace(/<div id="portal-version"[^\n]*<\/div>\n<script>if \(window\.top[^\n]*<\/script>\n/, '').replace(/<body data-portal="B"[^>]*?(?= class| >|>)/, '<body');
     for (const c of G.CAMBIOS.slice().reverse()) { if (c.dinamico) continue; s = s.split(c.a).join(c.de); }
     return G.sha(Buffer.from(s)) === origen.archivos['Calendario.html'].original;
 })());
@@ -49,9 +49,15 @@ t('el almacenamiento se carga antes que cualquier otro script en el índice y en
 
 // 4) Solo lectura: el Calendario de B no puede escribir plan ni resumen en la nube (Turso y Supabase compartidos con A)
 { const c = txt(paginasB[1]);
-  t('PORTAL_B.soloLectura bloquea PUT/DELETE/POST de apiW, la sincronización del plan y la publicación del resumen', /const PORTAL_B = \{ nombre: 'Portal B', soloLectura: true \}/.test(c) && /if \(PORTAL_B\.soloLectura && metodo !== 'GET'\)/.test(c) && /if \(!NUBE\.planOk \|\| PORTAL_B\.soloLectura\) return; clearTimeout/.test(c) && /S\.demo \|\| PORTAL_B\.soloLectura\) return;/.test(c) && /if \(PORTAL_B\.soloLectura \|\| PUB\.fallo/.test(c));
+  t('PORTAL_B.soloLectura bloquea PUT/DELETE/POST de apiW, la sincronización del plan y la publicación del resumen', /const PORTAL_B = \{ nombre: 'Portal B', soloLectura: true,/.test(c) && /if \(PORTAL_B\.soloLectura && metodo !== 'GET'\)/.test(c) && /if \(!NUBE\.planOk \|\| PORTAL_B\.soloLectura\) return; clearTimeout/.test(c) && /S\.demo \|\| PORTAL_B\.soloLectura\) return;/.test(c) && /if \(PORTAL_B\.soloLectura \|\| PUB\.fallo/.test(c));
   const escrituras = [...c.matchAll(/apiW\('(PUT|DELETE|POST|PATCH)'/g)].length, rpcs = [...new Set([...c.matchAll(/\.rpc\('([a-z_]+)'/g)].map(m => m[1]).concat([...c.matchAll(/leerNube\('([a-z_]+)'/g)].map(m => m[1])))].sort(), desdeTabla = [...c.matchAll(/client\.from\(/g)].length;
   t('toda escritura del Calendario pasa por apiW (guardada) o PublicarResumen (guardada); solo usa RPC de lectura y de activación de dispositivo; no hay .from()', escrituras >= 1 && desdeTabla === 0 && rpcs.every(r => /^(calendario_(temporada|ideas_sku|ventas_sku)|tablero_es_dispositivo_autorizado|tablero_activar)$/.test(r)), { escrituras, rpcs, desdeTabla }); }
+
+// 4b) apiW: la excepción pendiente de autorización NO está implementada
+{ const c = txt(paginasB[1]); t('apiW sigue bloqueando todo método distinto de GET, sin lista de excepciones (el permiso para POST de lectura está pendiente de autorización)', /if \(PORTAL_B\.soloLectura && metodo !== 'GET'\) \{ const e = new Error\('Portal B no escribe en la nube\.'\)/.test(c) && !/\/calc\/(temporada|ventas-sku)'\]\.includes/.test(c));
+  t('mensajes de lectura: explican la causa y no repiten «Portal B no escribe en la nube»', /mensajeLectura: \(e, generico\)/.test(c) && /PORTAL_B\.mensajeLectura\(e, 'No se pudo leer el histórico/.test(c) && /S\.errVentas = PORTAL_B\.mensajeLectura\(e,/.test(c));
+  t('aviso de solo lectura permanente en la página (no depende del ancho)', /id="aviso-solo-lectura" role="note"/.test(c) && !/aviso-solo-lectura[^>]*max-sm:hidden/.test(c));
+  const i = txt(paginasB[0]); t('una sola insignia por página, en el flujo, y oculta dentro de un marco', (c.match(/id="portal-version"/g) || []).length === 1 && (i.match(/id="portal-version"/g) || []).length === 1 && !/id="portal-version" style="position:fixed/.test(c + i) && /window\.top !== window\.self/.test(c)); }
 
 // 5) Portal A no se tocó: el diff contra main solo contiene portal-b/, pruebas, documentación y registro de pruebas
 { let base = null; try { base = cp.execFileSync('git', ['rev-parse', '--verify', '-q', 'origin/main'], { cwd: RAIZ, encoding: 'utf8' }).trim(); } catch (e) {}

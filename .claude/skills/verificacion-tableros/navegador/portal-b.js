@@ -58,13 +58,36 @@ const { chromium } = require('playwright');
   await pi.evaluate(() => { setHerramienta('calendario'); }); await pi.waitForTimeout(1500);
   const marco = pi.frames().find(f => /Calendario\.html/.test(f.url()));
   ok('Índice B: el Calendario se carga desde portal-b/herramientas (no desde Portal A)', !!marco && marco.url().includes('/portal-b/herramientas/Calendario.html'), pi.frames().map(f => f.url()));
-  ok('Índice B: el Calendario del marco es el de B (insignia de B)', marco ? /Portal B · v/.test(await marco.locator('#portal-version').innerText().catch(() => '')) : false);
+  ok('Índice B: el Calendario del marco es el de B (declara portal B) y su insignia queda oculta: solo se ve la del índice', !!marco && (await marco.evaluate(() => document.body.dataset.portal)) === 'B' && !(await marco.locator('#portal-version').isVisible()) && await pi.locator('#portal-version').isVisible());
   await pi.evaluate(() => { setHerramienta('comercial'); }); await pi.waitForTimeout(1200);
   const mc = pi.frames().find(f => /Comercial\.html/.test(f.url()));
   ok('Índice B: las demás herramientas se comparten desde ../herramientas', !!mc && mc.url().includes('/herramientas/Comercial.html') && !mc.url().includes('/portal-b/'), pi.frames().map(f => f.url()));
   const clavesI = await pi.evaluate(() => { const r = []; for (let i = 0; i < localStorage.length; i++) r.push(Storage.prototype.key.call(localStorage, i)); return r; });
   ok('Índice B: sus claves de almacenamiento son de B o de la sesión compartida', clavesI.every(k => /^(portal_b:|sb-)/.test(k)), clavesI);
   ok('Índice B: sin errores de página', !erri.length, erri);
+  // ---- Correcciones de revisión visual: 390, 768 y 1280 px
+  for (const w of [390, 768, 1280]) {
+    const pc = await ctx.newPage(), ec = []; pc.on('pageerror', e => ec.push(e.message)); await pc.setViewportSize({ width: w, height: 900 }); await pc.goto('file://' + B + 'herramientas/Calendario.html'); await pc.waitForTimeout(1200);
+    const ins = await pc.locator('#portal-version').count(), insVisibles = await pc.locator('#portal-version:visible').count();
+    ok(`${w} px · una sola insignia de versión, dentro del flujo (no flota) y fuera de los controles`, ins === 1 && insVisibles === 1 && await pc.evaluate(() => { const e = document.getElementById('portal-version'); return getComputedStyle(e).position === 'static'; }));
+    ok(`${w} px · aviso de solo lectura visible, también en móvil`, await pc.locator('#aviso-solo-lectura').isVisible() && /solo en este equipo/.test(await pc.locator('#aviso-solo-lectura').innerText()));
+    await pc.click('#tab-parrilla'); await pc.waitForTimeout(400); await pc.selectOption('#sel-mes', (await pc.evaluate(() => [...document.querySelectorAll('#sel-mes option')].map(o => o.value))).find(v => v.endsWith('-02'))); await pc.waitForTimeout(400);
+    const sol = await pc.evaluate(() => { const r = e => e.getBoundingClientRect(), cta = document.querySelector('.pg-slide.on .pg-cta'), dots = [...document.querySelectorAll('.pg-dot')], ctl = document.querySelector('.pg-ctl'); const choca = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); return { cta: !!cta, dots: dots.length, tapa: cta ? dots.some(d => choca(r(d), r(cta))) || choca(r(ctl), r(cta)) : null, areaDots: dots.map(d => [Math.round(r(d).width), Math.round(r(d).height)]), fl: [...document.querySelectorAll('.pg-fl')].map(d => [Math.round(r(d).width), Math.round(r(d).height)]) }; });
+    ok(`${w} px · parrilla: los controles del carrusel no se superponen al botón «Ver productos» y tienen al menos 24×24 px`, sol.cta && sol.dots === 3 && sol.tapa === false && sol.areaDots.every(([x, y]) => x >= 24 && y >= 24) && sol.fl.every(([x, y]) => x >= 24 && y >= 24), sol);
+    await pc.click('#tab-mes'); await pc.waitForTimeout(300); await pc.selectOption('#sel-mes', (await pc.evaluate(() => [...document.querySelectorAll('#sel-mes option')].map(o => o.value))).find(v => v.endsWith('-01'))); await pc.waitForTimeout(500);
+    const chk = await pc.evaluate(() => [...document.querySelectorAll('main input[type=checkbox]')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+    ok(`${w} px · casillas de la lista del mes de al menos 24×24 px`, chk.length > 0 && chk.every(([x, y]) => x >= 24 && y >= 24), chk.slice(0, 3));
+    ok(`${w} px · sin desplazamiento horizontal ni errores`, await pc.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1) && !ec.length, ec);
+    if (w === 1280) {
+      await pc.screenshot({ path: (process.env.CAPTURAS || '/tmp') + '/portal-b-lista_1280.png' });
+    } await pc.close(); }
+  // ---- Mensajes cuando falla la lectura del histórico (RPC caída) y ausencia de escrituras
+  { const c2 = await b.newContext({ viewport: { width: 390, height: 900 } }), red2 = []; await c2.route(/^https?:\/\/(?!file)/, async r => { const u = new URL(r.request().url()); red2.push(r.request().method() + ' ' + u.pathname); if (u.host !== 'demanda-api.appalex47.workers.dev') return r.abort(); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '{"plan":[],"ofertas":[],"promos":[]}' }); });
+    await c2.addInitScript(() => { window.tailwind = {}; window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } } }), signInAnonymously: async () => ({}) }, rpc: async n => /^calendario_/.test(n) ? { data: null, error: { message: 'rpc caído' } } : { data: true, error: null } }) }; });
+    const pe = await c2.newPage(); await pe.goto('file://' + B + 'herramientas/Calendario.html'); await pe.waitForTimeout(1800); const t = await pe.locator('main').innerText();
+    ok('lectura fallida: el mensaje explica la causa y qué hacer (sin «Portal B no escribe en la nube»)', /función de lectura de Supabase no respondió/.test(t) && /Reintentar/.test(t) && !/no escribe en la nube\./.test(t), t.slice(0, 300));
+    ok('lectura fallida: no se intentó ningún POST, PUT ni DELETE (apiW sigue bloqueando todo lo que no es GET)', !red2.some(x => /^(POST|PUT|DELETE|PATCH)/.test(x)), red2);
+    ok('lectura fallida: siguen disponibles «Reintentar» y «Ver con datos de ejemplo»', (await pe.locator('main button:has-text("Reintentar")').count()) > 0 && (await pe.locator('#btn-demo').isVisible())); await c2.close(); }
   // ---- Portal A: sigue igual
   const pa = await ctx.newPage(); await pa.goto('file://' + sitio + '/index.html'); await pa.waitForTimeout(1200); await pa.evaluate(() => { setHerramienta('calendario'); }); await pa.waitForTimeout(1500);
   const fa = pa.frames().find(f => /Calendario\.html/.test(f.url()));
