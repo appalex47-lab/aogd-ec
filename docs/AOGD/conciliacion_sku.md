@@ -78,3 +78,14 @@ El módulo expone `aplicarEquivalencias(lineas, equivalencias, reglas)`. El Cale
 
 ## Pruebas
 `.claude/skills/verificacion-tableros/calculo-conciliacion-sku.js` (55): escenarios 1–22 del encargo, volumen (20 000 registros), transacciones, protección regulatoria, permisos, auditoría, reversión y consolidación sin duplicar. Se comprobó con mutaciones que las pruebas detectan: identidad sin verificar, bloqueo regulatorio, rollback, maestro excluido, repetición, filas inválidas, auto-aplicación, contradicciones, duplicar ventas y borrar en la reversión.
+
+## Correcciones de la revisión visual (ronda 2)
+- **Móvil (menos de 768 px):** la bandeja y la vista previa se muestran como tarjetas; desde 768 px se conservan las tablas.
+- **Columnas coherentes:** el archivo exportado trae «SKU maestro sugerido» y «Nombre maestro sugerido» (informativos, los calcula el sistema) y «SKU maestro» (lo llena Comercial). El importador reconoce exactamente las mismas columnas, así que un archivo recién exportado ya no avisa de «columnas extra». Si «SKU maestro» está vacío se usa el sugerido y se avisa. La plantilla del catálogo es otro archivo, con su propio «Estado» (activo o inactivo).
+- **Cuatro resultados por fila:** «Válida y aplicable», «Válida, pero requiere identidad verificada», «Inválida» y «Bloqueada por Regulatorio» (además de «Válida, sin cambios» si ya estaba registrada). Los motivos regulatorios y los de datos (por ejemplo, el nombre contradice al maestro) se muestran por separado.
+- **Conteos antes de confirmar:** `simularImportacion` ejecuta la importación sobre una copia del almacén y anticipa cuántas filas se aplicarán, cuántas requieren identidad, cuántas no cambian, cuántas son inválidas y cuántas están bloqueadas. Son los mismos números que se obtienen al confirmar.
+- **Sin lotes vacíos:** si no hay ningún cambio efectivo (todo repetido, solo decisiones sin identidad verificada, solo «dejar_pendiente», solo errores) no se registra lote ni auditoría; el botón queda desactivado.
+- **Sin datos comerciales:** el Centro ya no queda debajo del aviso «Todavía no hay datos comerciales» y explica que no necesita el CSV de Comercial.
+- **Archivos:** botones «Elegir archivo» y nombre del archivo en español.
+- Sin cambios: aprobar, rechazar y revertir siguen sin habilitarse sin identidad verificada; no se tocan ventas ni servicios externos.
+

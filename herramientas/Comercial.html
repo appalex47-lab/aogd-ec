@@ -18,7 +18,7 @@
     <script src="calendario-contexto.js"></script>
     <script src="conciliacion-sku.js"></script>
     <script src="conciliacion-sku-ui.js"></script>
-    <script src="demanda-turso.js?v=202612300702"></script>
+    <script src="demanda-turso.js?v=202612310826"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -1896,7 +1896,8 @@
 
     function renderTodo() {
         const hayDatos = S.dias.length > 0;
-        document.getElementById('vacio').classList.toggle('hidden', hayDatos || S.demo);
+        const centroSku = S.vista === 'conciliacion' && !!window.ConciliacionUI && ConciliacionUI.habilitada();   // el Centro de conciliación no depende del CSV de Comercial: no se muestra encima el aviso de «sin datos»
+        document.getElementById('vacio').classList.toggle('hidden', hayDatos || S.demo || centroSku);
         document.getElementById('banner-demo').classList.toggle('hidden', !S.demo); document.getElementById('banner-demo').classList.toggle('flex', S.demo);
         const meses = mesesDisponibles(); if (!S.mes && meses.length) { const cd = mesesConDatos(); S.mes = cd.length ? cd[cd.length - 1] : meses[meses.length - 1]; }
         const sel = document.getElementById('sel-mes');
@@ -1912,7 +1913,7 @@
         renderTabsYFiltros(); avisoCorte();
         document.querySelectorAll('.panel-vista').forEach(p => p.classList.add('hidden'));
         if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); }
-        if (S.vista === 'conciliacion' && window.ConciliacionUI && ConciliacionUI.habilitada()) { const pc = document.getElementById('panel-conciliacion'); pc.classList.remove('hidden'); ConciliacionUI.montar(pc, { cliente: NUBE.activo && !S.demo ? NUBE.client : null }); return; }
+        if (S.vista === 'conciliacion' && window.ConciliacionUI && ConciliacionUI.habilitada()) { const pc = document.getElementById('panel-conciliacion'); pc.classList.remove('hidden'); ConciliacionUI.montar(pc, { cliente: NUBE.activo && !S.demo ? NUBE.client : null, sinDatos: !hayDatos && !S.demo, demo: S.demo }); return; }
         if (!hayDatos) { if (S.vista === 'config') return; if (S.vista === 'acciones') { document.getElementById('panel-acciones').classList.remove('hidden'); renderAcciones({ alertas: [] }); } return; }
         const A = analizar(); A_ULTIMO = A;
         // Un fallo en un panel no debe dejar en blanco a los demás: cada uno se pinta aparte y el que falla lo dice en su lugar

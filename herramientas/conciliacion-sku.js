@@ -15,8 +15,10 @@
     const ACCIONES_DECISION = ['aprobar', 'rechazar'];
     const CAMPOS = ['marca', 'presentacion', 'concentracion', 'contenido', 'laboratorio'];
     const COLUMNAS_CATALOGO = ['SKU maestro', 'Nombre', 'Marca', 'Presentación', 'Concentración', 'Contenido', 'Laboratorio', 'Estado'];
-    const COLUMNAS_EXPORT = ['ID registro', 'SKU original', 'Nombre original', 'Marca', 'Presentación', 'Concentración', 'Contenido', 'Laboratorio', 'SKU maestro sugerido', 'Nombre maestro sugerido', 'Acción', 'Estado', 'Comentarios', 'Instrucciones'];
-    const INSTRUCCIONES = 'Llena «Acción» con proponer, aprobar, rechazar o dejar_pendiente, y «SKU maestro» con un código del catálogo vigente. No cambies «ID registro». Aprobar y rechazar requieren identidad verificada.';
+    const COLUMNAS_EXPORT = ['ID registro', 'SKU original', 'Nombre original', 'Marca', 'Presentación', 'Concentración', 'Contenido', 'Laboratorio', 'SKU maestro sugerido', 'Nombre maestro sugerido', 'SKU maestro', 'Acción', 'Estado', 'Comentarios', 'Instrucciones'];
+    const ETQ_CAMPO = { nombre: 'nombre', marca: 'marca', presentacion: 'presentación', concentracion: 'concentración', contenido: 'contenido', laboratorio: 'laboratorio' };
+    const nombresCampos = (det, valor) => Object.keys(det).filter(k => det[k] === valor).map(k => ETQ_CAMPO[k] || k);
+    const INSTRUCCIONES = '«SKU maestro sugerido» y «Nombre maestro sugerido» son solo informativos: los calcula el sistema y no se aplican solos. Para proponer o aprobar, escribe en «SKU maestro» un código del catálogo vigente (si lo dejas vacío se usa el sugerido). Llena «Acción» con proponer, aprobar, rechazar o dejar_pendiente. No cambies «ID registro». Aprobar y rechazar requieren identidad verificada.';
 
     const sinAcento = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const normalizarNombre = s => sinAcento(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -137,7 +139,7 @@
     const quitaProteccion = v => { const t = String(v == null ? '' : v).trim(); const m = /^="(.*)"$/.exec(t); return m ? m[1] : t.replace(/^'(?=\d)/, ''); };
     function exportarFilas(bandeja, comentarios) {
         const ord = bandeja.filas.slice().sort((a, b) => a.id < b.id ? -1 : 1);
-        return ord.map(f => { const c = f.sugerencias.candidatos[0]; return { 'ID registro': f.id, 'SKU original': f.skuOriginal, 'Nombre original': f.nombre, 'Marca': '', 'Presentación': '', 'Concentración': '', 'Contenido': '', 'Laboratorio': '', 'SKU maestro sugerido': c && !f.regulatorio.bloqueado ? c.skuMaestro : '', 'Nombre maestro sugerido': c && !f.regulatorio.bloqueado ? c.nombre : '', 'Acción': '', 'Estado': f.estado, 'Comentarios': (comentarios && comentarios[f.id]) || (f.regulatorio.bloqueado ? 'Bloqueado: ' + f.regulatorio.motivo : ''), 'Instrucciones': INSTRUCCIONES }; });
+        return ord.map(f => { const c = f.sugerencias.candidatos[0]; return { 'ID registro': f.id, 'SKU original': f.skuOriginal, 'Nombre original': f.nombre, 'Marca': '', 'Presentación': '', 'Concentración': '', 'Contenido': '', 'Laboratorio': '', 'SKU maestro sugerido': c && !f.regulatorio.bloqueado ? c.skuMaestro : '', 'Nombre maestro sugerido': c && !f.regulatorio.bloqueado ? c.nombre : '', 'SKU maestro': '', 'Acción': '', 'Estado': f.estado, 'Comentarios': (comentarios && comentarios[f.id]) || (f.regulatorio.bloqueado ? 'Bloqueado: ' + f.regulatorio.motivo : ''), 'Instrucciones': INSTRUCCIONES }; });
     }
     const celda = v => { const t = protegeTexto(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const aCSV = (filas, columnas) => '\ufeff' + [(columnas || COLUMNAS_EXPORT).join(',')].concat(filas.map(f => (columnas || COLUMNAS_EXPORT).map(c => celda(f[c])).join(','))).join('\r\n') + '\r\n';
@@ -157,8 +159,9 @@
         if (faltantes.length) return { estructura: { ok: false, faltantes, extras }, filas: [], resumen: { total: 0, validas: 0, invalidas: 0, bloqueadas: 0 }, aplicable: false };
         const vistos = new Map(); filas.forEach((f, i) => { const k = String(f['ID registro'] || '').trim(); if (k) vistos.set(k, (vistos.get(k) || []).concat(i)); });
         const res = filas.map((f, i) => {
-            const id = String(f['ID registro'] || '').trim(), acc = String(f['Acción'] || '').trim().toLowerCase(), maestro = CS.claveSku(quitaProteccion(f['SKU maestro'] || f['SKU maestro sugerido'] || '')), errores = [], avisos = [];
-            const out = { fila: i + 2, id, accion: acc, skuMaestro: maestro, estado: 'valida', errores, avisos };
+            const id = String(f['ID registro'] || '').trim(), acc = String(f['Acción'] || '').trim().toLowerCase(), propio = quitaProteccion(f['SKU maestro'] || ''), sugeridoArchivo = quitaProteccion(f['SKU maestro sugerido'] || ''), maestro = CS.claveSku(propio || sugeridoArchivo), errores = [], regulatorio = [], avisos = [];
+            const out = { fila: i + 2, id, accion: acc, skuMaestro: maestro, estado: 'valida', errores, motivosDatos: errores, motivosRegulatorios: regulatorio, avisos, requiereIdentidad: false };
+            if (!propio && sugeridoArchivo && ['proponer', 'aprobar'].includes(acc)) avisos.push('«SKU maestro» estaba vacío: se usó «SKU maestro sugerido»');
             if (!id) errores.push('Falta el ID de registro'); else if (!porId.has(id)) errores.push('El ID de registro no existe en la bandeja');
             if (!acc) errores.push('Falta la acción'); else if (!ACCIONES.includes(acc)) errores.push('Acción no reconocida: ' + acc);
             if (id && vistos.get(id).length > 1) errores.push('ID duplicado en el archivo (filas ' + vistos.get(id).map(x => x + 2).join(', ') + ')');
@@ -170,47 +173,57 @@
                     else if (!catalogo.items.has(maestro)) errores.push('El SKU maestro no existe en el catálogo vigente');
                     else {
                         const m = catalogo.items.get(maestro); if (m.estado === 'inactivo') errores.push('El SKU maestro está inactivo');
-                        if (esMaestroExcluido(maestro, reglas)) { out.estado = 'bloqueada'; errores.push('El SKU maestro está excluido por Regulatorio: no se puede habilitar desde Comercial'); }
+                        if (esMaestroExcluido(maestro, reglas)) { regulatorio.push('El SKU maestro está excluido por Regulatorio: no se puede habilitar desde Comercial'); }
                         const co = cotejar({ nombre: reg.nombre, marca: f['Marca'], presentacion: f['Presentación'], concentracion: f['Concentración'], contenido: f['Contenido'], laboratorio: f['Laboratorio'] }, m);
-                        if (co.estado === 'contradiccion') errores.push('Equivalencia incorrecta: contradice ' + Object.keys(co.detalle).filter(k => co.detalle[k] === 'contradice').join(', '));
-                        else if (co.estado === 'insuficiente' && acc === 'aprobar') avisos.push('Información insuficiente para afirmar que es el mismo producto: faltan ' + Object.keys(co.detalle).filter(k => co.detalle[k] === 'sin_dato').join(', '));
+                        if (co.estado === 'contradiccion') errores.push('Equivalencia incorrecta: contradice ' + nombresCampos(co.detalle, 'contradice').join(', '));
+                        else if (co.estado === 'insuficiente' && acc === 'aprobar') avisos.push('Información insuficiente para afirmar que es el mismo producto: faltan ' + nombresCampos(co.detalle, 'sin_dato').join(', '));
                         if (reg.tipo === 'cientifica' && !compatibleCientifica(reg.skuOriginal, maestro) && !errores.length) avisos.push('El SKU maestro no es numéricamente compatible con el código truncado');
                         const otra = almacen && almacen.activas().find(e => e.registroId === id && e.skuMaestro !== maestro); if (otra) errores.push('Conflicto: el registro ya tiene una equivalencia activa con otro SKU maestro');
                     }
                 }
-                if (reg.regulatorio.bloqueado && ['proponer', 'aprobar'].includes(acc)) { out.estado = 'bloqueada'; errores.push('Pendiente de Regulatorio: ' + reg.regulatorio.motivo); }
+                if (reg.regulatorio.bloqueado && ['proponer', 'aprobar'].includes(acc)) regulatorio.push('Pendiente de Regulatorio: ' + reg.regulatorio.motivo);
                 if (ACCIONES_DECISION.includes(acc)) avisos.push('Decisión definitiva: requiere identidad verificada');
             }
-            if (out.estado !== 'bloqueada') out.estado = errores.length ? 'invalida' : 'valida';
+            out.estado = regulatorio.length ? 'bloqueada' : errores.length ? 'invalida' : 'valida';
+            out.errores = errores.concat(regulatorio);   // lista completa (compatibilidad); la pantalla usa motivosDatos y motivosRegulatorios por separado
+            out.requiereIdentidad = out.estado === 'valida' && ACCIONES_DECISION.includes(acc);
             return out;
         });
-        const resumen = { total: res.length, validas: res.filter(r => r.estado === 'valida').length, invalidas: res.filter(r => r.estado === 'invalida').length, bloqueadas: res.filter(r => r.estado === 'bloqueada').length };
+        const resumen = { total: res.length, validas: res.filter(r => r.estado === 'valida').length, invalidas: res.filter(r => r.estado === 'invalida').length, bloqueadas: res.filter(r => r.estado === 'bloqueada').length, requierenIdentidad: res.filter(r => r.requiereIdentidad).length };
         return { estructura: { ok: true, faltantes: [], extras }, filas: res, resumen, aplicable: resumen.validas > 0 };
     }
     /* Aplica SOLO las filas válidas; las demás quedan en el lote con su error. Todo o nada si algo falla a mitad. */
     function confirmarImportacion(vista, ctx) {
         const almacen = ctx.almacen, ahora = ctx.ahora || (() => new Date().toISOString()), identidad = etiquetaIdentidad(ctx.identidad), antes = almacen.snap();
-        if (!vista || !vista.aplicable) return { ok: false, error: 'No hay filas válidas que aplicar', lote: null };
+        if (!vista) return { ok: false, error: 'No hay filas válidas que aplicar', lote: null };
         if (!ctx.confirmado) return { ok: false, error: 'Falta la confirmación explícita', lote: null };
+        const detalle = [];   // resultado fila por fila (no se guarda en el lote): aplicada, sin_cambios, sin_permiso, invalida, bloqueada
         const loteId = 'lote_' + String(almacen.s.lotes.size + 1).padStart(4, '0') + '_' + huella((ctx.origen || '') + ahora()).slice(0, 6);
         try {
             const lote = { id: loteId, fecha: ahora(), origen: ctx.origen || 'importación', autor: identidad, filas: vista.filas.length, aplicadas: 0, rechazadasPorFila: 0, sinCambios: 0, estado: 'aplicado', errores: [], cambios: [] };
             for (const f of vista.filas) {
-                if (f.estado !== 'valida') { lote.errores.push({ fila: f.fila, id: f.id, estado: f.estado, errores: f.errores }); continue; }
-                if (ACCIONES_DECISION.includes(f.accion) && !puedeDecidir(ctx.identidad)) { lote.errores.push({ fila: f.fila, id: f.id, estado: 'sin_permiso', errores: ['La decisión definitiva (' + f.accion + ') requiere identidad verificada con permiso; hoy no existe'] }); lote.rechazadasPorFila++; continue; }
-                if (f.accion === 'dejar_pendiente') { lote.aplicadas++; almacen.aud('dejar_pendiente', { lote: loteId, registro: f.id, autor: identidad }); continue; }
-                const destino = f.accion === 'proponer' ? 'propuesta' : f.accion === 'aprobar' ? 'activa' : 'rechazada', repetida = almacen.porRegistro(f.id).find(p => p.estado === destino && p.skuMaestro === (f.skuMaestro || '')); if (repetida) { lote.sinCambios++; continue; }
+                if (f.estado !== 'valida') { lote.errores.push({ fila: f.fila, id: f.id, estado: f.estado, errores: f.errores }); detalle.push({ fila: f.fila, resultado: f.estado === 'bloqueada' ? 'bloqueada' : 'invalida' }); continue; }
+                if (ACCIONES_DECISION.includes(f.accion) && !puedeDecidir(ctx.identidad)) { lote.errores.push({ fila: f.fila, id: f.id, estado: 'sin_permiso', errores: ['La decisión definitiva (' + f.accion + ') requiere identidad verificada con permiso; hoy no existe'] }); lote.rechazadasPorFila++; detalle.push({ fila: f.fila, resultado: 'sin_permiso' }); continue; }
+                if (f.accion === 'dejar_pendiente') { lote.sinCambios++; detalle.push({ fila: f.fila, resultado: 'sin_cambios' }); continue; }   // no cambia ningún estado: no cuenta como cambio
+                const destino = f.accion === 'proponer' ? 'propuesta' : f.accion === 'aprobar' ? 'activa' : 'rechazada', repetida = almacen.porRegistro(f.id).find(p => p.estado === destino && p.skuMaestro === (f.skuMaestro || '')); if (repetida) { lote.sinCambios++; detalle.push({ fila: f.fila, resultado: 'sin_cambios' }); continue; }
                 const id = 'eq_' + huella(f.id + '|' + f.skuMaestro + '|' + loteId).slice(0, 10), previo = almacen.porRegistro(f.id).filter(e => ['propuesta', 'activa'].includes(e.estado));
                 const nueva = { id, registroId: f.id, skuOriginal: ctx.bandeja.filas.find(x => x.id === f.id).skuOriginal, nombre: ctx.bandeja.filas.find(x => x.id === f.id).nombre, skuMaestro: f.skuMaestro, estado: f.accion === 'proponer' ? 'propuesta' : f.accion === 'aprobar' ? 'activa' : 'rechazada', version: previo.length + 1, lote: loteId, motivo: ctx.motivo || '', autor: identidad, fecha: ahora(), historial: [] };
                 if (f.accion === 'rechazar') nueva.skuMaestro = f.skuMaestro || '';
                 for (const p of previo) { if (p.skuMaestro === nueva.skuMaestro && p.estado === nueva.estado) continue; p.historial.push({ de: p.estado, a: 'reemplazada', lote: loteId, fecha: ahora() }); p.estadoAnterior = p.estado; p.estado = 'reemplazada'; lote.cambios.push({ id: p.id, de: p.estadoAnterior, a: 'reemplazada' }); }
-                almacen.s.equivalencias.set(id, nueva); lote.cambios.push({ id, de: null, a: nueva.estado }); lote.aplicadas++;
+                almacen.s.equivalencias.set(id, nueva); lote.cambios.push({ id, de: null, a: nueva.estado }); lote.aplicadas++; detalle.push({ fila: f.fila, resultado: 'aplicada' });
                 almacen.aud('equivalencia_' + nueva.estado, { lote: loteId, registro: f.id, equivalencia: id, skuMaestro: nueva.skuMaestro, autor: identidad });
                 if (ctx.fallaEn && ctx.fallaEn === lote.aplicadas) throw new Error('falla simulada');
             }
+            const resumen = { filas: vista.filas.length, aplicadas: lote.aplicadas, sinCambios: lote.sinCambios, requierenIdentidad: lote.rechazadasPorFila, invalidas: detalle.filter(d => d.resultado === 'invalida').length, bloqueadas: detalle.filter(d => d.resultado === 'bloqueada').length };
+            if (!lote.cambios.length) { almacen.restaurar(antes); return { ok: false, error: vista.aplicable ? 'No hay cambios que aplicar: no se registró ningún lote' : 'No hay filas válidas que aplicar', lote: null, efectivo: false, resumen, detalle }; }   // un lote sin cambios efectivos no se registra
             almacen.s.lotes.set(loteId, lote); almacen.aud('lote_aplicado', { lote: loteId, aplicadas: lote.aplicadas, errores: lote.errores.length, autor: identidad });
-            return { ok: true, lote };
+            return { ok: true, lote, efectivo: true, resumen, detalle };
         } catch (e) { almacen.restaurar(antes); return { ok: false, error: 'Se canceló el lote completo sin cambios: ' + e.message, lote: null }; }
+    }
+    /* Anticipa, sin tocar nada, lo que haría «confirmarImportacion»: la ejecuta sobre una copia del almacén. */
+    function simularImportacion(vista, ctx) {
+        const copia = crearAlmacen(ctx.almacen.exportar()), r = confirmarImportacion(vista, Object.assign({}, ctx, { almacen: copia, confirmado: true }));
+        return { efectivo: !!r.efectivo, resumen: r.resumen || null, detalle: r.detalle || [], error: r.ok ? '' : r.error };
     }
     function revertirLote(almacen, loteId, ctx) {
         ctx = ctx || {}; const lote = almacen.s.lotes.get(loteId), ahora = ctx.ahora || (() => new Date().toISOString());
@@ -232,6 +245,6 @@
         }
         return { lineas: salida, omitidas };
     }
-    const API = { ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, revertirLote, aplicarEquivalencias };
+    const API = { ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, simularImportacion, revertirLote, aplicarEquivalencias };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ConciliacionSku = API;
 })(typeof window !== 'undefined' ? window : globalThis);
