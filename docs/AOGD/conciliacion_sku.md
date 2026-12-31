@@ -1,6 +1,6 @@
 # Centro de conciliación de SKU · diseño, migraciones propuestas y planes
 
-**Estado:** lógica y pruebas listas en la rama `claude/conciliacion-sku`. **No hay pantalla en Comercial, no hay tablas creadas y no se aplicó ninguna equivalencia.** Las migraciones de abajo son una propuesta para aprobar; no se ejecutaron.
+**Estado:** lógica, pantalla en Comercial y pruebas listas en la rama `claude/conciliacion-sku` (sin publicar). **No hay tablas creadas y no se aplicó ninguna equivalencia.** La pantalla está apagada por omisión: solo aparece con `?conciliacion=1` en la dirección de Comercial o con `localStorage.comercial_conciliacion_sku = '1'`. Mientras no exista la migración, las propuestas se guardan solo en el navegador (`comercial_conciliacion_v1`). Las migraciones de abajo son una propuesta para aprobar; no se ejecutaron.
 
 ## Qué resuelve
 Hay SKU que llegan en notación científica (por ejemplo `7.50108E+12`): la hoja de cálculo borró dígitos y el código no se puede recuperar. Hoy el Calendario los trata como «ambiguos» y no los une al historial. El centro de conciliación permite, **sin tocar las ventas originales**, relacionar cada uno con un SKU del catálogo maestro cuando hay evidencia suficiente, o dejarlo pendiente.
@@ -14,7 +14,7 @@ Hay SKU que llegan en notación científica (por ejemplo `7.50108E+12`): la hoja
 6. **Reversible y auditable.** Cada lote guarda autor, fecha, filas aplicadas y errores; revertirlo conserva el registro y su historial. Cada operación escribe un evento consecutivo.
 7. **Capa independiente sobre las ventas.** `aplicarEquivalencias` devuelve líneas nuevas (SKU maestro + SKU original + ID de equivalencia) sin modificar la entrada, sin duplicar unidades ni monto y de forma reproducible. Si la equivalencia se desactiva o se revierte, las ventas vuelven a su estado original.
 
-## Flujo para Comercial (cuando exista la pantalla)
+## Flujo para Comercial (pantalla en `herramientas/conciliacion-sku-ui.js`)
 1. Cargar el **catálogo maestro** (plantilla con columnas: SKU maestro, Nombre, Marca, Presentación, Concentración, Contenido, Laboratorio, Estado). Se guarda con versión, origen y fecha. No se completan datos que no vengan.
 2. Ver la **bandeja**: total, pendientes, en revisión, corregidos, rechazados, conflictos y pendientes de Regulatorio, con búsqueda y filtros.
 3. **Exportar** (CSV que abre Excel; los códigos largos van protegidos como texto) → completar acción y SKU maestro → **importar**.
