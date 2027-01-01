@@ -145,4 +145,14 @@ const filaBase = (b, nombre, extra) => Object.assign({ 'ID registro': b.filas.fi
   t('«dejar pendiente» no cambia ningún estado: no crea lote', !r4.ok && al4.s.lotes.size === 0 && r4.resumen.sinCambios === 1);
   const al5 = almacen0(), b5 = bandeja(al5), v5 = C.validarImportacion([filaBase(b5, 'Tableta Gamma'), filaBase(b5, 'Jarabe Alfa 120 ml', { 'Acción': 'aprobar', 'SKU maestro': '8200000000011' })], ctxImp(al5, b5)), r5 = C.confirmarImportacion(v5, ctxImp(al5, b5, { identidad: SINVERIF }));
   t('con al menos un cambio efectivo sí se registra el lote y las decisiones quedan como error «sin permiso»', r5.ok && al5.s.lotes.size === 1 && r5.lote.aplicadas === 1 && r5.lote.errores.some(e => e.estado === 'sin_permiso') && al5.activas().length === 0); }
+// reportes descargables (errores de la vista previa y resultado del lote)
+{ const al = almacen0(), b = bandeja(al), v = C.validarImportacion([filaBase(b, 'Tableta Gamma'), filaBase(b, 'Jarabe Alfa 120 ml', { 'Acción': 'aprobar', 'SKU maestro': '0082000000011' }), { 'ID registro': 'cr_noexiste', 'Acción': 'proponer', 'SKU maestro': '8200000000029' }], ctxImp(al, b));
+  const snapV = JSON.stringify(v), rep = C.reporteErrores(v), csv = C.aCSV(rep.filas, rep.columnas);
+  t('reporte de errores: solo lo que NO se aplicará (inválida o que requiere identidad), no las válidas', rep.filas.length === 2 && !rep.filas.some(f => f['Resultado'] === 'Válida') && JSON.stringify(v) === snapV);
+  t('reporte de errores: cada fila trae fila del archivo, ID, resultado y motivo legible', rep.filas.every(f => f['Fila del archivo'] >= 2 && f['ID registro'] && f['Resultado'] && f['Motivo'] && !/undefined|\[object/.test(f['Motivo'])));
+  t('reporte de errores: conserva los ceros iniciales del SKU maestro como texto (no lo convierte en número)', /0082000000011/.test(csv) && !/[,\r\n]82000000011[,\r\n]/.test(csv));
+  t('reporte de errores: sin filas problemáticas el reporte queda vacío', C.reporteErrores(C.validarImportacion([filaBase(b, 'Tableta Gamma')], ctxImp(al, b))).filas.length === 0 && C.reporteErrores(null).filas.length === 0);
+  const r = C.confirmarImportacion(v, ctxImp(al, b, { identidad: SINVERIF })), lote = r.lote, rl = C.reporteLote(lote);
+  t('reporte del lote: una fila por cambio aplicado y una por fila no aplicada, con lote, autor y fecha', r.ok && rl.filas.length === lote.cambios.length + lote.errores.length && rl.filas.every(f => f['Lote'] === lote.id && f['Autor'] && f['Fecha']) && rl.filas.some(f => f['Tipo'] === 'Cambio aplicado' && f['A'] === 'propuesta') && rl.filas.some(f => f['Tipo'] === 'No aplicada' && f['Motivo']));
+}
 console.log(`conciliacion-sku: ${ok} OK` + (mal ? `, ${mal} FALLAN` : '')); process.exit(mal ? 1 : 0);

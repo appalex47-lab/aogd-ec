@@ -160,7 +160,7 @@
         const vistos = new Map(); filas.forEach((f, i) => { const k = String(f['ID registro'] || '').trim(); if (k) vistos.set(k, (vistos.get(k) || []).concat(i)); });
         const res = filas.map((f, i) => {
             const id = String(f['ID registro'] || '').trim(), acc = String(f['Acción'] || '').trim().toLowerCase(), propio = quitaProteccion(f['SKU maestro'] || ''), sugeridoArchivo = quitaProteccion(f['SKU maestro sugerido'] || ''), maestro = CS.claveSku(propio || sugeridoArchivo), errores = [], regulatorio = [], avisos = [];
-            const out = { fila: i + 2, id, accion: acc, skuMaestro: maestro, estado: 'valida', errores, motivosDatos: errores, motivosRegulatorios: regulatorio, avisos, requiereIdentidad: false };
+            const out = { fila: i + 2, id, accion: acc, skuMaestro: maestro, skuMaestroTexto: propio || sugeridoArchivo, estado: 'valida', errores, motivosDatos: errores, motivosRegulatorios: regulatorio, avisos, requiereIdentidad: false };
             if (!propio && sugeridoArchivo && ['proponer', 'aprobar'].includes(acc)) avisos.push('«SKU maestro» estaba vacío: se usó «SKU maestro sugerido»');
             if (!id) errores.push('Falta el ID de registro'); else if (!porId.has(id)) errores.push('El ID de registro no existe en la bandeja');
             if (!acc) errores.push('Falta la acción'); else if (!ACCIONES.includes(acc)) errores.push('Acción no reconocida: ' + acc);
@@ -245,6 +245,21 @@
         }
         return { lineas: salida, omitidas };
     }
-    const API = { ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, simularImportacion, revertirLote, aplicarEquivalencias };
+    /* Reporte descargable de la vista previa: una fila por registro que NO se aplicará (inválida, bloqueada o que exige identidad), con su motivo. */
+    const COLUMNAS_ERRORES = ['Fila del archivo', 'ID registro', 'Acción', 'SKU maestro', 'Resultado', 'Motivo'];
+    const ETQ_RESULTADO = { valida: 'Válida pero requiere identidad verificada', invalida: 'Inválida', bloqueada: 'Bloqueada por Regulatorio' };
+    function reporteErrores(vista) {
+        const filas = (vista && vista.filas || []).filter(f => f.estado !== 'valida' || f.requiereIdentidad).map(f => ({ 'Fila del archivo': f.fila, 'ID registro': f.id, 'Acción': f.accion, 'SKU maestro': f.skuMaestroTexto || f.skuMaestro || '', 'Resultado': ETQ_RESULTADO[f.estado] || f.estado, 'Motivo': f.requiereIdentidad ? 'La decisión definitiva (' + f.accion + ') requiere identidad verificada con permiso' : (f.errores || []).join(' · ') }));
+        return { columnas: COLUMNAS_ERRORES, filas };
+    }
+    /* Resultado de un lote confirmado: qué se aplicó (con estado anterior y nuevo) y qué no, con el motivo. Sirve como evidencia. */
+    const COLUMNAS_LOTE = ['Lote', 'Fecha', 'Autor', 'Origen', 'Tipo', 'ID registro o equivalencia', 'De', 'A', 'Fila del archivo', 'Motivo'];
+    function reporteLote(lote) {
+        const base = { 'Lote': lote.id, 'Fecha': lote.fecha, 'Autor': lote.autor, 'Origen': lote.origen };
+        const filas = (lote.cambios || []).map(c => Object.assign({}, base, { 'Tipo': 'Cambio aplicado', 'ID registro o equivalencia': c.id, 'De': c.de || '', 'A': c.a || '', 'Fila del archivo': '', 'Motivo': '' }))
+            .concat((lote.errores || []).map(e => Object.assign({}, base, { 'Tipo': 'No aplicada', 'ID registro o equivalencia': e.id, 'De': '', 'A': '', 'Fila del archivo': e.fila, 'Motivo': (e.errores || []).join(' · ') })));
+        return { columnas: COLUMNAS_LOTE, filas };
+    }
+    const API = { reporteErrores, reporteLote, COLUMNAS_ERRORES, COLUMNAS_LOTE, ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, simularImportacion, revertirLote, aplicarEquivalencias };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ConciliacionSku = API;
 })(typeof window !== 'undefined' ? window : globalThis);
