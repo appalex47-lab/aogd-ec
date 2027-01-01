@@ -4,7 +4,8 @@ const RAIZ = require('path').resolve(__dirname, '../../../..');
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : JSON.stringify(x ?? '')); };
-  const hoy = new Date(), fin = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 0)), ultima = fin.toISOString().slice(0, 10);
+  // Reloj controlado: los datos son de 2025-2026 y el calendario cambia con el año en curso; sin fijarlo la prueba falla desde el 1-ene-2027. FECHA_PRUEBA reproduce otro día.
+  const hoy = new Date((process.env.FECHA_PRUEBA || '2026-12-15') + 'T12:00:00Z'), fin = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 0)), ultima = fin.toISOString().slice(0, 10);
   const meses = []; for (let k = 23; k >= 0; k--) meses.push(new Date(Date.UTC(fin.getUTCFullYear(), fin.getUTCMonth() - k, 1)).toISOString().slice(0, 7));
   const categorias = [], skus = [], ideas = [];
   meses.forEach(ym => { const ene = ym.endsWith('-01');
@@ -20,7 +21,7 @@ const { chromium } = require('playwright');
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); return r.fulfill({ status: 200, headers: h, body: JSON.stringify(u.pathname === '/ofertas' ? { ofertas: [] } : u.pathname === '/promociones' ? { promos: [] } : u.pathname === '/plan' ? { plan: [] } : { filas: [] }) }); });
     await ctx.addInitScript(t => { window.__rpc = []; window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'jwt' } } }), signInAnonymously: async () => ({}) },
       rpc: async (n, a) => { window.__rpc.push([n, a]); return n === 'calendario_temporada' ? { data: t.temp, error: null } : n === 'calendario_ideas_sku' ? (t.falla ? { data: null, error: { message: 'function public.calendario_ideas_sku does not exist' } } : { data: { skus: t.ideas }, error: null }) : { data: true }; } }) }; }, { temp, ideas, falla: ideasFalla });
-    const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.goto('file://' + RAIZ + '/herramientas/Calendario.html'); await pg.waitForTimeout(1500);
+    const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.clock.setFixedTime(hoy); await pg.goto('file://' + RAIZ + '/herramientas/Calendario.html'); await pg.waitForTimeout(1500);
     await pg.click('#tab-mes'); await pg.waitForTimeout(300);
     const enero = await pg.evaluate(() => [...document.querySelectorAll('#sel-mes option')].map(o => o.value).find(v => v.endsWith('-01')));
     await pg.selectOption('#sel-mes', enero); await pg.waitForTimeout(800);
