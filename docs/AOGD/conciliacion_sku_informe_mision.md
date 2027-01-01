@@ -86,7 +86,7 @@ Fecha de corte: 1 de enero de 2027 (UTC). Rama de trabajo: `claude/conciliacion-
 | Prueba | Resultado |
 |---|---|
 | Lógica de conciliación | 77 OK |
-| Guardado en PostgreSQL real local (roles, idempotencia, versión, concurrencia, reversión, auditoría, rollback) | 35 de 35; con el SQL mutado fallan 8 |
+| Guardado en PostgreSQL real local (roles, idempotencia, versión, concurrencia, reversión, auditoría, rollback) | 52 de 52 (tras quitar el nivel «prepara» y agregar altas y bajas de operadores); con el SQL mutado fallan 8 y 12 en dos rondas |
 | Navegador del Centro: funcional, visual, paginación, confirmación, caché, errores | 0 fallas |
 | Revisión de sintaxis | 108 OK |
 | Fusión de prueba #295 + #294 (suite completa) | 89 de 91; 2 fallas de Portal A por fecha, también presentes en `main` |

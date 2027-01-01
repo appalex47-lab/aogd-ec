@@ -5,24 +5,27 @@
 ## 1. Qué decide este documento
 Quién puede hacer qué cuando el Centro guarde correcciones en la nube. Mientras no haya personas registradas, **nadie puede aplicar nada**. Tampoco se acepta una sesión anónima: cada operador entra con su propia cuenta.
 
-## 2. Los cuatro niveles y lo que permiten hoy
-Lo que dice la columna «En el modelo propuesto» sale del script `conciliacion_sku_v1.sql` (aún no aplicado).
+## 2. Los tres niveles
+Lo que dice la columna «En el modelo propuesto» sale del script `conciliacion_sku_v1.sql` (aún no aplicado). Preparar propuestas y archivos de trabajo se hace en el navegador y no necesita un permiso aparte en la base.
 
 | Nivel | Idea | En el modelo propuesto |
 |---|---|---|
 | Consulta | Ve el estado, no cambia nada | Lee operaciones, equivalencias y auditoría |
-| Prepara | Arma propuestas y archivos de trabajo | Igual que consulta: la base no le da ningún permiso extra |
 | Aplica | Confirma lotes de correcciones y puede revertirlos | Aplicar y revertir lotes |
-| Admin | Supervisa a los operadores | Igual que aplica, y además ve la lista de operadores |
+| Admin | Supervisa y da de alta o de baja a los operadores | Igual que aplica, ve la lista de operadores y registra altas y bajas (con motivo, en la auditoría) |
 
-## 3. Dos cosas que conviene decidir antes de registrar a nadie
-1. **«Prepara» no se distingue de «consulta» en la base.** Hoy preparar propuestas ocurre en el navegador, sin guardar en la nube. Opciones: (a) quitar el nivel y dejar tres; (b) dejarlo y que más adelante tenga permisos propios. *Recomiendo (a): un nivel sin efecto confunde.*
-2. **El script no trae una forma de dar de alta operadores.** La tabla no admite escritura directa, así que hoy los registraría quien administra Supabase, con la lista que apruebe Gerencia. Un «admin» no puede dar de alta a otros. Conviene decidir si eso está bien o si se construye una pantalla de altas en otra fase.
+## 3. Cómo se registran los operadores
+- **El primer admin** lo registra quien administra Supabase, con SQL y una sola vez, con el nombre que apruebe Gerencia.
+- **Los demás** los registra un admin con la función de altas. Un admin **no puede cambiar su propio nivel ni darse de baja**, así siempre queda al menos un admin activo.
+- Solo se puede registrar a una cuenta real (con correo), nunca a una sesión anónima.
+- Cada alta y baja exige un motivo y queda en la auditoría.
+
+Nota: en una versión anterior de este borrador había cuatro niveles («prepara» no hacía nada en la base) y no había altas. Ya se corrigió en el script y en sus pruebas.
 
 ## 4. Quién sugiero que tenga cada nivel (criterio, no nombres)
 - **Aplica:** pocas personas de Comercial que conocen el catálogo y responden por él. Conviene al menos dos, para que haya respaldo.
 - **Consulta:** quien necesita ver el avance sin cambiarlo, por ejemplo gerencia, Regulatorio o Soporte.
-- **Admin:** una persona de confianza con visión de todo el proceso.
+- **Admin:** una persona de confianza con visión de todo el proceso, y de preferencia una segunda como respaldo.
 - **Separación de funciones:** quien propone una corrección y quien la aplica, idealmente, no son la misma persona. Hoy el script no lo obliga; es una regla de proceso.
 
 ## 5. Tabla para llenar (Gerencia de e-commerce)
@@ -37,7 +40,7 @@ Lo que dice la columna «En el modelo propuesto» sale del script `conciliacion_
 - Una corrección ya registrada no se sobrescribe sin marcarlo a propósito.
 - Un lote solo se revierte si no hay correcciones posteriores sobre los mismos registros.
 - Toda acción queda en una auditoría que no se puede editar ni borrar.
-- Cuando alguien deja el área, Supabase lo marca como inactivo; su historial se conserva.
+- Cuando alguien deja el área, un admin lo da de baja; su historial se conserva.
 
 | Regla | ¿De acuerdo? | Comentario |
 |---|---|---|

@@ -5,13 +5,14 @@
 --
 -- Identidad: hoy TODAS las sesiones son anónimas (sin correo). Este modelo exige una sesión NO anónima registrada
 -- en conciliacion_operador por un administrador. Hasta que exista esa configuración nadie puede aplicar nada.
--- Roles (los define el administrador, no se inventan): consulta < prepara < aplica < admin.
+-- Roles (los define Gerencia, no se inventan): consulta < aplica < admin. Preparar propuestas ocurre en el navegador y no necesita permiso en la base.
+-- Altas y bajas de operadores: solo un admin, con motivo y en la auditoría. El PRIMER admin lo registra quien administra Supabase (una sola vez, con SQL).
 
 begin;
 
 create table public.conciliacion_operador (
   user_id uuid primary key references auth.users(id),
-  rol text not null check (rol in ('consulta','prepara','aplica','admin')),
+  rol text not null check (rol in ('consulta','aplica','admin')),
   activo boolean not null default true,
   alta_por uuid references auth.users(id),
   alta_en timestamptz not null default now()
@@ -75,7 +76,7 @@ create function public.conciliacion_rol() returns text language sql stable secur
     and coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false) = false;
 $$;
 create function public.conciliacion_nivel(r text) returns int language sql immutable as $$
-  select case r when 'consulta' then 1 when 'prepara' then 2 when 'aplica' then 3 when 'admin' then 4 else 0 end;
+  select case r when 'consulta' then 1 when 'aplica' then 2 when 'admin' then 3 else 0 end;
 $$;
 
 -- Aplicar un lote: una transacción, idempotente por clave, con versión esperada por fila (detecta cambios concurrentes).
@@ -87,7 +88,7 @@ declare
   v_op public.conciliacion_operacion; f jsonb; v_act public.conciliacion_equivalencia; v_ver int;
   v_ap int := 0; v_sc int := 0; v_fa int := 0; v_err jsonb := '[]'; v_motivo text;
 begin
-  if public.conciliacion_nivel(v_rol) < 3 then raise exception 'sin_permiso: aplicar correcciones requiere rol aplica o admin' using errcode = '42501'; end if;
+  if public.conciliacion_nivel(v_rol) < 2 then raise exception 'sin_permiso: aplicar correcciones requiere rol aplica o admin' using errcode = '42501'; end if;
   if p_motivo is null or length(btrim(p_motivo)) < 5 then raise exception 'motivo_requerido'; end if;
   if jsonb_typeof(p_filas) <> 'array' or jsonb_array_length(p_filas) = 0 then raise exception 'lote_vacio'; end if;
   if jsonb_array_length(p_filas) > 5000 then raise exception 'lote_demasiado_grande: máximo 5000 filas'; end if;
@@ -130,7 +131,7 @@ end $$;
 create function public.conciliacion_revertir(p_operacion uuid, p_motivo text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_rol text := public.conciliacion_rol(); v_uid uuid := (select auth.uid()); v_op public.conciliacion_operacion; e public.conciliacion_equivalencia; n int := 0; v_prev public.conciliacion_equivalencia;
 begin
-  if public.conciliacion_nivel(v_rol) < 3 then raise exception 'sin_permiso' using errcode = '42501'; end if;
+  if public.conciliacion_nivel(v_rol) < 2 then raise exception 'sin_permiso' using errcode = '42501'; end if;
   if p_motivo is null or length(btrim(p_motivo)) < 5 then raise exception 'motivo_requerido'; end if;
   select * into v_op from public.conciliacion_operacion where id = p_operacion for update;
   if not found then raise exception 'operacion_inexistente'; end if;
@@ -149,6 +150,37 @@ begin
   return jsonb_build_object('operacion_id', p_operacion, 'revertidas', n, 'repetida', false);
 end $$;
 
+-- Altas y bajas de operadores (solo admin). Nadie cambia su propio rol: siempre queda al menos un admin activo (quien opera).
+create function public.conciliacion_operador_alta(p_usuario uuid, p_rol text, p_motivo text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid()); v_prev public.conciliacion_operador;
+begin
+  if public.conciliacion_nivel(public.conciliacion_rol()) < 3 then raise exception 'sin_permiso: solo admin' using errcode = '42501'; end if;
+  if p_motivo is null or length(btrim(p_motivo)) < 5 then raise exception 'motivo_requerido'; end if;
+  if p_rol is null or p_rol not in ('consulta','aplica','admin') then raise exception 'rol_invalido'; end if;
+  if p_usuario is null or p_usuario = v_uid then raise exception 'no_puede_cambiar_su_propio_rol'; end if;
+  if not exists (select 1 from auth.users u where u.id = p_usuario and coalesce(u.is_anonymous, false) = false) then raise exception 'usuario_invalido: debe existir y no ser anonimo'; end if;
+  select * into v_prev from public.conciliacion_operador where user_id = p_usuario for update;
+  insert into public.conciliacion_operador (user_id, rol, activo, alta_por) values (p_usuario, p_rol, true, v_uid)
+    on conflict (user_id) do update set rol = excluded.rol, activo = true;
+  insert into public.conciliacion_auditoria (user_id, evento, registro_id, previo, nuevo, detalle)
+    values (v_uid, 'operador_alta', p_usuario::text, to_jsonb(v_prev), jsonb_build_object('rol', p_rol, 'activo', true), btrim(p_motivo));
+  return jsonb_build_object('usuario', p_usuario, 'rol', p_rol, 'activo', true);
+end $$;
+
+create function public.conciliacion_operador_baja(p_usuario uuid, p_motivo text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid()); v_prev public.conciliacion_operador;
+begin
+  if public.conciliacion_nivel(public.conciliacion_rol()) < 3 then raise exception 'sin_permiso: solo admin' using errcode = '42501'; end if;
+  if p_motivo is null or length(btrim(p_motivo)) < 5 then raise exception 'motivo_requerido'; end if;
+  if p_usuario is null or p_usuario = v_uid then raise exception 'no_puede_cambiar_su_propio_rol'; end if;
+  select * into v_prev from public.conciliacion_operador where user_id = p_usuario for update;
+  if not found then raise exception 'operador_inexistente'; end if;
+  update public.conciliacion_operador set activo = false where user_id = p_usuario;
+  insert into public.conciliacion_auditoria (user_id, evento, registro_id, previo, nuevo, detalle)
+    values (v_uid, 'operador_baja', p_usuario::text, to_jsonb(v_prev), jsonb_build_object('rol', v_prev.rol, 'activo', false), btrim(p_motivo));
+  return jsonb_build_object('usuario', p_usuario, 'activo', false);
+end $$;
+
 -- Seguridad: nada se escribe directo; solo por las funciones. Lectura según rol.
 alter table public.conciliacion_operador enable row level security;
 alter table public.conciliacion_operacion enable row level security;
@@ -157,10 +189,10 @@ alter table public.conciliacion_auditoria enable row level security;
 create policy leen_operacion on public.conciliacion_operacion for select to authenticated using (public.conciliacion_nivel((select public.conciliacion_rol())) >= 1);
 create policy leen_equivalencia on public.conciliacion_equivalencia for select to authenticated using (public.conciliacion_nivel((select public.conciliacion_rol())) >= 1);
 create policy leen_auditoria on public.conciliacion_auditoria for select to authenticated using (public.conciliacion_nivel((select public.conciliacion_rol())) >= 1);
-create policy admin_lee_operadores on public.conciliacion_operador for select to authenticated using (public.conciliacion_nivel((select public.conciliacion_rol())) = 4 or user_id = (select auth.uid()));
+create policy admin_lee_operadores on public.conciliacion_operador for select to authenticated using (public.conciliacion_nivel((select public.conciliacion_rol())) = 3 or user_id = (select auth.uid()));
 revoke all on public.conciliacion_operador, public.conciliacion_operacion, public.conciliacion_equivalencia, public.conciliacion_auditoria from anon, authenticated, public;
 grant select on public.conciliacion_operador, public.conciliacion_operacion, public.conciliacion_equivalencia, public.conciliacion_auditoria to authenticated;
-revoke all on function public.conciliacion_aplicar(text,text,text,text,jsonb), public.conciliacion_revertir(uuid,text), public.conciliacion_rol() from public, anon;
-grant execute on function public.conciliacion_aplicar(text,text,text,text,jsonb), public.conciliacion_revertir(uuid,text), public.conciliacion_rol() to authenticated;
+revoke all on function public.conciliacion_aplicar(text,text,text,text,jsonb), public.conciliacion_revertir(uuid,text), public.conciliacion_rol(), public.conciliacion_operador_alta(uuid,text,text), public.conciliacion_operador_baja(uuid,text) from public, anon;
+grant execute on function public.conciliacion_aplicar(text,text,text,text,jsonb), public.conciliacion_revertir(uuid,text), public.conciliacion_rol(), public.conciliacion_operador_alta(uuid,text,text), public.conciliacion_operador_baja(uuid,text) to authenticated;
 
 commit;

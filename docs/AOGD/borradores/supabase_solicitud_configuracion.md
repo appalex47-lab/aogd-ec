@@ -23,18 +23,19 @@ Hoy todas las sesiones del portal son anónimas y se autorizan por dispositivo. 
 
 ## Qué hace el script propuesto
 - Crea 4 tablas nuevas: operadores, operaciones, equivalencias y auditoría. La auditoría solo se puede agregar, no editar ni borrar.
-- Crea funciones para aplicar un lote de correcciones y para revertirlo.
+- Crea funciones para aplicar un lote de correcciones, para revertirlo y para dar de alta o de baja operadores (solo un admin, con motivo y en la auditoría).
 - Exige sesión **no anónima** registrada como operador por un administrador. Mientras no haya operadores, nadie puede aplicar nada.
 - **No toca** `comercial_registros` ni `comercial_lineas`. Quita los permisos de escritura directa sobre sus propias tablas.
-- Se probó solo en un PostgreSQL local temporal con un esquema de autenticación simulado: 35 de 35 verificaciones. **No se ha probado en Supabase.**
+- Se probó solo en un PostgreSQL local temporal con un esquema de autenticación simulado: 52 de 52 verificaciones. **No se ha probado en Supabase.**
 
 ## Lo que necesitamos que revisen
 1. Que las funciones con privilegios elevados y sus permisos sean aceptables para su política de seguridad.
-2. Que el bloqueo de escritura directa no choque con algo que ya use esas tablas.
-3. Qué correos de operadores pueden registrarse (ver tabla de abajo; la llena Gerencia, no Soporte).
+2. Que el primer admin lo registre Supabase, con SQL, una sola vez: el script no permite que alguien se dé ese nivel a sí mismo. Los demás los registra un admin desde la función de altas.
+3. Que el bloqueo de escritura directa no choque con algo que ya use esas tablas.
+4. Qué correos de operadores pueden registrarse (ver tabla de abajo; la llena Gerencia, no Soporte).
 
 ## Operadores y niveles (lo define Gerencia de e-commerce)
-Niveles: consulta, prepara, aplica, admin. No hay nombres cargados a propósito.
+Niveles: consulta, aplica, admin. No hay nombres cargados a propósito.
 
 | Persona | Correo | Nivel | Autoriza |
 |---|---|---|---|

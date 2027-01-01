@@ -77,7 +77,7 @@ Nada de esto se ha hecho. Cada punto requiere a una persona.
 
 | # | Requisito | Quién decide o hace | Estado |
 |---|---|---|---|
-| 1 | Definir quién es cada operador y su nivel (consulta, prepara, aplica, admin) | Gerencia de e-commerce | Pendiente de aprobación |
+| 1 | Definir quién es cada operador y su nivel (consulta, aplica, admin) | Gerencia de e-commerce | Pendiente de aprobación |
 | 2 | Habilitar inicio de sesión por persona (no anónimo) en Supabase | Quien administra Supabase | Pendiente de configuración |
 | 3 | Aprobar el modelo y aplicar `conciliacion_sku_v1.sql` primero en una rama de pruebas de Supabase | Gerencia + Supabase | Pendiente de aprobación |
 | 4 | Conectar la pantalla a `conciliacion_aplicar` y `conciliacion_revertir` y probar con dos usuarios reales | Desarrollo | Pendiente técnico |
