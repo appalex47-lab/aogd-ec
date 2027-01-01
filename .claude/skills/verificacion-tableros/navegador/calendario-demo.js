@@ -10,16 +10,20 @@ const { chromium } = require('playwright');
     await p.route(/fonts\.|jsdelivr/, r => r.abort());
     await p.goto('file://' + RAIZ + '/herramientas/Calendario.html'); await p.waitForTimeout(500);
     await p.click('#btn-demo'); await p.waitForTimeout(300);
+    ok(nombre + ' el ejemplo abre en «12 meses», la pantalla de entrada', (await p.locator('#tab-meses').getAttribute('aria-selected')) === 'true');
+    await p.click('#tab-anual'); await p.waitForTimeout(200);
     ok(nombre + ' demo anual con filas', (await p.locator('.mapa tbody tr').count()) === 8);
     ok(nombre + ' hay picos marcados', (await p.locator('.mapa button.celda:has-text("▲")').count()) > 3);
     const txt = await p.locator('main').innerText();
     ok(nombre + ' avisos (pico sin plan / plan en mes flojo)', /Pico sin plan/.test(txt) && /Plan en mes flojo/.test(txt), txt.slice(0, 400));
     await p.screenshot({ path: require('path').join(require('os').tmpdir(), `cal_${nombre}_anual.png`), fullPage: true });
-    for (const v of ['mes', 'productos', 'exclusivas', 'plan']) {
+    for (const v of ['mes', 'plan']) {
       await p.click(`#tab-${v}`); await p.waitForTimeout(200);
+      if (v === 'mes') { await p.click('[data-a=mes-abrir]'); await p.waitForTimeout(300); }
+      if (v === 'plan') { await p.click('#exc-det summary'); await p.waitForTimeout(300); }
       const t = await p.locator('main').innerText(); ok(nombre + ' vista ' + v + ' con contenido', t.length > 200, t.slice(0, 200));
-      if (v === 'exclusivas') ok(nombre + ' exclusivas medidas', /Subió más que el control/.test(t) && /Sin diferencia clara/.test(t) && /Muy pocos días/.test(t), t.slice(0, 600));
-      if (v === 'productos') ok(nombre + ' productos con temporada', (await p.locator('main tbody tr').count()) >= 3);
+      if (v === 'plan') ok(nombre + ' exclusivas medidas (dentro de Plan)', /Subió más que el control/.test(t) && /Sin diferencia clara/.test(t) && /Muy pocos días/.test(t), t.slice(0, 600));
+      if (v === 'mes') ok(nombre + ' productos con temporada (sección de Mes)', (await p.locator('#ms-prods tbody tr').count()) >= 3);
       await p.screenshot({ path: require('path').join(require('os').tmpdir(), `cal_${nombre}_${v}.png`), fullPage: true });
     }
     // importar ejemplo marketing
@@ -32,7 +36,7 @@ const { chromium } = require('playwright');
     await p.click('[data-a=nuevo]'); await p.click('#plan-form button[type=submit]'); ok(nombre + ' valida formulario vacío', /Escribe el nombre/.test(await p.locator('#f-error').innerText()));
     // sin scroll horizontal y controles >=44 en móvil
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(nombre + ' sin scroll horizontal de página', sw <= 0, sw);
-    if (nombre === 'movil') { for (const v of ['anual', 'mes', 'productos', 'exclusivas', 'plan']) { await p.click('#tab-' + v); const peq = await p.evaluate(() => [...document.querySelectorAll('main button, main select, main input:not([type=checkbox]):not([type=file]), header button, #tabs button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => (e.id || e.textContent.trim().slice(0, 20)) + ':' + Math.round(e.getBoundingClientRect().height))); ok('movil controles >=44 en ' + v, peq.length === 0, peq.slice(0, 5)); const sw2 = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok('movil sin scroll horiz en ' + v, sw2 <= 0, sw2); } }
+    if (nombre === 'movil') { for (const v of ['meses', 'anual', 'tendencia', 'mes', 'plan']) { await p.click('#tab-' + v); if (v === 'mes') await p.click('[data-a=mes-abrir]'); if (v === 'plan') await p.click('#exc-det summary'); await p.waitForTimeout(150); const peq = await p.evaluate(() => [...document.querySelectorAll('main button, main select, main input:not([type=checkbox]):not([type=file]), header button, #tabs button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => (e.id || e.textContent.trim().slice(0, 20)) + ':' + Math.round(e.getBoundingClientRect().height))); ok('movil controles >=44 en ' + v, peq.length === 0, peq.slice(0, 5)); const sw2 = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok('movil sin scroll horiz en ' + v, sw2 <= 0, sw2); } }
     const anid = await p.evaluate(() => document.querySelectorAll('button button, a button, button a').length); ok(nombre + ' sin botones anidados', anid === 0);
     ok(nombre + ' ninguna escritura al Worker en demo', writes.length === 0, writes);
     ok(nombre + ' localStorage sin plan en demo', await p.evaluate(() => !localStorage.getItem('calendario_plan_cache_v1')));
