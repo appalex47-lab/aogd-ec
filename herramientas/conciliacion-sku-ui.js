@@ -10,7 +10,7 @@
     const ETQ = { pendiente: 'Pendiente', en_revision: 'En revisión', corregido: 'Corregido', rechazado: 'Rechazado', conflicto: 'Conflicto', pendiente_regulatorio: 'Pendiente de Regulatorio' };
     const COLOR = { pendiente: 'bg-slate-100 text-slate-700', en_revision: 'bg-blue-100 text-blue-800', corregido: 'bg-emerald-100 text-emerald-800', rechazado: 'bg-slate-200 text-slate-600', conflicto: 'bg-amber-100 text-amber-800', pendiente_regulatorio: 'bg-rose-100 text-rose-800' };
     const habilitada = () => { try { return /[?&]conciliacion=1\b/.test(root.location.search) || root.localStorage.getItem('comercial_conciliacion_sku') === '1'; } catch (e) { return false; } };
-    const E = { avisoAbierto: false, host: null, ctx: null, registros: [], catalogo: null, almacen: null, vista: null, filtro: { texto: '', estado: '' }, msg: '', cargando: false, declarado: '', reglas: null };
+    const E = { avisoAbierto: false, host: null, ctx: null, registros: [], catalogo: null, almacen: null, vista: null, filtro: { texto: '', estado: '' }, msg: '', cargando: false, declarado: '', reglas: null, valida: null };
 
     function guardar() { try { root.localStorage.setItem(CLAVE, JSON.stringify({ almacen: E.almacen.exportar(), catalogoFilas: E.catalogoFilas || null, catalogoMeta: E.catalogo ? E.catalogo.meta : null, declarado: E.declarado })); } catch (e) { console.error(e); } }
     function recuperar() {
@@ -38,8 +38,11 @@
             if (!r.catalogo) E.msg = r.errores[0].error; else { E.catalogo = r.catalogo; E.catalogoFilas = filas; E.catalogoErr = r.errores; E.msg = 'Catálogo cargado: ' + fmt(r.catalogo.items.size) + ' SKU' + (r.errores.length ? ' · ' + r.errores.length + ' filas con error (no se cargaron)' : '') + '. Las ventas no cambiaron.'; guardar(); } } catch (e) { E.msg = 'No se pudo leer el catálogo: ' + e.message; } pintar();
     }
     async function leerImportacion(inp) {
-        const a = inp.files && inp.files[0]; if (!a) return; try { const filas = await filasDeArchivo(a), b = bandeja(); const ctxV = { reglas: E.reglas, catalogo: E.catalogo, almacen: E.almacen, bandeja: b, identidad: identidad(), origen: a.name }, v = C.validarImportacion(filas, ctxV); E.vista = { archivo: a.name, filas, v, sim: C.simularImportacion(v, ctxV) }; E.msg = ''; } catch (e) { E.msg = 'No se pudo leer el archivo: ' + e.message; } pintar();
+        const a = inp.files && inp.files[0]; if (!a) return; try { armarVista(await filasDeArchivo(a), a.name); } catch (e) { E.msg = 'No se pudo leer el archivo: ' + e.message; } pintar();
     }
+    /* Toda corrección, venga de un archivo o de un botón, pasa por la misma validación, vista previa y confirmación. */
+    function armarVista(filas, origen) { const b = bandeja(), ctxV = { reglas: E.reglas, catalogo: E.catalogo, almacen: E.almacen, bandeja: b, identidad: identidad(), origen }, v = C.validarImportacion(filas, ctxV); E.vista = { archivo: origen, filas, v, sim: C.simularImportacion(v, ctxV) }; E.msg = ''; }
+    function proponer(ids, origen) { const filas = C.filasPropuesta(bandeja(), ids); if (!filas.length) { E.msg = 'No hay sugerencias claras para proponer.'; return pintar(); } armarVista(filas, origen); pintar(); const pv = document.getElementById('cs-previa-filas'); if (pv) { pv.focus({ preventScroll: true }); pv.scrollIntoView({ block: 'start' }); } }
     function confirmar() {
         const v = E.vista, ok = document.getElementById('cs-confirma');
         if (!v || !ok || !ok.checked) { E.msg = 'Marca la confirmación para aplicar las filas válidas.'; return pintar(); }
@@ -60,12 +63,33 @@
         const c = f.sugerencias.candidatos[0];
         return f.regulatorio.bloqueado ? `<span class="text-rose-700"><b>Bloqueado por Regulatorio:</b> ${esc(f.regulatorio.motivo)}</span>` : c ? `${esc(c.skuMaestro)} · ${esc(c.nombre)} <span class="text-slate-500">(${c.base === 'numero+nombre' ? 'número y nombre' : 'solo nombre'}${f.sugerencias.unica ? '' : ', hay más de una opción'})</span>` : '<span class="text-slate-500">Sin sugerencia</span>';
     }
+    /* Solo aviso: SKU con formato normal que ya existe en el catálogo pero con otro nombre en las ventas. Nunca corrige ni reemplaza. */
+    function alertaNormales() {
+        if (!E.catalogo || !E.ctx || !Array.isArray(E.ctx.normales)) return '';
+        const al = C.skuConOtroNombre(E.ctx.normales, E.catalogo); if (!al.length) return '';
+        return `<details class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-cs-alerta><summary class="min-h-[44px] cursor-pointer py-2 font-bold">Aviso: ${fmt(al.length)} ${al.length === 1 ? 'SKU normal aparece' : 'SKU normales aparecen'} con otro nombre que en el catálogo</summary>
+          <p class="mt-1 text-xs">Solo es un aviso: estos códigos no están dañados y <b>no se corrigen ni se reemplazan aquí</b>. Puede ser un producto renombrado o un código mal asignado; confírmalo con Comercial.</p>
+          <ul class="mt-2 space-y-2">${al.slice(0, 50).map(x => `<li class="rounded-lg bg-white p-3 text-xs text-slate-800"><span class="font-mono font-bold">${esc(x.sku)}</span><br>En ventas: <b>${esc(x.nombreVentas)}</b><br>En catálogo: <b>${esc(x.nombreCatalogo)}</b><br><span class="text-slate-600">${fmt(x.registros)} registros · $${fmt(Math.round(x.venta))}</span></li>`).join('')}</ul>${al.length > 50 ? '<p class="mt-2 text-xs">Se muestran los primeros 50.</p>' : ''}</details>`;
+    }
+    function detalleValidacion(f) {
+        const v = C.validarRegistro(f), c = v.candidato, col = v.veredicto === 'clara' ? 'text-emerald-800' : v.veredicto === 'bloqueada' ? 'text-rose-700' : 'text-amber-800';
+        const par = (t, a, b) => `<div class="min-w-0"><dt class="text-slate-500">${t}</dt><dd class="break-words font-bold">${a}</dd>${b === undefined ? '' : `<dd class="break-words text-slate-600">${b}</dd>`}</div>`;
+        return `<div role="region" aria-label="Validación de ${esc(f.nombre)}" data-cs-detalle class="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+          <p class="font-bold ${col}">${esc(v.etiqueta)}</p>
+          ${c ? `<dl class="grid grid-cols-1 gap-2 sm:grid-cols-3">${par('Código dañado', '<span class="font-mono">' + esc(f.skuOriginal) + '</span>')}${par('SKU del catálogo', '<span class="font-mono">' + esc(c.skuMaestro) + '</span>')}${par('¿Número compatible?', c.base === 'numero+nombre' ? 'Sí' : 'No')}${par('Nombre en ventas', esc(f.nombre))}${par('Nombre en catálogo', esc(c.nombre))}</dl>` : ''}
+          ${v.razones.length ? `<ul class="list-disc space-y-1 pl-5 text-slate-700">${v.razones.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+          ${v.veredicto === 'clara' ? `<div class="flex flex-wrap items-center gap-2"><button type="button" data-cs-proponer="${esc(f.id)}" class="min-h-[44px] rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">Proponer este SKU</button><span class="text-slate-600">Abre la vista previa; todavía no se cambia nada.</span></div>` : ''}
+        </div>`;
+    }
+    /* Con propuesta o corrección ya registrada no hay nada que validar: el botón queda inactivo y se dice por qué. */
+    const botonValidar = f => { const v = C.validarRegistro(f).veredicto; if (v === 'ya_propuesta' || v === 'ya_corregida') return `<button type="button" disabled data-cs-validar="${esc(f.id)}" class="mt-1 min-h-[44px] cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500">Validar</button><p class="mt-1 text-xs text-slate-600">${v === 'ya_propuesta' ? 'Ya tiene una propuesta registrada.' : 'Ya tiene una corrección vigente.'}</p>`; return botonValidarActivo(f); };
+    const botonValidarActivo = f => `<button type="button" data-cs-validar="${esc(f.id)}" aria-expanded="${E.valida === f.id}" class="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold">${E.valida === f.id ? 'Ocultar validación' : 'Validar'}</button>${E.valida === f.id ? detalleValidacion(f) : ''}`;
     function filaTabla(f) {
-        return `<tr class="border-b border-slate-100 align-top"><td class="py-1.5 pr-3 font-mono">${esc(f.skuOriginal)}</td><td class="pr-3">${esc(f.nombre)}<span class="block text-slate-500 lg:hidden">${esc(f.categoria)}</span></td><td class="hidden pr-3 lg:table-cell">${esc(f.categoria)}</td><td class="pr-3 text-right tabular-nums">${f.meses.length}</td><td class="pr-3 text-right tabular-nums">${fmt(f.registros)}</td><td class="pr-3 text-right tabular-nums">${fmt(f.venta)}</td><td class="pr-3"><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${COLOR[f.estado]}">${ETQ[f.estado]}</span></td><td>${textoSugerencia(f)}</td></tr>`;
+        return `<tr class="border-b border-slate-100 align-top"><td class="py-1.5 pr-3 font-mono">${esc(f.skuOriginal)}</td><td class="pr-3">${esc(f.nombre)}<span class="block text-slate-500 lg:hidden">${esc(f.categoria)}</span></td><td class="hidden pr-3 lg:table-cell">${esc(f.categoria)}</td><td class="pr-3 text-right tabular-nums">${f.meses.length}</td><td class="pr-3 text-right tabular-nums">${fmt(f.registros)}</td><td class="pr-3 text-right tabular-nums">${fmt(f.venta)}</td><td class="pr-3"><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${COLOR[f.estado]}">${ETQ[f.estado]}</span></td><td>${textoSugerencia(f)}<div>${botonValidar(f)}</div></td></tr>`;
     }
     function tarjeta(f) {
         return `<article class="space-y-2 rounded-xl border border-slate-200 p-3" data-cs-tarjeta><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="break-all font-mono text-xs">${esc(f.skuOriginal)}</div><div class="text-sm font-bold">${esc(f.nombre)}</div><div class="text-xs text-slate-500">${esc(f.categoria)}</div></div><span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${COLOR[f.estado]}">${ETQ[f.estado]}</span></div>
-          <dl class="grid grid-cols-3 gap-2 text-xs">${dato('Meses', f.meses.length)}${dato('Registros', fmt(f.registros))}${dato('Venta ($)', fmt(f.venta))}</dl><p class="text-xs"><span class="font-bold text-slate-600">Sugerencia: </span>${textoSugerencia(f)}</p></article>`;
+          <dl class="grid grid-cols-3 gap-2 text-xs">${dato('Meses', f.meses.length)}${dato('Registros', fmt(f.registros))}${dato('Venta ($)', fmt(f.venta))}</dl><p class="text-xs"><span class="font-bold text-slate-600">Sugerencia: </span>${textoSugerencia(f)}</p>${botonValidar(f)}</article>`;
     }
     /* Cambia de página sin volver a pintar toda la pantalla (así no se pierde la casilla de confirmación ni la posición). */
     function irAPagina(n) {
@@ -98,6 +122,7 @@
         <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
           <div class="flex flex-wrap items-end gap-3"><label class="text-xs font-bold text-slate-600">Buscar<input id="cs-buscar" value="${esc(E.filtro.texto)}" placeholder="SKU o nombre" class="mt-1 block min-h-[44px] w-56 max-w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal"></label>
             <button type="button" id="cs-exportar" ${b.filas.length ? '' : 'disabled'} class="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">Exportar para trabajar en Excel (CSV)</button>
+            ${(() => { const n = b.filas.filter(f => C.validarRegistro(f).veredicto === 'clara').length; return `<button type="button" id="cs-proponer-claras" ${n ? '' : 'disabled'} class="min-h-[44px] rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600">Proponer las sugerencias claras (${fmt(n)})</button>`; })()}
             ${selector('cs-importar', 'Importar archivo trabajado', E.vista ? E.vista.archivo : '')}</div>
           <details class="text-xs text-slate-700"><summary class="min-h-[44px] cursor-pointer py-3 font-bold">¿Qué columnas llenar en el archivo de trabajo?</summary><ul class="mt-1 list-disc space-y-1 pl-5"><li><b>SKU maestro sugerido</b> y <b>Nombre maestro sugerido</b>: los calcula el sistema. Son informativos y nunca se aplican solos.</li><li><b>SKU maestro</b>: el código del catálogo que tú propones o apruebas. Si lo dejas vacío se usa el sugerido.</li><li><b>Acción</b>: proponer, aprobar, rechazar o dejar_pendiente. Aprobar y rechazar requieren identidad verificada.</li><li><b>Estado</b> de este archivo es el de la conciliación; el «Estado» del catálogo (activo o inactivo) es otro archivo.</li></ul></details>
           <div class="hidden overflow-x-auto md:block"><table class="w-full text-left text-xs"><caption class="sr-only">Registros por conciliar</caption><thead><tr class="border-b text-slate-500"><th scope="col" class="py-1.5 pr-3">SKU original</th><th scope="col" class="pr-3">Nombre</th><th scope="col" class="hidden pr-3 lg:table-cell">Categoría</th><th scope="col" class="pr-3 text-right">Meses</th><th scope="col" class="pr-3 text-right">Registros</th><th scope="col" class="whitespace-nowrap pr-3 text-right">Venta ($)</th><th scope="col" class="pr-3">Estado</th><th scope="col">Sugerencia</th></tr></thead><tbody>
@@ -105,6 +130,7 @@
           <div class="space-y-2 md:hidden" aria-label="Registros por conciliar">${filas.length ? filas.map(tarjeta).join('') : `<p class="py-4 text-center text-sm text-slate-500">${b.filas.length ? 'Ningún registro coincide con el filtro.' : 'No hay registros cargados. Lee los SKU ambiguos de la nube.'}</p>`}</div>
           ${b.filas.length > 300 ? '<p class="text-xs text-slate-500">Se muestran los primeros 300; el archivo exportado trae todos.</p>' : ''}
         </div>
+        ${alertaNormales()}
         ${E.vista ? vistaPrevia() : ''}`;
         const q = id => h.querySelector('#' + id);
         q('cs-cargar').onclick = cargarAmbiguos; q('cs-cat').onchange = e => cargarCatalogoArchivo(e.target); q('cs-importar').onchange = e => leerImportacion(e.target);
@@ -113,6 +139,9 @@
         q('cs-nombre').onchange = e => { E.declarado = e.target.value.trim(); guardar(); };
         q('cs-buscar').oninput = e => { E.filtro.texto = e.target.value; const p = e.target.selectionStart; pintar(); const n = h.querySelector('#cs-buscar'); n.focus(); n.setSelectionRange(p, p); };
         h.querySelectorAll('[data-cs-estado]').forEach(x => x.onclick = () => { E.filtro.estado = x.dataset.csEstado; pintar(); });
+        const pc = h.querySelector('#cs-proponer-claras'); if (pc) pc.onclick = () => proponer(null, 'Sugerencias claras');
+        h.querySelectorAll('[data-cs-validar]').forEach(x => x.onclick = () => { const id = x.dataset.csValidar; E.valida = E.valida === id ? null : id; pintar(); const n = [...h.querySelectorAll('[data-cs-validar="' + id + '"]')].find(y => y.offsetParent !== null); if (n) { n.focus({ preventScroll: true }); if (E.valida) { const d = n.parentElement.querySelector('[data-cs-detalle]'); if (d) d.scrollIntoView({ block: 'nearest' }); } } });
+        h.querySelectorAll('[data-cs-proponer]').forEach(x => x.onclick = () => { const f = bandeja().filas.find(y => y.id === x.dataset.csProponer); proponer([x.dataset.csProponer], 'Propuesta de ' + (f ? f.nombre : 'un producto')); });
         cablearPagina(); const ck = h.querySelector('#cs-confirma'); if (ck) ck.onchange = () => { E.vista.marcada = ck.checked; }; const av = h.querySelector('[data-cs-aviso]'); if (av) av.ontoggle = () => { E.avisoAbierto = av.open; };
         const c = h.querySelector('#cs-aplicar'); if (c) c.onclick = confirmar; const d = h.querySelector('#cs-descartar'); if (d) d.onclick = () => { E.vista = null; pintar(); }; const er = h.querySelector('#cs-errores'); if (er) er.onclick = () => { const r = C.reporteErrores(E.vista.v); bajar('errores_importacion_' + new Date().toISOString().slice(0, 10) + '.csv', C.aCSV(r.filas, r.columnas)); };
     }

@@ -155,4 +155,24 @@ const filaBase = (b, nombre, extra) => Object.assign({ 'ID registro': b.filas.fi
   const r = C.confirmarImportacion(v, ctxImp(al, b, { identidad: SINVERIF })), lote = r.lote, rl = C.reporteLote(lote);
   t('reporte del lote: una fila por cambio aplicado y una por fila no aplicada, con lote, autor y fecha', r.ok && rl.filas.length === lote.cambios.length + lote.errores.length && rl.filas.every(f => f['Lote'] === lote.id && f['Autor'] && f['Fecha']) && rl.filas.some(f => f['Tipo'] === 'Cambio aplicado' && f['A'] === 'propuesta') && rl.filas.some(f => f['Tipo'] === 'No aplicada' && f['Motivo']));
 }
+// validación por producto, propuestas en un paso y alerta de SKU normal con otro nombre
+{ const al = almacen0(), b = bandeja(al), ve = n => C.validarRegistro(b.filas.find(f => f.nombre === n)).veredicto;
+  t('validar producto: número y nombre coinciden con un solo candidato → sugerencia clara', ve('Tableta Gamma') === 'clara');
+  t('validar producto: dos candidatos compatibles (mismo nombre, dos SKU) → dudosa, no clara', ve('Jarabe Alfa 120 ml') === 'dudosa' && /más de un candidato/.test(C.validarRegistro(b.filas.find(f => f.nombre === 'Jarabe Alfa 120 ml')).razones.join()));
+  t('validar producto: sin producto del mismo nombre en el catálogo → sin candidato', ve('Producto sin ficha') === 'sin_candidato');
+  t('validar producto: código compatible con un SKU excluido → bloqueada por Regulatorio, nunca clara', ve('Producto sin ficha dos') === 'bloqueada' && ve('Solución inyectable de prueba') === 'bloqueada');
+  t('validar producto: sin catálogo no hay candidato', C.validarRegistro(C.construirBandeja(regs, { reglas, almacen: almacen0(), catalogo: null }).filas[0]).veredicto !== 'clara');
+  const filas = C.filasPropuesta(b), ctx = { reglas, catalogo, almacen: al, bandeja: b, identidad: SINVERIF, origen: 'propuestas claras' };
+  t('propuestas en un paso: solo las claras, con Acción = proponer y el SKU del catálogo', filas.length === 1 && filas[0]['Acción'] === 'proponer' && filas[0]['SKU maestro'] === '8200000000035' && filas[0]['ID registro'] === b.filas.find(f => f.nombre === 'Tableta Gamma').id);
+  t('propuestas en un paso: pedir una que no es clara no genera filas', C.filasPropuesta(b, [b.filas.find(f => f.nombre === 'Jarabe Alfa 120 ml').id]).length === 0 && C.filasPropuesta(b, ['cr_inexistente']).length === 0);
+  const v = C.validarImportacion(filas, ctx), antes = al.snap();
+  t('propuestas en un paso: pasan por la misma validación y no cambian nada hasta confirmar', v.resumen.validas === 1 && v.resumen.invalidas === 0 && v.resumen.bloqueadas === 0 && al.snap() === antes);
+  const r = C.confirmarImportacion(v, Object.assign({ confirmado: true }, ctx));
+  const b2 = bandeja(al);
+  t('propuestas en un paso: al confirmar queda una propuesta (no una corrección vigente)', r.ok && r.lote.aplicadas === 1 && b2.filas.find(f => f.nombre === 'Tableta Gamma').estado === 'en_revision');
+  t('propuestas en un paso: repetirlas no duplica (ya tiene propuesta)', C.filasPropuesta(b2).length === 0 && C.validarRegistro(b2.filas.find(f => f.nombre === 'Tableta Gamma')).veredicto === 'ya_propuesta');
+  const lin = lineas.concat([L('8200000000035', 'Tableta Otra Cosa', '2026-12-09', 1, 80), L('8200000000035', 'Tableta Otra Cosa', '2026-12-10', 2, 120)]), al2 = C.skuConOtroNombre(lin, catalogo);
+  t('alerta de SKU normal con otro nombre: agrupa, suma y muestra ambos nombres', al2.length === 1 && al2[0].registros === 2 && al2[0].venta === 200 && al2[0].nombreVentas === 'Tableta Otra Cosa' && al2[0].nombreCatalogo === 'Tableta Gamma');
+  t('alerta de SKU normal: no marca los que coinciden (incluido el cero inicial) ni los dañados, ni sin catálogo', C.skuConOtroNombre(lineas, catalogo).length === 0 && C.skuConOtroNombre(lin, null).length === 0);
+}
 console.log(`conciliacion-sku: ${ok} OK` + (mal ? `, ${mal} FALLAN` : '')); process.exit(mal ? 1 : 0);

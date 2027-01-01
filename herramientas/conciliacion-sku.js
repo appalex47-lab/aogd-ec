@@ -245,6 +245,42 @@
         }
         return { lineas: salida, omitidas };
     }
+    /* ---------- validación por producto y propuestas en un paso (solo PROPONEN; nunca aplican) ---------- */
+    const ETQ_VEREDICTO = { clara: 'Sugerencia clara: el número y el nombre coinciden', dudosa: 'Revisar: hay dudas', bloqueada: 'Bloqueada por Regulatorio', sin_candidato: 'Sin candidato en el catálogo', ya_corregida: 'Ya tiene una corrección vigente', ya_propuesta: 'Ya tiene una propuesta registrada', rechazada: 'Una propuesta anterior fue rechazada' };
+    function validarRegistro(f) {
+        const v = (veredicto, razones, candidato) => ({ veredicto, etiqueta: ETQ_VEREDICTO[veredicto], razones, candidato: candidato || null });
+        if (f.regulatorio && f.regulatorio.bloqueado) return v('bloqueada', [f.regulatorio.motivo]);
+        if (f.estado === 'corregido') return v('ya_corregida', ['Para cambiarla hay que hacerlo de forma explícita: este botón no la reemplaza.']);
+        if (f.estado === 'en_revision' || f.estado === 'conflicto') return v('ya_propuesta', ['Revisa la propuesta existente antes de proponer otra.']);
+        if (f.estado === 'rechazado') return v('rechazada', ['Confirma con Comercial antes de volver a proponer.']);
+        const cs = (f.sugerencias && f.sugerencias.candidatos) || [];
+        if (!cs.length) return v('sin_candidato', ['No hay un producto activo del catálogo con el mismo nombre (¿ya cargaste el catálogo maestro?).']);
+        const c = cs[0], razones = [];
+        if (c.base !== 'numero+nombre') razones.push('El nombre coincide, pero el número del código dañado no es compatible con ese SKU.');
+        else if (!f.sugerencias.unica) razones.push('Hay más de un candidato compatible: elige uno en el archivo de trabajo.');
+        if (c.cotejo && c.cotejo.estado === 'contradiccion') razones.push('Marca, presentación u otro atributo contradice al catálogo.');
+        return v(razones.length ? 'dudosa' : 'clara', razones, c);
+    }
+    const esClara = f => validarRegistro(f).veredicto === 'clara';
+    /* Filas en el formato de importación con Acción = proponer. Pasan por la misma vista previa y confirmación que un archivo. */
+    function filasPropuesta(bandeja, ids) {
+        const set = ids ? new Set(ids) : null, porId = new Map(bandeja.filas.map(f => [f.id, f]));
+        return exportarFilas(bandeja).filter(r => { const f = porId.get(r['ID registro']); return f && (!set || set.has(f.id)) && esClara(f); })
+            .map(r => Object.assign({}, r, { 'Acción': 'proponer', 'SKU maestro': porId.get(r['ID registro']).sugerencias.candidatos[0].skuMaestro }));
+    }
+    /* Alerta (solo aviso, jamás corrige): SKU con formato normal que existe en el catálogo pero con otro nombre en las ventas. */
+    function skuConOtroNombre(lineas, catalogo) {
+        if (!catalogo) return [];
+        const m = new Map();
+        for (const l of lineas || []) {
+            const fm = CS.formatoSku(l.sku); if (fm.estado === 'ambiguo') continue;
+            const it = catalogo.items.get(fm.clave); if (!it) continue;
+            const nn = norm(l.producto); if (!nn || nn === it.nombreNorm) continue;
+            const k = fm.clave + '|' + nn; let r = m.get(k); if (!r) { r = { sku: String(l.sku).trim(), nombreVentas: String(l.producto || '').trim(), skuCatalogo: it.sku, nombreCatalogo: it.nombre, registros: 0, venta: 0 }; m.set(k, r); }
+            r.registros++; r.venta += Number(l.venta) || 0;
+        }
+        return [...m.values()].sort((a, b) => b.venta - a.venta);
+    }
     /* Reporte descargable de la vista previa: una fila por registro que NO se aplicará (inválida, bloqueada o que exige identidad), con su motivo. */
     const COLUMNAS_ERRORES = ['Fila del archivo', 'ID registro', 'Acción', 'SKU maestro', 'Resultado', 'Motivo'];
     const ETQ_RESULTADO = { valida: 'Válida pero requiere identidad verificada', invalida: 'Inválida', bloqueada: 'Bloqueada por Regulatorio' };
@@ -260,6 +296,6 @@
             .concat((lote.errores || []).map(e => Object.assign({}, base, { 'Tipo': 'No aplicada', 'ID registro o equivalencia': e.id, 'De': '', 'A': '', 'Fila del archivo': e.fila, 'Motivo': (e.errores || []).join(' · ') })));
         return { columnas: COLUMNAS_LOTE, filas };
     }
-    const API = { reporteErrores, reporteLote, COLUMNAS_ERRORES, COLUMNAS_LOTE, ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, simularImportacion, revertirLote, aplicarEquivalencias };
+    const API = { validarRegistro, filasPropuesta, skuConOtroNombre, ETQ_VEREDICTO, reporteErrores, reporteLote, COLUMNAS_ERRORES, COLUMNAS_LOTE, ESTADOS, ACCIONES, COLUMNAS_CATALOGO, COLUMNAS_EXPORT, INSTRUCCIONES, normalizarNombre, idRegistro, compatibleCientifica, agruparAmbiguos, crearReglas, evaluarRegulatorio, esMaestroExcluido, cargarCatalogo, cotejar, sugerir, crearAlmacen, etiquetaIdentidad, puedeDecidir, construirBandeja, filtrarBandeja, exportarFilas, aCSV, leerCSV, validarImportacion, confirmarImportacion, simularImportacion, revertirLote, aplicarEquivalencias };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ConciliacionSku = API;
 })(typeof window !== 'undefined' ? window : globalThis);
