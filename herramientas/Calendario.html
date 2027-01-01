@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Calendario comercial - Temporadas, plan y exclusivas e-commerce</title>
-    <link rel="stylesheet" href="tailwind.css?v=202701012012">
+    <link rel="stylesheet" href="tailwind.css?v=202701012047">
     <style>
         .pg{--azul:#0b5cad;--azul-osc:#083f78;--teal:#0e8f8a;--teal-cl:#e3f4f3;--azul-cl:#e8f1fa;--linea:#d9e1e8}
         .pg-nav{background:#fff;border:1px solid var(--linea);border-radius:8px;overflow:hidden}.pg-barra{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--linea);background:#fbfcfd}.pg-pt{width:9px;height:9px;border-radius:50%;background:#cfd8df}.pg-url{flex:1;background:#fff;border:1px solid var(--linea);border-radius:6px;padding:3px 10px;font-size:12px;color:#4a5a68}
@@ -25,13 +25,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="accesibilidad.js"></script>
-    <script src="ofertas-calculo.js?v=202701012012"></script>
-    <script src="calendario-config.js?v=202701012012"></script>
-    <script src="calendario-sku.js?v=202701012012"></script>
-    <script src="calendario-calculo.js?v=202701012012"></script>
-    <script src="calendario-contexto.js?v=202701012012"></script>
-    <script src="calendario-copiar.js?v=202701012012"></script>
-    <script src="calendario-parrilla.js?v=202701012012"></script>
+    <script src="ofertas-calculo.js?v=202701012047"></script>
+    <script src="calendario-config.js?v=202701012047"></script>
+    <script src="calendario-sku.js?v=202701012047"></script>
+    <script src="calendario-calculo.js?v=202701012047"></script>
+    <script src="calendario-contexto.js?v=202701012047"></script>
+    <script src="calendario-copiar.js?v=202701012047"></script>
+    <script src="calendario-parrilla.js?v=202701012047"></script>
     <script src="publicar-resumen.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -95,9 +95,9 @@
     // 1. CONSTANTES, ESTADO Y UTILIDADES
     // =====================================================================
     const CC = window.CalendarioCalculo, OC = window.OfertasCalculo, PA = window.CalendarioParrilla;
-    const VISTAS = [['anual', 'Calendario anual'], ['tendencia', 'Tendencia reciente'], ['parrilla', '¿Qué promocionamos en…?'], ['mes', 'Lista de trabajo del mes'], ['productos', 'Productos por temporada'], ['exclusivas', 'Exclusivas e-commerce'], ['plan', 'Plan']];
+    const VISTAS = [['anual', 'Calendario anual'], ['meses', 'Plan de 12 meses'], ['tendencia', 'Tendencia reciente'], ['parrilla', '¿Qué promocionamos en…?'], ['mes', 'Lista de trabajo del mes'], ['productos', 'Productos por temporada'], ['exclusivas', 'Exclusivas e-commerce'], ['plan', 'Plan']];
     const CACHE_PLAN = 'calendario_plan_cache_v1';
-    const S = { mesSec: {}, ideasSku: {}, ideasEstado: {}, copiarSel: {}, soloPromo: false, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
+    const S = { filtroMeses: 'todos', mesSec: {}, ideasSku: {}, ideasEstado: {}, copiarSel: {}, soloPromo: false, vista: 'anual', demo: false, real: null, temp: null, ind: [], prod: [], catSku: {}, alertas: [], plan: [], ofertas: [], promos: [], ventas: [], ventasLlave: '', errVentas: '', errDatos: '', cargando: false, mes: '', formAbierto: false, edit: null, form: null, imp: null, filtro: { texto: '', estado: 'todos', canal: 'todos' }, prodFiltro: { cat: 'todas', soloTemp: true }, mostrarAlertas: false };
     const NUBE = { url: 'https://vwbhwiivynuzzxsosjgd.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Ymh3aWl2eW51enp4c29zamdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzMwNjgsImV4cCI6MjExMTEwOTA2OH0.a-CP2pogi2x3zHmp0l6ErDiACTUPOLQv4OsnC-B_QbM', client: null, activo: false, planOk: false, ids: new Set(), timer: null, guardando: false };
     const API = 'https://demanda-api.appalex47.workers.dev';
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -202,12 +202,42 @@
         const aa = CC.sumaMes(ym, -12), tocaOf = o => o.desde <= aa + '-31' && (o.hasta || o.desde) >= aa + '-01';
         return { ofertas: S.ofertas.filter(tocaOf), promos: S.promos.filter(p => p.desde && p.desde <= aa + '-31' && (p.hasta || p.desde) >= aa + '-01'), aa };
     }
+    // Plan de 12 meses: una tarjeta por mes con lo que ya se sabe (temas, categorías en pico, productos de temporada, plan y año pasado). Cada tarjeta lleva a la página del mes.
+    const FILTROS_MESES = [['todos', 'Todos'], ['falta', 'Falta plan'], ['validar', 'Temas por validar'], ['con', 'Con plan']];
+    function resumenMes(ym, k) {
+        const mm = +ym.slice(5, 7), E = estadoMes(ym, mm), inicio = OC.suma(ym + '-01', -CC.CONST.LEAD_SEMANAS * 7);
+        const picos = S.ind.filter(c => c.meses[mm - 1].tipo === 'pico').map(c => c.categoria), valles = S.ind.filter(c => c.meses[mm - 1].tipo === 'valle').map(c => c.categoria);
+        const prods = S.prod.filter(p => p.mesPico === mm && p.temporada), otc = prods.filter(p => CX.comunicacion(p.categoria, p.sku, p.producto) === 'banner').length;
+        const ant = accionesAnioPasado(ym), fechas = E.temas.map(t => ({ t, f: CX.fechaTema(t) })).filter(x => x.f && (x.f.cert === 'calculable' || x.f.cert === 'confirmada')).map(x => fechaClave(x.t, x.f));
+        return { ym, mm, k, E, inicio, picos, valles, prods, otc, ant, nAnt: ant.ofertas.length + ant.promos.length, fechas };
+    }
+    function vMeses() {
+        if (!S.ind.length) return vacio();
+        const R = proximosMeses(12).map((ym, k) => resumenMes(ym, k)), filtro = S.filtroMeses;
+        const pasa = r => filtro === 'falta' ? !r.E.plan.length : filtro === 'con' ? r.E.plan.length > 0 : filtro === 'validar' ? r.E.validar : true;
+        const visibles = R.filter(pasa), sinPlan = R.filter(r => !r.E.plan.length).length, picosSin = R.reduce((a, r) => a + r.E.picos, 0);
+        const lista = (arr, n, vacioTxt) => arr.length ? `${arr.slice(0, n).map(esc).join(' · ')}${arr.length > n ? ` <span class="text-slate-500">y ${arr.length - n} más</span>` : ''}` : `<span class="text-slate-500">${vacioTxt}</span>`;
+        const fila = (t, c) => `<div><dt class="text-xs font-bold text-slate-500">${t}</dt><dd class="text-xs text-slate-800">${c}</dd></div>`;
+        const tarjeta = r => `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3" data-mes-card="${r.ym}" aria-labelledby="mc-${r.ym}"><header class="flex flex-wrap items-center gap-2"><h2 id="mc-${r.ym}" class="text-base font-extrabold text-slate-900">${esc(etqMes(r.ym))}</h2>${r.k === 0 ? chip('Este mes', 'bg-slate-100 text-slate-700 border-slate-300') : r.k === 1 ? chip('Próximo', 'bg-blue-50 text-blue-700 border-blue-200') : ''}<span class="ml-auto">${chip(r.E.etq, r.E.cls)}</span></header>
+            <p class="text-xs text-slate-600">Preparar desde el <b>${fF(r.inicio)}</b>${r.E.picos ? ` · <span class="font-bold text-amber-800">${r.E.picos} pico${r.E.picos === 1 ? '' : 's'} sin plan</span>` : ''}</p>
+            <dl class="space-y-2">${fila('Temas del mes', lista(r.E.temas.map(t => t.titulo), 4, 'Sin temas registrados') + (r.fechas.length ? `<div class="text-slate-600 mt-0.5">Fecha clave: ${r.fechas.slice(0, 2).map(esc).join(' · ')}${r.fechas.length > 2 ? ` y ${r.fechas.length - 2} más` : ''}</div>` : ''))}
+            ${fila('Categorías en pico', lista(r.picos, 4, 'Ninguna marcada como pico'))}${r.valles.length ? fila('Mes flojo', lista(r.valles, 3, '')) : ''}
+            ${fila('Productos de temporada', r.prods.length ? `${r.prods.length} con su mejor mes aquí (${r.otc} OTC · ${r.prods.length - r.otc} No OTC)<div class="text-slate-600 mt-0.5">${lista(r.prods.slice(0, 3).map(p => p.producto), 3, '')}</div>` : '<span class="text-slate-500">Ninguno con su mejor mes aquí</span>')}
+            ${fila('En el plan', r.E.plan.length ? `${r.E.plan.length} acción${r.E.plan.length === 1 ? '' : 'es'}: ${lista(r.E.plan.map(x => x.accion), 2, '')}` : '<span class="font-bold text-amber-800">Nada planeado</span>')}
+            ${fila('Año pasado', r.nAnt ? `${r.nAnt} acción${r.nAnt === 1 ? '' : 'es'} en ${esc(etqMes(r.ant.aa))}` : `<span class="text-slate-500">Sin acciones registradas en ${esc(etqMes(r.ant.aa))}</span>`)}</dl>
+            <div class="mt-auto pt-1"><button type="button" data-a="irmes" data-ym="${r.ym}" class="${BTN_P}" aria-label="Ver la página de ${esc(etqMes(r.ym))}">Ver ${esc(nomMes(r.ym))}</button></div></article>`;
+        return `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-extrabold text-slate-900">Plan de los próximos 12 meses</h2><p class="text-xs text-slate-600" id="meses-resumen"><b>${sinPlan}</b> de 12 meses sin plan · <b>${picosSin}</b> pico${picosSin === 1 ? '' : 's'} sin plan en total</p></div>
+            <p class="text-xs text-slate-500">Cada tarjeta junta lo que ya sabe el Calendario de ese mes. Abre el mes para trabajar la lista completa.</p>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar meses">${FILTROS_MESES.map(([k, t]) => `<button type="button" data-a="meses-filtro" data-f="${k}" aria-pressed="${filtro === k}" class="px-3 py-2 min-h-[36px] rounded-full border text-xs font-bold ${filtro === k ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">${t}${k === 'todos' ? '' : ` (${R.filter(x => k === 'falta' ? !x.E.plan.length : k === 'con' ? x.E.plan.length > 0 : x.E.validar).length})`}</button>`).join('')}</div></section>
+            ${visibles.length ? `<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">${visibles.map(tarjeta).join('')}</div>` : '<p class="text-xs text-slate-600 bg-white rounded-2xl border border-dashed border-slate-300 p-4">Ningún mes cumple ese filtro.</p>'}${ayudaMetodo()}`;
+    }
     // Página del mes: encabezado con estado, índice fijo y secciones plegables. Reutiliza los bloques que ya existían (categorías, ventas, temas y productos para copiar, año pasado).
     const SEC_MES = [['cats', 'Categorías'], ['vender', 'Ventas'], ['copiar', 'Temas y productos'], ['plan', 'Plan'], ['antes', 'Año pasado'], ['home', 'Home']];
     const mesSecAbierta = id => S.mesSec[id] !== undefined ? S.mesSec[id] : !(id === 'antes' || id === 'home');   // por defecto todo abierto menos «Año pasado» y «Home»
+    const fechaClave = (t, f) => t.titulo.replace(/\s*\([^)]*\)\s*$/, '') + ' · ' + f.fecha2027.replace(/ de \d{4}(?=\s*\(|$)/, '');   // «Día del Amor y la Amistad · 14 de febrero»: sin repetir el paréntesis del título ni el año
     function estadoMes(ym, mm) {
         const plan = itemsDelMes(ym), temas = CX.temas(mm), validar = temas.some(t => t.canal === 'validar'), picos = S.alertas.filter(a => a.ym === ym && a.tipo === 'pico-sin-plan').length;
-        const e = !plan.length ? ['Falta plan', 'bg-amber-100 text-amber-800 border-amber-200'] : validar ? ['Hay temas por validar con Regulatorio', 'bg-blue-100 text-blue-800 border-blue-200'] : ['Con plan', 'bg-emerald-100 text-emerald-800 border-emerald-200'];
+        const e = !plan.length ? ['Falta plan', 'bg-amber-100 text-amber-800 border-amber-200'] : validar ? ['Temas por validar', 'bg-blue-100 text-blue-800 border-blue-200'] : ['Con plan', 'bg-emerald-100 text-emerald-800 border-emerald-200'];
         return { etq: e[0], cls: e[1], plan, temas, picos, validar };
     }
     function secMes(id, titulo, cuerpo, extra) {
@@ -223,7 +253,7 @@
         const lista = (arr, f, n = 8) => arr.length ? `<ul class="space-y-1 text-xs text-slate-700">${arr.slice(0, n).map(f).join('')}</ul>${arr.length > n ? `<p class="text-xs text-slate-500 mt-1">y ${arr.length - n} más</p>` : ''}` : '<p class="text-xs text-slate-500">Nada registrado.</p>';
         const navBtn = (k, txt) => meses[k] ? `<button type="button" data-a="mes-ir" data-ym="${meses[k]}" class="${BTN}">${txt}</button>` : '';
         const cab = `<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex flex-wrap items-end gap-3"><div class="max-sm:w-full"><label for="sel-mes" class="block text-xs font-bold text-slate-600 mb-1">Mes a planear</label><select id="sel-mes" class="${INP} sm:w-56">${meses.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${etqMes(m)}</option>`).join('')}</select></div><div class="flex gap-2">${navBtn(idxMes - 1, '‹ ' + (meses[idxMes - 1] ? nomMes(meses[idxMes - 1]) : ''))}${navBtn(idxMes + 1, (meses[idxMes + 1] ? nomMes(meses[idxMes + 1]) : '') + ' ›')}</div><div class="flex gap-2 ml-auto"><button type="button" data-a="mes-abrir" class="${BTN}">Abrir todo</button><button type="button" data-a="mes-plegar" class="${BTN}">Plegar todo</button></div></div>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700"><h2 class="text-lg font-extrabold text-slate-900 mr-1">${esc(etqMes(ym))}</h2>${chip(E.etq, E.cls)}<span>Para sostener ${esc(nomMes(ym))}, la preparación debería empezar hacia el <b>${fF(inicio)}</b> (3 semanas antes).</span>${fechas.length ? `<span><b>Fecha clave:</b> ${fechas.map(x => esc(x.t.titulo) + ' · ' + esc(x.f.fecha2027)).join(' · ')}</span>` : ''}${pendientes.length ? `<span><b>Fecha pendiente de anuncio:</b> ${pendientes.map(t => esc(t.titulo)).join(' · ')}</span>` : ''}<span><b>Temas:</b> ${E.temas.length}</span>${E.picos ? `<span class="font-bold text-amber-800">${E.picos} pico${E.picos === 1 ? '' : 's'} sin plan</span>` : ''}</div></section>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700"><h2 class="text-lg font-extrabold text-slate-900 mr-1">${esc(etqMes(ym))}</h2>${chip(E.etq, E.cls)}<span>Para sostener ${esc(nomMes(ym))}, la preparación debería empezar hacia el <b>${fF(inicio)}</b> (3 semanas antes).</span>${fechas.length ? `<span><b>Fecha clave:</b> ${fechas.map(x => esc(fechaClave(x.t, x.f))).join(' · ')}</span>` : ''}${pendientes.length ? `<span><b>Fecha pendiente de anuncio:</b> ${pendientes.map(t => esc(t.titulo)).join(' · ')}</span>` : ''}<span><b>Temas:</b> ${E.temas.length}</span>${E.picos ? `<span class="font-bold text-amber-800">${E.picos} pico${E.picos === 1 ? '' : 's'} sin plan</span>` : ''}</div></section>
             <nav aria-label="Secciones de ${esc(nomMes(ym))}" style="top:var(--mes-top,0px)" class="sticky z-20 -mx-1 px-1 py-2 bg-slate-50/95 flex gap-2 overflow-x-auto border-b border-slate-200">${SEC_MES.map(([id, t]) => `<a href="#ms-${id}" data-a="mes-sec" data-sec="${id}" class="shrink-0 px-3 py-2 min-h-[36px] inline-flex items-center rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100">${t}</a>`).join('')}</nav>`;
         const cats = `<p class="text-xs text-slate-500">Se ordena por cuánto sube el mes sobre lo normal, ponderado por el peso de la categoría en la venta.</p>
             <div class="overflow-x-auto"><table class="tabla-tarjetas w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1 pr-3">Categoría</th><th class="py-1 pr-3">Índice del mes</th><th class="py-1 pr-3">Lectura</th><th class="py-1">En el plan</th></tr></thead><tbody class="divide-y divide-slate-100">
@@ -497,7 +527,7 @@
         $('tabs').innerHTML = VISTAS.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${S.vista === k}" tabindex="${S.vista === k ? 0 : -1}" data-a="vista" data-v="${k}" class="shrink-0 whitespace-nowrap px-3 py-2 text-xs font-bold rounded-t-lg border-b-2 ${S.vista === k ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t}</button>`).join('');
         $('main').setAttribute('aria-labelledby', 'tab-' + S.vista);
         const banner = S.demo ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 flex flex-wrap items-center justify-between gap-2" role="status"><span>Estás viendo datos de ejemplo. Nada de esto se guarda ni toca tus datos reales.</span><button type="button" data-a="salirdemo" class="${BTN}">Volver a mis datos</button></div>` : '';
-        const f = { anual: vAnual, tendencia: vTendencia, parrilla: vParrilla, mes: vMes, productos: vProductos, exclusivas: vExclusivas, plan: vPlan }[S.vista];
+        const f = { anual: vAnual, meses: vMeses, tendencia: vTendencia, parrilla: vParrilla, mes: vMes, productos: vProductos, exclusivas: vExclusivas, plan: vPlan }[S.vista];
         $('main').innerHTML = banner + f();
         $('btn-demo').textContent = S.demo ? 'Volver a mis datos' : 'Ver con datos de ejemplo';
         if (S.vista === 'exclusivas') pedirVentas();
@@ -542,6 +572,7 @@ octubre\tOncología y Hematología\tMes de sensibilización\t\tTodos\tPlaneado`;
         else if (a === 'pg-ficha') { const f = (S.pgFichas || [])[+b.dataset.i]; if (f) copiarTexto(PA.fichaTexto(f), 'Ficha copiada.'); }
         else if (a === 'pg-fichas') { copiarTexto((S.pgFichas || []).map(PA.fichaTexto).join('\n\n----------------\n\n'), 'Fichas copiadas.'); }
         else if (a === 'pg-vista') { S.pgVista = b.dataset.v; render(); }
+        else if (a === 'meses-filtro') { S.filtroMeses = b.dataset.f; render(); }
         else if (a === 'mes-ir') { S.mes = b.dataset.ym; render(); window.scrollTo({ top: 0 }); }
         else if (a === 'mes-abrir' || a === 'mes-plegar') { SEC_MES.forEach(([id]) => { S.mesSec[id] = a === 'mes-abrir'; }); render(); }
         else if (a === 'mes-sec') { ev.preventDefault(); S.mesSec[b.dataset.sec] = true; const d = document.querySelector('#ms-' + b.dataset.sec + ' details'); if (d) { d.open = true; d.parentElement.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }

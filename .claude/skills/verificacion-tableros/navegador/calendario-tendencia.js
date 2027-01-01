@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await p.route(/^https?:\/\/(?!file)/, r => r.request().url().includes('tailwindcss') ? r.fulfill({ contentType: 'text/javascript', body: 'window.tailwind = {};' }) : r.abort());
     await p.clock.setFixedTime(new Date(fecha + 'T12:00:00')); await p.goto('file://' + RAIZ + '/herramientas/Calendario.html'); await p.waitForTimeout(500);
     await p.click('#btn-demo'); await p.waitForTimeout(300);
-    const tabs = await p.locator('[role=tab]').allInnerTexts(); ok(pre + ' pestaña entre Anual y lo demás', tabs[0] === 'Calendario anual' && tabs[1] === 'Tendencia reciente', tabs);
+    const tabs = await p.locator('[role=tab]').allInnerTexts(); ok(pre + ' pestaña Tendencia reciente existe y va justo después de Plan de 12 meses', tabs[0] === 'Calendario anual' && tabs[1] === 'Plan de 12 meses' && tabs[2] === 'Tendencia reciente', tabs);
     await p.click('#tab-tendencia'); await p.waitForTimeout(200);
     const txt = await p.locator('main').innerText();
     ok(pre + ' título y ventana', /se mueven en los últimos 3 meses/.test(txt) && /Ventana:/.test(txt) && /Último mes completo:/.test(txt), txt.slice(0, 300));
