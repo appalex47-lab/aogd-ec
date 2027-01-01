@@ -1,4 +1,5 @@
 // Hoy · «Tu parte de hoy»: pendientes primero, máximo 3 hallazgos, decisión y borradores armados por reglas con lo que Hoy ya recibe.
+// Reloj controlado: la prueba usa fechas de diciembre de 2026 y antes dependía de la fecha real (falló desde el 1-ene-2027). El reloj se fija en el 28-dic-2026; FECHA_PRUEBA solo sirve para reproducir otro día concreto (no todos los días dan el mismo resultado).
 const RAIZ = require('path').resolve(__dirname, '../../../..');
 const { chromium } = require('playwright');
 (async () => {
@@ -6,7 +7,7 @@ const { chromium } = require('playwright');
   for (const [w, h] of [[1280, 900], [390, 800]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.route(/^https?:\/\/(?!file)/, r => r.request().url().includes('tailwindcss') ? r.fulfill({ contentType: 'text/javascript', body: 'window.tailwind = {};' }) : r.abort());
-    const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.goto('file://' + RAIZ + '/index.html'); await pg.waitForTimeout(700);
+    const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.clock.setFixedTime(new Date((process.env.FECHA_PRUEBA || '2026-12-28') + 'T12:00:00')); await pg.goto('file://' + RAIZ + '/index.html'); await pg.waitForTimeout(700);
     const r = await pg.evaluate(() => {
       const o = {}, tx = id => (document.getElementById(id) || { innerText: '' }).innerText, iso = n => new Date(Date.now() - n * 864e5).toISOString(), dia = n => hoyISO(new Date(Date.now() - n * 864e5));
       // Un lunes fijo para que el día tenga agenda
