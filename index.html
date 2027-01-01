@@ -6194,7 +6194,7 @@
         const HOY_ORIGEN_FUENTE = { rd: 'venta', co: 'venta', tc: 'trafico', de: 'negados' };
         function hoyEsViejo(o) {
             const f = (hoyAcc.ult || {})[HOY_ORIGEN_FUENTE[o]]; if (!f) return false;
-            const h = new Date(); return f.slice(0, 7) < `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`;
+            const h = new Date(Date.now() - 864e5); return f.slice(0, 7) < `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`;   // se compara contra el mes de ayer: el día 1 un dato de ayer no es «viejo»
         }
         function hoyResumenItems(conVigilar) {   // «vigilar» es contexto del parte: no cuenta como riesgo ni como pendiente
             const out = [];
