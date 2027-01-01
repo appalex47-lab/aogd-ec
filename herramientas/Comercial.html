@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comercial - Revisión Semanal y Mensual</title>
-    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="tailwind.css?v=202701010212">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,7 +14,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="integridad.js"></script>
-    <script src="demanda-turso.js?v=202612300702"></script>
+    <script src="calendario-sku.js"></script>
+    <script src="calendario-contexto.js"></script>
+    <script src="conciliacion-sku.js?v=202701010212"></script>
+    <script src="conciliacion-sku-ui.js?v=202701010212"></script>
+    <script src="demanda-turso.js?v=202701010212"></script>
     <script src="accesibilidad.js"></script>
     <script src="glosario.js"></script>
     <script src="seguimiento.js"></script>
@@ -110,6 +114,7 @@
                     <div class="flex flex-wrap items-center gap-2 max-sm:w-full" id="hdr-acciones">
                     <button type="button" id="chip-datos" onclick="cambiarVista('config')" title="Estado de los datos: abre Configuración e integridad" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition max-sm:flex-1 max-sm:justify-center"></button>
                     <button type="button" id="btn-config-barra" onclick="cambiarVista('config')" title="Configuración, integridad de datos y carga" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Configuración</button>
+                    <button type="button" id="btn-conciliacion" onclick="cambiarVista('conciliacion')" title="Centro de conciliación de SKU (preparación; no aplica nada a las ventas)" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">Conciliación de SKU</button>
                     <a id="chip-acciones" href="Acciones.html" target="_blank" rel="noopener" title="Acciones abiertas y vencidas de las herramientas. Abre el registro unificado" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap max-sm:flex-1 max-sm:justify-center transition hover:bg-slate-50"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span id="chip-acciones-txt">Acciones</span></a>
                     <label for="file-upload" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                         <span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg></span><span class="max-sm:sr-only">Cargar CSV</span>
@@ -169,6 +174,7 @@
         <section id="panel-acciones" class="panel-vista panel-acciones hidden space-y-5"></section>
         <section id="panel-evaluacion" class="panel-vista hidden space-y-5"></section>
         <section id="panel-config" class="panel-vista panel-config hidden space-y-5"></section>
+        <section id="panel-conciliacion" class="panel-vista hidden space-y-4" aria-label="Centro de conciliación de SKU"></section>
     </main>
 
     <!-- MODAL: VISTA PREVIA DE IMPORTACIÓN -->
@@ -1647,7 +1653,7 @@
         const sub = document.getElementById('sub-vista'), multi = pasoAct && pasoAct.vistas.length > 1;
         sub.classList.toggle('hidden', !multi); sub.classList.toggle('flex', !!multi);
         sub.innerHTML = multi ? pasoAct.vistas.map(id => `<button type="button" onclick="cambiarVista('${id}')" aria-pressed="${S.vista === id}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${S.vista === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">${nomVista(id)}</button>`).join('') : '';
-        const bc = document.getElementById('btn-config-barra'); if (bc) bc.classList.toggle('ring-2', S.vista === 'config');
+        const bc = document.getElementById('btn-config-barra'); if (bc) bc.classList.toggle('ring-2', S.vista === 'config'); const bcs = document.getElementById('btn-conciliacion'); if (bcs) { const on = !!(window.ConciliacionUI && ConciliacionUI.habilitada()); bcs.classList.toggle('hidden', !on); bcs.classList.toggle('ring-2', S.vista === 'conciliacion'); }
         const sv = document.getElementById('sel-ventana'); [...sv.options].forEach(op => { const k = Number(op.value); if (!k || k === 1) return; const base = k === 7 ? 'Últimos 7 días' : 'Últimos 14 días', corto = diaDelCorte() < k; op.disabled = corto; op.textContent = corto ? `${base} (desde el día ${k})` : base; });
         sv.value = String(VEN());
         document.querySelectorAll('.cfg-err').forEach(e => e.remove()); document.querySelectorAll('#hdr-filtros input.border-rose-500').forEach(e => e.classList.remove('border-rose-500', 'bg-rose-50')); pintarVigentes();
@@ -1890,7 +1896,9 @@
 
     function renderTodo() {
         const hayDatos = S.dias.length > 0;
-        document.getElementById('vacio').classList.toggle('hidden', hayDatos || S.demo);
+        const centroSku = S.vista === 'conciliacion' && !!window.ConciliacionUI && ConciliacionUI.habilitada();   // el Centro de conciliación no depende del CSV de Comercial: no se muestra encima el aviso de «sin datos»
+        document.getElementById('vacio').classList.toggle('hidden', hayDatos || S.demo || centroSku);
+        { const nr = document.getElementById('nav-revision'); if (nr) nr.classList.toggle('hidden', centroSku); }   // en el Centro de conciliación se oculta el aviso de la Revisión Diaria para dejar espacio; al cambiar de vista vuelve
         document.getElementById('banner-demo').classList.toggle('hidden', !S.demo); document.getElementById('banner-demo').classList.toggle('flex', S.demo);
         const meses = mesesDisponibles(); if (!S.mes && meses.length) { const cd = mesesConDatos(); S.mes = cd.length ? cd[cd.length - 1] : meses[meses.length - 1]; }
         const sel = document.getElementById('sel-mes');
@@ -1906,6 +1914,7 @@
         renderTabsYFiltros(); avisoCorte();
         document.querySelectorAll('.panel-vista').forEach(p => p.classList.add('hidden'));
         if (S.vista === 'config') { document.getElementById('panel-config').classList.remove('hidden'); pintarConfig(); }
+        if (S.vista === 'conciliacion' && window.ConciliacionUI && ConciliacionUI.habilitada()) { const pc = document.getElementById('panel-conciliacion'); pc.classList.remove('hidden'); ConciliacionUI.montar(pc, { cliente: NUBE.activo && !S.demo ? NUBE.client : null, sinDatos: !hayDatos && !S.demo, demo: S.demo }); return; }
         if (!hayDatos) { if (S.vista === 'config') return; if (S.vista === 'acciones') { document.getElementById('panel-acciones').classList.remove('hidden'); renderAcciones({ alertas: [] }); } return; }
         const A = analizar(); A_ULTIMO = A;
         // Un fallo en un panel no debe dejar en blanco a los demás: cada uno se pinta aparte y el que falla lo dice en su lugar

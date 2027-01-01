@@ -14,9 +14,20 @@ fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html'))
     try { new vm.Script(m[2], { filename: `${f}#script${i}` }); } catch (e) { falla(`${f} (script en línea ${i})`, e); }
   }
 });
+const CSS_V = new Set();
 // Todo <script src="x.js?v=..."> local debe existir
 fs.readdirSync(path.join(RAIZ, 'herramientas')).filter(f => f.endsWith('.html')).forEach(f => {
   const h = fs.readFileSync(path.join(RAIZ, 'herramientas', f), 'utf8');
   for (const m of h.matchAll(/<script[^>]+src=["']([^"':]+?)(?:\?[^"']*)?["']/gi)) { n++; if (!fs.existsSync(path.join(RAIZ, 'herramientas', m[1]))) falla(f, `falta el archivo ${m[1]}`); }
+  for (const m of h.matchAll(/<link[^>]+href=["']([^"':]+?\.css)(?:\?[^"']*)?["']/gi)) { n++; if (!fs.existsSync(path.join(RAIZ, 'herramientas', m[1]))) falla(f, `falta la hoja de estilo ${m[1]}`); }
+  // La hoja de estilo compartida lleva ?v= en todas las páginas que la cargan, y es la misma en todas (si no, una página puede quedarse con el CSS viejo mientras otra ya usa el nuevo).
+  for (const m of h.matchAll(/<link[^>]+href=["']tailwind\.css(\?v=([0-9A-Za-z]+))?["']/gi)) { n++; CSS_V.add(f + ' ' + (m[2] || '')); if (!m[2]) falla(f, 'tailwind.css se carga sin ?v= (usa «bash herramientas/version.sh» tras sembrar ?v=0)'); }
+  // Recursos acoplados: la pantalla del Centro de conciliación usa clases de tailwind.css y el módulo de lógica; si uno viene de caché y otro no, se ve mal. Los tres deben llevar el mismo ?v=.
+  if (/<script[^>]+src=["']conciliacion-sku-ui\.js/i.test(h)) {
+    const v = nombre => { const x = h.match(new RegExp('(?:src|href)=["\']' + nombre.replace('.', '\\.') + '(?:\\?v=([0-9A-Za-z]+))?["\']', 'i')); return x ? (x[1] || '') : null; };
+    const vs = ['tailwind.css', 'conciliacion-sku.js', 'conciliacion-sku-ui.js'].map(v); n++;
+    if (vs.some(x => !x) || new Set(vs).size !== 1) falla(f, `tailwind.css, conciliacion-sku.js y conciliacion-sku-ui.js deben llevar el mismo ?v= (tienen: ${vs.join(' / ')}); usa «bash herramientas/version.sh»`);
+  }
 });
+{ const tok = new Set([...CSS_V].map(x => x.split(' ').pop()).filter(Boolean)); n++; if (tok.size > 1) falla('herramientas/*.html', `tailwind.css lleva versiones distintas según la página: ${[...tok].join(' / ')}`); }
 console.log(`${n - mal} OK, ${mal} fallas`); process.exit(mal ? 1 : 0);

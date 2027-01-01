@@ -1,0 +1,74 @@
+// Comercial · Centro de conciliación de SKU · correcciones visuales (hallazgos H-01 a H-07 de la auditoría). 390, 768 y 1280 px. Datos sintéticos; nada se escribe fuera del navegador.
+const RAIZ = require('path').resolve(__dirname, '../../../..');
+const { chromium } = require('playwright');
+const C = require(RAIZ + '/herramientas/conciliacion-sku.js');
+(async () => {
+  const b = await chromium.launch(), T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : (typeof x === 'string' ? x : JSON.stringify(x))); };
+  const carp = process.env.CAPTURAS || '';
+  const ventas = [['8.2E+12', 'Tableta Gamma', 10, 1000], ['8.2E+12', 'Tableta Gamma', 5, 500], ['8.2E+12', 'Jarabe Alfa 120 ml', 4, 400], ['6.5E+12', 'Crema Delta', 3, 300], ['6.1E+12', 'Producto sin ficha', 2, 200], ['7.50111E+12', 'Producto bloqueado de prueba', 4, 400], ['8.1E+12', 'Solución inyectable de prueba', 1, 100], ['6.7E+12', 'Solución oral pediátrica de uso prolongado sabor frutos rojos 250 ml presentación institucional', 6, 600]].map(([sku, producto, unidades, venta], i) => ({ sku, producto, categoria: 'Prueba', fecha: '2026-12-0' + (i + 1), unidades, venta }));
+  const enc = 'SKU maestro,Nombre,Marca,Presentación,Concentración,Contenido,Laboratorio,Estado';
+  const cat = [enc, '="8200000000011",Jarabe Alfa 120 ml,Alfa,Jarabe,5 mg,120 ml,Lab Uno,Activo', '="8200000000035",Tableta Gamma,Gamma,Tableta,10 mg,30,Lab Uno,Activo', '="6500000000012",Crema Delta,,,,,,Inactivo', '="7501109930555",Producto excluido de prueba,,,,,,Activo'].join('\r\n');
+  const escrituras = [];
+  for (const [w, h] of [[390, 844], [768, 1024], [1280, 800]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, acceptDownloads: true }); await ctx.route(/^https?:\/\/(?!file)/, r => r.abort()); await ctx.addInitScript(() => { window.tailwind = {}; }); ctx.on('request', r => { if (!/^file:/.test(r.url()) && r.method() !== 'GET') escrituras.push(r.method() + ' ' + r.url()); });
+    const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto('file://' + RAIZ + '/herramientas/Comercial.html?conciliacion=1'); await p.waitForTimeout(1200);
+    await p.evaluate(() => cambiarVista('conciliacion')); await p.waitForTimeout(500);
+    // H-05: el botón principal se ve sin desplazarse (con el encabezado real de Comercial)
+    const cargar = await p.evaluate(() => { const r = document.getElementById('cs-cargar').getBoundingClientRect(); return { abajo: Math.round(r.bottom), alto: innerHeight }; });
+    ok(`${w} px · H-05 el botón principal «Leer SKU ambiguos» se ve sin desplazarse`, cargar.abajo <= cargar.alto, cargar);
+    // H-05: más espacio en el Centro (aviso ámbar plegable en móvil, aviso azul de la Revisión Diaria oculto solo dentro del Centro y restaurado al salir o recargar)
+    const av = await p.evaluate(() => { const vis = e => e && e.offsetParent !== null; const d = document.querySelector('[data-cs-aviso]'), plano = [...document.querySelectorAll('#panel-conciliacion > div')].find(e => /Preparación, no aplicación/.test(e.textContent) && e.tagName === 'DIV' && !e.closest('details')); const nr = document.getElementById('nav-revision'); return { detalles: vis(d), abierto: d && d.open, resumenAlto: d && vis(d) ? Math.round(d.querySelector('summary').getBoundingClientRect().height) : 0, planoVisible: vis(plano), navCentro: getComputedStyle(nr).display, primerControl: Math.round(document.getElementById('cs-cargar').getBoundingClientRect().top + scrollY) }; });
+    if (w < 640) { ok(`${w} px · H-05 el aviso ámbar va plegado en móvil (resumen de 44 px o más) y el aviso azul de Comercial no aparece en el Centro`, av.detalles && !av.abierto && av.resumenAlto >= 44 && !av.planoVisible && av.navCentro === 'none', av);
+      await p.click('[data-cs-aviso] summary'); await p.waitForTimeout(100); ok(`${w} px · H-05 al abrir el aviso se lee completo (incluye «Aprobar y rechazar están desactivados»)`, await p.evaluate(() => { const d = document.querySelector('[data-cs-aviso]'); return d.open && /Aprobar y rechazar están desactivados hasta que exista identidad verificada/.test(d.innerText) && /proponer/.test(d.innerText); })); await p.click('[data-cs-aviso] summary'); }
+    else ok(`${w} px · H-05 desde 640 px el aviso ámbar se ve completo, sin plegar, y el aviso azul de Comercial no aparece en el Centro`, !av.detalles && av.planoVisible && av.navCentro === 'none', av);
+    await p.evaluate(() => cambiarVista('resumen')); await p.waitForTimeout(250); ok(`${w} px · H-05 al salir del Centro el aviso azul «Inteligencia Comercial…» vuelve`, await p.evaluate(() => getComputedStyle(document.getElementById('nav-revision')).display !== 'none'));
+    await p.evaluate(() => cambiarVista('conciliacion')); await p.waitForTimeout(250); ok(`${w} px · H-05 al volver al Centro se oculta otra vez`, await p.evaluate(() => getComputedStyle(document.getElementById('nav-revision')).display === 'none'));
+    await p.goto('file://' + RAIZ + '/herramientas/Comercial.html'); await p.waitForTimeout(1000); ok(`${w} px · H-05 sin la bandera del Centro, recargar Comercial conserva el aviso azul y la navegación`, await p.evaluate(() => getComputedStyle(document.getElementById('nav-revision')).display !== 'none' && (!document.getElementById('btn-conciliacion') || getComputedStyle(document.getElementById('btn-conciliacion')).display === 'none')));
+    await p.goto('file://' + RAIZ + '/herramientas/Comercial.html?conciliacion=1'); await p.waitForTimeout(1000); await p.evaluate(() => cambiarVista('conciliacion')); await p.waitForTimeout(300);
+    await p.evaluate(v => { window.__v = JSON.stringify(v); const q = { or() { return q; }, order() { return q; }, range() { return Promise.resolve({ data: JSON.parse(window.__v), error: null }); }, select() { return q; } }; ConciliacionUI.montar(document.getElementById('panel-conciliacion'), { cliente: { from: () => q } }); }, ventas);
+    await p.click('#cs-cargar'); await p.waitForTimeout(400); await p.setInputFiles('#cs-cat', { name: 'catalogo.csv', mimeType: 'text/csv', buffer: Buffer.from(cat) }); await p.waitForTimeout(400);
+    // H-04: etiquetas de estado de la bandeja en una sola línea (tabla) 
+    const pastillas = await p.evaluate(() => [...document.querySelectorAll('#panel-conciliacion tbody td .rounded-full')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)));
+    if (w >= 768) ok(`${w} px · H-04 las etiquetas de estado de la bandeja no se parten en varias líneas`, pastillas.length === 7 && pastillas.every(x => x <= 28), pastillas); else ok(`${w} px · H-04 en móvil las etiquetas van en tarjetas de una línea`, await p.evaluate(() => [...document.querySelectorAll('[data-cs-tarjeta] .rounded-full')].every(e => e.getBoundingClientRect().height <= 28)));
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#cs-exportar')]); const filas = C.leerCSV(require('fs').readFileSync(await d.path(), 'utf8'));
+    const acc = { 'Tableta Gamma': ['proponer', ''], 'Jarabe Alfa 120 ml': ['rechazar', ''], 'Crema Delta': ['proponer', '8200000000011'], 'Producto sin ficha': ['proponer', '8299999999999'], 'Producto bloqueado de prueba': ['proponer', '8200000000035'], 'Solución inyectable de prueba': ['proponer', '8200000000035'] };
+    filas.forEach(f => { const a = acc[f['Nombre original']]; if (a) { f['Acción'] = a[0]; f['SKU maestro'] = a[1]; } else f['Acción'] = 'dejar_pendiente'; });
+    const trabajado = { name: 'trabajado.csv', mimeType: 'text/csv', buffer: Buffer.from(C.aCSV(filas)) };
+    await p.setInputFiles('#cs-importar', trabajado); await p.waitForTimeout(500);
+    // H-01: se pueden revisar las siete filas y la aplicable se localiza
+    const v = await p.evaluate(() => { const panel = document.getElementById('panel-conciliacion'); const vis = e => e.offsetParent !== null; const cajas = [...panel.querySelectorAll('*')].filter(e => vis(e) && /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).length;
+      const tablas = [...panel.querySelectorAll('table')].filter(vis), ultima = tablas[tablas.length - 1]; const filas = [...panel.querySelectorAll('[data-cs-fila-previa]')].filter(vis).length + (ultima ? [...ultima.querySelectorAll('tbody tr')].length : 0); const ap = [...panel.querySelectorAll('[data-cs-aplicable]')].filter(vis); const lista = panel.querySelector('[data-cs-lista-aplicables]');
+      return { cajasConScrollVertical: cajas, filasVisibles: filas, aplicables: ap.length, fondo: ap[0] ? getComputedStyle(ap[0]).backgroundColor : '', lista: lista ? lista.innerText : '' }; });
+    ok(`${w} px · H-01 las 7 filas de la vista previa se ven completas, sin caja con scroll interno`, v.cajasConScrollVertical === 0 && v.filasVisibles === 7, v);
+    ok(`${w} px · H-01 la fila aplicable está resaltada y se anuncia cuál es («Se aplicará la fila 8»)`, v.aplicables === 1 && /rgb\(236, 253, 245\)/.test(v.fondo) && /Se aplicará la fila 8/.test(v.lista), v);
+    await p.evaluate(() => document.querySelector('[data-cs-aplicable]').scrollIntoView({ block: 'center' })); ok(`${w} px · H-01 al desplazarse, la fila aplicable queda dentro de la pantalla`, await p.evaluate(() => { const r = document.querySelector('[data-cs-aplicable]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+    // H-06: texto de «dejar pendiente»
+    const t = await p.locator('#panel-conciliacion').innerText();
+    ok(`${w} px · H-06 «dejar pendiente» no se rotula «ya registrada»; el contador lo explica`, /Válida, sin cambios \(se deja pendiente\)/.test(t) && !/Válida, sin cambios \(ya registrada\)/.test(t) && /sin cambios \(ya registradas o «dejar pendiente»\)/.test(t));
+    ok(`${w} px · H-04 etiquetas de resultado: sin cápsula deformada (esquinas rectas suaves) y cuatro estados distintos`, await p.evaluate(() => [...document.querySelectorAll('#panel-conciliacion span.inline-block.rounded-lg, #panel-conciliacion article span.rounded-lg')].length > 0) && /Válida y aplicable/.test(t) && /Válida, pero requiere identidad verificada/.test(t) && /Inválida/.test(t) && /Bloqueada por Regulatorio/.test(t));
+    // H-03: casilla
+    const cb = await p.evaluate(() => { const c = document.getElementById('cs-confirma'), r = c.getBoundingClientRect(), tx = c.nextElementSibling.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), textoDesde: Math.round(tx.left), casillaHasta: Math.round(r.right) }; });
+    ok(`${w} px · H-03 la casilla mide 24×24 px y el texto no la invade`, cb.w >= 24 && cb.h >= 24 && cb.textoDesde >= cb.casillaHasta, cb);
+    // H-07: tipografía, contraste del botón desactivado y alto del resumen
+    const tip = await p.evaluate(() => { const vis = e => e.offsetParent !== null; const min = Math.min(...[...document.querySelectorAll('#panel-conciliacion *')].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize))); const sm = [...document.querySelectorAll('#panel-conciliacion summary')].find(e => /Qué columnas llenar/.test(e.textContent)).getBoundingClientRect().height; return { min, resumen: Math.round(sm) }; });
+    ok(`${w} px · H-07 ningún texto del Centro baja de 12 px y el resumen plegable mide 44 px o más`, tip.min >= 12 && tip.resumen >= 44, tip);
+    // H-02: el indicador de Comercial (también en error) no tapa acciones ni la casilla al llegar al final
+    for (const [tono, texto] of [['error', 'Modo local (sin conexión a la nube)'], ['ok', 'Conectado (aún sin datos comerciales)']]) {
+      await p.evaluate(([x, y]) => nubeEstado(y, x), [tono, texto]); await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(200);
+      const m = await p.evaluate(() => { const e = document.getElementById('nube-estado'), r = e.getBoundingClientRect(), cs = getComputedStyle(e), mal = []; for (const q of document.querySelectorAll('#cs-aplicar, #cs-descartar, #cs-confirma, #panel-conciliacion label, #panel-conciliacion button')) { const a = q.getBoundingClientRect(); if (a.width && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1) mal.push(q.id || q.innerText.slice(0, 20)); } return { visible: cs.display !== 'none', texto: e.textContent, tapa: mal }; });
+      if (tono === 'ok' && w < 640) ok(`${w} px · H-02 en tono «ok» el indicador se oculta en móvil (comportamiento original)`, !m.visible);
+      else ok(`${w} px · H-02 indicador «${tono}» visible y sin tapar botones ni casilla al final de la página`, m.visible && m.texto === texto && m.tapa.length === 0, m);
+      if (carp && tono === 'error') await p.screenshot({ path: `${carp}/final_indicador_error_${w}.png` }); }
+    ok(`${w} px · sin desplazamiento horizontal de la página`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    // «Nada que aplicar» después de confirmar y repetir
+    await p.evaluate(() => scrollTo(0, 0)); if (carp) await p.screenshot({ path: `${carp}/final_vista_previa_${w}.png`, fullPage: true });
+    await p.evaluate(() => document.getElementById('cs-aplicar').scrollIntoView({ block: 'center' })); await p.check('#cs-confirma'); await p.click('#cs-aplicar'); await p.waitForTimeout(400);
+    await p.setInputFiles('#cs-importar', trabajado); await p.waitForTimeout(500); const t2 = await p.locator('#panel-conciliacion').innerText();
+    ok(`${w} px · «Nada que aplicar» sigue desactivado, sin casilla, y la fila repetida dice «ya registrada»`, await p.locator('#cs-aplicar').isDisabled() && await p.locator('#cs-confirma').count() === 0 && /Nada que aplicar/.test(t2) && /Válida, sin cambios \(ya registrada\)/.test(t2));
+    ok(`${w} px · botón desactivado legible: sin transparencia y contraste de 4,5:1 o más`, await p.evaluate(() => { const e = document.getElementById('cs-aplicar'), s = getComputedStyle(e); const L = c => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const a = L(s.color), bb = L(s.backgroundColor); return +s.opacity === 1 && (Math.max(a, bb) + 0.05) / (Math.min(a, bb) + 0.05) >= 4.5; }));
+    if (carp) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: `${carp}/final_nada_que_aplicar_${w}.png`, fullPage: true }); await p.evaluate(() => { const e = document.getElementById('cs-importar'); }); }
+    ok(`${w} px · sin errores de página`, !errs.length, errs); await ctx.close();
+  }
+  ok('sin escrituras externas en todo el recorrido', escrituras.length === 0, escrituras);
+  await b.close(); process.exit(T.every(Boolean) ? 0 : 1);
+})();
