@@ -19,7 +19,7 @@ Sale con 1 si algo falla y muestra las líneas `FALLA`. En GitHub corre solo (`.
 | Capa | Archivo | Qué atrapa |
 |---|---|---|
 | Sintaxis | `verificar-sintaxis.js` | Errores de carga en `herramientas/*.js`, en el Worker (se revisa como módulo) y en cada `<script>` en línea de los `.html`; `<script src>` que apunta a un archivo que no existe. Atrapa lo que dejan las fusiones, como una declaración repetida. |
-| Cálculo | `calculo-ofertas.js`, `calculo-calendario.js`, `calculo-resumen.js` | Fórmulas, umbrales, «sin base», fechas, importación, y que las partes cuadren con el total (1e-6). |
+| Cálculo | `calculo-ofertas.js`, `calculo-calendario*.js` (cálculo, config, antecedente, sku, unidades, cierre, copiar, parrilla y su cobertura), `calculo-resumen.js` | Fórmulas, umbrales, «sin base», fechas, importación, y que las partes cuadren con el total (1e-6). |
 | Worker | `../worker-turso-endpoints/ejemplo-*.mjs` | Rutas con SQLite local: crear, editar, borrar, validación 400 y 401 sin sesión. |
 | Navegador | `navegador/*.js` | Recorridos reales en Promociones y Calendario con la nube simulada: ejemplo, carga, sincronía, borrado, caché vieja, móvil, errores de página. |
 

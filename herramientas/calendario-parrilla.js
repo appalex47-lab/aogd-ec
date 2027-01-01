@@ -86,30 +86,41 @@
         return curada ? { excl: curada.excl, espec: curada.espec, agregar: curada.agregar, vivas: solo } : { excl: solo, espec: [], agregar, vivas: solo };
     }
 
-    /* Ficha para pauta y redes de cada bloque del Home: qué comunicar (propuesta) y por qué (temporada, tendencia y lo que ya se vende). ctx: { temas, ref, ev, indice, CP, CX } */
+    /* Ficha de activación comercial onsite (E-commerce y App) de cada bloque del Home: qué comunicar (propuesta) y por qué (temporada, tendencia y lo que ya se vende). ctx: { temas, ref, ev, indice, CP, CX } */
     const TEMAS_ENERO = { hero: [null, 'ene-casa', 'ene-resp'], car: [null, 'ene-def'], dos: ['ene-resp', 'ene-piel'], car2: ['ene-piel', 'ene-dig'] };
     function ficha(b, ctx) {
         const { CP, CX } = ctx, items = b.items || b.skus || [], t = b.tema ? ctx.temas.find(x => x.id === b.tema) : null, ft = b.tema ? CX.fichaTema(b.tema) : null, base = b.zona === 'base', falta = [];
         const mes = CP.mesEtq(ctx.ref).split(' ')[0], cats = {}; items.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
         const cat = Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0];
-        const cifras = items.map(x => ({ x, e: ctx.ev.get(x.sku) })).filter(o => o.e && o.e.venta > 0).sort((p, q) => q.e.venta - p.e.venta).slice(0, 3).map(o => CP.lineaVenta(o.e, ctx.ref, o.x.nombre));
+        const top = items.map(x => ({ x, e: CP.evPorSku(ctx.ev, x.sku) })).filter(o => o.e && o.e.venta > 0).sort((p, q) => q.e.venta - p.e.venta).slice(0, 3), cifras = top.map(o => CP.lineaVenta(o.e, ctx.ref, o.x.nombre));
+        // informativo: productos del bloque cuyo crecimiento se apoya en una base histórica reducida (no cambia prioridad, exposición ni cifras)
+        const confianza = top.filter(o => CP.confianzaDe(o.e).baja).map(o => o.x.nombre + ': ' + CP.confianzaDe(o.e).texto);
+        // prioridad contextual: la del bloque (arriba) y la de cada producto (la de su tema, como en la lista); pueden ser distintas
+        const prioridadesProductos = top.map(o => ({ sku: o.x.sku, nombre: o.x.nombre, prioridad: CX.prioridadFila(CX.temaDeCategoria(ctx.temas, o.x.cat), ctx.celda || ctx.indice).p }));
         if (!base && !ft) falta.push('Falta registrar la temporada de este mes');
         const certeza = t ? ({ verificado: 'Verificado', general: 'Criterio general del sector, sin fuente puntual', hipotesis: 'Hipótesis por comprobar' }[t.certeza] || '') : '';
-        return { titulo: b.titulo, falta, propuesta: true,
+        const prio = CX.prioridadBloque(!!base, t, ctx.celda || ctx.indice);
+        const fe = t && CX.fechaTema ? CX.fechaTema(t) : null, mmN = +String(ctx.ref).slice(5, 7), principal = /principal/i.test(b.modulo || '');
+        if (principal && !base && prio.p !== 'P1') falta.push('Espacio principal sin pico confirmado (tema ' + prio.p + '): valida con Comercial o baja el bloque a carrusel');
+        const exposicionPorQue = base ? 'Evidencia de demanda comprobada (base real: Top 10 del mes o crecimiento firme).' : b.zona === 'cross' ? 'Venta cruzada con la categoría del tema; no es una apuesta principal.' : 'Apuesta de temporada con prioridad ' + prio.p + ': ' + prio.why;
+        return { titulo: b.titulo, falta, propuesta: true, canal: 'E-commerce y App', categoria: cat || 'Varias', modulo: b.modulo || 'Home', exposicionPorQue, periodo: (CX.nombreMes ? CX.nombreMes(mmN) : '') + ' de 2027', restricciones: (t && t.canal === 'validar' ? 'Tema marcado «validar con Regulatorio»: solo información, sin promoción. ' : '') + 'Solo productos de venta libre según la regla interna (no es clasificación sanitaria); sin promesas terapéuticas.', estatusReg: 'Pendiente de revisión: esta ficha no autoriza ningún texto ni producto', responsable: 'Regulatorio (texto y elegibilidad) · Comercial (selección de productos)', prioridad: prio.p, prioridadWhy: prio.why, etiquetaPrioridad: CX.PRIORIDAD_ETIQUETA.bloque, prioridadesProductos,
+            objetivo: base ? 'Defender demanda existente' : t ? CX.objetivoTema(t) : 'Facilitar descubrimiento', fecha: fe ? CX.FECHA_CERT[fe.cert] + ': ' + fe.fecha2027 : 'Sin fecha puntual',
+            nota: CX.NOTA_CAUSA, indicadores: CX.INDICADORES.map(i => i.n + ' (' + i.estado + ')'),
             mensaje: base ? 'Lo que más piden tus clientes este mes.' : ft ? ft.mensaje : 'Falta registrar el tema del mes.',
             imagen: base ? 'Los productos de mayor venta, limpios y al frente.' : ft ? ft.imagen : 'Falta registrar el tema del mes.',
             aQuien: base ? 'Clientes que ya compran estos productos y quienes los buscan.' : ft ? ft.aQuien : 'Falta registrar el tema del mes.',
             donde: base || !ft ? CX.DONDE : ft.donde, productos: items.map(x => x.nombre), evitar: CX.EVITAR,
             porque: { temporada: base ? 'No depende de la temporada: es la base de ingresos del año.' : t ? t.texto + ' (' + certeza + (t.fuente ? '. Fuente: ' + t.fuente.texto + ', consultada el ' + t.fuente.consultada : '') + '.)' : 'Falta registrar la temporada de este mes.',
-                tendencia: base ? 'Base de ingresos: lo de mayor venta del mes.' : cat ? CP.tendenciaCat(cat, ctx.indice(cat)) : 'Sin lectura de tendencia.', mes, cifras: cifras.length ? cifras : ['Sin cifras de estos productos en el Calendario.'] } };
+                tendencia: base ? 'Base de ingresos: lo de mayor venta del mes.' : cat ? CP.tendenciaCat(cat, ctx.indice(cat)) : 'Sin lectura de tendencia.', mes, cifras: cifras.length ? cifras : ['Sin cifras de estos productos en el Calendario.'], confianza } };
     }
     function fichaTexto(f) {
-        return [`FICHA: ${f.titulo}`, '', 'QUÉ COMUNICAR (propuesta; valida con Comercial y Regulatorio)', `- Mensaje central: ${f.mensaje}`, `- Imagen sugerida: ${f.imagen}`, `- A quién: ${f.aQuien}`, `- Dónde va: ${f.donde.join(' · ')}`, `- Qué evitar: ${f.evitar}`, '', 'PRODUCTOS A MOSTRAR', f.productos.map(n => '- ' + n).join('\n'), '', 'POR QUÉ ESTÁ AQUÍ', `- Temporada: ${f.porque.temporada}`, `- Tendencia: ${f.porque.tendencia}`, `- Lo que ya se vende en ${f.porque.mes}:`, f.porque.cifras.map(l => '  · ' + l).join('\n')].concat(f.falta.length ? ['', 'FALTA: ' + f.falta.join('; ')] : []).join('\n');
+        return [`FICHA DE ACTIVACIÓN COMERCIAL ONSITE (E-commerce y App): ${f.titulo}`, '', `- Canal: ${f.canal}`, `- Periodo: ${f.periodo}`, `- Exposición recomendada: ${f.modulo}. ${f.exposicionPorQue}`, `- Categoría: ${f.categoria}`, `- Objetivo comercial: ${f.objetivo}`, `- Prioridad: ${f.prioridad}. ${f.prioridadWhy}`, `- Fecha: ${f.fecha}`, '', 'MENSAJE COMERCIAL SUGERIDO (propuesta; valida con Comercial y Regulatorio)', `- Mensaje central: ${f.mensaje}`, `- Imagen sugerida: ${f.imagen}`, `- A quién: ${f.aQuien}`, `- Módulos del sitio y la App: ${f.donde.join(' · ')}`, `- Lenguaje a cuidar: ${f.evitar}`, `- Restricciones regulatorias: ${f.restricciones}`, `- Estatus: ${f.estatusReg}`, `- Responsable de validación: ${f.responsable}`, '', 'PRODUCTOS SUGERIDOS', f.productos.map(n => '- ' + n).join('\n'), '', 'JUSTIFICACIÓN HISTÓRICA', `- Temporada: ${f.porque.temporada}`, `- Tendencia: ${f.porque.tendencia}`, `- Lo que ya se vende en ${f.porque.mes}:`, f.porque.cifras.map(l => '  · ' + l).join('\n')].concat(f.porque.confianza && f.porque.confianza.length ? f.porque.confianza.map(l => '  · ' + l) : []).concat(['', 'INDICADORES DE SEGUIMIENTO', f.indicadores.map(l => '- ' + l).join('\n'), '- ' + f.nota]).concat(f.falta.length ? ['', 'FALTA: ' + f.falta.join('; ')] : []).join('\n');
     }
     function armar(mm, ctx) {
         const c = CURADA[mm], b = c ? { hero: c.hero, car: c.car, dos: c.dos, car2: c.car2, accesos: ACCESOS, borrador: false } : borrador(mm, ctx);
         const ids = c ? TEMAS_ENERO : { hero: [null, null, (ctx.temas[0] || {}).id], car: [null, (ctx.temas[0] || {}).id], dos: [(ctx.temas[0] || {}).id, (ctx.temas[1] || {}).id], car2: [(ctx.temas[2] || {}).id, (ctx.temas[3] || {}).id] };
-        ['hero', 'car', 'dos', 'car2'].forEach(k => b[k].forEach((x, i) => { x.tema = ids[k][i] || null; }));
+        const MOD = { hero: 'Exposición principal: Hero banner', car: 'Exposición secundaria: carrusel', dos: 'Exposición secundaria: banner doble 50/50', car2: 'Exposición táctica: carrusel de venta cruzada' };
+        ['hero', 'car', 'dos', 'car2'].forEach(k => b[k].forEach((x, i) => { x.tema = ids[k][i] || null; x.modulo = k === 'hero' && i > 0 ? 'Exposición principal: Hero banner (slide ' + (i + 1) + ')' : MOD[k]; }));
         return Object.assign(b, { cierre: CIERRE, bandejas: bandejas(ctx, c) });
     }
 
@@ -118,8 +129,8 @@
 
     /* Revisión de las reglas sobre lo que se dibuja. ctx.tipoDe y ctx.unidades (Map sku→venta 13 meses opcional) */
     function reglas(p, ctx) {
-        const R = [], sk = skusDelHome(p), rx = new Set(); Object.values(p.bandejas.excl).forEach(l => l.forEach(x => rx.add(String(x[0]).replace(/\.0$/, ''))));
-        const esOferta = x => { const e = ctx.ev.get(x.sku); return rx.has(x.sku) || (e ? ctx.tipoDe(e.sku, e.producto, e.categoria) === 'oferta' : false); };   // el rótulo de categoría del texto curado no es la categoría de los datos: solo se juzga lo que está en los datos
+        const R = [], sk = skusDelHome(p), rx = new Set(), clave = ctx.CX.claveSku, evPorClave = new Map([...ctx.ev.values()].map(e => [clave(e.sku), e])); Object.values(p.bandejas.excl).forEach(l => l.forEach(x => rx.add(ctx.CX.claveSku(x[0]))));
+        const esOferta = x => { const e = ctx.ev.get(x.sku) || evPorClave.get(clave(x.sku)); return rx.has(clave(x.sku)) || !!ctx.CX.excluido(x.sku, x.nombre) || (e ? ctx.tipoDe(e.sku, e.producto, e.categoria) === 'oferta' : false); };   // el rótulo de categoría del texto curado no es la categoría de los datos: solo se juzga lo que está en los datos
         const choques = [...new Set(sk.filter(esOferta).map(x => x.sku))];
         R.push({ ok: !choques.length, texto: 'Ningún producto «solo oferta» ni de prescripción en el hero, el banner doble ni los carruseles' + (choques.length ? ': ' + choques.join(', ') : '') });
         const alto = p.hero.slice(0, 2).every(s => s.zona === 'base') && p.car[0].zona === 'base';

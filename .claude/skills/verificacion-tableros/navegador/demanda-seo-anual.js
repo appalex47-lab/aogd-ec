@@ -5,6 +5,8 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(), T = []; const ok = (n, c, x) => { T.push(!!c); console.log(c ? 'OK  ' : 'FALLA', n, c ? '' : (x ?? '')); };
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.route(/^https?:\/\/(?!file)/, r => r.abort());
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.tailwind = {}; });
+  // Reloj controlado: los datos de la prueba son de 2026 (diciembre es el mes en curso). Sin esto el resultado dependía de la fecha real (falla desde el 31-dic-2026). FECHA_PRUEBA permite probar otros días.
+  await p.clock.setFixedTime(new Date((process.env.FECHA_PRUEBA || '2026-12-15') + 'T12:00:00Z'));
   await p.goto('file://' + RAIZ + '/herramientas/Demanda.html'); await p.waitForTimeout(1500); await p.addStyleTag({ content: '.hidden{display:none!important}' });
   const r = await p.evaluate(async () => {
     const o = {}, esp = ms => new Promise(res => setTimeout(res, ms)); entrarDemo(); cambiarVista('seo'); await esp(200);

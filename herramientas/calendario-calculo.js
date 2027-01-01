@@ -48,11 +48,16 @@
         return out.sort((a, b) => b.venta - a.venta);
     }
 
+    /* Clave de SKU: la misma función de calendario-sku.js que usan evidencia, exclusiones y parrilla. Se resuelve al usarla (Promociones carga este archivo sin calendario-sku.js y no llama a lo que la necesita). */
+    const SKU = () => { const m = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku; if (!m) throw new Error('Falta calendario-sku.js antes de calcular productos de temporada o vendibles del mes'); return m; };
+    const claveDe = sku => SKU().claveSku(sku);
+    /* Categoría de un SKU del plan: primero el código tal cual; si no, por su clave (mismo producto en otro formato). */
+    const catDe = (mapa, sku) => { if (!mapa) return undefined; if (mapa[sku] !== undefined) return mapa[sku]; const m = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./calendario-sku.js') : root.CalendarioSku; return m ? mapa[m.claveSku(sku)] : undefined; };
     /* Productos con temporada propia. filas: [{ sku, producto, categoria, mes, unidades, venta }] (solo los de mayor venta). */
     function productosTemporada(filas, rango, opts) {
         const minU = (opts && opts.minUnidades) || 40, completos = new Set(mesesCompletos(rango.primera, rango.ultima)), por = new Map();
-        filas.forEach(f => { if (!completos.has(f.mes)) return; let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, ult: '', u: {}, v: 0 });
-            x.u[f.mes] = (x.u[f.mes] || 0) + Number(f.unidades || 0); x.v += Number(f.venta || 0); if (f.mes >= x.ult) { x.ult = f.mes; x.producto = f.producto; x.categoria = f.categoria; } });
+        filas.forEach(f => { if (!completos.has(f.mes)) return; const k = claveDe(f.sku); let x = por.get(k); if (!x) por.set(k, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, ult: '', u: {}, v: 0 });
+            x.u[f.mes] = (x.u[f.mes] || 0) + Number(f.unidades || 0); x.v += Number(f.venta || 0); if (f.mes >= x.ult) { x.ult = f.mes; x.sku = f.sku; x.producto = f.producto; x.categoria = f.categoria; } });
         const out = [];
         por.forEach(x => {
             const total = Object.values(x.u).reduce((a, b) => a + b, 0); if (total < minU) return;
@@ -76,8 +81,8 @@
         const ver = (c, x) => !filtro || filtro(c, x);   // filtro opcional: qué categorías y productos entran (p. ej. solo lo que se puede promocionar)
         const completos = mesesCompletos(rango.primera, rango.ultima), mismos = completos.filter(ym => +ym.slice(5, 7) === mm).sort();
         const ref = mismos.length ? mismos[mismos.length - 1] : null, previo = mismos.length > 1 ? mismos[mismos.length - 2] : null, por = new Map();
-        filas.forEach(f => { if (f.mes !== ref && f.mes !== previo) return; let x = por.get(f.sku); if (!x) por.set(f.sku, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pu: 0, pv: 0 });
-            if (f.mes === ref) { x.u += Number(f.unidades || 0); x.v += Number(f.venta || 0); x.producto = f.producto; x.categoria = f.categoria; } else { x.pu += Number(f.unidades || 0); x.pv += Number(f.venta || 0); } });
+        filas.forEach(f => { if (f.mes !== ref && f.mes !== previo) return; const k = claveDe(f.sku); let x = por.get(k); if (!x) por.set(k, x = { sku: f.sku, producto: f.producto, categoria: f.categoria, u: 0, v: 0, pu: 0, pv: 0 });
+            if (f.mes === ref) { x.u += Number(f.unidades || 0); x.v += Number(f.venta || 0); x.sku = f.sku; x.producto = f.producto; x.categoria = f.categoria; } else { x.pu += Number(f.unidades || 0); x.pv += Number(f.venta || 0); } });
         const lista = [...por.values()].filter(x => x.v > 0 && ver(x.categoria, x)).sort((a, b) => b.v - a.v);
         const delMes = lista.slice(0, 10).map(x => ({ sku: x.sku, producto: x.producto, categoria: x.categoria, unidades: x.u, venta: x.v, previoVenta: previo ? x.pv : null, vsPrevio: previo && x.pv > 0 ? x.v / x.pv - 1 : null }));
         const suben = (prod || []).filter(p => ver(p.categoria, p) && !(p.mesPico === mm && p.temporada) && p.meses && p.meses[mm - 1] && p.meses[mm - 1].idx !== null && p.meses[mm - 1].idx >= 1.3)
@@ -115,7 +120,7 @@
 
     // ---------- Plan ----------
     const planToca = (it, ym) => { const a = it.desde, b = it.hasta || it.desde, ini = ym + '-01', fin = ym + '-' + String(diasDelMes(ym)).padStart(2, '0'); return a <= fin && b >= ini; };
-    const planDeCategoria = (it, cat, catDeSku) => it.estado !== 'Cancelado' && ((it.nivel === 'Categoría' && it.categoria === cat) || (it.nivel === 'Producto' && catDeSku[it.sku] === cat));
+    const planDeCategoria = (it, cat, catDeSku) => it.estado !== 'Cancelado' && ((it.nivel === 'Categoría' && it.categoria === cat) || (it.nivel === 'Producto' && catDe(catDeSku, it.sku) === cat));
     /* Alertas sobre el plan para los próximos meses. ind: resultado de indices(); plan: lista; catDeSku: { sku: categoría }. */
     function alertas(ind, plan, hoy, catDeSku, opts) {
         const horizonte = (opts && opts.meses) || 12, lead = ((opts && opts.leadSemanas) || LEAD_SEMANAS) * 7, A = [], ym0 = ymDe(hoy);
@@ -130,7 +135,7 @@
         const act = plan.filter(it => it.estado !== 'Cancelado' && it.nivel !== 'Fecha clave');
         for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
             const a = act[i], b = act[j], mismo = (a.nivel === 'Producto' && b.nivel === 'Producto' && a.sku === b.sku) || (a.nivel === 'Categoría' && b.nivel === 'Categoría' && a.categoria === b.categoria);
-            if (mismo && a.desde <= (b.hasta || b.desde) && b.desde <= (a.hasta || a.desde)) A.push({ tipo: 'traslape', categoria: a.categoria || catDeSku[a.sku] || '', ym: ymDe(a.desde > b.desde ? a.desde : b.desde), item: a.id, texto: `«${a.accion}» y «${b.accion}» coinciden en fechas: el efecto se mezcla.` });
+            if (mismo && a.desde <= (b.hasta || b.desde) && b.desde <= (a.hasta || a.desde)) A.push({ tipo: 'traslape', categoria: a.categoria || catDe(catDeSku, a.sku) || '', ym: ymDe(a.desde > b.desde ? a.desde : b.desde), item: a.id, texto: `«${a.accion}» y «${b.accion}» coinciden en fechas: el efecto se mezcla.` });
         }
         return A.sort((a, b) => (b.urgente ? 1 : 0) - (a.urgente ? 1 : 0) || a.ym.localeCompare(b.ym));
     }
@@ -218,6 +223,6 @@
         return out;
     }
 
-    const API = { hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+    const API = { UMBRAL_PICO: UMBRAL, hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
