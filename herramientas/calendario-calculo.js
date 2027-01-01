@@ -94,6 +94,51 @@
         return { ref, previo, delMes, suben, porCategoria };
     }
 
+    /* Tendencia reciente: cómo van los últimos meses completos contra el mismo periodo del año anterior (la estacionalidad se cancela al comparar mes con mes).
+       filas: [{ categoria, mes, venta, unidades }] (categorías); skus: [{ sku, producto, categoria, mes, unidades, venta }] (los de mayor venta); rango: { primera, ultima }.
+       Ventana = los últimos VENTANA meses completos. Ritmo = venta de la ventana ÷ días de la ventana (así meses de distinto largo se comparan justo).
+       Cambio = ritmo de la ventana ÷ ritmo de los mismos meses del año anterior − 1. Diferencia en pesos = (ritmo actual − ritmo anterior) × días de la ventana.
+       Estado: sube o baja si el cambio pasa el umbral (el mismo 12 % de los picos) y es constante (mismo signo y umbral en al menos CONSTANCIA meses de la ventana); «igual» si hay base y no se cumple;
+       «sin-base» si falta el año anterior o su venta no es positiva. Valores iniciales de Comercial por revisar: 3 meses, 12 %, 2 de 3 (opts los reemplaza en pruebas). */
+    const TENDENCIA = { VENTANA: 3, UMBRAL: UMBRAL, CONSTANCIA: 2, MIN_UNIDADES_ANTECEDENTE: 5, TOP: 3 };
+    function tendenciaReciente(filas, skus, rango, opts) {
+        const o = Object.assign({}, TENDENCIA, opts || {}), completos = mesesCompletos(rango && rango.primera, rango && rango.ultima), set = new Set(completos);
+        const ultimo = completos.length ? completos[completos.length - 1] : null, requeridos = o.VENTANA + 12;
+        const vacio = extra => Object.assign({ ventana: null, ventanaAnt: null, ultimo, suficiente: false, requeridos, disponibles: 0, faltan: requeridos, categorias: [], conteos: { sube: 0, baja: 0, igual: 0, 'sin-base': 0 }, fueraDetalle: 0, umbral: o.UMBRAL }, extra || {});
+        if (!ultimo) return vacio();
+        const ventana = Array.from({ length: o.VENTANA }, (_, i) => sumaMes(ultimo, i - o.VENTANA + 1)), ventanaAnt = ventana.map(ym => sumaMes(ym, -12));
+        const disponibles = completos.length;
+        const faltaAlgun = [...ventana, ...ventanaAnt].some(ym => !set.has(ym));
+        if (faltaAlgun) return vacio({ ventana, ventanaAnt, disponibles, faltan: Math.max(0, requeridos - disponibles), motivo: 'Faltan meses completos para comparar la ventana con el año anterior.' });
+        const dias = ventana.reduce((s, ym) => s + diasDelMes(ym), 0), diasAnt = ventanaAnt.reduce((s, ym) => s + diasDelMes(ym), 0), mesesDe = new Set([...ventana, ...ventanaAnt]);
+        const num = v => Number(v || 0), suma = (arr, k) => arr.reduce((s, x) => s + num(x[k]), 0);
+        const ritmo = (v, d) => v / d, cambio = (a, b) => b > 0 ? a / b - 1 : null;
+        const por = new Map(); (filas || []).forEach(f => { if (!mesesDe.has(f.mes)) return; if (!por.has(f.categoria)) por.set(f.categoria, []); por.get(f.categoria).push(f); });
+        // Productos: por clave de SKU única; los códigos ambiguos (notación científica, etc.) se dejan fuera del detalle y se cuentan.
+        const SK = SKU(), prods = new Map(), ambiguos = new Set();
+        (skus || []).forEach(r => { if (!mesesDe.has(r.mes)) return; const fm = SK.formatoSku(r.sku); if (fm.estado === 'ambiguo') { ambiguos.add(fm.clave); return; } if (!fm.clave) return;
+            let x = prods.get(fm.clave); if (!x) prods.set(fm.clave, x = { sku: r.sku, producto: r.producto, categoria: r.categoria, va: 0, vp: 0, ua: 0, up: 0, ult: '' });
+            if (ventana.includes(r.mes)) { x.va += num(r.venta); x.ua += num(r.unidades); } else { x.vp += num(r.venta); x.up += num(r.unidades); }
+            if (r.mes >= x.ult) { x.ult = r.mes; x.sku = r.sku; x.producto = r.producto; x.categoria = r.categoria; } });
+        const dif = (va, vp) => (ritmo(va, dias) - ritmo(vp, diasAnt)) * dias;
+        const categorias = [...por.entries()].map(([categoria, fs]) => {
+            const act = fs.filter(f => ventana.includes(f.mes)), ant = fs.filter(f => !ventana.includes(f.mes));
+            const va = suma(act, 'venta'), vp = suma(ant, 'venta'), ua = suma(act, 'unidades'), up = suma(ant, 'unidades');
+            const cp = vp > 0 ? cambio(ritmo(va, dias), ritmo(vp, diasAnt)) : null, cu = up > 0 ? cambio(ritmo(ua, dias), ritmo(up, diasAnt)) : null;
+            let constantes = 0; if (cp !== null) ventana.forEach(ym => { const a = suma(act.filter(f => f.mes === ym), 'venta'), p = suma(ant.filter(f => f.mes === sumaMes(ym, -12)), 'venta'), c = p > 0 ? a / p - 1 : null; if (c !== null && Math.sign(c) === Math.sign(cp) && Math.abs(c) >= o.UMBRAL) constantes++; });
+            const base = vp > 0; let estado = 'sin-base', motivo = '';
+            if (base) estado = Math.abs(cp) >= o.UMBRAL && constantes >= o.CONSTANCIA ? (cp > 0 ? 'sube' : 'baja') : 'igual';
+            else motivo = vp < 0 ? 'Base negativa por devoluciones: sin porcentaje' : 'No vendió en el mismo periodo del año anterior';
+            const avisos = []; if (estado === 'sube' || estado === 'baja') { if (cu === null || Math.abs(cu) < o.UMBRAL / 2) avisos.push('precio-o-mezcla'); if (constantes < o.VENTANA) avisos.push('constante-' + constantes + '-de-' + o.VENTANA); }
+            const lista = [...prods.values()].filter(x => x.categoria === categoria).map(x => ({ sku: x.sku, producto: x.producto, venta: x.va, ventaAnt: x.vp, unidadesAnt: x.up, diferencia: dif(x.va, x.vp),
+                cambio: x.vp > 0 ? cambio(ritmo(x.va, dias), ritmo(x.vp, diasAnt)) : null, bajaConfianza: x.up < o.MIN_UNIDADES_ANTECEDENTE }));
+            const ganaron = lista.filter(x => x.diferencia > 0).sort((a, b) => b.diferencia - a.diferencia).slice(0, o.TOP), perdieron = lista.filter(x => x.diferencia < 0).sort((a, b) => a.diferencia - b.diferencia).slice(0, o.TOP);
+            return { categoria, estado, motivo, venta: va, ventaAnt: vp, unidades: ua, unidadesAnt: up, cambioPesos: cp, cambioUnidades: cu, diferencia: vp !== 0 ? dif(va, vp) : null, constantes, avisos, ganaron, perdieron };
+        }).sort((a, b) => ((a.estado === 'sin-base') - (b.estado === 'sin-base')) || Math.abs(b.diferencia || 0) - Math.abs(a.diferencia || 0));
+        const conteos = { sube: 0, baja: 0, igual: 0, 'sin-base': 0 }; categorias.forEach(c => conteos[c.estado]++);
+        return { ventana, ventanaAnt, ultimo, suficiente: true, requeridos, disponibles: completos.length, faltan: 0, categorias, conteos, fueraDetalle: ambiguos.size, umbral: o.UMBRAL, dias };
+    }
+
     /* Índice del mes mm en cada año con ese mes completo: venta del mes ÷ promedio mensual de ese año (meses completos).
        Devuelve { categoria: [{ anio, idx }] }. Sirve para contrastar una hipótesis de temporada con lo que de verdad pasó en cada año. */
     function indicesPorAnio(filas, rango, mm) {
@@ -223,6 +268,6 @@
         return out;
     }
 
-    const API = { UMBRAL_PICO: UMBRAL, hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
+    const API = { UMBRAL_PICO: UMBRAL, TENDENCIA, tendenciaReciente, hallazgosHoy, indices, productosTemporada, vendiblesDelMes, indicesPorAnio, lecturaAnios, alertas, medirExclusiva, parsearPlan, rangoDeMes, idPlan, planToca, mesesCompletos, diasDelMes, sumaMes, MESES, MES3, NIVELES, MECANICAS, CANALES, ESTADOS, CONST: { UMBRAL, LEAD_SEMANAS } };
     if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CalendarioCalculo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
