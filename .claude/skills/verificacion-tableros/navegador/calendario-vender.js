@@ -74,7 +74,9 @@ const { chromium } = require('playwright');
   ok('con «Ver solo venta libre» la alta especialidad sale de las vistas', !/Antirretroviral de alta especialidad/.test(tx2));
   ok('con «Ver solo venta libre» la lista para copiar tampoco trae la alta especialidad', !/X9/.test(await pg.locator('#copiar-caja').innerText()));
   ok('primero lo que sí se mueve y después la sección «Qué proponer»', tx.indexOf('Lo que sí se mueve en enero') > -1 && tx.indexOf('Lo que sí se mueve en enero') < tx.indexOf('Qué proponer en enero'), [tx.indexOf('Lo que sí se mueve'), tx.indexOf('Qué proponer')]);
-  ok('lo que ya estaba no se movió: categorías, acciones del año pasado y productos de temporada van antes', tx.indexOf('Categorías, de más a menos oportunidad') < tx.indexOf('Acciones de Enero') && tx.indexOf('Productos que suelen subir en Enero') < tx.indexOf('Lo que sí se mueve en enero'));
+  // Página del mes (orden aprobado): categorías, ventas reales, temas y productos, plan, y al final año pasado y productos de temporada. Nada del contenido anterior desaparece.
+  const txt =  await pg.locator('main').textContent();   // textContent: «Año pasado» abre plegado y innerText no incluye lo plegado
+  ok('la página del mes conserva todo lo anterior y en el orden aprobado', ['Categorías, de más a menos oportunidad', 'Lo que sí se mueve en enero', 'Temas y productos para copiar', 'Ya en el plan', 'Acciones de Enero', 'Productos que suelen subir en Enero'].every(t => txt.includes(t)) && ['Categorías, de más a menos oportunidad', 'Lo que sí se mueve en enero', 'Temas y productos para copiar', 'Ya en el plan', 'Acciones de Enero'].map(t => txt.indexOf(t)).every((p, i, a) => i === 0 || p > a[i - 1]));
   ok('sin errores de página', !errs.length, errs);
   await b.close(); process.exit(T.every(Boolean) ? 0 : 1);
 })();

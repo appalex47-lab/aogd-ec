@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
   const ctx1 = await b.newContext({ viewport: { width: 1200, height: 900 } }); await ctxBase(ctx1); const pg = await ctx1.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
   await pg.goto(url); await pg.waitForTimeout(1200);
   ok('lee el histórico una vez', reg.temp === 1, reg.temp);
-  const t = await pg.locator('main').innerText(); ok('mapa con 2 categorías', (await pg.locator('.mapa tbody tr').count()) === 2, t.slice(0, 200));
+  await pg.click('#tab-anual'); await pg.waitForTimeout(200); const t = await pg.locator('main').innerText(); ok('mapa con 2 categorías', (await pg.locator('.mapa tbody tr').count()) === 2, t.slice(0, 200));
   ok('Vitaminas: pico en junio marcado (▲) con confianza', await pg.evaluate(() => { const c = S.ind.find(x => x.categoria === 'Vitaminas'); return c.meses[5].tipo === 'pico' && c.meses[5].idx > 1.3 && S.ind.find(x => x.categoria === 'Otra').meses.every(m => m.tipo !== 'pico'); }));
   ok('aviso de pico sin plan en junio', await pg.evaluate(() => S.alertas.some(a => a.tipo === 'pico-sin-plan' && a.categoria === 'Vitaminas' && a.ym.endsWith('-06'))));
   // Importar plan de marketing -> un lote
@@ -53,13 +53,13 @@ const { chromium } = require('playwright');
   ok('al recuperarse, sube lo pendiente', store.size === 2 && await pg.evaluate(() => localStorage.getItem('plan_comercial_pendiente') === null), [store.size]);
   // Exclusivas: pide ventas por SKU solo con acción de producto
   await pg.click('[data-a=nuevo]'); await pg.selectOption('#f-nivel', 'Producto'); await pg.fill('#f-sku', 'A'); await pg.fill('#f-accion', 'Precio web A'); await pg.selectOption('#f-canal', 'Exclusivo e-commerce'); await pg.fill('#f-desde', suma(ultima, -10)); await pg.click('#plan-form button[type=submit]'); await pg.waitForTimeout(800);
-  const v0 = reg.ventas; await pg.click('#tab-exclusivas'); await pg.waitForTimeout(800); await pg.click('#tab-plan'); await pg.click('#tab-exclusivas'); await pg.waitForTimeout(500);
+  const v0 = reg.ventas; await pg.click('#tab-plan'); await pg.click('#exc-det summary'); await pg.waitForTimeout(800); await pg.click('#tab-mes'); await pg.click('#tab-plan'); await pg.waitForTimeout(500);
   ok('pide ventas por SKU una sola vez', reg.ventas === v0 + 1, [v0, reg.ventas]);
   ok('exclusiva de producto sin ventas = «Sin base suficiente»', (await pg.locator('main').innerText()).includes('Sin base suficiente'));
   // Fallo de lectura del histórico: un intento, Reintentar, sin bucle
   const ctx3 = await b.newContext({ viewport: { width: 1200, height: 900 } }); await ctxBase(ctx3); reg.fallaTemp = true; const p3 = await ctx3.newPage(); await p3.goto(url); await p3.waitForTimeout(1500); const n1 = reg.temp; await p3.waitForTimeout(1500);
   ok('lectura fallida: mensaje y Reintentar, sin bucle', reg.temp === n1 && (await p3.locator('main').innerText()).includes('Reintentar') && (await p3.locator('main').innerText()).includes('No se pudo leer'), [reg.temp, n1]);
-  reg.fallaTemp = false; await p3.click('[data-a=reintentar]'); await p3.waitForTimeout(1000); ok('Reintentar carga el mapa', (await p3.locator('.mapa tbody tr').count()) === 2);
+  reg.fallaTemp = false; await p3.click('[data-a=reintentar]'); await p3.waitForTimeout(1000); await p3.click('#tab-anual'); await p3.waitForTimeout(200); ok('Reintentar carga el mapa', (await p3.locator('.mapa tbody tr').count()) === 2);
   await pg.screenshot({ path: require('path').join(require('os').tmpdir(), 'cal_real.png'), fullPage: true });
   console.log('errores', errs); console.log(T.every(Boolean) && !errs.length ? 'TODO OK' : 'HAY FALLAS'); await b.close();
 })();
