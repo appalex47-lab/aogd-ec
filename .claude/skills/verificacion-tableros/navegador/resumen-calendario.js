@@ -32,7 +32,12 @@ const { chromium } = require('playwright');
   await pg.waitForTimeout(1500);
   const t = await pg.evaluate(() => document.getElementById('main').innerText);
   console.log(t.slice(t.indexOf('Mirando adelante'), t.indexOf('Mirando adelante') + 500));
-  ok('calendario: alerta de pico sin plan', /pico\(s\) de temporada sin plan/.test(t));
+  // El Calendario decide y Promociones mide: el Resumen ya no repite las alertas del Calendario, solo enlaza al mes siguiente y no lee nada del calendario.
+  const d1 = new Date(); const sig = new Date(d1.getFullYear(), d1.getMonth() + 1, 1), ymSig = sig.getFullYear() + '-' + String(sig.getMonth() + 1).padStart(2, '0');
+  const enl = await pg.evaluate(() => [...document.querySelectorAll('#main [data-bloque=calendario] a')].map(a => [a.textContent.trim(), a.getAttribute('href')]));
+  ok('calendario: el bloque es un enlace corto al mes siguiente y a los 12 meses', enl.length === 2 && enl[0][1] === 'Calendario.html#vista=mes&mes=' + ymSig && /^Ver [a-záéíóú]+ en el Calendario$/i.test(enl[0][0]) && enl[1][1] === 'Calendario.html#vista=meses', enl);
+  ok('calendario: ya no muestra alertas ni cifras del Calendario en el Resumen', !/pico\(s\) de temporada sin plan|acción\(es\) en mes flojo|traslape\(s\)/.test(t));
+  ok('calendario: el Resumen ya no lee el histórico ni el plan del Calendario', !log.some(x => /\/calc\/temporada/.test(x)) && !log.some(x => x === 'GET /plan'), log.filter(x => /temporada|\/plan/.test(x)));
   ok('foto semanal: se guardó una vez, con el lunes de esta semana y los 13 campos', FOTOPUTS.length === 1 && FOTOPUTS[0].semana === lunes && Object.keys(FOTOPUTS[0].datos).length === 13, FOTOPUTS);
   ok('tendencia semanal: muestra la semana anterior y la actual con el cambio en pp', /Tendencia semanal/.test(t) && /\(en curso\)/.test(t) && /pp/.test(t.slice(t.indexOf('Tendencia semanal'))), t.slice(t.indexOf('Tendencia semanal'), t.indexOf('Tendencia semanal') + 400));
   ok('integridad: avisa de los días sin dato (el mock solo trae un día de comercial_dia)', /Revisa los datos antes de leer los números/.test(t) && /faltan \d+ en (Web|App)/.test(t), t.match(/Revisa los datos[^\n]*/));

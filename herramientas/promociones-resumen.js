@@ -4,7 +4,6 @@
 (function () {
     const RC = window.ResumenCalculo, CC = window.CalendarioCalculo, F = window.Formato;
     if (!RC || !F) { window.vistaResumen = () => '<section class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert"><strong>Hay una versión vieja guardada en el navegador.</strong> Recarga la página con Ctrl + F5 (o Cmd + Shift + R) para ver esta pestaña.</section>'; window.resumenAlRender = () => {}; return; }
-    S.cal = { estado: 'idle', alertas: [], nPlan: 0 };
     const { dec1, conSigno: u, mesCorto: nMes } = F;
     // Iconos de estado (SVG, una sola familia); siempre van con texto al lado
     const ICO = { sube: '<path d="M8 3 14 13H2z"/>', baja: '<path d="M8 13 2 3h12z"/>', igual: '<circle cx="8" cy="8" r="4.5"/>' };
@@ -16,20 +15,6 @@
         const { data: { session } } = await NUBE.client.auth.getSession(); if (!session) throw new Error('sin sesión');
         const r = await fetch(API + ruta, { method: metodo, headers: { authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
         const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d;
-    }
-    // Calendario comercial: solo las alertas (picos sin plan, plan en mes flojo, traslapes). Una lectura por visita; sin reintentos solos.
-    async function cargarCal() {
-        const c = S.cal; if (S.demo || !CC || c.estado !== 'idle' || !NUBE.activo || !NUBE.client || !S.datos.listo) return;
-        c.estado = 'cargando'; render();
-        try {
-            let t = null; try { const r = await NUBE.client.rpc('calendario_temporada', { top_skus: 400 }); if (!r.error && r.data && r.data.categorias && r.data.skus) t = r.data; } catch (e) { console.warn(e); }
-            if (!t) t = await apiR('POST', '/calc/temporada', { top_skus: 400 });   // respaldo: el Worker, como antes
-            if (!t.primera || !t.categorias) throw new Error('sin histórico');
-            let plan = []; try { plan = ((await apiR('GET', '/plan')).plan || []).filter(p => p.estado !== 'Cancelado'); } catch (e) { console.error(e); }
-            const catSku = {}; (t.skus || []).forEach(r => { catSku[r.sku] = r.categoria; });
-            c.alertas = CC.alertas(CC.indices(t.categorias, { primera: t.primera, ultima: t.ultima }), plan, hoyISO(), catSku); c.nPlan = plan.length; c.estado = 'ok';
-        } catch (e) { console.error(e); c.estado = 'error'; }
-        render();
     }
     // Fotos semanales: una lectura por semana (lunes) guardada en Turso para ver la tendencia. Se guarda sola al abrir el Resumen con datos reales.
     const FOTO = { estado: 'idle', lista: [], guardada: '', errGuardar: false };
@@ -57,8 +42,7 @@
         return `<div class="rounded-lg bg-white border border-slate-200 overflow-hidden"><div class="px-4 pt-3 space-y-1"><h3 class="text-sm font-extrabold">Tendencia semanal</h3>${nota}${FOTO.errGuardar ? '<p role="status" class="text-xs text-amber-900">No se pudo guardar la lectura de esta semana; se intentará de nuevo al volver a abrir.</p>' : ''}</div>
             <div class="overflow-x-auto"><table class="w-full text-left text-xs tabla-tarjetas"><thead class="bg-slate-50 text-slate-600"><tr><th scope="col" class="px-3 py-2">Semana del</th><th scope="col" class="px-2 py-2 text-right">Cambio en ofertas</th><th scope="col" class="px-2 py-2 text-right">Frente a la semana anterior</th><th scope="col" class="px-2 py-2 text-right">Unidades extra por día</th><th scope="col" class="px-2 py-2 text-right">Con veredicto</th><th scope="col" class="px-2 py-2 text-right">Cobertura</th></tr></thead><tbody>${filas.map(fila).join('')}</tbody></table></div></div>`;
     }
-    window.resumenReintentarCal = function () { S.cal.estado = 'idle'; render(); };
-    window.resumenAlRender = function () { cargarCal(); fotos(); };
+    window.resumenAlRender = function () { fotos(); };
     window.resumenCopiar = async function () {
         const t = window._resumenTxt || ''; if (!t) return;
         try { await navigator.clipboard.writeText(t); }
@@ -84,18 +68,11 @@
 
     window.tablaRepartoOfertas = tablaReparto;
 
+    // El Calendario comercial decide qué promocionar; aquí solo se mide lo ya publicado. Un enlace corto al mes siguiente, sin leer nada de la nube.
     function bloqueCal() {
-        let calHtml = '';
-        if (S.demo) calHtml = '<p class="text-xs text-slate-500">El calendario comercial no se incluye en el ejemplo; se ve en su propio tablero.</p>';
-        else if (S.cal.estado === 'cargando') calHtml = '<p role="status" class="text-xs text-slate-600">Leyendo el calendario comercial…</p>';
-        else if (S.cal.estado === 'error') calHtml = `<p class="text-xs text-slate-600">No se pudo leer el calendario comercial. <button type="button" class="underline font-bold" onclick="resumenReintentarCal()">Reintentar</button></p>`;
-        else if (S.cal.estado === 'ok') {
-            const A = S.cal.alertas, urg = A.filter(a => a.urgente), lista = [...urg, ...A.filter(a => !a.urgente)].slice(0, 4), ct = t => A.filter(a => a.tipo === t).length;
-            calHtml = A.length ? `<p class="text-xs text-slate-700"><strong>${ct('pico-sin-plan')}</strong> pico(s) de temporada sin plan${urg.length ? ` (<strong>${urg.length}</strong> urgente${urg.length > 1 ? 's' : ''})` : ''} · <strong>${ct('plan-en-valle')}</strong> acción(es) en mes flojo · <strong>${ct('traslape')}</strong> traslape(s).</p><ul class="mt-1 space-y-1 text-xs text-slate-600">${lista.map(a => `<li>${a.urgente ? '<strong class="text-rose-700">Urgente:</strong> ' : ''}${esc(a.texto)}</li>`).join('')}</ul><p class="mt-1 text-xs text-slate-500">Detalle y plan completo en el tablero «Calendario comercial».</p>` : `<p class="text-xs text-slate-700">Sin alertas de calendario para los próximos 12 meses${S.cal.nPlan ? '' : ' (todavía no hay plan cargado)'}.</p>`;
-        }
-        const cal = calHtml ? `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-1"><h3 class="text-sm font-extrabold">Mirando adelante: calendario comercial</h3>${calHtml}</div>` : '';
-
-        return cal;
+        if (!CC || !CC.sumaMes || !CC.MESES) return '';
+        const ym = CC.sumaMes(hoyISO().slice(0, 7), 1), nm = CC.MESES[+ym.slice(5, 7) - 1], lk = 'inline-flex items-center min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50';
+        return `<div class="rounded-lg bg-white border border-slate-200 p-4 space-y-2" data-bloque="calendario"><h3 class="text-sm font-extrabold">Mirando adelante</h3><p class="text-xs text-slate-700">Qué promocionar en ${esc(nm)} y en los meses que siguen se decide en el Calendario comercial. Aquí solo se mide lo que ya se publicó.</p><div class="flex flex-wrap gap-2"><a class="${lk}" href="Calendario.html#vista=mes&mes=${ym}">Ver ${esc(nm)} en el Calendario</a><a class="${lk}" href="Calendario.html#vista=meses">Ver los 12 meses</a></div></div>`;
     }
 
     window.vistaResumen = function () {

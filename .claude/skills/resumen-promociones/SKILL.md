@@ -25,7 +25,8 @@ Responde «en total, ¿las promociones suman o restan?». No pide datos nuevos: 
 - **Glosario:** los términos de Promociones (veredicto, base de comparación, umbral de ruido, unidades extra por día, cobertura, lectura preliminar, ofertas por revisar) viven en `glosario.js`, compartido con los demás tableros; un término nuevo se agrega ahí.
 
 ## Orden y diseño de la pestaña (lo que dejó la revisión de diseño)
-- **Orden:** una línea de veredicto → 4 tarjetas (ofertas, banners, por revisar, cobertura) → «Qué hacer primero» → «Por qué» (partes que cuadran visibles; categoría, descuento y mes plegados) → banners → calendario → «Cómo se calcula». Lo accionable va antes que el detalle.
+- **Orden:** una línea de veredicto → 4 tarjetas (ofertas, banners, por revisar, cobertura) → «Qué hacer primero» → «Por qué» (partes que cuadran visibles; categoría, descuento y mes plegados) → banners → «Mirando adelante» → «Cómo se calcula». Lo accionable va antes que el detalle.
+- **«Mirando adelante» es solo un enlace** al mes siguiente y a los 12 meses del Calendario comercial. El Calendario decide qué promocionar; el Resumen mide lo ya publicado, así que no repite las alertas del Calendario ni lee su histórico ni su plan. Prueba: `navegador/resumen-calendario.js`.
 - **Meses y tramos de descuento conservan su orden natural** (meses del más reciente al más antiguo; tramos por rango); solo las categorías se ordenan por impacto con «Otras N». `topConResto(grupos, n, { ordenar: false })`.
 - **Lectura débil:** una fila cuyo cambio no supera el ruido muestra «no concluyente» (misma regla que Ofertas de producto).
 - **Unidades y venta pueden apuntar en sentido contrario** (el descuento baja el precio medio); cuando pasa en algún grupo, la pantalla lo explica.
